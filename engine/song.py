@@ -92,7 +92,28 @@ def listen(path,verbose=True,meter=None,bpm=None):
     # the biggest stretch, nearest the end if there is a tie: that is the finale
     big=max(range(len(sec)),key=lambda k:sec[k]['energy']*min(1,(sec[k]['end']-sec[k]['start'])/8.)+.25*k/max(len(sec)-1,1));sec[big]['level']=3;sec[big]['finale']=True
     iv=np.diff(beats);tempo=60/np.median(iv) if len(iv) else 0.;major=_major(Ch.sum(1));q=rms>.012*rms.max();last=float(np.where(q)[0][-1]/FR) if q.any() else dur
-    M=dict(file=os.path.basename(path),seconds=round(dur,3),bpm=round(float(tempo),2),slowest=round(float(60/np.percentile(iv,97)),1) if len(iv) else 0,fastest=round(float(60/np.percentile(iv,3)),1) if len(iv) else 0,meter=int(m),beats=[round(float(v),4) for v in beats],bars=[round(float(v),4) for v in bars],sections=sec,hits=H,mood='bright' if major else 'dark',music_ends=round(last,3),energy=[round(float(v),3) for v in en],confidence=round(float(act[np.clip(bi,0,T-1)].mean()/(act.mean()+1e-6)),2))
+    # holes: moments when the floor drops out of a heavy song. drops: the second it comes back
+    x2=x-0;from scipy.signal import butter,sosfiltfilt;lo=sosfiltfilt(butter(4,[32,170],'band',fs=SR,output='sos'),x2);h_=int(.01*SR);w_=int(.012*SR)|1;be=np.sqrt(np.maximum(uf(lo.astype(np.float64)**2,w_),0))[::h_];be=mxf(be,7);ref=np.percentile(be,85);lowb=be<.16*ref;holes=[];i=0;heavy=float(np.mean(be>.35*ref))
+    tk=h_/SR
+    while i<len(lowb):
+        if lowb[i]:
+            j=i
+            while j<len(lowb) and lowb[j]:j+=1
+            if (j-i)*tk>=.09:holes.append([i*tk+(.03 if i else 0),min(j*tk+.03,dur)])
+            i=j
+        else:i+=1
+    # the exact start of the sound that ends each hole, to a thousandth of a second; a drop is one that is really louder than what came before
+    ee=np.sqrt(np.convolve(x.astype(np.float64)**2,np.ones(66)/66,'full')[:len(x)]);n1=SR//1000;ee=ee[::n1];te=n1/SR;drops=[]
+    for q in holes:
+        b_=q[1];l0=max(int((b_-.16)/te),30);l1=min(int((b_+.26)/te),len(ee)-40)
+        if l1-l0<10 or b_<.1:continue
+        # the biggest step up in the bass, then the sharpest edge next to it
+        lb=lambda t0,t1:np.sqrt((lo[max(int(t0*SR),0):max(int(t1*SR),1)]**2).mean()+1e-12);st_=np.array([lb(k*te,k*te+.06)-lb(k*te-.06,k*te) for k in range(l0,l1,4)]);k0=l0+4*int(np.argmax(st_));c_=range(max(k0-32,30),min(k0+33,len(ee)-40));q[1]=(c_[0]+int(np.argmax([ee[k:k+22].max()/(ee[k-28:k].max()+2e-3) for k in c_])))*te
+        if q[1]<.05 or q[1]>dur-.2:continue
+        A_=np.sqrt((x[int(max(q[1]-.36,0)*SR):int(max(q[1]-.02,.01)*SR)]**2).mean()+1e-9);B_=np.sqrt((x[int(q[1]*SR):int((q[1]+.16)*SR)]**2).mean()+1e-9)
+        if q[1]-q[0]>=.8 and q[1]<dur-.3 and B_/A_>1.12:drops.append(round(float(q[1]),3))
+    holes=[[round(float(a_),3),round(float(b_),3)] for a_,b_ in holes]
+    M=dict(file=os.path.basename(path),seconds=round(dur,3),bpm=round(float(tempo),2),slowest=round(float(60/np.percentile(iv,97)),1) if len(iv) else 0,fastest=round(float(60/np.percentile(iv,3)),1) if len(iv) else 0,meter=int(m),beats=[round(float(v),4) for v in beats],bars=[round(float(v),4) for v in bars],sections=sec,hits=H,mood='bright' if major else 'dark',holes=holes,drops=drops,heavy=round(heavy,2),music_ends=round(last,3),energy=[round(float(v),3) for v in en],confidence=round(float(act[np.clip(bi,0,T-1)].mean()/(act.mean()+1e-6)),2))
     if verbose:print(f"{M['file']}: {dur:.1f} s, {M['bpm']} beats a minute, {m} beats to a bar, {len(beats)} beats, {len(sec)} parts, {M['mood']}")
     return M,dict(rms=rms,act=act,tm=tm)
 def _major(c):

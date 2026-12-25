@@ -20,11 +20,19 @@ Things you can ask for:
 
 - a title, a name under it, and words at the end
 - the elk of light walking across the sky at a moment you choose
+- the storm look or the fireworks look
 - another version of the same song (every number gives a different show)
 - a small, quick draft first, to see if you like it
 - only a part of the song
 
-## What it hears
+## Two looks
+
+It picks one by listening, or you can say which you want.
+
+- **Fireworks.** A New Year's show over the frozen lake. For most music.
+- **Storm.** For heavy music. The sky turns red, lightning lands on the big hits, the ice cracks open into jaws, and a giant elk with burning antlers rises behind the mountains and nods to the beat. When the song drops out, the whole world freezes: the snow hangs still, everything turns to ice, and he turns his head to look at you. Then the drop breaks it open again.
+
+## What it hears (fireworks look)
 
 | In the song | On the lake |
 |---|---|
@@ -48,6 +56,7 @@ About one second of work per picture, 30 pictures per second of film, shared bet
 - Songs with no beat at all (slow, drifting strings) still work, but the timing follows the notes instead of a steady pulse.
 - Very slow or very fast songs are sometimes counted at double or half speed. The film still lands on the beat. If it feels wrong, say how fast the song is.
 - It shows what it was built with: nine winter places, the village people, the walker in the red cloak, the elk, the fireworks. New places have to be modelled first, in `blender/`.
+- The storm look has lightning and strong red light. It is tested against the usual safety guideline (no more than three big flashes in any second), but people who are sensitive to flashing light should still be warned.
 - If you put a film online, make sure you are allowed to use the song.
 
 ## What is in here
@@ -55,7 +64,7 @@ About one second of work per picture, 30 pictures per second of film, shared bet
 | Folder | What it is |
 |---|---|
 | `lantern.py` | The one command that does everything |
-| `engine/` | The listener, the choreographer, the painter, the fireworks, the music maker |
+| `engine/` | The listener, the two choreographers, the painter, the fireworks, the storm, the music maker |
 | `places/packed/` | Nine finished places, every lamp stored as its own layer of light |
 | `films/` | Two films made by hand: *The Light Comes Back* and *Midnight on the Ice* |
 | `blender/` | How the places, trees, houses and people were modelled |

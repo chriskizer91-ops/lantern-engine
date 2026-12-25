@@ -164,6 +164,7 @@ def paint(f):
     sc=scene(f.p);t=f.t;cx,cy,zm=f.view;asp=OW/OH;pa=sc.tw/sc.th;hx=zm if asp>pa else zm*asp/pa;hy=hx*pa/asp;lim=lambda c,h:min(max(c,-(1-h-.004)),1-h-.004) if h<.996 else 0.;cx=lim(cx,hx);cy=lim(cy,hy);v=f32([cx,cy,hx,hy,f.lean[0],f.lean[1],f.focus]);K3='fwc' in sc.G
     sh=showof(sc,f.p) if f.p in Show.AIM else None;Ls=sh.light(t) if sh else f.fwL
     if K3 and elk_on(t):Ls=Ls+sky_light(t)
+    if getattr(f,'flash',None) is not None:Ls=np.asarray(Ls)+f.flash
     # what the fireworks do to the light
     if K3:
         for g,l in zip(('fwl','fwc','fwr'),Ls):f.I[g]=2.6*(1-np.exp(-l/2.6))*f.fwk
@@ -190,6 +191,9 @@ def paint(f):
     vis=f32([l for l in lans if l[3]>0] or np.zeros((0,6)))[:14];rows=[person2(sc,m_,t,I,lampI,lans,i) for i,m_ in enumerate(f.people)];PC=f32([[r[0],r[1],r[2],r[3]] for r in rows] or np.zeros((0,4)))
     x0=max(int(((cx-hx)*.5+.5)*sc.W)-46,0);x1=min(int(((cx+hx)*.5+.5)*sc.W)+46,sc.W);y0=max(int((.5-(cy+hy)*.5)*sc.H)-46,0);y1=min(int((.5-(cy-hy)*.5)*sc.H)+46,sc.H);x0&=~1;y0&=~1
     T0=time.thread_time();g=f.glow;C.sky(sc.h,512,384,F_(t),F_(f.aur),P(f32(f.zen)),P(f32(f.hor)),P(f32([*g[0],*g[1],g[2],g[3]])),F_(f.cloud),P(f32(f.cc)),30,P(sc.sky))
+    if getattr(f,'skym',None) is not None:
+        # the northern lights in another colour
+        b0=np.empty_like(sc.sky);C.sky(sc.h,512,384,F_(t),F_(0.),P(f32(f.zen)),P(f32(f.hor)),P(f32([*g[0],*g[1],g[2],g[3]])),F_(f.cloud),P(f32(f.cc)),30,P(b0));d_=np.maximum(sc.sky-b0,0).reshape(-1,3);sc.sky[...]=(b0.reshape(-1,3)+d_@f32(f.skym)).reshape(sc.sky.shape)
     if BU.get('n',0)<sc.W*sc.H*4:BU['src']=np.empty(sc.W*sc.H*4,np.float32);BU['n']=sc.W*sc.H*4
     if 'out' not in BU:BU['out']=np.empty((OH,OW,4),np.float32);BU['zo']=np.empty((OH,OW),np.float32);BU['u8']=np.empty((OH,OW,3),np.uint8);BU['refl']=np.zeros((OH//2,OW//2,3),np.float32);BU['L']=np.zeros((OH//4,OW//4,4),np.float32)
     src,out,zo,u8=BU['src'],BU['out'],BU['zo'],BU['u8'];hz=f32([*f.haze,f.hazed,f.hazea,*(sc.sun or (0,1,0)),*f.hazesun]);n=x1-x0
@@ -198,6 +202,7 @@ def paint(f):
     C.warp(sc.h,P(src),x0,y0,x1,y1,P(v),OW,OH,P(out),P(zo));T0=tick('warp',T0)
     if K3:im=np.ascontiguousarray(np.clip(out[...,3]-1.,0,1));np.minimum(out[...,3],1.,out=out[...,3])
     if f.star>0:C.stars(P(v),OW,OH,len(sc.st),P(sc.st),F_(t),F_(f.star*.13),P(out))
+    deep=[h(sc,v,t,out,zo,im if K3 else None) for h in getattr(f,'deep',[])]
     if sh:
         ani=light_animal(sc,v,t,out,zo) if K3 and elk_on(t) else None;T0=tick('elk',T0)
         S,G=sh.puffs(t,Ls);L=BU['L'];L[:]=0;L[...,3]=1.;zq=np.ascontiguousarray(zo[2::4,2::4])
@@ -211,9 +216,12 @@ def paint(f):
             if G:
                 L[:]=0;M_=[q[:9]+[1]+q[10:] for q in G];X.soft(sc.h,P(v),OW//4,OH//4,F_(t),len(M_),P(f32(M_)),P(L),None,F_(0.));refl+=cv2.resize(L[...,:3],(OW//2,OH//2),interpolation=cv2.INTER_LINEAR)*1.2
             if ani:ani(refl)
+            for q in deep:q and q(refl)
             if f.aur>.2:
                 q8=np.empty((OH//8,OW//8,3),np.float32);Y.icesky(sc.h,P(v),OW//8,OH//8,P(sc.sky),512,384,P(q8));q8=cv2.GaussianBlur(q8,(0,0),sigmaX=1.,sigmaY=5.);refl+=cv2.resize(q8,(OW//2,OH//2),interpolation=cv2.INTER_LINEAR)*.42
             a=cv2.GaussianBlur(refl,(0,0),sigmaX=1.1,sigmaY=4.2 if not elk_on(t-2) else 2.2);b=cv2.resize(refl,(OW//8,OH//8),interpolation=cv2.INTER_AREA);b=cv2.GaussianBlur(b,(0,0),sigmaX=1.6,sigmaY=15.);a=a*.80+cv2.resize(b,(OW//2,OH//2),interpolation=cv2.INTER_LINEAR)*.80;a=np.ascontiguousarray(cv2.resize(a,(OW,OH),interpolation=cv2.INTER_LINEAR));X.addice(OW,OH,P(out),P(im),P(a),F_(1.6));T0=tick('ice',T0)
+    if rows and getattr(f,'hop',None):
+        for i,r in enumerate(rows):r[2]+=f.hop(i,t)
     if rows:R=f32(rows);C.people(sc.h,En.MAN.h,len(R),P(R),P(v),OW,OH,P(out),P(zo))
     T0=tick('people',T0)
     if len(sc.gl):C.glints(sc.h,P(v),OW,OH,len(sc.gl),P(sc.gl),F_(t),F_(.55),P(out),P(zo))
@@ -222,13 +230,15 @@ def paint(f):
         gv=lampI.get(g_,0)
         if gv>0 and g_!='fire' and sc.n not in 'FEK':S.append([*l['p'],.55,.17*gv,.08*gv,.026*gv,0,0,1,0,0])
     if sc.n=='K':
-        for i,q in enumerate(sc.J['icelan']):S.append([q[0],q[1]-.2,q[2]+.1,.9,.11,.052,.017,0,0,1,0,0])
+        for i,q in enumerate(sc.J['icelan']):getattr(f,'gone',None) and f.gone(q[0],q[1]) or S.append([q[0],q[1]-.2,q[2]+.1,.9,.11,.052,.017,0,0,1,0,0])
         for l in sc.J['lamps']:
             if l['g'] in('lamps','village'):S.append([*l['p'],.8 if l['g']=='lamps' else 1.6,.11,.052,.017,0,0,1,0,0])
     for i,l in enumerate(lans):
         if l[3]>0:q=(.10 if f.people[i].kind else .16)*f.walkgain;S.append([l[0],l[1],l[2],.34,q,q*.48,q*.15,0,0,1,0,0])
     if S:S=f32(S);C.sprites(sc.h,P(v),OW,OH,F_(t),len(S),P(S),P(out),P(zo),F_(.32))
-    if f.snow>0:Lg=f32([l for l in lans if l[3]>0][:8] or np.zeros((0,6)));C.snow(sc.h,P(v),OW,OH,F_(t),int(f.snow),P(f32(f.snowamb)),P(f32(f.wind)),len(Lg),P(Lg),F_(f.snowfocus),F_(f.snowscale),P(out),P(zo))
+    for h in getattr(f,'near',[]):h(sc,v,t,out,zo,None)
+    st_=getattr(f,'snowt',None);st_=t if st_ is None else st_
+    if f.snow>0:Lg=f32([l for l in lans if l[3]>0][:8] or np.zeros((0,6)));C.snow(sc.h,P(v),OW,OH,F_(st_),int(f.snow),P(f32(f.snowamb)),P(f32(f.wind)),len(Lg),P(Lg),F_(f.snowfocus),F_(f.snowscale),P(out),P(zo))
     T0=tick('sprites',T0);bl=bloom(out);T0=tick('bloom',T0);C.finish(P(out),P(np.ascontiguousarray(bl)),OW,OH,F_(f.ex),F_(f.bk),P(f32(f.fade)),int(t*3000)&0xffffff,F_(f.grain),F_(f.sat),P(u8));tick('finish',T0)
     for tx in f.text:tx(u8)
     return u8

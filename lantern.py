@@ -12,13 +12,14 @@ for song and film:   --draft        small and quick, to look at first
                      --phone        also make a small copy
 only for song:       --title "…"  --by "…"  --end "…"     words at the start and the end
                      --elk 90       the elk of light begins to gather at that second (or just --elk)
+                     --style storm     the heavy look (or fireworks; it chooses by itself if you don't say)
                      --seed 3       another version of the show, same song
                      --bpm 92  --meter 3    if it hears the wrong speed, tell it"""
 import sys,os,argparse,json,subprocess
 HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE+'/engine')
 def main():
     if len(sys.argv)<2 or sys.argv[1] in('-h','--help','help'):print(__doc__);return
-    p=argparse.ArgumentParser(add_help=False);p.add_argument('what');p.add_argument('name',nargs='?');[p.add_argument('--'+k) for k in('title','by','end','out')];p.add_argument('--elk',nargs='?',const=True);[p.add_argument('--'+k,action='store_true') for k in('draft','phone')];[p.add_argument('--'+k,type=float) for k in('from','to','bpm')];[p.add_argument('--'+k,type=int) for k in('stills','meter','workers')];p.add_argument('--seed',type=int,default=7);p.add_argument('--crf',type=float,default=20);a=p.parse_args();size='960x540' if a.draft or a.stills else '1920x1080';size=os.environ.get('LANTERN_SIZE',size);os.environ['LANTERN_SIZE']=size
+    p=argparse.ArgumentParser(add_help=False);p.add_argument('what');p.add_argument('name',nargs='?');[p.add_argument('--'+k) for k in('title','by','end','out','style')];p.add_argument('--elk',nargs='?',const=True);[p.add_argument('--'+k,action='store_true') for k in('draft','phone')];[p.add_argument('--'+k,type=float) for k in('from','to','bpm')];[p.add_argument('--'+k,type=int) for k in('stills','meter','workers')];p.add_argument('--seed',type=int,default=7);p.add_argument('--crf',type=float,default=20);a=p.parse_args();size='960x540' if a.draft or a.stills else '1920x1080';size=os.environ.get('LANTERN_SIZE',size);os.environ['LANTERN_SIZE']=size
     from paths import OUT,READY,BUILD
     if a.what=='films':print('\n'.join(sorted(d for d in os.listdir(HERE+'/films') if os.path.exists(f'{HERE}/films/{d}/film.py'))));return
     if not os.path.exists(BUILD+'/listen.so') or a.what!='listen' and not (os.path.isdir(READY) and os.listdir(READY)):raise SystemExit('run  sh setup.sh  first')
@@ -26,7 +27,7 @@ def main():
     if a.what in('listen','song'):
         import song;h=o+'/song.json';M,X=song.listen(a.name,meter=a.meter,bpm=a.bpm);json.dump(M,open(h,'w'));song.picture(M,X,o+'/what I heard.png');snd=os.path.abspath(a.name)
         if a.what=='listen':print('see',o+'/what I heard.png');return
-        plan=dict(kind='song',heard=os.path.abspath(h),how=dict(title=a.title,by=a.by,end=a.end,elk=a.elk if a.elk in(None,True) else float(a.elk),seed=a.seed))
+        plan=dict(kind='song',heard=os.path.abspath(h),how=dict(title=a.title,by=a.by,end=a.end,elk=a.elk if a.elk in(None,True) else float(a.elk),seed=a.seed,style=a.style))
     elif a.what=='film':
         plan=dict(kind='film',name=n);snd=o+'/music.wav'
         if not a.stills and not os.path.exists(snd):

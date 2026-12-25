@@ -7,7 +7,10 @@ def open_film(plan):
     """a plan is either a song or one of the films in films/"""
     sys.path[:0]=[p for p in(HERE,) if p not in sys.path]
     if plan['kind']=='song':
-        import choreo;return choreo.film(json.load(open(plan['heard'])),**plan['how'])
+        M=json.load(open(plan['heard']));how=dict(plan['how']);st=how.pop('style',None) or 'auto'
+        if st=='auto':st='storm' if M.get('heavy',0)>=.6 and sum(b-a>=.85 for a,b in M.get('holes',[]))>=3 else 'fireworks'
+        if st=='storm':import storm;return storm.film(M,**how)
+        import choreo;return choreo.film(M,**how)
     d=os.path.join(HERE,'..','films',plan['name']);sys.path.insert(0,d);import film;return film.F
 def shots(F):
     """[(first frame, last frame, place)]"""
