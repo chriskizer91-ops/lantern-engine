@@ -81,21 +81,24 @@ class Awake:
         for cv,g in s.A.J['arm']:
             p,F=cv.at(-.35);q,G=cv.at(.75);p2,Rv=s.A.J['v'][NC+2];o=Rv[:,1]*g*.42;L.append([*(p+o),*(q+o),*(np.array([.62,.74,.95])*k*.42),.01,0,0])
         h=s.hp;L.append([*(h+s.hR@np.array([0,.1,.35])),*(h-s.hR@np.array([0,.05,.4])),*(np.array([1.6,.42,.16])*(.7+beat)),.01,0,0]);return L
-    def body(s,cam,beat=.35,amt=1.,glow=1.,moon=1.,warmth=1.,far=.14,parts=('body','wing','fluke'),pulse=None):
+    def body(s,cam,beat=.35,amt=1.,glow=1.,moon=1.,warmth=1.,far=.14,parts=('body','wing','fluke'),pulse=None,grown=None):
         """pulse: seconds since the heart last beat; a ring of light leaves it and runs out through the body"""
         rb=[(k,a,b) for k,(a,b,w) in enumerate(s.S) if w[0]=='rib'];col=np.array([string_colour(k)*s.lev[k]*.24 for k,a,b in rb for q in(-.25,.25)]+[np.array([1.,.28,.12])*1.6*(1+beat)],np.float32);o=[]
         if not hasattr(s,'G'):P=[(a+b)/2+(a-b)*q for k,a,b in rb for q in(-.25,.25)]+[s.hp];s.G=[None if k=='fluke' else reach(X,N,P) for X,N,k,al in s.A.L]
         for i,(X,N,k,al) in enumerate(s.A.L):
             if k not in parts:continue
             C=shade(X,N,cam,warm=None if k=='fluke' else np.tensordot(s.G[i],col,(0,0)),seed=i,k_moon=.95*moon,k_rim=1.05,k_warm=warmth,cool=(.60,.82,1.),rim=(.50,.80,1.),far=far);C+=np.array([.035,.06,.085])*np.exp(np.random.default_rng(i+9).normal(size=(X.shape[0],1,1))*.6)
+            if grown is not None and grown<1:
+                r=np.random.default_rng(i+40).random((X.shape[0],1));g=dict(body=grown*1.25,wing=(grown-.40)/.45,fluke=(grown-.62)/.38)[k];far_=np.abs(al-2.6)/np.where(al<2.6,7.6,11.3) if k=='body' else al/5.3 if k=='wing' else (al-13)/3.;q=np.clip(g*1.65-r*.65,0,1.0)*1.06;C=C*np.clip((q-far_)/.02,0,1)[...,None]+(np.exp(-((far_-q)/.010)**2)*(q<1.02)*(q>.005))[...,None]*np.array([1.9,1.75,1.4])
             t=np.linspace(0,1,X.shape[1])[None,:,None]
             if k=='fluke':
                 e=np.ones((X.shape[0],1,1));z=X.shape[0]//4;e[[0,1,z-2,z-1]*1+[2*z,2*z+1,3*z-2,3*z-1]]=2.2;C=(C+np.array([.07,.11,.15]))*e*(.45+.65*np.clip(t*3,0,1))*(1-.6*np.clip((t-.9)/.1,0,1))
             if k=='wing':C*=np.clip(t/.10,0,1)
             o.append(lines(X,C*dict(body=.74,wing=1.0,fluke=1.0)[k]*amt))
+        late=1. if grown is None else float(np.clip((grown-.55)/.25,0,1))
         for i in(0,1):
             X,e=s.A.lids(i);p,F=s.A.eyeframe(i);v=(cam[:3]-p)@F[:,0]
-            if v>0:t=np.linspace(-1,1,X.shape[1]);b=(np.exp(-e*2.6)*1.7+.12)[:,None,None]*(1-np.abs(t)**4)[None,:,None]*np.array([.80,.88,1.]);o.append(lines(X,b*1.3*amt,.0013))
-        M=s.A.mouth();o.append(lines(M,np.ones(M.shape)*np.array([.85,.90,1.])*1.5*amt*np.clip(np.linspace(0,14,M.shape[1]),0,1)[None,:,None]*np.clip(np.linspace(6,0,M.shape[1]),0,1)[None,:,None],.0032))
-        K=s.A.knobs();q=np.zeros((len(K),16),np.float32);q[:,:3]=q[:,3:6]=K;q[:,6:9]=q[:,9:12]=np.array([1.,.93,.80])*34*amt;q[:,12]=.011;q[:,13]=1;o.append(q)
-        o.append(heart_lines(cam,s.hR*1.05,s.hp,beat,1.7*glow));return np.concatenate(o)
+            if v>0 and late>0:t=np.linspace(-1,1,X.shape[1]);b=(np.exp(-e*2.6)*1.7+.12)[:,None,None]*(1-np.abs(t)**4)[None,:,None]*np.array([.80,.88,1.]);o.append(lines(X,b*1.3*amt*late,.0013))
+        M=s.A.mouth();o.append(lines(M,np.ones(M.shape)*np.array([.85,.90,1.])*1.5*amt*late*np.clip(np.linspace(0,14,M.shape[1]),0,1)[None,:,None]*np.clip(np.linspace(6,0,M.shape[1]),0,1)[None,:,None],.0032))
+        K=s.A.knobs();q=np.zeros((len(K),16),np.float32);q[:,:3]=q[:,3:6]=K;q[:,6:9]=q[:,9:12]=np.array([1.,.93,.80])*34*amt*late;q[:,12]=.011;q[:,13]=1;o.append(q)
+        glow>0 and o.append(heart_lines(cam,s.hR*1.05,s.hp,beat,1.7*glow));return np.concatenate(o) if o else np.zeros((0,16),np.float32)

@@ -46,7 +46,7 @@ class Swim(Shot):
         c=s.cam_at;M=sparks_on(motes(W.L,[c-[14,14,6],c+[14,8,9]],n=3400,amt=.7,t=t*.25),s.dr,t);x=W.d.shot(cam,W_,H_,s.spp,1,threads=np.concatenate([Q,M,W.body(cam,beat=beat,glow=4.5,pulse=u if u<2 else None),wake(s.pose,round(t*FPS),key=s.name,amt=.9+.5*sub)]),minpx=.55,seed=f+1,lit=s.lit);return grade(x,1.22,bl=.12,seed=f)
 class Drop(Shot):
     """0:13.  inside the ribs, almost dark.  the bass lands, and it breathes in for the first time in a very long while"""
-    name='drop';t0=11.05;t1=17.55;lit=(1120,630);spp=3;hit=13.50
+    name='drop';t0=11.0;t1=17.55;lit=(1120,630);spp=3;hit=13.50
     def setup(s):
         n=s.dr.notes;s.ribnotes=[(t,(k-18)/19.,q) for t,k,q in n];r=np.random.default_rng(5);s.r=r
     def pose(s,t):
@@ -56,7 +56,7 @@ class Drop(Shot):
         return dict(REST,spine=[tuple(p) for p in S],breath=1.55*air+.16*shake,head=(25.-2.2*air,-4.,3.),gape=4.+1.6*air)
     def strings(s,t):
         """here every note has its place along the ribs: low ones by the tail, high ones by the head"""
-        S=s.W.S;lv=np.full(47,.0);sh=np.zeros(47);u=t-s.hit;low=.010+.11*ss(0,.8,u)+.20*s.dr.sub(t)*(u>0)
+        S=s.W.S;lv=np.full(47,.0);sh=np.zeros(47);u=t-s.hit;low=.004+.040*ss(0,.8,u)+.17*s.dr.sub(t)*(u>0)
         pos=[(w[1]*2+(w[2]<0)) if w[0]=='rib' else None for _,_,w in S];order={p:i for i,p in enumerate(pos) if p is not None}
         for i,p in enumerate(pos):
             if p is None:lv[i]=low*.55
@@ -126,7 +126,7 @@ def crack_lines(reach_,bright,tip=0.,z=0.,rad=.010,hole=0.,cold=(.62,.88,1.),hot
     near=np.exp(-(reach_-c[:,4])/1.3)*tip;b=(bright*np.exp(-c[:,4]*.10)+near*bright*3)[:,None]*c[:,5:6];C=np.array(cold)*b+np.array(hot)*(near*bright)[:,None]*c[:,5:6];q=np.zeros((len(c),16),np.float32);q[:,0:2]=c[:,:2];q[:,3:5]=c[:,2:4];q[:,2]=q[:,5]=z;q[:,6:9]=q[:,9:12]=C;q[:,12]=rad*(.4+.8*c[:,5]);return q
 class Under(Shot):
     """1:58.  the drums are gone.  it hangs under the ice, gathers itself, and goes"""
-    name='under';t0=118.33;t1=HIT;ice=0.
+    name='under';t0=118.3;t1=HIT;ice=0.
     def setup(s):s.path=Path([(-46,5,-23.5),(-31,3.2,-21.8),(-21.5,2.,-19.4),(-14.4,1.1,-16.),(-9.2,.6,-12.4),(-4.6,.2,-7.6),(-1.5,0,-3.),(0,0,0),(3.5,0,8.5)]);k=int(np.argmax(s.path.C[:,2]>1.));s.L0=float(np.interp(0,s.path.C[:k,2],s.path.L[:k]))
     def tip(s,t):return ease(t,[(118.2,-9.4),(119.4,-8.95),(119.95,-8.75),(120.25,-7.95),(120.75,-6.35),(121.05,-4.9),(121.4,-2.2),(HIT,.05),(HIT+.3,2.7)])
     def pose(s,t):
@@ -135,7 +135,7 @@ class Under(Shot):
         ph=ease(t,[(118.2,-1.02*math.pi),(118.9,-.84*math.pi),(119.45,-.55*math.pi),(119.78,-.24*math.pi),(120.02,.02*math.pi),(120.45,.52*math.pi),(120.89,1.02*math.pi),(121.30,1.53*math.pi),(HIT,2.0*math.pi),(HIT+.4,2.45*math.pi)]);amp=ease(t,[(118.2,.34),(118.9,.44),(119.5,.86),(120.0,1.06),(120.5,1.10),(120.9,1.14),(HIT,1.05),(HIT+.4,.9)]);pin=ss(120.7,121.5,t);sway=.12*math.sin(t*1.1)
         A=[dict(e=-.05-.30*pin+sway*g,e1=.42-.2*pin,w=.18+.85*pin,w1=.42+.35*pin,flap=1.-.6*pin) for g in(1,-1)];return swim(s.path,s.L0+s.tip(t)-4.86,ph+STROKE-math.pi*.0,amp=amp,roll=-12-8*ss(118.4,121.7,t)-16*pin,t=t,breath=ss(118.4,119.9,t)-.75*ss(120.0,121.6,t),gape=5.5-3.8*ss(119.6,120.8,t),eye=blink(t,(119.0,)),seed=5,arms=A)
     def cam(s,t,A=None):
-        u=t-s.t0;k=ss(119.9,HIT,t);tip=s.tip(t);eye=np.array([mix(-13.2,-8.2,k)+.12*math.sin(t*.9),-24.5+.55*u*.3+.10*math.sin(t*.7),mix(-16.8,-12.6,k)]);aim=np.array([mix(-15.4,-8.2,ss(118.6,121.9,t)),.5,mix(-12.6,-7.2,ss(118.6,121.9,t))]);jolt=.05*math.exp(-abs(t-120.93)*7);return look(eye,aim+np.array([jolt*math.sin(t*61),0,jolt*math.cos(t*53)]),mix(62,60,k),roll=-3+2.*math.sin(t*.4),lens=.010,focus=24.)
+        u=t-s.t0;k=ss(119.9,HIT,t);tip=s.tip(t);eye=np.array([mix(-13.2,-8.2,k)+.12*math.sin(t*.9),-24.5+.55*u*.3+.10*math.sin(t*.7),mix(-16.8,-12.6,k)]);aim=np.array([mix(-15.4,-8.2,ss(118.6,121.9,t)),.5,mix(-12.6,-7.2,ss(118.6,121.9,t))])+np.array([-1.2,0,-2.7])*ss(119.6,120.4,t)*(1-.8*ss(121.0,121.65,t));jolt=.05*math.exp(-abs(t-120.93)*7);return look(eye,aim+np.array([jolt*math.sin(t*61),0,jolt*math.cos(t*53)]),mix(62,60,k)+11*ss(119.7,120.5,t)*(1-.75*ss(121.15,121.65,t)),roll=-3+2.*math.sin(t*.4),lens=.010,focus=24.)
     def frame(s,f):
         t=s.t0+f/FPS;P=s.pose(t)
         if s.W is None:s.build(P)
@@ -143,7 +143,7 @@ class Under(Shot):
         M=sparks_on(motes(W.L,[(-13,-13,-30),(13,13,-.2)],n=3600,amt=.8,t=t*.12),s.dr,t);x=W.d.shot(cam,W_,H_,s.spp,1,threads=np.concatenate([Q,M,W.body(cam,beat=beat,glow=3.6,amt=.72+.28*(1-quiet)),wake(s.pose,round(t*FPS),key=s.name,amt=1.6),crack_lines(17*ss(121.33,HIT+.05,t)**1.4,6.*ss(121.30,HIT,t),1.,-.34,.017)]),minpx=.60,seed=f+1,lit=s.lit);return grade(x,1.75+.5*ss(121.3,HIT,t),bl=.13,seed=f)
 class Breach(Shot):
     """2:02.  the same second, seen from the shore: the lake opens, and it does not fall back"""
-    name='breach';t0=HIT;t1=127.40;S=1.25;O=np.array([0.,41.,-1.2])
+    name='breach';t0=HIT;t1=128.45;S=1.25;O=np.array([0.,41.,-1.2])
     def setup(s):
         s.path=Path([(0,.6,-44),(0,.3,-26),(0,0,-10),(0,0,0),(-.15,0,6.5),(-1.3,-.4,12.),(-4.9,-1.0,16.0),(-10.6,-1.2,18.0),(-18,-.4,18.0),(-28,1.5,16.8)]);k=int(np.argmax(s.path.C[:,2]>1.));s.L0=float(np.interp(0,s.path.C[:k,2],s.path.L[:k]));r=np.random.default_rng(2)
         import stagehand as SH,engine as En;s.SH=SH;s.En=En;s.F=SH.Film([dict(t=900.,w='sky',kind='pip',u=0,v=.5,c='gold',c2='gold',r=.1)],1000.,looks=[(HIT-2,(0,41))]);s.F.lake(0,1000,[(0,(0,0,.96)),(1,(0,0,.96))],extra=s.scene)

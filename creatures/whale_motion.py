@@ -73,6 +73,49 @@ class Stirring(Rest):
         s.O,s.J=place(P);d=s.d;d.clear();d.inst(s.ground,tint=d.BAKED)
         for i,(n,R,p) in zip(s.id,s.O):d.inst(i,np.abs(np.linalg.det(R))*np.asarray(R),p,d.BAKED)
         d.commit();s.S=strings(s.J)
+# ═════ from lying down to swimming
+def lie(air=0.,shake=0.,tail=0.,tail_t=0.,fingers=(0.,0.),t=0.,gape=4.,eye=0.,breath=None):
+    """asleep on the bottom, in the same terms as swim(), so that one can become the other.  tail 0..1: how far it has lifted out of the silt, root first.  fingers: how far each hand has stirred"""
+    S=np.array(REST['spine'],float);k=np.arange(len(S));S[:,2]+=np.interp(k,[0,1,3,5,7,10],[.02,.07,.15,.14,.05,0.])*air+.018*shake*np.sin(k*1.7)
+    c=Curve([tuple(p) for p in S]);n=420;s=np.linspace(0,14.2,n);C=np.stack([np.interp(s,c.L,c.C[:,q]) for q in range(3)],1)-np.clip(s-c.L[-1],0,None)[:,None]*c.F[-1][:,0];F=np.stack([[np.interp(s,c.L,c.F[:,i,j]) for j in range(3)] for i in range(3)]).transpose(2,0,1)
+    if tail>0:       # the tail rises like something remembering how: root first, tip last, then a slow sway
+        ds=s[1]-s[0];q=np.clip(tail*1.9-np.clip((s-5.5)/8.,0,1)*.9,0,1);q=q*q*(3-2*q);up=q*np.clip((s-5.5)/3.,0,1)*.62+.10*np.sin(tail_t*1.55-s*.42)*q*np.clip((s-6)/7,0,1);side=.12*np.sin(tail_t*.9-s*.3)*q*np.clip((s-6)/7,0,1);b=-F[:,:,0];z=np.array([0,0,1.]);b=unit(b*np.cos(up)[:,None]+z*np.sin(up)[:,None]+F[:,:,1]*side[:,None]);D_=np.zeros((n,3));D_[1:]=np.cumsum((b[1:]+b[:-1])*.5*ds,0);C=C[0]+D_
+    f=-unit(np.gradient(C,axis=0));Y=unit(F[:,:,1]-f*(F[:,:,1]*f).sum(1,keepdims=True));F=np.stack([f,Y,np.cross(f,Y)],2);cv=Curve.made(C,F);P=dict(curve=cv,armbody=True,breath=(1.55*air+.16*shake) if breath is None else breath,gape=gape+1.6*air,eye=eye,head=(25.-2.2*air,-4.,3.),pitch=0.,flex=-.12,lift=-.08,arm=[],armup=[])
+    p,R=cv.at(AT[NC+2])
+    for q,g in enumerate((1,-1)):
+        M=np.array([1.,g,1.]);sh=p+R@np.array([-.02,1.36*g,-1.30]);W=spline(np.array(REST['arm'][q],float)*M,14)+sh;u=np.linspace(0,1,14);W[:,2]=np.maximum(W[:,2],.11+.04*np.exp(-u*3));h=fingers[q];W[:,2]+=h*(.62*u**1.7+.16*np.sin(t*1.3-u*3.2)*u);W[:,0]+=.22*h*u**2;W[:,1]-=g*.20*h*u**2;P['arm'].append(((W-sh)@R)*M);P['armup'].append(tuple(R.T@np.array([0,0,1.])))
+    return P
+def become(A,B,k,k_arm=None,k_head=None):
+    """a pose between two others, without stretching anything.  k: 0..1, or one number for each of 420 places down the back"""
+    k=np.broadcast_to(np.asarray(k,float),(420,));a,b=A['curve'],B['curve'];K=k[:,None];d=unit(-a.F[:,:,0]*(1-K)-b.F[:,:,0]*K);ds=14.2/419;i=int(3.2/ds);C=np.zeros((420,3));C[1:]=np.cumsum((d[1:]+d[:-1])*.5*ds,0);C+=a.C[i]*(1-k[i])+b.C[i]*k[i]-C[i];f=-unit(np.gradient(C,axis=0));Y=a.F[:,:,1]*(1-K)+b.F[:,:,1]*K;Y=unit(Y-f*(f*Y).sum(1,keepdims=True));ka=k[80] if k_arm is None else k_arm;kh=k[0] if k_head is None else k_head;mix_=lambda x,y,q:np.asarray(x,float)*(1-q)+np.asarray(y,float)*q
+    return dict(curve=Curve.made(C,np.stack([f,Y,np.cross(f,Y)],2)),armbody=True,breath=float(mix_(A['breath'],B['breath'],kh)),gape=float(mix_(A['gape'],B['gape'],kh)),eye=float(mix_(A['eye'],B['eye'],kh)),head=tuple(mix_(A['head'],B['head'],kh)),pitch=float(mix_(A['pitch'],B['pitch'],k[-1])),flex=float(mix_(A['flex'],B['flex'],k[-1])),lift=float(mix_(A['lift'],B['lift'],k[-1])),arm=[mix_(x,y,ka) for x,y in zip(A['arm'],B['arm'])],armup=[tuple(unit(mix_(x,y,ka))) for x,y in zip(A['armup'],B['armup'])])
+class Sea(Moving):
+    """one whale for a whole film.  dirty: her bones keep the silt of the lake bed.  .ice: how high the ceiling hangs, or None.  .floor: None, 'bed' (she lies here) or 'print' (she lay here)"""
+    def __init__(s,P,fine=.6,dirty=False,floor=(),m=1500):
+        B=bones(fine);d=s.d=Deep();d.set(zb=-90. if not dirty else 0.);names=list(B);s.dirty=dirty;s.em=d.mesh(eyeball(),EYE,4);s.ice=None;s.floor=None;s.gaze=np.eye(3);s.iris=(.62,0.);s.more=[];s.grounds={}
+        O,J=place(REST)
+        if dirty:s.id=[d.baked([d.bake(B[n],BONE,names.index(n)*.7+(.31 if np.linalg.det(R)<0 else 0),R,p,(1,1,1,0),world=False)]) for n,R,p in O]
+        else:s.id={n:d.baked([d.bake(B[n],BONE,names.index(n)*.7,tint=(1.12,0,0,0),world=False)]) for n in names}
+        if floor:
+            T=np.concatenate([(B[n].v[::37,:3]@np.asarray(R).T+p) for n,R,p in O]);st=[lb.stone(k,.03) for k in range(7)]
+            for kind in floor:
+                d.set(zb=0.);b=lb.Bed(touch=T,n=1200,imprint=.20 if kind=='print' else 0.);s.bed=b;parts=[d.bake(b.mesh(),BED)];r=np.random.default_rng(4)
+                for k in range(150):
+                    a=r.uniform(0,TAU);q=r.uniform(3,17);x,y=-4.5+math.cos(a)*q*1.1,math.sin(a)*q*.9
+                    if min(np.hypot(T[::40,0]-x,T[::40,1]-y))<.5:continue
+                    z=min(.07*(1-r.random())**-.55,.75)*(1+.5*(q>11));R=rot('z',r.uniform(0,360))@rot('x',r.uniform(-25,25))*z;parts.append(d.bake(st[k%7],STONE,k,R,(x,y,b.height(x,y)+z*.18)))
+                s.boat=np.array([.9,6.1]);x,y=s.boat;parts.append(d.bake(rowboat(),WOOD,3,rot('z',196)@rot('x',13)@rot('y',-7)*1.12,(x,y,b.height(x,y)-.02),(3.4,0,0,0)));s.grounds[kind]=d.baked(parts)
+        s.roof=d.mesh(lb.ceiling(z=0.,size=80.),ICEM);s.A=Alive(P,m=m);s.lev=np.full(47,.3);s.S=strings(s.A.J);s.hp,s.hR=s.A.heartat;s.ref();s.P=P;s.put()
+    def put(s):
+        d=s.d;d.clear()
+        for i,(n,R,p) in enumerate(s.A.O):d.inst(s.id[i] if s.dirty else s.id[n],R,p,d.BAKED)
+        o=s.A.open*getattr(s,'awake',1.)          # behind closed lids there is no eye to see; it comes forward as they open
+        for q in(0,1):
+            if o>.02:p,F=s.A.eyeframe(q);G=s.gaze if q==0 else np.diag([1.,-1,1])@s.gaze@np.diag([1.,-1,1]);k=.40+.60*ss(0,.55,o);d.inst(s.em,F@G*k,p-F[:,0]*.05*(1-k),(1,s.iris[0],s.iris[1],0))
+        if s.ice is not None:d.inst(s.roof,t=(0,0,s.ice),tint=(1,0,0,0))
+        if s.floor:d.inst(s.grounds[s.floor],tint=d.BAKED)
+        for i,R,p,t in s.more:d.inst(i,R,p,t)
+        d.commit()
 def shed(P):
     """the edges that leave threads behind in the water: fluke edges and flipper tips"""
     c=P['curve'];m=12;F=flukes(c,P['flex'],P['lift'],P['pitch'],n=14,m=m);o=[F[k*2*m+m-1,j] for k in(0,1) for j in(3,5,7,9,10,11,12,13)];p,R=c.at(AT[NC+2])
