@@ -219,7 +219,7 @@ def paint(f):
             for q in deep:q and q(refl)
             if f.aur>.2:
                 q8=np.empty((OH//8,OW//8,3),np.float32);Y.icesky(sc.h,P(v),OW//8,OH//8,P(sc.sky),512,384,P(q8));q8=cv2.GaussianBlur(q8,(0,0),sigmaX=1.,sigmaY=5.);refl+=cv2.resize(q8,(OW//2,OH//2),interpolation=cv2.INTER_LINEAR)*.42
-            a=cv2.GaussianBlur(refl,(0,0),sigmaX=1.1,sigmaY=4.2 if not elk_on(t-2) else 2.2);b=cv2.resize(refl,(OW//8,OH//8),interpolation=cv2.INTER_AREA);b=cv2.GaussianBlur(b,(0,0),sigmaX=1.6,sigmaY=15.);a=a*.80+cv2.resize(b,(OW//2,OH//2),interpolation=cv2.INTER_LINEAR)*.80;a=np.ascontiguousarray(cv2.resize(a,(OW,OH),interpolation=cv2.INTER_LINEAR));X.addice(OW,OH,P(out),P(im),P(a),F_(1.6));T0=tick('ice',T0)
+            a=cv2.GaussianBlur(refl,(0,0),sigmaX=.9 if getattr(f,'crisp',0) else 1.1,sigmaY=1.5 if getattr(f,'crisp',0) else 4.2 if not elk_on(t-2) else 2.2);b=cv2.resize(refl,(OW//8,OH//8),interpolation=cv2.INTER_AREA);b=cv2.GaussianBlur(b,(0,0),sigmaX=1.6,sigmaY=15.);a=a*(.95 if getattr(f,'crisp',0) else .80)+cv2.resize(b,(OW//2,OH//2),interpolation=cv2.INTER_LINEAR)*(.24 if getattr(f,'crisp',0) else .80);a=np.ascontiguousarray(cv2.resize(a,(OW,OH),interpolation=cv2.INTER_LINEAR));X.addice(OW,OH,P(out),P(im),P(a),F_(1.6));T0=tick('ice',T0)
     if rows and getattr(f,'hop',None):
         for i,r in enumerate(rows):r[2]+=f.hop(i,t)
     if rows:R=f32(rows);C.people(sc.h,En.MAN.h,len(R),P(R),P(v),OW,OH,P(out),P(zo))

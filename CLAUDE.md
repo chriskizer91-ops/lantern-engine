@@ -5,7 +5,7 @@ Christopher (GitHub `chriskizer91-ops`) can't code and uses a phone. He sends a 
 ## Start (about half a minute)
 
 ```
-sh setup.sh            # python parts, compiles 5 C files, opens the 9 places (2.5 GB on disk)
+sh setup.sh            # python parts, compiles 6 C files, opens the 9 places (2.5 GB on disk)
 python3 lantern.py help
 ```
 
@@ -18,7 +18,7 @@ python3 lantern.py help
 3. Full film: same command without `--stills`, add `--phone` for a small copy. Run it in the background; it takes about 1 s of processor time per picture. If it is stopped, the same command carries on where it left off. Change the show, though, and you must use a new `--out` folder, or the old pieces are reused.
 4. Send him the film and the phone copy. Never commit films or songs to this repo.
 
-The look is chosen in `render.open_film`: `storm` if the song is heavy and has three or more long holes in the bass, else `fireworks`. Force it with `--style`.
+The look is chosen in `render.open_film`: `storm` if the song is heavy and has three or more long holes in the bass, else `fireworks`. Force it with `--style`. The third look, `--style duel` (the angel and the Maw), is never chosen by itself.
 
 He hears things you can't. Ask him where it felt right.
 
@@ -32,6 +32,8 @@ He hears things you can't. Ask him where it felt right.
 - Light in a place is about 7 times brighter on screen than the number you type (exposure). New solid things (`tris`) want colours of .001–.05, glowing lines .1–.5.
 - Anything solid drawn over the ice must clear the ice mask under it, or reflections show through.
 - Flashing: keep full-screen flashes to 3 a second at most. `python3 tests/flash.py film.mp4` measures it.
+- **Motion:** Christopher saw the storm elk's headbanging as a glitch, and wants no reindeer in the duel look. Nothing solid should snap on a beat. Let it swell *before* the hit and arrive on it (`swell`, `bite` in `duel.py`), and put the sharpness into light, teeth and cuts. Nothing may jump: every count that grows needs `ss()` around each step.
+- He likes abstract, patterned, too big to understand. Glimpses first, the whole thing late.
 - Look at full-size stills of the busiest moments before a full render. A render is an hour; a still is a second.
 
 ## How it works
@@ -43,6 +45,7 @@ Every place was rendered once in Blender/Cycles with **each group of lamps as it
 | `engine/song.py`, `listen.c` | Listener. Onsets in 37 bands → tempo by self-similarity → every tempo walks the song at once (bar-pointer Viterbi) → beats settled on the exact start of each sound → bar lines from bass and chord changes → parts, loudness, repeats, hits, tune |
 | `engine/choreo.py` | `Show(M)` turns hits into fireworks, `film(M,…)` adds cameras and words. This is where the taste lives |
 | `engine/storm.py`, `storm.c` | The heavy look. `Story(M)` reads the song: `holes` (bass gone, world freezes), `blows` (big hits: camera, giant, jaws), `bolts` (lightning), `grow(T)` 0…1 how far the story has come. `Giant`, `Jaws`, `cracks`, `pit`, `strike`, then `plan` for the cameras |
+| `engine/duel.py`, `duel.c` | The angel and the Maw. `Blades` builds everything from rings of blades (`ring(c, frame, angle, radius, length, lean, curl, width…)`). `Wheel` the sky, `Lake` the mouth, throat and frost crystals, `under` the rings below the ice, `rows` the closing teeth. `film` finds the three long silences (reveal, before, after) and hangs the story on them |
 | `engine/stagehand.py` | `Film`: `.lake .square .valley .faces` shots, `.say` words, `.picture(T)` |
 | `engine/fireworks.py`, `fw.c`, `sky.c` | Fireworks, their light on snow and ice, reflections, smoke, the elk of light |
 | `engine/engine.py`, `light.py`, `paint.c` | Places, relighting, people, snow, glow, lettering |

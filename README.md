@@ -25,12 +25,14 @@ Things you can ask for:
 - a small, quick draft first, to see if you like it
 - only a part of the song
 
-## Two looks
+## Three looks
 
-It picks one by listening, or you can say which you want.
+It picks fireworks or storm by listening, or you can say which you want. The third one you have to ask for.
 
 - **Fireworks.** A New Year's show over the frozen lake. For most music.
 - **Storm.** For heavy music. The sky turns red, lightning lands on the big hits, the ice cracks open into jaws, and a giant elk with burning antlers rises behind the mountains and nods to the beat. When the song drops out, the whole world freezes: the snow hangs still, everything turns to ice, and he turns his head to look at you. Then the drop breaks it open again.
+
+- **The angel and the Maw.** Cosmic horror, for heavy songs with long silences. A wheel of blades and eyes fills the sky, and the whole lake turns out to be rings of teeth. The quiet belongs to the sky, the heavy belongs to the lake, and at the end you find out what they really are. Say "use the duel look".
 
 ## What it hears (fireworks look)
 
