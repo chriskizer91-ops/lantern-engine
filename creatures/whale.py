@@ -173,6 +173,9 @@ class Curve:
     """a line through space with a smooth frame along it: forward, left, up"""
     def __init__(s,P,n=400,roll=0.,up=(0,0,1)):
         C=spline(P,n);s.C=C;s.L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))];f=-unit(np.gradient(C,axis=0));u=np.broadcast_to(np.asarray(up,float),f.shape);y=unit(np.cross(u,f));z=np.cross(f,y);r=np.radians(np.interp(np.linspace(0,1,n),np.linspace(0,1,len(roll)),roll) if np.ndim(roll) else np.full(n,roll))[:,None];s.F=np.stack([f,y*np.cos(r)+z*np.sin(r),z*np.cos(r)-y*np.sin(r)],2)   # columns x y z
+    @classmethod
+    def made(k,C,F):
+        s=k.__new__(k);s.C=C;s.F=F;s.L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))];return s
     def at(s,d):
         p=np.array([np.interp(d,s.L,s.C[:,k]) for k in range(3)])
         if d<0:p=s.C[0]+s.F[0][:,0]*-d
@@ -182,9 +185,12 @@ def rot(ax,deg):a=math.radians(deg);c,s=math.cos(a),math.sin(a);return np.array(
 FLIP=np.diag([1.,-1.,1.])
 REST=dict(spine=[(0,0,1.10),(-.75,.03,1.56),(-1.9,.10,2.04),(-3.3,.22,2.30),(-4.9,.34,2.26),(-6.6,.30,1.90),(-8.3,.02,1.40),(-9.9,-.55,.95),(-11.3,-1.30,.62),(-12.5,-2.25,.42),(-13.1,-2.9,.36)],head=(25.,-4.,3.),gape=4.,
     floor=.11,arm=[[(0,0,0),(-.22,.50,-.30),(-.62,1.25,-.52),(-1.25,2.10,-.62),(-2.1,2.95,-.66),(-3.1,3.55,-.68)],[(0,0,0),(-.38,.46,-.32),(-1.05,1.02,-.52),(-1.95,1.60,-.62),(-3.0,2.10,-.66),(-4.1,2.40,-.68)]])
+def rib_move(j,b,fan=0.):
+    """a breath: each rib swings out and forward about its own head, the long middle ones most.  (turn, shift)"""
+    k=b*np.interp(j,[0,2,6,10,13],[.35,.8,1.,.9,.6]);R=rot('x',4.6*k)@rot('y',-3.2*k+fan);h=rib_curve(j,9)[0];return R,h-R@h
 def place(P=REST):
     """where every bone goes: [(mesh name, 3x3, place, seed)], and the frames other things hang on"""
-    c=Curve(P['spine'],roll=P.get('roll',0.));O=[];J={}
+    c=P.get('curve') or Curve(P['spine'],roll=P.get('roll',0.));O=[];J={};J['breath']=P.get('breath',0.)
     p0,R0=c.at(-.06);h=P['head'];RS=R0@rot('y',-h[0])@rot('z',h[1])@rot('x',h[2]);O.append(('skull',RS,p0+RS@np.array([.05,0,.03])));sk=O[-1];J['skull']=(sk[1],sk[2]);piv=np.array([.14,0,-.66])
     for s in(1,-1):Rj=RS@rot('y',P['gape']);M=np.diag([1.,s,1.]);O.append(('jaw',Rj@M,sk[2]+RS@piv-Rj@piv));J['jaw']=(Rj,O[-1][2])
     J['v']=[]
@@ -193,16 +199,17 @@ def place(P=REST):
         if 32<=i<46:q=R@np.array([-LC[i]*.55,0,-HC[i]*.5-.05]);O.append((f'c{i}',R,p+q))
     for j in range(14):
         p,R=J['v'][NC+j]
-        for s in(1,-1):O.append((f'r{j}',R@np.diag([1.,s,1.])@rot('y',P.get('fan',0)),p))
+        Rb,pb=rib_move(j,J['breath'],P.get('fan',0))
+        for s in(1,-1):M=np.diag([1.,s,1.]);O.append((f'r{j}',R@M@Rb,p+R@M@pb))
     p,R=J['v'][NC+1];O.append(('breast',R@rot('y',-6),p+R@np.array([.25,0,-1.62-.0])))
     p,R=J['v'][NC+NT+NL-1]
     for s in(1,-1):O.append(('hip',R@np.diag([1.,s,1.]),p+R@np.array([.1,.42*s,-.95-0.])))
     J['arm']=[];p,R=J['v'][NC+2]
     for q,s in enumerate((1,-1)):
-        S=np.array([-.02,1.36*s,-1.30]);sh=p+R@S;M=np.diag([1.,s,1.]);Rb=R@M@rot('x',17)@rot('y',-24);O.append(('blade',Rb,sh+R@np.array([0,0,.10])));W=np.array(P['arm'][q],float)*[1,s,1];W=sh+(W@P['armR'][q].T if 'armR' in P else W);W[:,2]=np.maximum(W[:,2],P.get('floor',-1e9)+.04*np.exp(-np.arange(len(W))*.6)) if 'floor' in P else W[:,2];cv=Curve(W,200,up=P.get('armup',(0,0,1)));cv.L0=cv.L
-        J['arm'].append((cv,s))
+        S=np.array([-.02,1.36*s,-1.30]);sh=p+R@S;M=np.diag([1.,s,1.]);Rb=R@M@rot('x',17)@rot('y',-24);O.append(('blade',Rb,sh+R@np.array([0,0,.10])));W=np.array(P['arm'][q],float)*[1,s,1];W=sh+(W@R.T if P.get('armbody') else W);W[:,2]=np.maximum(W[:,2],P.get('floor',-1e9)+.04*np.exp(-np.arange(len(W))*.6)) if 'floor' in P else W[:,2];cv=Curve(W,200,up=R@np.array(P['armup'][q])*1. if P.get('armbody') else P.get('armup',(0,0,1)));cv.L0=cv.L
+        J['arm'].append((cv,s));sg=np.sign(cv.at(.1)[1][:,1]@R[:,0])
         for k,a in enumerate(arm()):
-            m0,m1=np.array(a[1]),np.array(a[2]);m=(m0+m1)/2;e,F=cv.at(m[0]);out=-F[:,0];front=F[:,1]*(-1 if s>0 else 1);front=front if (front@R[:,0])>0 else -front;up=np.cross(out,front);B=np.stack([out,front,up],1)     # arm space: s, c, n
+            m0,m1=np.array(a[1]),np.array(a[2]);m=(m0+m1)/2;e,F=cv.at(m[0]);out=-F[:,0];front=F[:,1]*sg;up=np.cross(out,front);B=np.stack([out,front,up],1)     # arm space: s, c, n
             O.append((f'a{k}',B,e+B@np.array([0,m[1],0])-B@np.array([m[0],m[1],0])))
     return O,J
 
@@ -211,7 +218,7 @@ def strings(J):
     """[(top, bottom, which)] longest first, so string 0 is the lowest note.  which: ('rib',j,side) or ('mouth',k,side)"""
     S=[]
     for j in range(14):
-        p,R=J['v'][NC+j];C=rib_curve(j,60)
+        p,R=J['v'][NC+j];Rb,pb=rib_move(j,J.get('breath',0.));C=rib_curve(j,60)@Rb.T+pb
         for s in(1,-1):M=np.diag([1.,s,1.]);S.append((p+R@M@(C[9]+[.0,-.035,-.045]),p+R@M@(C[55]+[.01,-.035,.0]),('rib',j,s)))
     RS,ps=J['skull'];Rj,pj=J['jaw'];Jc=jaw_curve(200)
     for k in range(10):

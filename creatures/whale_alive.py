@@ -21,20 +21,21 @@ def lips(s,gape=0.):
     x=-s;o=outline(s).T;w,top,mid,bot=o;Jc=jaw_curve(120);yu=np.interp(x,_X,_Y+_A)+.10;zu=np.array([arch(min(q,4.5)) for q in x])-np.interp(x,_X,_D+_A*.42)-.02;yl=np.interp(x,Jc[:,0],Jc[:,1])+.20;zl=np.interp(x,Jc[:,0],Jc[:,2])+.13-math.sin(math.radians(gape))*x
     tip=np.clip((x-4.35)/.45,0,1);yu=yu*(1-tip**2.6)+.035;zu=zu-tip*.03;yl=yl*np.sqrt(np.clip(1-np.clip((x-4.2)/.66,0,1)**2,0,1))+.02;zl=zl-.02*tip
     k=np.clip((x-1.30)/1.0,0,1);k=k*k*(3-2*k);h=np.clip((x-.6)/1.,0,1);h=h*h*(3-2*h);yc=w;zc=mid+.10*h;return yc*(1-k)+yu*k,zc*(1-k)+zu*k,yc*(1-k)+yl*k,zc*(1-k)+zl*k
-def skin(P,R,s,th,gape=0.):
+def skin(P,R,s,th,gape=0.,b=0.):
     """points on the body.  s: (n,), th: (m,n) angle round it, 0 along the back, the lips at the middle.  gives (m,n,3)"""
     w,top,mid,bot=outline(s).T;yu,zu,yl,zl=lips(s,gape);x=-s;top=np.array([arch(min(max(q,0),4.5)) for q in x])+.12+.05*np.exp(-((x-1.1)/.5)**2)-np.clip(x-4.45,0,1)*.35+.035*np.clip((x-3.9)/.4,0,1);j=np.clip((x-.35)/1.1,0,1);j=j*j*(3-2*j);top=outline(s).T[1]*(1-j)+top*j;tp=np.clip((x-4.44)/.42,0,1);top=zu+(top-zu)*np.sqrt(np.clip(1-tp*tp,0,1))+.0;bot=np.minimum(bot,zl-.30*np.clip((x-.2)/1.5,0,1)*np.clip((4.95-x)/.7,.10,1)-.16*np.clip((3.6-x)/2,0,1)*np.clip(x/1.,0,1))
     c,q=np.abs(np.cos(th)),np.abs(np.sin(th));up=np.cos(th)>0;sg=np.sign(np.sin(th)+1e-9);narrow=1-.42*np.clip((x-.9)/1.6,0,1)*c**1.6
     y=np.where(up,yu*q**.95*narrow,yl*q**.72);z=np.where(up,zu+(top-zu)*c**1.02,zl+(bot-zl)*c);y=y*sg
     under=np.where(up,0,c)**.8*np.clip((7.0-s)/2.5,0,1)*np.clip((s+4.7)/.8,0,1);pl=np.cos(th*30.)*.030*under;y=y*(1+pl/np.maximum(w,.2)*.6);z=z-pl*c
     f=np.exp(-((s-7.35)/.34)**2)*.24+np.exp(-((s-7.0)/.9)**2)*.09+np.exp(-((s-7.62)/.16)**2)*.16;z=z+f*np.exp(-(np.where(up,np.abs(np.sin(th)),9)/.16)**2)
+    if b:g=b*np.exp(-((s-2.6)/2.9)**2);y=y*(1+.045*g);z=z-np.where(up,0,c)*.13*g
     return P[None]+y[...,None]*R[None,:,:,1]+z[...,None]*R[None,:,:,2]
 def wing(cv,sgn,J,n=70,m=26,span=(-.05,5.15)):
     """a flipper: long, thin, knobbed along its front edge.  (m,n,3) lines running from shoulder to tip"""
-    t=np.linspace(*span,n);k=t/span[1];lead=np.interp(k,[0,.12,.35,.6,.85,.96,1.],[.34,.46,.52,.47,.18,-.16,-.505])+.075*np.maximum(0,np.sin(k*TAU*4.6+.6))**1.3*(k>.14)*(k<.97);tail=np.interp(k,[0,.12,.35,.6,.85,.96,1.],[-.60,-.60,-.62,-.68,-.70,-.62,-.515]);lead=lead-.0;thk=np.interp(k,[0,.2,.6,1.],[.30,.17,.085,.012])
+    t=np.linspace(*span,n);k=t/span[1];lead=np.interp(k,[0,.12,.35,.6,.85,.96,1.],[.34,.46,.52,.47,.18,-.16,-.505])+.075*np.maximum(0,np.sin(k*TAU*4.6+.6))**1.3*(k>.14)*(k<.97);tail=np.interp(k,[0,.12,.35,.6,.85,.96,1.],[-.60,-.60,-.62,-.68,-.70,-.62,-.515]);lead=lead-.0;thk=np.interp(k,[0,.2,.38,.6,1.],[.34,.25,.20,.12,.015])
     e=np.zeros((n,3));F=np.zeros((n,3,3))
     for i,q in enumerate(t):e[i],F[i]=cv.at(q)
-    p,Rv=J['v'][NC+2];out=-F[:,:,0];fr=F[:,:,1];fr=fr*np.sign((fr@Rv[:,0]))[:,None];up=np.cross(out,fr);a=np.linspace(0,TAU,m,endpoint=False);c,q=np.cos(a)[:,None],np.sin(a)[:,None];mid=(lead+tail)/2;hw=(lead-tail)/2;C=mid+hw*c;prof=np.sqrt(np.clip(1-c*c,0,1))*np.sign(q)*(.72+.28*c);return e[None]+C[...,None]*fr[None]+(prof*thk)[...,None]*up[None],C,k
+    p,Rv=J['v'][NC+2];out=-F[:,:,0];fr=F[:,:,1];fr=fr*np.sign(fr[2]@Rv[:,0]);up=np.cross(out,fr);a=np.linspace(0,TAU,m,endpoint=False);c,q=np.cos(a)[:,None],np.sin(a)[:,None];mid=(lead+tail)/2;hw=(lead-tail)/2;C=mid+hw*c;prof=np.sqrt(np.clip(1-c*c,0,1))*np.sign(q)*(.72+.28*c);return e[None]+C[...,None]*fr[None]+(prof*thk)[...,None]*up[None],C,k
 def flukes(c,flex=0.,lift=0.,pitch=0.,n=90,m=120,span=2.75):
     """the tail: two great leaves of thread.  no whale has a bone in them; what runs through them is sinew, outward from the root, like the barbs of a feather.
        (4m, n, 3): right top, right under, left top, left under.  the first and last line of each are its edges"""
@@ -60,39 +61,41 @@ ALIVE=dict(spine=[(0,0,0),(-.9,.0,.10),(-2.2,.0,.20),(-4.0,.02,.20),(-5.8,.10,-.
     arm=[[(0,0,0),(-.10,.70,-.22),(-.40,1.65,-.34),(-1.0,2.75,-.12),(-1.75,3.75,.42),(-2.6,4.55,1.10)],[(0,0,0),(-.12,.70,-.30),(-.50,1.62,-.62),(-1.2,2.65,-.70),(-2.05,3.60,-.42),(-3.0,4.35,.08)]])
 def s_(w,sv):g=np.linspace(sv[0],sv[-1],170);return np.stack([np.interp(sv,g,q) for q in g1(np.stack([np.interp(g,sv,q) for q in w],1),6).T])
 class Alive:
-    """the body as threads.  .lines: list of (points m n 3, directions, kind, along)"""
-    def __init__(s,P=ALIVE,n=170,m=1500,seed=3,wm=130):
-        s.O,s.J=place(P);s.c=Curve(P['spine'],roll=P.get('roll',0.));r=np.random.default_rng(seed);sv=np.unique(np.r_[np.linspace(OUT[0,0],13.80,n),np.linspace(EYE_S-.75,EYE_S+.75,70)]);n=len(sv);s.sv=sv;s.P,s.R=frames(s.J,s.c,sv)
+    """the body as threads.  .L: list of (points m n 3, directions, kind, along).  .move(pose) keeps every thread and moves it"""
+    def __init__(s,P=ALIVE,n=170,m=1500,seed=3,wm=130,fm=120):
+        r=np.random.default_rng(seed);sv=np.unique(np.r_[np.linspace(OUT[0,0],13.80,n),np.linspace(EYE_S-.75,EYE_S+.75,70),np.linspace(6.3,8.2,34)]);n=len(sv);s.sv=sv;s.wm=wm;s.fm=fm
         # threads run nose to tail, drifting a little round the body, closer together underneath in the grooves
-        a=np.concatenate([r.uniform(-math.pi,math.pi,m),np.arange(-15,16)*TAU/30+math.pi]);a=(a+math.pi)%TAU-math.pi;m=len(a);wob=np.stack([np.interp(sv,np.linspace(-4.9,13.80,9),r.normal(size=9)) for _ in range(m)])*.075;wob[-31:]*=.05;s.th=a[:,None]+s_(wob,sv);s.g=P['gape'];ht=np.pi/2;s.th=part(s.th,sv);i=int(np.argmin(np.abs(sv+1.3)));low=np.abs(s.th[:,i:i+1])>ht;r_=np.clip((sv[None]+1.25)/.8,0,1);r_=r_*r_*.7;A_=np.abs(s.th);A_=np.where(low,np.maximum(A_,ht+.012-r_),np.minimum(A_,ht-.012+r_));s.th=A_*np.where(s.th<0,-1.,1.);X=skin(s.P,s.R,sv,s.th,s.g);d=skin(s.P,s.R,sv,s.th+.004,s.g)-skin(s.P,s.R,sv,s.th-.004,s.g);N=unit(np.cross(np.gradient(X,sv,axis=1),d));s.L=[(X,-N,'body',np.broadcast_to(sv,(m,n)))]
-        for cv,sg in s.J['arm']:Y,C,k=wing(cv,sg,s.J,m=wm);N=normals(Y);cen=Y.mean(0,keepdims=True);N=N*np.sign(((Y-cen)*N).sum(2,keepdims=True)+1e-9);s.L.append((Y,N,'wing',np.broadcast_to(k*5,Y.shape[:2])))
-        F=flukes(s.c,P.get('flex',.35),P.get('lift',.10),P.get('pitch',0.));q=len(F)//4;N=[];pz=s.c.at(13.22)[1][:,2]
+        t=np.concatenate([r.uniform(-math.pi,math.pi,m),np.arange(-15,16)*TAU/30+math.pi]);t=(t+math.pi)%TAU-math.pi;m=len(t);wob=np.stack([np.interp(sv,np.linspace(-4.9,13.80,9),r.normal(size=9)) for _ in range(m)])*.075;wob[-31:]*=.05;th=part(t[:,None]+s_(wob,sv),sv);ht=np.pi/2
+        # and never cross the mouth
+        i=int(np.argmin(np.abs(sv+1.3)));low=np.abs(th[:,i:i+1])>ht;q=np.clip((sv[None]+1.25)/.8,0,1);q=q*q*.7;A=np.abs(th);A=np.where(low,np.maximum(A,ht+.012-q),np.minimum(A,ht-.012+q));s.th=A*np.where(th<0,-1.,1.);s.al=np.broadcast_to(sv,(m,n));s.move(P)
+    def move(s,P):
+        s.pose=P;s.O,s.J=place(P);s.c=P.get('curve') or Curve(P['spine'],roll=P.get('roll',0.));s.g=P['gape'];s.b=P.get('breath',0.);s.open=P.get('eye',1.);sv=s.sv;s.P,s.R=frames(s.J,s.c,sv);K=lambda e:skin(s.P,s.R,sv,s.th+e,s.g,s.b);X=K(0.);d=K(.004)-K(-.004);s.L=[(X,-unit(np.cross(np.gradient(X,sv,axis=1),d)),'body',s.al)]
+        for cv,sg in s.J['arm']:Y,C,k=wing(cv,sg,s.J,m=s.wm);N=normals(Y);cen=Y.mean(0,keepdims=True);N=N*np.sign(((Y-cen)*N).sum(2,keepdims=True)+1e-9);s.L.append((Y,N,'wing',np.broadcast_to(k*5,Y.shape[:2])))
+        F=flukes(s.c,P.get('flex',.35),P.get('lift',.10),P.get('pitch',0.),m=s.fm);q=len(F)//4;N=[];pz=s.c.at(13.22)[1][:,2]
         for i in range(4):Y=F[i*q:(i+1)*q];M=unit(np.cross(np.gradient(Y,axis=1),np.gradient(Y,axis=0)));N.append(M*np.sign((M@pz).mean())*(1 if i%2==0 else -1))
         s.L.append((F,np.concatenate(N),'fluke',13+np.broadcast_to(np.linspace(0,3,F.shape[1]),F.shape[:2])))
-        # its eye, the line of its mouth, and the knobs on its head, each of which once held a single hair
         s.eye=[];q=np.array([EYE_S-.02,EYE_S,EYE_S+.02]);j=np.searchsorted(sv,EYE_S);P3=np.stack([np.interp(q,sv,s.P[:,k]) for k in range(3)],1);R3=np.repeat(s.R[j:j+1],3,0);s.eyeR=R3[0]
-        for g in(1,-1):
-            Z=skin(P3,R3,q,np.array([[g*(EYE_T-.02)]*3,[g*EYE_T]*3,[g*(EYE_T+.02)]*3]),s.g);f=unit(np.cross(Z[1,2]-Z[1,0],Z[2,1]-Z[0,1]));f=f*np.sign(f@R3[0][:,1]*g);f=unit(f+.16*R3[0][:,0]+.03*R3[0][:,2]);s.eye.append((Z[1,1]-f*.060,f,g))
-        s.heartat=(s.J['v'][NC+4][0]+s.J['v'][NC+4][1]@np.array([.05,.06,-1.50]),s.J['v'][NC+4][1])
+        for g in(1,-1):Z=skin(P3,R3,q,np.array([[g*(EYE_T-.02)]*3,[g*EYE_T]*3,[g*(EYE_T+.02)]*3]),s.g,s.b);f=unit(np.cross(Z[1,2]-Z[1,0],Z[2,1]-Z[0,1]));f=f*np.sign(f@R3[0][:,1]*g);f=unit(f+.16*R3[0][:,0]+.03*R3[0][:,2]);s.eye.append((Z[1,1]-f*.060,f,g))
+        p,R=s.J['v'][NC+4];s.heartat=(p+R@np.array([.05,0,-1.42]),R)
     def knobs(s):
         K=[];i=lambda q:int(np.argmin(abs(s.sv-q)))
         for q,t in [(-4.45,0),(-4.05,0),(-3.6,0),(-3.1,0),(-2.6,0)]+[(-4.4+.42*k,g*(.78+.05*k)) for k in range(6) for g in(1,-1)]+[(-4.45+.46*k,g*(1.95+.05*(k%2))) for k in range(6) for g in(1,-1)]:
-            j=i(q);K.append(skin(s.P[j:j+1],s.R[j:j+1],s.sv[j:j+1],np.array([[t]]),s.g)[0,0])
+            j=i(q);K.append(skin(s.P[j:j+1],s.R[j:j+1],s.sv[j:j+1],np.array([[t]]),s.g,s.b)[0,0])
         for (Y,N,k,_) in s.L:
             if k=='wing':K+=[Y[0,j] for j in range(12,68,6)]
         return np.array(K)
     def eyeframe(s,i):
         p,f,g=s.eye[i];z=s.eyeR[:,2]-f*(f@s.eyeR[:,2]);z=unit(z);return p,np.stack([f,np.cross(z,f),z],1)
-    def lids(s,i,open_=1.,n=13,q=60):
+    def lids(s,i,open_=None,n=13,q=60):
         """the folds round the eye: fine curved lines, tighter near the ball"""
-        p,F=s.eyeframe(i);L=[];t=np.linspace(-1,1,q)
+        p,F=s.eyeframe(i);L=[];t=np.linspace(-1,1,q);open_=s.open if open_ is None else open_
         for k in range(n):
-            e=k/(n-1);w=.112+.150*e**1.25;h=.054*open_+.105*e**1.2
+            e=k/(n-1);w=.112+.150*e**1.25;h=.054*(open_*(1-e)+e)+.105*e**1.2
             for up in(1,-1):y=w*t;z=up*h*(1-np.abs(t)**2.1)*(1. if up>0 else .82)+.012*t*F[0,0]*0;x=np.sqrt(np.clip(.106**2-np.clip(np.hypot(y,z),0,.104)**2,0,1))*(1-e)**2+.035*(1-e)+.052-.058*e;L.append(p+x[:,None]*F[:,0]+y[:,None]*F[:,1]+z[:,None]*F[:,2])
         return np.array(L),np.repeat(np.linspace(0,1,n),2)
     def mouth(s):
         """four bright lines: upper and lower lip, both sides"""
-        q=np.linspace(-4.84,-.55,150);P=np.stack([np.interp(q,s.sv,s.P[:,k]) for k in range(3)],1);R=np.stack([[np.interp(q,s.sv,s.R[:,a,b]) for b in range(3)] for a in range(3)]).transpose(2,0,1);return skin(P,R,q,np.array([[g*(math.pi/2+e)] for g in(1,-1) for e in(-.004,.004)])*np.ones((1,150)),s.g)
+        q=np.linspace(-4.84,-.55,150);P=np.stack([np.interp(q,s.sv,s.P[:,k]) for k in range(3)],1);R=np.stack([[np.interp(q,s.sv,s.R[:,a,b]) for b in range(3)] for a in range(3)]).transpose(2,0,1);return skin(P,R,q,np.array([[g*(math.pi/2+e)] for g in(1,-1) for e in(-.004,.004)])*np.ones((1,150)),s.g,s.b)
 def shade(X,N,cam,moon=(.10,.16,1.),warm=None,cool=(.50,.80,1.),rim=(.42,.78,1.),k_moon=1.,k_rim=1.,k_warm=1.,far=.16,seed=0,broken=.55):
     """how a thread takes the light: the moon from above, the strings from inside, and the edge where the body turns away.  like the lines of an engraving"""
     v=unit(cam[:3]-X);f=(N*v).sum(2);m,n=X.shape[:2];r=np.random.default_rng(seed);own=np.exp(r.normal(size=(m,1))*.75-.28);t=np.linspace(0,1,n)[None];br=np.clip(.5+.9*np.sin(t*r.uniform(6,26,(m,1))+r.uniform(0,TAU,(m,1)))*np.sin(t*r.uniform(3,15,(m,1))+r.uniform(0,TAU,(m,1))),0,1);br=(1-broken)+broken*1.7*br

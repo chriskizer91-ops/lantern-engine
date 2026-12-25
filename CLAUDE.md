@@ -80,6 +80,13 @@ A second way of making pictures, beside the packed places: real light followed t
 | `creatures/portraits.py` | nine finished angles, `--test` for small ones |
 | `creatures/whale_set.py` | `Rest()` asleep on the lake bed, `Awake()` alive under the ice, `motes`. Poses are plain lists of points: `REST`, `SWIM` |
 
+| `creatures/whale_motion.py` | how she moves. `swim(path,d,ph,…)` gives a pose: a wave that grows from neck to tail, bones that never stretch, fluke and flipper tips that arrive late. `Moving(pose)` films it (`.move(pose)` each picture), `Stirring` is the sleeper that can breathe, `wake` the threads left in the water |
+| `creatures/song_drive.py` | `Drive(song, heard)`: every harp note on its own string, bass weight, hi-hats, bars |
+| `creatures/previz.py` | sketches of a movement, a second each. Always look at twelve of these first |
+| `films/harp_and_grime/shots.py` | the shots. `python3 shots.py swim sheet` (sketch) · `swim still 71 74` · `swim 0 999` (render) · `swim join out.mp4` |
+
+Movement, learned the hard way: one tail stroke per bar when cruising; never faster than about one stroke in 1.7 s, or an animal this size looks like a toy. Put strokes on the bass. Measure the biggest change of speed between two pictures at the tips (`shed`): under 0.5 m/s cruising, under 2.5 in a leap. Anything that opens or starts must begin at zero speed. Work the light out on a smaller picture (`lit=(960,540)`): half the time, same look. The breach is the deep studio drawn into place K through `f.deep`: same camera, `cam[16:18]` is the window offset.
+
 Learned the hard way: threads need a lot less light than you think (values near 1, not 10). Light them like an engraving, moon from above and strings from inside, or they look like a hologram. Anything with no light on its outside turns into a black hole in front of the threads. A light is a line, so it glows in the water by itself; keep helpers weak.
 
 Speed at 1280x720: about 2.5 s for each sample per dot. 3 or 4 samples are enough for moving pictures, 36 for a portrait.

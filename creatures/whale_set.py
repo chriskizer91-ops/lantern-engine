@@ -42,11 +42,14 @@ class Rest:
             t=np.linspace(0,1,25);X=a+(b-a)*t[:,None];z=unit(b-a);side=unit(np.cross(z,[1,.2,0]));fr=[(-1,1.),(-.72,.55),(-.40,.40),(0,.35),(.40,.40),(.72,.55),(1,1.)]
             for f,g in fr:Y=(X+side*(np.sin(math.pi*t)*am*f)[:,None])[None];Q.append(lines_(Y,np.broadcast_to(h*g*.30,Y.shape),rad*.8).reshape(-1,16))
         L+=list(extra);s.d.lights(L);s.L=np.array(L);return np.concatenate(Q).astype(np.float32) if Q else np.zeros((0,16),np.float32)
-def motes(L,box,n=7000,seed=8,t=0.,size=.0045,amt=1.,sky=(.002,.006,.009)):
-    """what drifts in the water, seen only where there is light"""
-    r=np.random.default_rng(seed);lo,hi=np.array(box,float);X=lo+(hi-lo)*((r.random((n,3))+np.array([.004,.002,-.006])*t)%1);X+=.10*np.sin(r.uniform(0,TAU,(n,3))+t*r.uniform(.2,.7,(n,3)));C=np.zeros((n,3))
+def lit_points(L,X,r,size=.0045,amt=1.,sky=(.002,.006,.009),each=None):
+    """small things in the water, seen only where there is light"""
+    n=len(X);C=np.zeros((n,3))
     for l in L:a,b=l[:3],l[3:6];ab=b-a;k=np.clip(((X-a)@ab)/(ab@ab),0,1);D=np.linalg.norm(X-a-ab*k[:,None],axis=1);C+=l[6:9]*(np.linalg.norm(ab)*.5/(D*(D+.5)+.03)*np.exp(-D*.10))[:,None]
-    C=(C**1.25+np.array(sky))*(np.exp(r.normal(size=n)*.9-.4)[:,None])*amt;q=np.zeros((n,16),np.float32);q[:,:3]=q[:,3:6]=X;q[:,6:9]=q[:,9:12]=np.minimum(C,40)*5;q[:,12]=size*np.exp(r.normal(size=n)*.45);q[:,13]=1;return q[C.max(1)>.01]
+    C=(C**1.25+np.array(sky))*(np.exp(r.normal(size=n)*.9-.4)[:,None])*amt*(1. if each is None else each[:,None]);q=np.zeros((n,16),np.float32);q[:,:3]=q[:,3:6]=X;q[:,6:9]=q[:,9:12]=np.minimum(C,40)*5;q[:,12]=size*np.exp(r.normal(size=n)*.45);q[:,13]=1;return q[C.max(1)>.01]
+def motes(L,box,n=7000,seed=8,t=0.,size=.0045,amt=1.,sky=(.002,.006,.009)):
+    """what drifts in the water"""
+    r=np.random.default_rng(seed);lo,hi=np.array(box,float);X=lo+(hi-lo)*((r.random((n,3))+np.array([.004,.002,-.006])*t)%1);X+=.10*np.sin(r.uniform(0,TAU,(n,3))+t*r.uniform(.2,.7,(n,3)));return lit_points(L,X,r,size,amt,sky)
 SWIM=dict(spine=[(0,0,0),(-.9,.0,-.06),(-2.2,.02,-.20),(-4.0,.10,-.52),(-5.8,.28,-1.05),(-7.6,.62,-1.72),(-9.2,1.10,-2.22),(-10.8,1.75,-2.36),(-12.1,2.40,-2.02),(-12.95,2.86,-1.52)],head=(4.,-4.,-5.),gape=6.,fan=0.,flex=.45,lift=.35,pitch=-14.,roll=[0,0,2,6,14,26,38,46],
     arm=[[(0,0,0),(-.02,.72,-.10),(-.22,1.70,.02),(-.70,2.78,.42),(-1.40,3.72,1.02),(-2.25,4.42,1.72)],[(0,0,0),(-.05,.72,-.16),(-.30,1.68,-.14),(-.85,2.72,.16),(-1.62,3.62,.66),(-2.52,4.30,1.28)]])
 class Awake:

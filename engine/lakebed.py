@@ -34,3 +34,27 @@ def stone(seed,h=.02):
 def ceiling(size=60.,n=700,z=14.,centre=(-4.5,0),seed=9,hole=None):
     """the underside of the ice"""
     w=np.linspace(-1,1,n)*size;X,Y=np.meshgrid(w+centre[0],w+centre[1]);big=_noise(n,14,seed,4);Z=z+big*.12+np.abs(_noise(n,40,seed+4,3))*.10;return grid(X[:,::-1],Y,Z)
+
+def floes(R=5.2,n=74,thick=.42,seed=6,hole=1.9):
+    """a round piece of lake ice, broken the way ice breaks: small pieces where it was hit, long ones further out, joined by cracks.
+       gives [(mesh round its own middle, middle)]"""
+    from scipy.spatial import Voronoi
+    r=np.random.default_rng(seed);a=r.uniform(0,2*np.pi,n);q=R*r.random(n)**.62;P=np.c_[np.cos(a)*q,np.sin(a)*q];b=np.arange(26)/26*2*np.pi;far=np.c_[np.cos(b),np.sin(b)]*(R*1.22)*(1+.10*np.sin(b*5+1)[:,None]);V=Voronoi(np.r_[P,far]);O=[]
+    for i in range(n):
+        g=V.regions[V.point_region[i]]
+        if not g or -1 in g:continue
+        C=V.vertices[g]
+        if np.abs(C).max()>R*1.6:continue
+        c=C.mean(0);t=np.arctan2(*(C-c).T[::-1]);C=C[np.argsort(t)];C=c+(C-c)*.985
+        # rough the edges
+        E=[]
+        for u,v in zip(C,np.roll(C,-1,0)):
+            L=np.linalg.norm(v-u);k=max(int(L/.16),1);s=np.arange(k)/k;w=np.array([-(v-u)[1],(v-u)[0]])/(L+1e-9);E.append(u+(v-u)*s[:,None]+w*(r.normal(size=k)*.028*(s>0))[:,None])
+        E=np.concatenate(E)-c;m=len(E);h=thick*r.uniform(.82,1.12);z=[0,-.06*h,-.55*h,-h];sh=[.975,1.,.97,.90];F=[];X=[];N=[];T=[]
+        def tri(A,B,D,top):n_=unit(np.cross(B-A,D-A));X.extend([A,B,D]);N.extend([n_]*3);T.extend([top]*3)
+        ring=[np.c_[E*k+(r.normal(size=(m,2))*.012 if j in(1,2) else 0),np.full(m,q)] for j,(k,q) in enumerate(zip(sh,z))]
+        for A,B in zip(ring[:-1],ring[1:]):
+            for j in range(m):k=(j+1)%m;tri(A[j],B[j],B[k],0.);tri(A[j],B[k],A[k],0.)
+        for j in range(m):k=(j+1)%m;tri(np.array([0,0,z[0]+.012]),ring[0][j],ring[0][k],1.);tri(np.array([0,0,z[-1]]),ring[-1][k],ring[-1][j],0.)
+        X=np.array(X);N=np.array(N);q=np.zeros((len(X),12),np.float32);q[:,:3]=X;q[:,3:6]=N;q[:,6]=1;q[:,7]=.5;q[:,11]=T;O.append((Mesh(q,np.arange(len(X),dtype=np.uint32).reshape(-1,3)),np.array([c[0],c[1],0.])))
+    return O

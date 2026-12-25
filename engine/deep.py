@@ -3,9 +3,9 @@ import ctypes as ct,numpy as np,math,cv2,time
 from paths import BUILD
 D=ct.CDLL(BUILD+'/deep.so');D.deep_new.restype=ct.c_void_p
 p=lambda a:a.ctypes.data_as(ct.c_void_p);f32=lambda a:np.ascontiguousarray(a,np.float32)
-BONE,BED,STONE,ICEM,BRASS,WOOD,PLAIN,HEART,EYE=range(9)
+BONE,BED,STONE,ICEM,BRASS,WOOD,PLAIN,HEART,EYE,FLOE=range(10)
 def look(eye,to,fov=50,up=(0,0,1),lens=0.,focus=None,roll=0.,near=0.):
-    eye=np.array(eye,float);to=np.array(to,float);z=to-eye;L=np.linalg.norm(z);z/=L;x=np.cross(z,up);x/=np.linalg.norm(x);y=np.cross(x,z);r=math.radians(roll);x,y=x*math.cos(r)+y*math.sin(r),y*math.cos(r)-x*math.sin(r);return f32([*eye,*x,*y,*z,math.tan(math.radians(fov)/2),lens,focus or L,near])
+    eye=np.array(eye,float);to=np.array(to,float);z=to-eye;L=np.linalg.norm(z);z/=L;x=np.cross(z,up);x/=np.linalg.norm(x);y=np.cross(x,z);r=math.radians(roll);x,y=x*math.cos(r)+y*math.sin(r),y*math.cos(r)-x*math.sin(r);return f32([*eye,*x,*y,*z,math.tan(math.radians(fov)/2),lens,focus or L,near,0,0])
 def wrap(mesh,O,Dn,off=.006):
     """lay threads on any shape: feel for its surface from O along Dn (m n 3 each).  gives places, directions, and where there was something to feel"""
     d=Deep();i=d.mesh(mesh,PLAIN);d.inst(i);d.commit();q=f32(np.concatenate([O,np.broadcast_to(Dn,O.shape)],-1)).reshape(-1,6);o=np.zeros((len(q),7),np.float32);D.deep_probe(d.w,len(q),p(q),p(o));o=o.reshape(*O.shape[:2],7).astype(float);return o[...,:3]+o[...,3:6]*off,o[...,3:6],o[...,6]>0
@@ -25,7 +25,12 @@ class Deep:
     def inst(s,i,R=np.eye(3),t=(0,0,0),tint=(1,1,1,0)):return D.deep_inst(s.w,i,p(f32(np.c_[np.asarray(R,float),np.asarray(t,float)])),p(f32(tint)))
     def commit(s):D.deep_commit(s.w)
     def lights(s,L):s.L=f32(L).reshape(-1,12);D.deep_lights(s.w,len(s.L),p(s.L))
-    def shot(s,cam,W,H,spp=16,bounces=1,threads=None,clean=2,seed=1,minpx=.75,raw=False,verbose=False):
+    def shot(s,cam,W,H,spp=16,bounces=1,threads=None,clean=2,seed=1,minpx=.75,raw=False,verbose=False,lit=None):
+        """lit=(w,h): work the light out on a smaller picture; the threads are still painted at full size"""
+        if lit:
+            col,aux=s.shot(cam,*lit,spp,bounces,None,clean,seed,raw=True);col=np.maximum(cv2.resize(col,(W,H),interpolation=cv2.INTER_CUBIC),0);d=1/np.maximum(cv2.resize(1/np.maximum(aux[...,6],1e-3),(W,H),interpolation=cv2.INTER_LINEAR),1e-4);aux=np.zeros((H,W,7),np.float32);aux[...,6]=d
+            if threads is not None and len(threads):T=f32(threads).reshape(-1,16);D.deep_threads(p(cam),W,H,len(T),p(T),p(f32(s.set_['sig'])),p(aux),p(col),ct.c_float(minpx))
+            return (col,aux) if raw else col
         s.set();t=time.time();col=np.zeros((H,W,3),np.float32);aux=np.zeros((H,W,7),np.float32);D.deep_render(s.w,p(cam),W,H,0,H,spp,bounces,seed,p(col),p(aux));t1=time.time()
         if clean is not None:D.deep_clean(s.w,W,H,p(col),p(aux),clean)
         t2=time.time()
