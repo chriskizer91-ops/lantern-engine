@@ -1,0 +1,14 @@
+# made on the spot by setup.sh
+build/
+places/ready/
+__pycache__/
+blender/out/
+# films and songs never go in here
+out/
+*.mp4
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.exr.tmp
