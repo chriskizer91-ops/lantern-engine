@@ -65,6 +65,25 @@ A cabin and porch · B bridge · C square at dusk · D sun stone on the hill · 
 
 Copy `films/midnight_on_the_ice`. `cues.py` is the fireworks and the clock, `film.py` the shots (must define `F` with `.SH`, a total, fps and `.picture(T)`), `music.py` writes the wav. Then `python3 lantern.py film <name>`.
 
+### The deep-water studio (creatures, bones, strings of light)
+
+A second way of making pictures, beside the packed places: real light followed through dark water, on two processors, no graphics card. Built for *Harp and Grime*. `sh build_deep.sh` once (fetches embree and oidn, about 140 MB, compiles two C++ files).
+
+| File | What it does |
+|---|---|
+| `engine/sculpt.cpp`, `sculptor.py` | `Clay()`: a thing described with soft tubes, plates, lumps and cuts comes back as a weathered mesh. `c.tube(points,a,b,up=…)`, `c.lump`, `c.cut`, `c.scoop`, `c.mesh(h)`; `h` is the size of the smallest detail in metres. `sym=.01` mirrors left and right |
+| `engine/deep.cpp`, `stuff.h`, `deep.py` | `Deep()`: `mesh`, `inst`, `bake` + `baked` (things that stand still: work out colours once, much faster), `lights` (glowing lines), `shot(look(eye,to,fov,lens,focus),W,H,spp,bounces,threads=…)`, `grade`. `stuff.h` is what bone, silt, stone, ice, wood, brass and eyes are made of |
+| `deep.wrap(mesh,O,D)` | lays threads on any shape: this is how a creature is woven from light |
+| `engine/lakebed.py` | silt that drifts against whatever lies in it, stones, the underside of the ice |
+| `creatures/whale.py` | the skeleton: 178 bones, 123 different ones, `place(pose)` puts them together, `strings(J)` gives the 47 harp strings (C red, F blue, as on a real harp) |
+| `creatures/whale_alive.py` | the woven body, flukes, eye, lids, heart. `heart_lines(…,beat=0..1)` |
+| `creatures/portraits.py` | nine finished angles, `--test` for small ones |
+| `creatures/whale_set.py` | `Rest()` asleep on the lake bed, `Awake()` alive under the ice, `motes`. Poses are plain lists of points: `REST`, `SWIM` |
+
+Learned the hard way: threads need a lot less light than you think (values near 1, not 10). Light them like an engraving, moon from above and strings from inside, or they look like a hologram. Anything with no light on its outside turns into a black hole in front of the threads. A light is a line, so it glows in the water by itself; keep helpers weak.
+
+Speed at 1280x720: about 2.5 s for each sample per dot. 3 or 4 samples are enough for moving pictures, 36 for a portrait.
+
 ### A new place
 
 In `blender/` (needs `pip install bpy pyoidn OpenEXR`): copy `sK.py`, build with `Stage` (`stage.py`) and `assets.py`, put lamps in groups, then `python3 sX.py 2560 1440 160`. At that size render in two halves (`HALF=0/2`, `HALF=1/2`, then `python3 join.py X 2560 2`) to stay inside 8 GB. `python3 bake.py X`, `python3 ../engine/places.py pack X`. If fireworks should show there, give it an entry in `Show.AIM` in `fireworks.py`.

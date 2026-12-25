@@ -67,6 +67,7 @@ About one second of work per picture, 30 pictures per second of film, shared bet
 | `engine/` | The listener, the two choreographers, the painter, the fireworks, the storm, the music maker |
 | `places/packed/` | Nine finished places, every lamp stored as its own layer of light |
 | `films/` | Two films made by hand: *The Light Comes Back* and *Midnight on the Ice* |
+| `creatures/` | A whale: her skeleton bone by bone, 47 harp strings, and the body of light they wake |
 | `blender/` | How the places, trees, houses and people were modelled |
 | `data/` | The people, the elk, the lettering |
 
@@ -83,4 +84,4 @@ Needs Linux, Python 3, gcc and ffmpeg. No graphics card.
 
 ## Credits
 
-Lettering: Cormorant Garamond and Marcellus, both under the SIL Open Font License (see `data/fonts/licenses`). Everything else, the pictures, the music and the code, was made for this project.
+Light and grain removal in the deep-water studio: Intel Embree and Open Image Denoise, both Apache 2.0 (fetched by `build_deep.sh`, not stored here). Lettering: Cormorant Garamond and Marcellus, both under the SIL Open Font License (see `data/fonts/licenses`). Everything else, the pictures, the music and the code, was made for this project.
