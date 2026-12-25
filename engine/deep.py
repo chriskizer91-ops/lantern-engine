@@ -28,7 +28,7 @@ class Deep:
     def shot(s,cam,W,H,spp=16,bounces=1,threads=None,clean=2,seed=1,minpx=.75,raw=False,verbose=False,lit=None):
         """lit=(w,h): work the light out on a smaller picture; the threads are still painted at full size"""
         if lit:
-            col,aux=s.shot(cam,*lit,spp,bounces,None,clean,seed,raw=True);col=np.maximum(cv2.resize(col,(W,H),interpolation=cv2.INTER_CUBIC),0);d=1/np.maximum(cv2.resize(1/np.maximum(aux[...,6],1e-3),(W,H),interpolation=cv2.INTER_LINEAR),1e-4);aux=np.zeros((H,W,7),np.float32);aux[...,6]=d
+            lc,la=s.shot(cam,*lit,spp,bounces,None,clean,seed,raw=True);soft=np.ascontiguousarray(np.maximum(cv2.resize(lc,(W,H),interpolation=cv2.INTER_CUBIC),0),np.float32);col=np.zeros((H,W,3),np.float32);aux=np.zeros((H,W,7),np.float32);lc,la=f32(lc),f32(la);D.deep_sharpen(s.w,p(cam),p(lc),p(la),lit[0],lit[1],p(soft),W,H,p(col),p(aux))
             if threads is not None and len(threads):T=f32(threads).reshape(-1,16);D.deep_threads(p(cam),W,H,len(T),p(T),p(f32(s.set_['sig'])),p(aux),p(col),ct.c_float(minpx))
             return (col,aux) if raw else col
         s.set();t=time.time();col=np.zeros((H,W,3),np.float32);aux=np.zeros((H,W,7),np.float32);D.deep_render(s.w,p(cam),W,H,0,H,spp,bounces,seed,p(col),p(aux));t1=time.time()

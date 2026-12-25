@@ -114,6 +114,14 @@ void deep_render(World*w,const float*cam,int W,int H,int y0,int y1,int spp,int b
         for(int k=0;k<spp;k++){float px=(2*(x+R.f())/W-1)*c.tw+c.ox,py=(1-2*(y+R.f())/H)*c.tw*H/W+c.oy;V d=Z+X*px+Y*py;V oo=o;if(c.lens>0){float a=6.2831853f*R.f(),r=sqrtf(R.f())*c.lens;V f=o+d*c.focus;oo=o+X*(cosf(a)*r)+Y*(sinf(a)*r);d=f-oo;}d=unit(d);float q[7]={0,0,0,0,0,0,1e4f};V g=path(w,oo,d,R,q,bounces,c.clipn);if(g.x==g.x)s+=g;for(int i=0;i<6;i++)A[i]+=q[i];dm=min(dm,q[6]);}
         float*C=col+3*((size_t)y*W+x),*B=aux+7*((size_t)y*W+x);float k=1.f/spp;C[0]=s.x*k;C[1]=s.y*k;C[2]=s.z*k;for(int i=0;i<6;i++)B[i]=A[i]*k;B[6]=dm;}});
     for(auto&t:th)t.join();}
+// light worked out on a small picture, put onto a big one without smearing it over the edges: every big dot looks through the scene once, and takes its light only from small dots that saw the same surface
+void deep_sharpen(World*w,const float*cam,const float*lc,const float*la,int lw,int lh,const float*soft,int W,int H,float*col,float*aux){
+    const Cam&c=*(const Cam*)cam;V o(c.p),X(c.R),Y(c.R+3),Z(c.R+6);std::atomic<int>row{0};vector<std::thread>th;float fx=W*.5f/c.tw;
+    for(int t=0;t<w->T;t++)th.emplace_back([&]{_mm_setcsr(_mm_getcsr()|0x8040);for(int y;(y=row++)<H;)for(int x=0;x<W;x++){float px=(2*(x+.5f)/W-1)*c.tw+c.ox,py=(1-2*(y+.5f)/H)*c.tw*H/W+c.oy;V d=unit(Z+X*px+Y*py);Hit h;float z=1e4f;V n(0.f);if(trace(w,o,d,c.clipn>0?c.clipn:0.f,1e4f,h)){z=h.t;n=h.n;if(dot(n,d)>0)n=n*-1.f;}
+        size_t i=(size_t)y*W+x;aux[7*i+6]=z;float vz=z*dot(d,Z),b=c.lens>0?c.lens*fabsf(1/vz-1/c.focus)*fx:0.f,ks=ss(.8f,2.6f,b);const float*S=soft+3*i;float u=(x+.5f)*lw/W-.5f,v=(y+.5f)*lh/H-.5f;int x0=(int)floorf(u),y0=(int)floorf(v);float s0=0,s1=0,s2=0,W_=0,best=1e9;const float*B=0;
+        if(ks<1)for(int q=-1;q<3;q++)for(int p=-1;p<3;p++){int a=x0+p,e=y0+q;if(a<0||e<0||a>=lw||e>=lh)continue;size_t j=(size_t)e*lw+a;const float*A=la+7*j,*C=lc+3*j;float dz=fabsf(A[6]-z)/(.012f*z+.02f);if(z>9e3f&&A[6]>9e3f)dz=0;float f=(u-a)*(u-a)+(v-e)*(v-e),nn=z>9e3f?1.f:max(0.f,A[3]*n.x+A[4]*n.y+A[5]*n.z);float g=expf(-f*1.15f-min(dz*dz,40.f))*(.04f+nn*nn*nn*nn);s0+=g*C[0];s1+=g*C[1];s2+=g*C[2];W_+=g;float m=dz+f*.1f;if(m<best){best=m;B=C;}}
+        float*O=col+3*i;if(ks>=1||!B){O[0]=S[0];O[1]=S[1];O[2]=S[2];}else{if(W_<1e-5f){s0=B[0];s1=B[1];s2=B[2];W_=1;}O[0]=mix(s0/W_,S[0],ks);O[1]=mix(s1/W_,S[1],ks);O[2]=mix(s2/W_,S[2],ks);}}});
+    for(auto&t:th)t.join();}
 // feel for the surface: from o along d.  out: place, direction, distance (or -1)
 void deep_probe(World*w,int n,const float*q,float*out){for(int i=0;i<n;i++){Hit h;const float*r=q+6*i;float*o=out+7*i;if(trace(w,V(r),unit(V(r+3)),0,1e4f,h)){o[0]=h.p.x;o[1]=h.p.y;o[2]=h.p.z;o[3]=h.n.x;o[4]=h.n.y;o[5]=h.n.z;o[6]=h.t;}else o[6]=-1;}}
 // work out what every point of a mesh is made of, once.  world: also move it to its place.  out: place, direction (with its fine relief), shade, roughness, colour, glow-through

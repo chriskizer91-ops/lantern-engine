@@ -83,8 +83,8 @@ A second way of making pictures, beside the packed places: real light followed t
 | `creatures/whale_motion.py` | how she moves. `swim(path,d,ph,…)` gives a pose: a wave that grows from neck to tail, bones that never stretch, fluke and flipper tips that arrive late. `Moving(pose)` films it (`.move(pose)` each picture), `Stirring` is the sleeper that can breathe, `wake` the threads left in the water |
 | `creatures/song_drive.py` | `Drive(song, heard)`: every harp note on its own string, bass weight, hi-hats, bars |
 | `creatures/flow.py` | the song as movement. `Flow(drive)`: tail strokes that land on the bass, a surge and a glide (`D`, `push`), `mel` the melody as a height. `Riding(path,…)` lets the melody travel down the back. `ramp([(film time, scene time),…])` slow motion, `Shift` keeps the music right inside it |
-| `engine/edit.py` | the editing table, on finished pictures, about 0.1 s each: `zoom shake turn split smear rings shards gain bloom sat bars lids echo`, and `burst` (picture A was a pane of ice, B is behind it) |
-| `films/harp_and_grime/cut.py` | the edit list of the film: `BLOW` (big hits), `HOLES` (silences: colour drains, frame narrows), `FLASHBACK` (quick cuts to other seconds), `STUTTER`. Change it and run `cut.py go out.mp4`: nothing is drawn again |
+| `engine/edit.py` | the editing table, on finished pictures, about 0.1 s each: `zoom shake turn split smear rings shards gain bloom sat bars lids hole echo`, and `burst` (picture A was a pane of ice, B is behind it) |
+| `films/harp_and_grime/cut.py` | the edit list of the film: `BLOW` (big hits; keep `shake` small where thin bright lines fill the picture, it counts as flashing), `HOLES` (silences: colour drains, frame narrows), `FLASHBACK` (quick cuts to other seconds), `STUTTER`. Change it and run `cut.py go out.mp4`: nothing is drawn again |
 | `creatures/previz.py` | sketches of a movement, a second each. Always look at twelve of these first |
 | `films/harp_and_grime/shots.py` | the shots. `python3 shots.py swim sheet` (sketch) · `swim still 71 74` · `swim 0 999` (render) · `swim join out.mp4` |
 | `films/harp_and_grime/film.py` | the whole film: 36 shots, every cut on a bar. `list` · `sketch` (line drawings, 16 s for all) · `still land:138.8` · `go` (draws; start it twice for two workers, a minute apart) · `borrow` (takes the finished clips) · `join out.mp4`. `ROUGH=1` in front draws it small: about 1 s a picture, the whole song in 50 minutes, shot number and time in the corner |
@@ -93,11 +93,13 @@ A new shot is a small class in `film.py`: `pose(t)`, `cam(t,A)` and, where neede
 
 Drama, learned from Christopher: an even speed is dull. Let the body answer the song (`ride(...)` in `film.py`). Before a big moment take light away (0.3 s of dark is enough), then give everything at once: light, a push of the camera, a ring, colour split, and *slow time* right after. A whale's back must not fold: keep the tightest bend above about 5 m (the first version, which he liked, was 8.5). The frame is narrow in the verses and opens when the whale breaks the ice.
 
+Whose eyes: Christopher wants the film to be a show we somehow get a secret view of. Never cut to the villagers. Give every shot a place we could be hiding (behind the boat, under the ice, lying on it, in a hole) and light the whale like a performer: `beams(t)` in a shot returns shafts of light, `rig()` is a row of lamps that swing on the bass.
+
 Movement, learned the hard way: one tail stroke per bar when cruising; never faster than about one stroke in 1.7 s, or an animal this size looks like a toy. Put strokes on the bass. Measure the biggest change of speed between two pictures at the tips (`shed`): under 0.5 m/s cruising, under 2.5 in a leap. Anything that opens or starts must begin at zero speed. Work the light out on a smaller picture (`lit=(960,540)`): half the time, same look. The breach is the deep studio drawn into place K through `f.deep`: same camera, `cam[16:18]` is the window offset.
 
 Learned the hard way: threads need a lot less light than you think (values near 1, not 10). Light them like an engraving, moon from above and strings from inside, or they look like a hologram. Anything with no light on its outside turns into a black hole in front of the threads. A light is a line, so it glows in the water by itself; keep helpers weak.
 
-Speed at 1280x720: about 2.5 s for each sample per dot. 3 or 4 samples are enough for moving pictures, 36 for a portrait.
+Speed: the light is worked out at 960x540 and put onto any size by `deep_sharpen` (edges stay sharp), so 1920x1080 costs almost the same as 1280x720: about 5 s a picture. `FILM_SIZE=1920x1080 python3 film.py go`. 3 samples are enough for moving pictures, 36 for a portrait.
 
 ### A new place
 

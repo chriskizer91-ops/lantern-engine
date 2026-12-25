@@ -64,10 +64,18 @@ class Edit:
         if bl>.01:l=cv2.resize(im,(W//4,H//4),interpolation=cv2.INTER_AREA);l=cv2.addWeighted(cv2.GaussianBlur(l,(0,0),W/160),.6,cv2.GaussianBlur(l,(0,0),W/45),.6,0);im=cv2.addWeighted(im,1.,cv2.resize(l,(W,H),interpolation=cv2.INTER_LINEAR),bl,0)
         if gn!=1. or li or ti is not None:
             v=np.arange(256)/255.;t=np.ones(3) if ti is None else np.array(ti,float)[::1 if s.blue==2 else -1];lut=np.stack([255*(1-(1-np.clip(v*k*min(gn,1.),0,1))**max(gn,1.)+li) for k in t],1);im=cv2.LUT(im,np.clip(lut,0,255).astype(np.uint8)[None])
+        if g('hole') is not None:im=s.hole(im,*g('hole'))
         if g('lids') is not None:im=s.lids(im,g('lids'),g('lid_glow',1.))
         b=int(round(g('bars',0.)*H))
         if b>0:im=im.copy() if not im.flags.writeable else im;im[:b]=0;im[H-b:]=0
         return im
+    def hole(s,im,cx,cy,r,fade=1.):
+        """we look through a round hole in thick ice.  r in heights of the picture"""
+        W,H=s.W,s.H
+        if not hasattr(s,'rag'):
+            q=np.random.default_rng(4);a=np.arctan2(s.Y-cy*H,s.X-cx*W);s.rag=sum(np.sin(a*k+q.uniform(0,6.28))*w for k,w in((2,.030),(3,.030),(5,.018),(9,.012),(17,.006),(31,.004)));n=lambda c:cv2.resize(q.normal(size=(int(c*H/W)+3,c+3)).astype(np.float32),(W,H),interpolation=cv2.INTER_CUBIC);s.icen=np.clip(.5+.22*n(9)+.14*n(34)+.10*n(120),0,1.4);s.ang=a
+        d=np.hypot(s.X-cx*W,s.Y-cy*H)/(H*r)*(1+s.rag);w=.30;m=np.clip((1.-d)/.022,0,1);x=im.astype(np.float32);v=cv2.resize(cv2.GaussianBlur(cv2.resize(im,(W//16,H//16),interpolation=cv2.INTER_AREA),(0,0),W/16*.10),(W,H),interpolation=cv2.INTER_CUBIC).astype(np.float32)
+        side=np.clip((d-1.)/w,0,1);k=(np.exp(-side*2.6)*(d>1.)*(.35+.65*np.clip(np.sin(s.ang*1.)*.5+.6,0,1)))[...,None]*s.icen[...,None];rim=(np.exp(-((d-1.012)/.012)**2)*np.clip(.55+.45*np.sin(s.ang*3+.7)+.25*np.sin(s.ang*11),.10,1.2))[...,None];c=np.array([15.,30.,42.] if s.blue==2 else [42.,30.,15.],np.float32);o=c*.80*np.exp(-np.maximum(d-1,0)*.9)[...,None]*s.icen[...,None]+k*(c*1.3+v*2.6)+rim*(c*2.6+v*3.);return np.clip((x*m[...,None]+o*(1-m[...,None]))*fade,0,255).astype(np.uint8)
     def lids(s,im,o,glow=1.):
         """seen from inside: two woven lids.  o: 0 shut, 1 wide open"""
         W,H=s.W,s.H;x=(s.X[0]/W*2-1);bow=np.clip(1-np.abs(x)**2.3,0,1);up=H*.50-H*(.02+.62*o)*bow*(o>0);dn=H*.50+H*(.015+.56*o)*bow*(o>0);soft=H*(.006+.05*o);m=np.clip((s.Y-up[None])/soft,0,1)*np.clip((dn[None]-s.Y)/soft,0,1);im=(im*(m*m*(3-2*m))[...,None]).astype(np.uint8);L=np.zeros((H//1,W,3),np.uint8);r=np.random.default_rng(5)

@@ -2,7 +2,7 @@
    python3 cut.py still 13.6 36.5 ...      python3 cut.py go out.mp4 [from to]       ROUGH=1 for the small pictures"""
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import film as F_;from film import *;from edit import Edit,hump
-W2,H2=1280,720;HIT0=round(HIT*FPS)/FPS-1e-4;VD=ROOT+('/out/whale/rough' if ROUGH else '/out/whale/film')
+W2,H2=(1280,720) if ROUGH else SIZE;HIT0=round(HIT*FPS)/FPS-1e-4;VD=ROOT+('/out/whale/rough' if ROUGH else '/out/whale/film')
 class Reel:
     """any picture of the film, by its time"""
     def __init__(s):s.L=[(a,b,n) for n,c,a,b in cuts()+extras()];s.C={}
@@ -23,7 +23,7 @@ class Reel:
         else:s.C[k]=s.C.pop(k)
         o=s.C[k];return o[min(f-i,len(o)-1)] if o else np.zeros((H2,W2,3),np.uint8)
 # ── what is on the screen: (from, to, where it comes from).  everything else is simply itself
-FLASHBACK=[(34.14,34.78,160.0),(34.78,35.00,13.60),(35.00,35.21,29.70),(35.21,35.43,33.10),(35.43,35.64,19.60),(120.43,120.70,109.00),(150.24,150.8,170.0)]
+FLASHBACK=[(34.14,34.78,160.0),(34.78,35.00,13.60),(35.00,35.21,29.70),(35.21,35.43,33.10),(35.43,35.64,19.60),(120.43,120.70,86.60),(150.24,150.8,170.0)]
 STUTTER=[(60.62,60.83,2),(84.29,84.50,2),(101.18,101.39,3),(108.0,108.16,2)]          # grime: the end of a phrase catches and repeats
 def where(t):
     for a,b,c in FLASHBACK:
@@ -32,9 +32,9 @@ def where(t):
         if a-1e-4<=t<b-1e-4:return a+(round((t-a)*FPS)%n)/FPS
     return t
 # ── the blows: when, where in the picture, how hard, colour split, ring
-BLOW=[(13.50,(.50,.42),1.,1),(33.06,(.40,.62),.75,1),(36.24,(.50,.50),.55,0),(40.57,(.50,.60),.45,0),(43.13,(.56,.70),.65,1),(46.27,(.48,.62),.85,1),(67.60,(.50,.50),.85,1),(69.92,(.50,.50),.8,1),(81.13,(.50,.45),.6,0),(94.64,(.40,.62),.5,0),(113.87,(.50,.72),.42,1),(HIT0,(.50,.55),1.1,0),(125.06,(.40,.35),.4,0),(128.44,(.30,.35),.5,0),(135.2,(.6,.3),.4,0),(138.59,(.50,.62),.90,1),(149.41,(.50,.68),.34,1)]
+BLOW=[(13.50,(.50,.42),1.,1),(33.06,(.40,.62),.75,1),(36.24,(.50,.50),.55,0),(40.57,(.50,.60),.45,0),(43.13,(.56,.70),.65,1),(46.27,(.48,.62),.85,1),(67.60,(.50,.50),.85,1),(69.92,(.50,.50),.8,1),(81.13,(.50,.45),.6,0),(94.64,(.40,.62),.5,0),(113.87,(.50,.50),.26,1),(HIT0,(.50,.55),1.1,0),(125.06,(.40,.35),.4,0),(128.44,(.30,.35),.5,0),(135.2,(.6,.3),.4,0),(138.59,(.50,.62),.90,1),(149.41,(.50,.68),.34,1)]
 HOLES=[(37.19,40.57),(64.22,67.60),(77.74,81.12),(91.26,94.64),(118.30,121.60),(131.82,135.20)]
-CRACKED=[(81.12,108.16)]           # while the harp is distorted, the picture itself breaks
+CRACKED=[(81.12,87.88),(91.26,108.16)]           # while the harp is distorted, the picture itself breaks
 def dip(t,a,b,c,d):return ss(a,b,t)*(1-ss(c,d,t))
 _n=[None]
 def harp(t):
@@ -57,7 +57,7 @@ def look_at(E,t):
     # slow push inwards while something is about to happen
     for a,b,q in((11.4,13.50,.07),(35.64,36.24,.05),(41.4,43.13,.05),(44.6,46.27,.05),(66.,67.55,.06),(118.6,121.6,.06),(137.2,138.55,.0)):
         if a<t<b:z+=q*((t-a)/(b-a))**2.2
-    p=dict(zoom=z,at=tuple(at),turn=tw,shake=(sx,sy),split=sp,smear=min(sm,.5),rings=R,bloom=min(bl,1.2),gain=gain)
+    p=dict(zoom=z,at=tuple(at),turn=tw,shake=(sx*W2/1280,sy*W2/1280),split=sp,smear=min(sm,.5),rings=R,bloom=min(bl,1.2),gain=gain)
     # dark before the blow
     dk=max(dip(t,13.02,13.40,13.49,13.50),dip(t,67.05,67.45,67.59,67.60),.80*dip(t,35.95,36.18,36.22,36.24),.55*dip(t,40.2,40.5,40.55,40.57),.6*dip(t,42.7,43.05,43.11,43.13),.45*dip(t,46.0,46.22,46.25,46.27),1.*dip(t,37.09,37.19,37.20,37.62))
     if dk>0:p['gain']*=1-dk
@@ -82,6 +82,10 @@ def look_at(E,t):
     # light that hangs on: when it loops, circles, flies
     e=max(.55*dip(t,98.1,98.6,101.,101.3),.5*dip(t,126.2,127.2,128.3,128.43),.60*dip(t,136.0,136.3,136.8,136.88))
     if e>.02:p['echo']=e
+    # in through the hole
+    if t<6.4:p['bars']=.098*ss(4.4,6.2,t)
+    if 2.9<t<3.40:p['smear']=.28*ss(2.95,3.35,t);p['gain']=1-ss(3.20,3.38,t)
+    if 3.39<=t<6.6:p['hole']=(.5,.5,.27+1.0*ss(3.45,6.4,t)**1.6,min(ss(3.39,3.75,t),1.))
     # its eyes
     if 34.14-1e-4<=t<34.78-1e-4:v=(t-34.14)/.64;p.update(lids=.30*ss(.02,.40,v)*(1-ss(.74,.97,v))+.03*math.sin(v*25)*ss(.1,.4,v)*(1-ss(.6,.9,v)),zoom=1.03,split=3.,bars=0.)
     if 34.78-1e-4<=t<35.64-1e-4:k=min((t-34.78)%.215/.215,1);p.update(zoom=1.22-.10*k,split=9*(1-k)+2,gain=1.12,bloom=.35,sat=.75)

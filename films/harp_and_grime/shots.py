@@ -194,7 +194,7 @@ class Breach(Shot):
         if P:o.append(lit_points(L,np.array(P),r,.013,1.25,sky=(.10,.20,.25),each=np.array(E)*r.uniform(.4,1.6,len(E))))
         return np.concatenate(o)
     def scene(s,f,sc,t_,T):
-        t=T;u=t-HIT;sub=s.dr.sub(t);pw=math.exp(-u*1.5);f.view=s.view(t);f.lean=(0,0);f.aur=.46+.50*ss(.5,3.6,u)+.24*sub;f.star=1.25;f.I['village']=np.array([.95,.95,.95])*(.36+.10*sub);f.I['tree']=.13;f.I['night']=.34;f.I['aur']=np.array([.30,.66,.95])*(.9+.6*ss(.5,3,u));f.I['fire']=.35;f.ex=6.6;f.snow=520;f.wind=(.5,.1)
+        t=T;u=t-HIT;sub=s.dr.sub(t);pw=math.exp(-u*1.5);f.view=s.view(t);f.lean=(0,0);f.aur=.46+.50*ss(.5,3.6,u)+.24*sub;f.star=1.25;f.people=[];f.I['village']=np.array([.95,.95,.95])*(.36+.10*sub);f.I['tree']=.13;f.I['night']=.34;f.I['aur']=np.array([.30,.66,.95])*(.9+.6*ss(.5,3,u));f.I['fire']=.35;f.ex=6.6;f.snow=520;f.wind=(.5,.1)
         h=s.K(s.on)if hasattr(s,'on') else np.array([0,41,5.]);x=h[0]/31.;glow=(np.array([.34,.62,1.])*(.50+.35*sub)+np.array([1.,.52,.24])*.22)*(1+1.8*pw)*2.3;f.flash=np.stack([glow*(.35+max(-x,0)),glow*1.0,glow*(.35+max(x,0))]);f.hop=lambda i,t2:.30*max(0,math.sin(math.pi*min(max(u-.10-.02*(i%5),0)/.40,1)))*(.4+.6*((i*7)%5)/4)
         # a cloud of ice dust, thrown up and slowly carried off
         r=np.random.default_rng(9);D=[]
