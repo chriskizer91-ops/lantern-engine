@@ -24,7 +24,7 @@ def plucks(x):
     return o
 def slams(x):
     """[(second, strength 0..1, how long the bass rings, gap to the one before)]: deep hits, on the exact start of the sound"""
-    lo=sosfiltfilt(butter(4,[30,120],'band',fs=SR,output='sos'),x);h=110;e=np.sqrt(uf(lo.astype(float)**2,441))[::h];tk=h/SR;ref=max(np.percentile(e,97),.004);le=np.log(e+.01*ref);d=le-np.r_[np.full(12,le[0]),le[:-12]];i,_=find_peaks(d,height=.5,distance=26);full=np.sqrt(uf(x.astype(float)**2,33))[::22];o=[]
+    lo=sosfiltfilt(butter(4,[30,120],'band',fs=SR,output='sos'),x);h=110;e=np.sqrt(np.maximum(uf(lo.astype(float)**2,441),0))[::h];tk=h/SR;ref=max(np.percentile(e,97),.004);le=np.log(e+.01*ref);d=le-np.r_[np.full(12,le[0]),le[:-12]];i,_=find_peaks(d,height=.5,distance=26);full=np.sqrt(np.maximum(uf(x.astype(float)**2,33),0))[::22];o=[]
     for q in i:
         pk=e[q:q+40].max()
         if pk<.24*ref:continue
@@ -47,5 +47,5 @@ def voice(x,lo=300,hi=1500):
     for k in range(T-1,0,-1):p[k-1]=bk[p[k],k]
     return [round(float(v),3) for v in np.minimum(loud,1.2)],[round(float(v),2) for v in gf(n[p],1.5)],h/SR
 def more(path):
-    x=load(path);x=x/(np.abs(x).max()+1e-9);s,b,bt=slams(x);v,p,vt=voice(x);h=220;r=np.sqrt(uf(x.astype(float)**2,1103))[::h];r=gf(r/np.percentile(r,98),2)[::2]
+    x=load(path);x=x/(np.abs(x).max()+1e-9);s,b,bt=slams(x);v,p,vt=voice(x);h=220;r=np.sqrt(np.maximum(uf(x.astype(float)**2,1103),0))[::h];r=gf(r/np.percentile(r,98),2)[::2]
     return dict(plucks=plucks(x),slams=s,bass=b,bass_step=bt,voice=v,voice_note=p,voice_step=vt,loud=[round(float(q),3) for q in r],loud_step=2*h/SR)
