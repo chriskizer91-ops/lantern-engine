@@ -46,4 +46,4 @@ def film(plan,out,size='1920x1080',crf=20,sound=None,span=None,workers=None,name
     subprocess.run(['ffmpeg','-y','-loglevel','error','-f','concat','-safe','0','-i',parts+'/list.txt',*A,'-c:v','copy','-movflags','+faststart',o],check=True);print(f'done in {(time.time()-t)/60:.1f} minutes: {o}, {os.path.getsize(o)/1e6:.0f} MB',flush=True);return o
 def phone(o):
     """a smaller copy for sending"""
-    q=o[:-4]+' (phone).mp4';subprocess.run(['ffmpeg','-y','-loglevel','error','-i',o,'-vf','scale=1280:-2:flags=lanczos','-c:v','libx264','-preset','medium','-crf','22','-pix_fmt','yuv420p','-c:a','copy','-movflags','+faststart',q],check=True);print('phone copy:',q,round(os.path.getsize(q)/1e6),'MB');return q
+    q=o[:-4]+' (phone).mp4';subprocess.run(['ffmpeg','-y','-loglevel','error','-i',o,'-vf','scale=1280:-2:flags=lanczos','-c:v','libx264','-preset','medium','-crf','27','-pix_fmt','yuv420p','-c:a','copy','-movflags','+faststart',q],check=True);print('phone copy:',q,round(os.path.getsize(q)/1e6),'MB');return q

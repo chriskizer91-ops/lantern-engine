@@ -331,7 +331,10 @@ def plan(F,st,bars,total,title,by):
         t=a
         while b-t>.05:
             g=st.grow(t+.05);want=(2 if d>9 else 1)*bl*(1. if bl>1.5 else 2.);c=[q for q in bars if t+want*.7<=q<=b-.9];e=min(c,key=lambda q:abs(q-t-want)) if c and b-t>want*1.35 else b;k='w' if t==a else ('hjbgwbjhe' if g>.45 else 'hbwgbhe' if g>.22 else 'hgwe')[o%(9 if g>.45 else 7 if g>.22 else 4)];o+=t>a;z=e-t
-            if k in 'wjb':L(t,e,view(k,z),1.)
+            if k in 'wjb':
+                V=view(k,z)
+                if k=='b' and g<.28:V=[(0,(.02,.02,.70)),(z,(.05,.20,.60))]   # only his antlers yet, burning behind the trees
+                L(t,e,V,1.)
             elif k=='h':Q(t,e,[(0,(.0,.18,.92)),(z,(.0,.24,.98))] if o%2 else [(0,(.02,.02,.80)),(z,(.0,.10,.90))])
             elif k=='g':F.kit['faces'](t,e)
             else:F.kit['valley'](t,e,[(0,(.02,.22,.94)),(z,(.0,.25,.88))])
