@@ -78,11 +78,13 @@ class Awake:
         for cv,g in s.A.J['arm']:
             p,F=cv.at(-.35);q,G=cv.at(.75);p2,Rv=s.A.J['v'][NC+2];o=Rv[:,1]*g*.42;L.append([*(p+o),*(q+o),*(np.array([.62,.74,.95])*k*.42),.01,0,0])
         h=s.hp;L.append([*(h+s.hR@np.array([0,.1,.35])),*(h-s.hR@np.array([0,.05,.4])),*(np.array([1.6,.42,.16])*(.7+beat)),.01,0,0]);return L
-    def body(s,cam,beat=.35,amt=1.,glow=1.,moon=1.,warmth=1.,far=.14,parts=('body','wing','fluke')):
-        warm=[((a+b)/2+(a-b)*q,string_colour(k)*s.lev[k]*.24) for k,(a,b,w) in enumerate(s.S) if w[0]=='rib' for q in(-.25,.25)]+[(s.hp,np.array([1.,.28,.12])*1.6*(1+beat))];o=[]
+    def body(s,cam,beat=.35,amt=1.,glow=1.,moon=1.,warmth=1.,far=.14,parts=('body','wing','fluke'),pulse=None):
+        """pulse: seconds since the heart last beat; a ring of light leaves it and runs out through the body"""
+        rb=[(k,a,b) for k,(a,b,w) in enumerate(s.S) if w[0]=='rib'];col=np.array([string_colour(k)*s.lev[k]*.24 for k,a,b in rb for q in(-.25,.25)]+[np.array([1.,.28,.12])*1.6*(1+beat)],np.float32);o=[]
+        if not hasattr(s,'G'):P=[(a+b)/2+(a-b)*q for k,a,b in rb for q in(-.25,.25)]+[s.hp];s.G=[None if k=='fluke' else reach(X,N,P) for X,N,k,al in s.A.L]
         for i,(X,N,k,al) in enumerate(s.A.L):
             if k not in parts:continue
-            C=shade(X,N,cam,warm=None if k=='fluke' else warm,seed=i,k_moon=.95*moon,k_rim=1.05,k_warm=warmth,cool=(.60,.82,1.),rim=(.50,.80,1.),far=far);C+=np.array([.035,.06,.085])*np.exp(np.random.default_rng(i+9).normal(size=(X.shape[0],1,1))*.6)
+            C=shade(X,N,cam,warm=None if k=='fluke' else np.tensordot(s.G[i],col,(0,0)),seed=i,k_moon=.95*moon,k_rim=1.05,k_warm=warmth,cool=(.60,.82,1.),rim=(.50,.80,1.),far=far);C+=np.array([.035,.06,.085])*np.exp(np.random.default_rng(i+9).normal(size=(X.shape[0],1,1))*.6)
             t=np.linspace(0,1,X.shape[1])[None,:,None]
             if k=='fluke':
                 e=np.ones((X.shape[0],1,1));z=X.shape[0]//4;e[[0,1,z-2,z-1]*1+[2*z,2*z+1,3*z-2,3*z-1]]=2.2;C=(C+np.array([.07,.11,.15]))*e*(.45+.65*np.clip(t*3,0,1))*(1-.6*np.clip((t-.9)/.1,0,1))

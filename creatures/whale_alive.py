@@ -97,11 +97,17 @@ def shade(X,N,cam,moon=(.10,.16,1.),warm=None,cool=(.50,.80,1.),rim=(.42,.78,1.)
     """how a thread takes the light: the moon from above, the strings from inside, and the edge where the body turns away.  like the lines of an engraving"""
     v=unit(cam[:3]-X);f=(N*v).sum(2);m,n=X.shape[:2];r=np.random.default_rng(seed);own=np.exp(r.normal(size=(m,1))*.75-.28);t=np.linspace(0,1,n)[None];br=np.clip(.5+.9*np.sin(t*r.uniform(6,26,(m,1))+r.uniform(0,TAU,(m,1)))*np.sin(t*r.uniform(3,15,(m,1))+r.uniform(0,TAU,(m,1))),0,1);br=(1-broken)+broken*1.7*br
     d=np.clip((N*unit(np.array(moon))).sum(2),0,1)**1.25*k_moon;e=(1-np.abs(f))**3.2*k_rim;C=d[...,None]*np.array(cool)+e[...,None]*np.array(rim)
-    if warm is not None:
+    if isinstance(warm,np.ndarray):C=C+warm*k_warm
+    elif warm is not None:
         W=np.zeros(X.shape)
         for p,c in warm:q=X-p;D=(q*q).sum(2)+.35;g=np.clip((q*N).sum(2)/np.sqrt(D),0,1)+.12;W+=(g/D**1.35)[...,None]*c
         C=C+W*k_warm
     return C*(own*br*np.where(f<0,far,1.))[...,None]
+def reach(X,N,P):
+    """how much of the light at each place P falls on each point: worked out once, then only colours change"""
+    G=np.zeros((len(P),*X.shape[:2]),np.float32)
+    for k,p in enumerate(P):q=X-p;D=(q*q).sum(2)+.35;G[k]=(np.clip((q*N).sum(2)/np.sqrt(D),0,1)+.12)/D**1.35
+    return G
 def lines(X,C,rad=.0022):
     """points (m n 3) and their colours, as painted lines"""
     C=C.astype(np.float32);q=np.zeros((X.shape[0],X.shape[1]-1,16),np.float32);q[...,0:3]=X[:,:-1];q[...,3:6]=X[:,1:];q[...,6:9]=C[:,:-1];q[...,9:12]=C[:,1:];q[...,12]=rad;q=q.reshape(-1,16);return q[np.maximum(q[:,6:9].max(1),q[:,9:12].max(1))>1.5e-3]
