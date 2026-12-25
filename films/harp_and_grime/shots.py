@@ -28,7 +28,7 @@ class Shot:
         for k in range(n):
             t=s.t0+(s.t1-s.t0)*(k+.0)/(n-1)-(1e-3 if k==n-1 else 0);P=s.pose(t)
             if A is None:A=Alive(P,n=90,m=200,wm=40,fm=40)
-            A.move(P);cam=s.cam(t,A);im=pv.sketch(A,cam,*size,wake=wake(s.pose,round(t*FPS),key=s.name));im=im.copy();cv2.putText(im,f'{t:.2f}',(8,size[1]-10),0,.5,(255,255,255),1,16);I.append(im)
+            A.move(P);cam=s.cam(t,A);im=pv.sketch(A,cam,*size,wake=wake(s.pose,t*FPS,key=s.name));im=im.copy();cv2.putText(im,f'{t:.2f}',(8,size[1]-10),0,.5,(255,255,255),1,16);I.append(im)
         os.makedirs(CLIPS,exist_ok=True);save(CLIPS+f'/{s.name} sheet.jpg',np.vstack([np.hstack(I[k:k+cols]) for k in range(0,n,cols)]))
 class Swim(Shot):
     """past us, close"""
@@ -43,7 +43,7 @@ class Swim(Shot):
         t=s.t0+f/FPS;P=s.pose(t)
         if s.W is None:s.build(P)
         W=s.W;W.move(P);cam=s.cam(t,W.A);lv,sh=s.dr.strings(t,rest=.13);sub=s.dr.sub(t);W.lev=lv;u=s.dr.since_low(t);beat=min(.35*sub+math.exp(-u*5.)*.9,1.2);W.d.set(**SEA,zc=s.ice,time=t*.55);Q=W.light(lv,power=2.3*(1+.35*sub),vis=20,shake=sh,extra=W.own(k=1+.4*sub,beat=beat))
-        c=s.cam_at;M=sparks_on(motes(W.L,[c-[14,14,6],c+[14,8,9]],n=3400,amt=.7,t=t*.25),s.dr,t);x=W.d.shot(cam,W_,H_,s.spp,1,threads=np.concatenate([Q,M,W.body(cam,beat=beat,glow=4.5,pulse=u if u<2 else None),wake(s.pose,round(t*FPS),key=s.name,amt=.9+.5*sub)]),minpx=.55,seed=f+1,lit=s.lit);return grade(x,1.22,bl=.12,seed=f)
+        c=s.cam_at;M=sparks_on(motes(W.L,[c-[14,14,6],c+[14,8,9]],n=3400,amt=.7,t=t*.25),s.dr,t);x=W.d.shot(cam,W_,H_,s.spp,1,threads=np.concatenate([Q,M,W.body(cam,beat=beat,glow=4.5,pulse=u if u<2 else None),wake(s.pose,t*FPS,key=s.name,amt=.9+.5*sub)]),minpx=.55,seed=int(f)+1,lit=s.lit);return grade(x,1.22,bl=.12,seed=int(f))
 class Drop(Shot):
     """0:13.  inside the ribs, almost dark.  the bass lands, and it breathes in for the first time in a very long while"""
     name='drop';t0=11.0;t1=17.55;lit=(1120,630);spp=3;hit=13.50
@@ -97,8 +97,8 @@ class Drop(Shot):
         if s.W is None:s.W=Stirring(P);s.ribs=[rib_curve(j,60) for j in range(14)]
         W=s.W;W.pose(P);u=t-s.hit;lv,sh=s.strings(t);dust=math.exp(-max(u,0)*.75)*(u>0)*min(u/.10,1) if u>0 else 0.;sub=s.dr.sub(t)
         W.d.set(sig=(.100,.060,.040),scat=.013+.009*dust,up=tuple(np.array([.50,1.35,2.0])*(.34+.25*ss(0,2,u))),amb=(.0008,.0030,.0056),amb_dn=.12,bed=.8+3.2*dust,zc=10.,zb=0.,time=t*.6);Q=W.light(lv,power=1.35*(1+.25*sub*(u>0)),vis=20,shake=sh)
-        M=sparks_on(motes(W.L,[(-13,-5,.05),(5,6,5)],n=2400,amt=.30,t=t*.4),s.dr,t);x=W.d.shot(s.cam(t),W_,H_,s.spp,1,threads=np.concatenate([Q,M,s.silt(t),s.weave(t)]),minpx=.55,seed=f+1,lit=s.lit);# the eye closes a little when it gets bright, and takes a moment to do it
-        br=np.mean([s.strings(t-q)[0].mean() for q in(.05,.15,.28,.42,.6)]);return grade(x,1.42/(1+1.15*br)*ss(-.1,.7,t-s.t0),bl=.11,seed=f)
+        M=sparks_on(motes(W.L,[(-13,-5,.05),(5,6,5)],n=2400,amt=.30,t=t*.4),s.dr,t);x=W.d.shot(s.cam(t),W_,H_,s.spp,1,threads=np.concatenate([Q,M,s.silt(t),s.weave(t)]),minpx=.55,seed=int(f)+1,lit=s.lit);# the eye closes a little when it gets bright, and takes a moment to do it
+        br=np.mean([s.strings(t-q)[0].mean() for q in(.05,.15,.28,.42,.6)]);return grade(x,1.42/(1+1.15*br)*ss(-.1,.7,t-s.t0),bl=.11,seed=int(f))
 def ease(u,K):
     """(time, value) pairs, joined smoothly"""
     from scipy.interpolate import PchipInterpolator as Pc
@@ -140,7 +140,7 @@ class Under(Shot):
         t=s.t0+f/FPS;P=s.pose(t)
         if s.W is None:s.build(P)
         W=s.W;W.move(P);cam=s.cam(t);quiet=1-ss(119.8,120.2,t);lv,sh=s.dr.strings(t,rest=.10);sub=s.dr.sub(t);W.lev=lv;near=ss(-3.5,0,s.tip(t));beat=.55*sub+.10+.45*ss(119.5,121.6,t);S=dict(SEA,sig=(.040,.026,.019),scat=.0085,up=(.46,1.20,1.75));W.d.set(**S,zc=0.,time=t*.5);Q=W.light(lv,power=2.2,vis=21,shake=sh,extra=W.own(k=.75+.5*sub+.5*near,beat=beat))
-        M=sparks_on(motes(W.L,[(-13,-13,-30),(13,13,-.2)],n=3600,amt=.8,t=t*.12),s.dr,t);x=W.d.shot(cam,W_,H_,s.spp,1,threads=np.concatenate([Q,M,W.body(cam,beat=beat,glow=3.6,amt=.72+.28*(1-quiet)),wake(s.pose,round(t*FPS),key=s.name,amt=1.6),crack_lines(17*ss(121.33,HIT+.05,t)**1.4,6.*ss(121.30,HIT,t),1.,-.34,.017)]),minpx=.60,seed=f+1,lit=s.lit);return grade(x,1.75+.5*ss(121.3,HIT,t),bl=.13,seed=f)
+        M=sparks_on(motes(W.L,[(-13,-13,-30),(13,13,-.2)],n=3600,amt=.8,t=t*.12),s.dr,t);x=W.d.shot(cam,W_,H_,s.spp,1,threads=np.concatenate([Q,M,W.body(cam,beat=beat,glow=3.6,amt=.72+.28*(1-quiet)),wake(s.pose,t*FPS,key=s.name,amt=1.6),crack_lines(17*ss(121.33,HIT+.05,t)**1.4,6.*ss(121.30,HIT,t),1.,-.34,.017)]),minpx=.60,seed=int(f)+1,lit=s.lit);return grade(x,1.75+.5*ss(121.3,HIT,t),bl=.13,seed=int(f))
 class Breach(Shot):
     """2:02.  the same second, seen from the shore: the lake opens, and it does not fall back"""
     name='breach';t0=HIT;t1=128.45;S=1.25;O=np.array([0.,41.,-1.2])
@@ -234,7 +234,7 @@ class Breach(Shot):
         for i in(0,1):q,F=W.A.eyeframe(i);d.inst(W.em,F,q,(1,.62,0,0))
         for i,(R,q) in zip(s.fl,s.pieces(t)):d.inst(i,R,q,(1,0,0,0))
         d.commit();u=t-HIT;lv,sh=s.dr.strings(t,rest=.16);sub=s.dr.sub(t);W.lev=lv;beat=min(.5*sub+math.exp(-s.dr.since_low(t)*4.)*.7,1.2);Q=W.light(lv,power=2.5*(1+.3*sub),vis=21,shake=sh,extra=W.own(k=1.7+.5*sub,beat=beat));s.on=on_body(W.A,2.6);v=s.view(t);cam=np.zeros(18,np.float32);cam[:3]=(np.array([0,0,8.5])-s.O)/s.S
-        pu=s.dr.since_low(t);B_=W.body(cam,beat=beat,glow=4.2,amt=1.0,pulse=pu if pu<2 else None);cold=B_[:,6]<B_[:,8]*1.02;B_[cold,6:12]*=np.array([.62,.92,1.16]*2,np.float32);T_=np.concatenate([Q,B_,wake(s.pose,round(t*FPS),key=s.name,amt=.9,colour=(.45,.8,1.)),s.water(t,W.L),crack_lines(5+22*(1-math.exp(-u*5.)),4.2*math.exp(-u*.55)+.5,math.exp(-u*4),.02,.022,hole=2.6)]);s.T=np.ascontiguousarray(T_,np.float32);return s.F.picture(t)
+        pu=s.dr.since_low(t);B_=W.body(cam,beat=beat,glow=4.2,amt=1.0,pulse=pu if pu<2 else None);cold=B_[:,6]<B_[:,8]*1.02;B_[cold,6:12]*=np.array([.62,.92,1.16]*2,np.float32);T_=np.concatenate([Q,B_,wake(s.pose,t*FPS,key=s.name,amt=.9,colour=(.45,.8,1.)),s.water(t,W.L),crack_lines(5+22*(1-math.exp(-u*5.)),4.2*math.exp(-u*.55)+.5,math.exp(-u*4),.02,.022,hole=2.6)]);s.T=np.ascontiguousarray(T_,np.float32);return s.F.picture(t)
 SHOTS=dict(swim=Swim,drop=Drop,under=Under,breach=Breach)
 def run(name,a,b,step=60):
     s=SHOTS[name]();n=round((s.t1-s.t0)*FPS);b=min(b,n);o=f'{CLIPS}/{name}';os.makedirs(o,exist_ok=True)

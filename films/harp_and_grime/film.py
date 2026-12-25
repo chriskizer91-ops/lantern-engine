@@ -6,16 +6,29 @@
    python3 film.py join out.mp4                put them together with the song
    ROUGH=1 draws small and quick, for looking at the story."""
 import sys,os,time,math,subprocess
-HERE=os.path.dirname(os.path.abspath(__file__));ROUGH=int(os.environ.get('ROUGH','0'));SIZE=(640,360) if ROUGH else (1280,720);os.environ['LANTERN_SIZE']='%dx%d'%SIZE;sys.path.insert(0,HERE)
+HERE=os.path.dirname(os.path.abspath(__file__));ROUGH=int(os.environ.get('ROUGH','0'));SIZE=(960,540) if ROUGH else (1280,720);os.environ['LANTERN_SIZE']='%dx%d'%SIZE;sys.path.insert(0,HERE)
 import shots as Z;Z.W_,Z.H_=SIZE
 from shots import *
 from whale_motion import lie,become,Sea,swim
+from flow import Flow,Riding,Shift,ramp
 import stagehand as SH
 W_,H_=SIZE;LIT=(480,270) if ROUGH else (960,540);SPP=1 if ROUGH else 3;THREADS=620 if ROUGH else 1500;OUTD=ROOT+('/out/whale/rough' if ROUGH else '/out/whale/film')
 _dr=[None]
 def dr():
     if _dr[0] is None:_dr[0]=Drive(SONG,HEARD)
     return _dr[0]
+_fl=[None]
+def fl():
+    if _fl[0] is None:_fl[0]=Flow(dr())
+    return _fl[0]
+def ride(path,t,t0,d0,speed,amp=1.,up=.9,side=.35,sweep=.42,wings=1.,extra=0.,**k):
+    """swim the way the song goes: strokes on the bass, a surge and a glide, the melody in the back.  starts at d0 when it is t0"""
+    f=fl();d=d0+speed*(f.D(t)-f.D(t0))+extra;g=min(f.push(t),1.3);k.setdefault('arms',[dict(e=-.10-.10*g,w=.30+sweep*g,w1=.55+.30*g,flap=.85)]*2);k.setdefault('breath',breath_of(t,6.76,16.9));return swim(Riding(path,f,t,d,speed,up,side),d,f.phase(t)+STROKE,amp=amp*f.amp(t),t=t,wings=wings,**k)
+def bursts(t,a,b):
+    """0..1 between a and b, but in jumps: it moves when the harp and the bass do"""
+    if t<=a:return 0.
+    if t>=b:return 1.
+    B=lambda x:.10*(x-a)+sum(q*(1-math.exp(-max(x-c,0)/.10)) for c,q in [(c,.45*q) for c,_,q in dr().notes if a-.5<c<b]+[(c,1.4*q) for c,q in dr().lows if a-.5<c<b]);return (B(t)-B(a))/(B(b)-B(a))
 _sea=[None]
 def sea(P):
     if _sea[0] is None:_sea[0]=Sea(lie(),dirty=True,floor=('bed','print'),m=THREADS)
@@ -44,19 +57,26 @@ def shatter(A,h,seed=3,knots=11):
 def run_off(L,P0,t,seed=3,n=1500,spread=3.,amt=.42,g=.42):
     """silt that runs off whatever it lay on.  P0(i): where grain i lets go (n,3), t: seconds since it began"""
     r=np.random.default_rng(seed);n=len(P0);t0=r.uniform(0,spread,n);w=t-t0;m=(w>0)&(w<3.4);X=P0[m]+np.stack([.08*np.sin(np.arange(n)[m]+w[m]*2),.08*np.cos(np.arange(n)[m]*2+w[m]*1.7),-.03-g*(w[m]-(1-np.exp(-w[m]*3))/3)],1);return lit_points(L,X,r,.0034,amt,each=np.sin(math.pi*np.clip(w[m]/3.4,0,1))**.5)
-def cloud(L,X,t,seed=4,amt=.3,rise=.5):
+def cloud(L,X,t,seed=4,amt=.3,rise=.5,sky=(.002,.006,.009),size=.0034):
     """a cloud of silt lifted off the bed at places X (n,2), t seconds ago"""
     if t<=0:return np.zeros((0,16),np.float32)
-    r=np.random.default_rng(seed);n=len(X);v=np.abs(r.normal(size=n))*rise+.06;k=r.uniform(.7,1.7,n);up=v*1.9/k*(1-np.exp(-k*t))-.03*t*r.uniform(.3,1.6,n);a=r.uniform(0,TAU,n);w=.45*(1-np.exp(-t*.9))+.05*t;Y=np.stack([X[:,0]+w*np.cos(a+up*2.2)-.06*t,X[:,1]+w*np.sin(a+up*1.9),.05+np.maximum(up,0)],1);return lit_points(L,Y[up>0],r,.0034,amt*min(t/.15,1)*(.3+.7*math.exp(-t*.20)),each=(r.uniform(.05,1.,n)**2*1.7)[up>0])
+    r=np.random.default_rng(seed);n=len(X);v=np.abs(r.normal(size=n))*rise+.06;k=r.uniform(.7,1.7,n);up=v*1.9/k*(1-np.exp(-k*t))-.03*t*r.uniform(.3,1.6,n);a=r.uniform(0,TAU,n);w=.45*(1-np.exp(-t*.9))+.05*t;Y=np.stack([X[:,0]+w*np.cos(a+up*2.2)-.06*t,X[:,1]+w*np.sin(a+up*1.9),.05+np.maximum(up,0)],1);return lit_points(L,Y[up>0],r,size,amt*min(t/.06,1)*(.3+.7*math.exp(-t*.20)),each=(r.uniform(.05,1.,n)**2*1.7)[up>0],sky=sky)
 NONE=np.zeros((0,16),np.float32)
+def hump_(u,a,b):return 0. if u<0 else (1-math.exp(-u/a))*math.exp(-u/b)
 # ═════ the body lying down: one long movement, whatever the camera does
+def tail_lift(q):
+    """up, slowly; then down on the bed with the bass at 0:33; then up again while nobody looks"""
+    if q<34:x=float(np.clip((q-32.16)/.92,0,1));return .86*ss(30.45,32.3,q)*(1-.97*x*x*(3-2*x))
+    return .03+.97*ss(34.2,36.9,q)
 def resting(t,tau=None):
     q=t if tau is None else tau;u=q-13.50;air=(ss(.35,2.35,u)-ss(2.75,4.6,u)*.8);late=.42-.42*math.cos(max(q-18.6,0)*TAU/6.76);air=max(air,0)+late*ss(18.,20.,q);shake=math.exp(-max(u,0)*4.2)*math.sin(max(u,0)*27.)*ss(0,.14,u)
-    return lie(air=min(air,1.),shake=shake,tail=ss(30.75,34.4,q),tail_t=q,fingers=(ss(17.4,20.8,q),ss(18.6,22.5,q)),t=q,eye=resting_eye(q))
-def resting_eye(q):return float(np.clip(.34*ss(34.12,34.5,q)-.16*ss(34.75,35.05,q)+.82*ss(36.2,36.62,q),0,1))*(1 if q<37.3 else 1)
+    return lie(air=min(air,1.),shake=shake,tail=tail_lift(q),tail_t=q,fingers=(ss(17.4,20.8,q),ss(18.6,22.5,q)),t=q,eye=resting_eye(q))
+def resting_eye(q):return float(np.clip(.30*ss(34.12,34.40,q)*(1-ss(34.62,34.82,q))+(.035+.03*math.sin(q*37)*ss(35.6,36.1,q))*ss(35.5,35.7,q)*(1-ss(36.2,36.25,q))+ss(36.22,36.38,q),0,1))
 PEEL=Path([(-40,0,4.6),(-3,0,5.2),(40,0,7)]);SP=np.linspace(0,14.2,420)
 def peeling(t):
-    u=t-40.57;tau=37.51+u;B=swim(PEEL,37.4+.25*u+.30*max(u-2.6,0)**2,TAU*dr().barphase(t)+STROKE,amp=.10+.75*ss(1.5,5.5,u),t=t,breath=.4);Q=resting(tau,tau);Q['eye']=1.;k=np.array([ss(.5+q*.15,4.1+q*.19,u) for q in SP]);return become(Q,B,k)
+    """it shudders, heaves its chest out of the silt with the bass at 0:43, and kicks off the bottom at 0:46"""
+    u=t-40.57;tau=37.51+u;L=max(u-5.52,0);go_=11.5*(L-.42*(1-math.exp(-L/.42)));B=swim(Riding(PEEL,fl(),t,37.4,3.,.45*ss(3,5,u),.0),37.4+.22*u+go_,fl().phase(t)+STROKE,amp=.10+.42*ss(2.4,4.6,u)+.62*ss(5.0,5.9,u),t=t,breath=.4+.5*ss(2.4,3.2,u));sh=sum(math.exp(-max(u-a,0)*5.)*math.sin(max(u-a,0)*24)*b for a,b in((0,.9),(.33,.7),(.64,1.)))
+    q=resting(tau,tau);Q=lie(air=.45+.5*ss(1.6,2.7,u),shake=sh,tail=1.,tail_t=tau,fingers=(1.,1.),t=tau,eye=1.);strain=.17*ss(.2,2.3,u)*(1+.10*math.sin(u*9)*ss(1.,2.3,u));k=np.array([max(strain*max(1-w/6,0),ss(2.46+w*.10,4.15+w*.135,u)) for w in SP]);return become(Q,B,k)
 # ═════ one kind of shot for everything under the ice
 class Deep_:
     ice=None;floor=None;water={};expo=1.3;fov=60;mbox=((-14,-14,-6),(14,14,9));mn=2600;mamt=.7;body=1.;parts=('body','wing','fluke');glow=4.5;vis=20;power=2.3;rest=.13;hard=0.;wk=.9;shadow=1.;wind=.25
@@ -73,13 +93,17 @@ class Deep_:
         W=sea(None);W.floor=s.floor;W.ice=s.ice;T=s.clock(t);P=s.pose(T);W.A.move(P);W.P=P;W.S=strings(W.A.J);W.hp,W.hR=W.A.heartat;cam=s.cam(t,W.A);s.now=cam;W.gaze,W.iris=s.eye_look(t,W,cam);W.put();h=s.hard*hardness(T);shatter(W.A,h);d=dr();lv,sh=s.lev(t);sub=d.sub(t);W.lev=np.minimum(lv,1.4);u=d.since_low(t);beat=min(.35*sub+math.exp(-u*5.)*.9,1.2);g=s.grown(t)
         w=dict(SEA,zc=s.ice if s.ice is not None else 30.,zb=0. if s.floor else -90.,time=t*.55);w.update(s.water(t) if callable(s.water) else s.water);W.d.set(**w);k=s.own_k(t);Q=W.light(lv,power=s.power*(1+.35*sub),vis=s.vis,shake=sh,extra=[*(W.own(k=k,beat=beat) if k>.02 else ()),*s.lamps(t)])
         lo,hi=np.array(s.mbox,float);c=cam[:3] if s.mbox is Deep_.mbox else 0.;L=[Q,sparks_on(motes(W.L,[lo+c,hi+c],n=s.mn,amt=s.mamt,t=T*s.wind),d,t),s.extra(t,W,cam)]
-        if g is None or g>.003:L.append(W.body(cam,beat=beat,glow=s.glow*(1 if g is None else float(np.clip((g-.75)/.2,0,1))),amt=s.body*(1.45 if ROUGH else 1.),pulse=u if u<2 else None,grown=g,parts=s.parts))
+        if g is None or g>.003:L.append(W.body(cam,beat=beat,glow=(s.glow(t) if callable(s.glow) else s.glow)*(1 if g is None else float(np.clip((g-.75)/.2,0,1))),amt=(s.body(t) if callable(s.body) else s.body)*(1.25 if ROUGH else 1.),pulse=u if u<2 else None,grown=g,parts=s.parts))
         if s.wk>0:L.append(wake(s.pose,T*FPS,key=s.name,amt=s.wk+.5*sub))
         x=W.d.shot(cam,W_,H_,SPP,1,threads=np.concatenate(L).astype(np.float32),minpx=.55,seed=int(t*30)+1,lit=None if LIT[0]>=W_ else LIT);e=s.expo(t) if callable(s.expo) else s.expo;return grade(x,e,bl=.12,seed=int(t*30))
 class Lying(Deep_):
     floor='bed';wk=0;water=dict(sig=(.085,.052,.036),scat=.013,up=(.40,1.05,1.55),amb_dn=.12,bed=1.6,zc=10.);mbox=((-15,-7,.05),(8,8,5.5));mamt=.45;ice=None
     def pose(s,t):return resting(t)
-    def grown(s,t):return float(np.interp(t,[16.9,20.3,23.6,27.,30.4,33.8,36.9],[.0,.05,.24,.52,.72,.97,1.0]))
+    def grown(s,t):
+        T=[16.9,20.28,23.66,27.04,30.42,32.9,36.9];V=[.0,.05,.26,.54,.74,.97,1.0]
+        for a,b,x,y in zip(T,T[1:],V,V[1:]):
+            if t<b:return x+(y-x)*bursts(t,a,b)
+        return 1.
 class Dark(Lying):
     """one note, one string, one glimpse of bone"""
     expo=1.55;power=1.5;water=dict(sig=(.075,.046,.032),scat=.012,up=(.16,.42,.62),amb=(.0005,.0019,.0036),amb_dn=.12,bed=1.0,zc=10.)
@@ -95,18 +119,21 @@ class Dark(Lying):
         return lv,sh
     def cam(s,t,A):k=ss(3.2,11.3,t);k=.35*k+.65*(t-3.39)/7.7;return look((mix(7.8,-10.8,k),mix(-9.2,-5.4,math.sin(k*math.pi/2)),mix(3.6,1.5,k)),(mix(-.5,-4.6,k),0,mix(.8,1.1,k)),mix(54,62,k),roll=mix(-3,2,k),lens=.010,focus=mix(11,7,k))
 class Inside(Lying):
-    """0:11.  the shot he has already seen: the first breath"""
-    def setup(s):s.D=Z.Drop.__new__(Z.Drop);s.D.lit=(560,315) if ROUGH else (1120,630);s.D.spp=2 if ROUGH else 3;s.D.dr=dr();s.D.W=None;s.D.setup()
+    """0:13.  everything goes dark; the bass lands; time almost stops while the silt hangs; then the breath comes in all at once"""
+    W=staticmethod(ramp([(11,11),(13.4,13.4),(13.58,13.63),(14.5,13.98),(15.25,14.80),(16.0,15.95),(16.92,17.05)]))
+    def setup(s):
+        s.D=D_=Z.Drop.__new__(Z.Drop);D_.lit=(560,315) if ROUGH else (1120,630);D_.spp=2 if ROUGH else 3;D_.dr=dr();D_.W=None;D_.setup();C=Z.Drop;w=s.W
+        D_.pose=lambda t:C.pose(D_,w(t));D_.silt=lambda t:C.silt(D_,w(t));D_.weave=lambda t:C.weave(D_,w(t));D_.cam=lambda t,A=None:C.cam(D_,w(t))
     def pose(s,t):return s.D.pose(t)
     def cam(s,t,A):return s.D.cam(t)
-    def frame(s,t):s.D.t0=0.;return s.D.frame(round(t*FPS))
+    def frame(s,t):s.D.t0=0.;return s.D.frame(t*FPS)
 class Hand(Lying):
     """threads find the finger bones, and the hand answers"""
-    fov=44;expo=1.45;mamt=.6;parts=('wing',);body=.62
-    def grown(s,t):return .40+.42*ss(17.0,20.9,t)
+    fov=44;expo=1.5;mamt=.35;mbox=((-15,-7,.05),(8,8,1.7));parts=('wing',);body=.50
+    def grown(s,t):return .40+.47*bursts(t,17.0,20.9)
     def own_k(s,t):return .5*ss(17.5,20.5,t)
-    def lamps(s,t):return [[-7.4,-4.6,.9,-3.6,-4.3,1.0,.34,.66,.95,.01,0,0],[-2.6,-2.4,1.6,-4.6,-3.0,1.2,1.5,.95,.42,.01,0,0]]
-    def cam(s,t,A):k=ss(16.6,20.6,t);cv,_=A.J['arm'][1];c=cv.C[int(len(cv.C)*mix(.52,.86,k))];return look(np.array([mix(-3.2,-5.9,k),mix(-7.0,-7.3,k),mix(1.15,1.45,k)]),c+np.array([0,.1,.22]),46,roll=2,lens=.022,focus=np.linalg.norm(c-[-4.5,-7,1.3]))
+    def lamps(s,t):return [[-7.4,-4.6,.9,-3.6,-4.3,1.0,*(np.array([.42,.80,1.15])*(1.1+1.3*hit(t,3.))),.01,0,0],[-1.9,-1.9,1.5,-3.6,-1.9,1.7,*(np.array([1.6,1.0,.45])*(1.2+hit(t,3.))),.01,0,0]]
+    def cam(s,t,A):k=ss(16.6,20.6,t);return look(np.array([mix(-6.6,-5.9,k),mix(-6.1,-5.6,k),mix(3.5,2.9,k)]),np.array([mix(-3.9,-4.0,k),mix(-2.75,-2.85,k),.15]),mix(50,46,k),roll=mix(9,2,k),lens=.012,focus=4.6)
     def extra(s,t,W,cam):cv,_=W.A.J['arm'][1];r=np.random.default_rng(8);C=cv.C[r.integers(0,len(cv.C),1500)]+r.normal(size=(1500,3))*[.25,.25,.05];return np.concatenate([run_off(W.L,C,t-17.3,amt=.45),cloud(W.L,C[:,:2],t-17.4,amt=.28,rise=.16)])
 class Weave(Lying):
     """two bars: the body is strung up, from the ribs outwards"""
@@ -119,16 +146,39 @@ class Mouth(Lying):
 class Tail(Lying):
     """the tail remembers how"""
     expo=1.35
-    def grown(s,t):return .78+.21*ss(30.6,33.4,t)
-    def cam(s,t,A):k=ss(30.2,34,t);return look((mix(-17.6,-18.4,k),mix(-7.4,-8.2,k),mix(1.0,1.5,k)),(mix(-11.5,-10.4,k),-1.4,mix(.7,2.8,k)),mix(54,62,k),roll=mix(3,0,k),lens=.010,focus=8.)
+    def grown(s,t):return .78+.21*bursts(t,30.5,32.6)
+    def cam(s,t,A):k=ss(30.2,32.5,t);k2=ss(32.5,33.05,t);j=.10*hump_(t-33.03,.02,.22);return look((mix(-18.6,-18.9,k),mix(-7.6,-8.2,k),mix(1.0,.75,k)),(mix(-11.5,-11.2,k),-1.5+j*math.sin(t*70),mix(.8,3.35,k)-2.0*k2+j*math.cos(t*61)),mix(60,80,k)-13*k2,roll=mix(3,-2,k),lens=.008,focus=8.)
     def extra(s,t,W,cam):
-        A=W.A;r=np.random.default_rng(6);F=[X for X,_,k,_ in A.L if k=='fluke'][0];B=A.L[0][0];q=r.integers(0,2600,2600);P0=np.concatenate([F.reshape(-1,3)[r.integers(0,F.shape[0]*F.shape[1],1700)],B[r.integers(0,len(B),900),-r.integers(1,60,900)]]);C=np.stack([r.normal(size=2600)*2.0-12.3,r.normal(size=2600)*1.9-2.2],1);return np.concatenate([run_off(W.L,P0,t-31.1,amt=1.,g=.8),cloud(W.L,C,t-31.2,amt=.55,rise=.45)])
+        A=W.A;r=np.random.default_rng(6);F=[X for X,_,k,_ in A.L if k=='fluke'][0];B=A.L[0][0];q=r.integers(0,2600,2600);P0=np.concatenate([F.reshape(-1,3)[r.integers(0,F.shape[0]*F.shape[1],1700)],B[r.integers(0,len(B),900),-r.integers(1,60,900)]]);C=np.stack([r.normal(size=2600)*2.0-12.3,r.normal(size=2600)*1.9-2.2],1);return np.concatenate([run_off(W.L,P0,t-31.1,amt=1.,g=.8),cloud(W.L,C,t-31.2,amt=.45,rise=.35),cloud(W.L,np.concatenate([C*[1,1.5]+[0,1.1]]*3)+r.normal(size=(7800,2))*.7,(t-33.03)*1.5,amt=2.6,rise=1.5,seed=9,sky=(.05,.10,.13),size=.009)])
 class Eye(Lying):
     """it looks at us"""
     rest=.24;expo=1.45;glow=4.5
     def eye_look(s,t,W,cam):
-        k=ss(36.3,36.75,t);a=mix(-.30,.05,k)+.03*math.sin(t*1.3);b=mix(-.18,.02,k);return rot('z',math.degrees(a))@rot('y',math.degrees(b)),(mix(.60,.30,ss(36.35,37.0,t)),0.)
-    def cam(s,t,A):p_,F=A.eyeframe(1);k=ss(33.6,37.2,t);s.p0=getattr(s,'p0',p_);q=.75*s.p0+.25*p_;return look(q+np.array([mix(.62,.30,k),mix(-1.55,-1.12,k),mix(.30,.20,k)]),q+np.array([mix(.10,.02,k),0,.02]),38,roll=-3,lens=.012,focus=np.linalg.norm([mix(.62,.30,k),mix(-1.55,-1.12,k),.2]),near=.0)
+        k=ss(36.24,36.40,t);a=mix(-.30,.05,k)+.02*math.sin(t*1.3);b=mix(-.18,.02,k);return rot('z',math.degrees(a))@rot('y',math.degrees(b)),(mix(.66,.30,ss(36.26,36.60,t)),0.)
+    def cam(s,t,A):
+        p_,F=A.eyeframe(1);k=ss(33.6,36.4,t);s.p0=getattr(s,'p0',p_);q=.75*s.p0+.25*p_;e=q+np.array([mix(.62,.34,k),mix(-1.55,-1.16,k),mix(.30,.21,k)]);a=q+np.array([mix(.10,.02,k),0,.02]);fov=38.
+        # once it is open: closer, closer, and through
+        if t>=36.42-1e-4:a=p_+F[:,0]*.085+np.array([0,0,.002]);fov=23. if t<36.67-1e-4 else 11.5 if t<36.97 else 11.5*math.exp(-(t-36.97)*11.)
+        return look(e,a,fov,roll=-3,lens=.012 if t<36.42 else .004,focus=np.linalg.norm(p_+F[:,0]*.085-e))
+class Pov(Lying):
+    """what it sees when it looks out for the first time: its own hand, and a boat"""
+    expo=2.5;parts=('wing',);wk=0;mamt=.3;off=34.14-160.
+    def clock(s,t):return t+s.off
+    def lev(s,t):return dr().strings(t+s.off,rest=.35)
+    def grown(s,t):return 1.
+    def own_k(s,t):return .5
+    def lamps(s,t):return [[1.2,2.6,2.4,.0,3.0,2.6,.30,.60,.85,.01,0,0],[-1.4,4.4,1.5,-.2,4.1,1.7,.9,.62,.30,.01,0,0],[-.4,7.4,1.8,1.8,7.6,1.8,.20,.44,.62,.01,0,0]]
+    def cam(s,t,A):u=t-160;return look((1.55+.02*math.sin(t*9),2.35,.80+.015*math.sin(t*13)),(mix(.1,.7,ss(0,.6,u)),6.1,mix(.35,.55,ss(0,.6,u))),76,roll=mix(-9,-4,ss(0,.6,u)),lens=mix(.09,.018,ss(.05,.5,u)),focus=mix(1.2,4.,ss(.05,.5,u)))
+class Other(Eye):
+    """the last picture: not this whale's eye"""
+    expo=1.15;rest=.30;glow=3.
+    def clock(s,t):return 36.
+    def lev(s,t):return np.full(47,.5),np.zeros(47)
+    def pose(s,t):return lie(air=.5,tail=.03,t=36.)
+    def grown(s,t):return 1.
+    def own_k(s,t):return .8
+    def eye_look(s,t,W,cam):u=t-170;W.A.open=ss(.02,.30,u);return rot('z',mix(-14,3,ss(.12,.34,u))),(mix(.7,.26,ss(.2,.5,u)),0.)
+    def cam(s,t,A):p_,F=A.eyeframe(1);u=t-170;return look(p_+np.array([.42,-1.30,.24]),p_+np.array([.02,0,.01]),mix(33,29,u/.6),roll=2,lens=.012,focus=1.36)
 class Still(Deep_):
     """the drums are gone and everything hangs.  each time we are further away"""
     wk=1.1;wind=0.
@@ -145,14 +195,14 @@ class Rise(Lying):
     wk=.5;expo=1.3;water=dict(Lying.water,sig=(.055,.034,.024),scat=.011)
     def pose(s,t):return peeling(t)
     def grown(s,t):return 1.
-    def cam(s,t,A):k=ss(40.4,47.6,t);k=.4*k+.6*(t-40.57)/6.75;q=on_body(A,1.5);return look((mix(6.4,8.4,k),mix(-9.0,-9.6,k),mix(1.0,.9,k)),(mix(-2.6,-1.2,k),0,mix(1.6,4.0,k)),mix(62,68,k),roll=mix(2,-3,k),lens=.008,focus=11.)
+    def cam(s,t,A):k=ss(40.4,46.4,t);k2=ss(46.2,47.2,t);q=on_body(A,1.5);j=.05*(hump_(t-43.13,.03,.25)+1.6*hump_(t-46.27,.03,.30));return look((mix(6.0,9.6,k),mix(-9.2,-7.4,k),mix(1.1,.7,k)),np.array([mix(-2.6,-1.0,k),0,mix(1.6,3.6,k)])*(1-k2)+q*k2+np.array([0,j*math.sin(t*66),j*math.cos(t*59)]),mix(62,70,k)+8*k2,roll=mix(3,-4,k)-8*k2,lens=.007,focus=10.)
     def extra(s,t,W,cam):
-        u=t-41.2;r=np.random.default_rng(12);B=W.A.L[0][0];n=3400;i=r.integers(0,len(B),n);j=r.integers(0,B.shape[1],n);X=B[i,j];C=np.stack([r.uniform(-12,4.5,n),r.normal(size=n)*1.3],1);return np.concatenate([run_off(W.L,X,u,spread=5.,amt=.9,g=.85),cloud(W.L,C,u,amt=.45,rise=.40)])
+        u=t-41.2;r=np.random.default_rng(12);B=W.A.L[0][0];n=3400;i=r.integers(0,len(B),n);j=r.integers(0,B.shape[1],n);X=B[i,j];C=np.stack([r.uniform(-12,4.5,n),r.normal(size=n)*1.3],1);return np.concatenate([run_off(W.L,X,u,spread=5.,amt=.9,g=.85),cloud(W.L,C,u,amt=.45,rise=.40),cloud(W.L,C*[.7,1.3]+[1.,0],t-43.13,amt=1.8,rise=1.0,seed=5,sky=(.05,.10,.13),size=.009),cloud(W.L,np.concatenate([C,C*[1,1.7]])*[.8,1]+[-3.,0],(t-46.27)*1.3,amt=3.0,rise=1.7,seed=6,sky=(.05,.10,.13),size=.009)])
 class Print(Deep_):
     """what it leaves behind: the place where it lay, and the boat it lay beside"""
     floor='print';expo=1.45;water=dict(Lying.water,bed=2.2,up=(.55,1.4,2.0));mbox=((-15,-9,.05),(12,12,8));rest=.2
     def setup(s):s.path=Path([(-30,-1.2,5.6),(-6,-.6,5.7),(8,.8,6.6),(34,5,10)])
-    def pose(s,t):return swim(s.path,28.5+3.3*(t-47.32)+.10*math.sin(2*TAU*dr().barphase(t)+.8),TAU*dr().barphase(t)+STROKE,amp=.85,roll=4,t=t,breath=.4,seed=2)
+    def pose(s,t):return ride(s.path,t,47.32,26.5,3.9,amp=1.1,up=.5,extra=4.2*(1-math.exp(-(t-47.32)/.7)),roll=4,seed=2)
     def cam(s,t,A):k=ss(48.5,50.9,t);return look((mix(5.2,4.6,k),mix(10.4,9.9,k),mix(3.3,2.1,k)),(mix(-2.6,4.2,k),mix(1.4,.4,k),mix(-.2,3.9,k)),64,roll=2,lens=.006,focus=8.)
     def extra(s,t,W,cam):r=np.random.default_rng(12);C=np.stack([r.uniform(-12,4.5,3400),r.normal(size=3400)*1.5],1);return cloud(W.L,C,6.+t-47.32,amt=.55,rise=.45)
     def lamps(s,t):
@@ -165,95 +215,109 @@ class Beneath(Deep_):
     """under it as it goes over, looking up through the strings"""
     ice=11.;expo=1.5;rest=.22;water=dict(SEA,up=(.7,1.8,2.5));power=2.8
     def setup(s):s.path=Path([(-40,-2,-1.4),(0,0,0),(40,3,3)])
-    def pose(s,t):return swim(s.path,34.+3.6*(t-50.7)+.10*math.sin(2*TAU*dr().barphase(t)+.8),TAU*dr().barphase(t)+STROKE,amp=.95,roll=8*math.sin((t-50.7)*.8),t=t,breath=breath_of(t,6.7,50.),seed=3)
+    def pose(s,t):return ride(s.path,t,50.7,33.4,4.1,amp=1.0,up=.7,roll=14*math.sin((t-50.7)*1.1),seed=3)
     def cam(s,t,A):k=(t-50.7)/3.38;q=on_body(A,mix(1.0,4.2,k));return look((mix(3.6,4.6,k),mix(-3.4,-3.0,k),mix(-7.0,-6.6,k)),q,mix(66,72,k),roll=mix(-8,6,k),lens=.008,focus=6.)
 class Ride(Deep_):
     """beside its shoulder, looking back along it"""
     ice=9.;expo=1.3
     def setup(s):s.path=Path([(-50,-6,-4),(-20,-3,-2.6),(5,0,-1),(30,1,1.2),(60,-6,2)])
     def d(s,t):return 46+3.9*(t-54.08)
-    def pose(s,t):return swim(s.path,s.d(t)+.10*math.sin(2*TAU*dr().barphase(t)+.8),TAU*dr().barphase(t)+STROKE,amp=1.05,roll=9*math.sin((t-54)*.75+.4),t=t,breath=breath_of(t,6.7,52.),eye=blink(t,(55.3,)),seed=4)
+    def pose(s,t):return ride(s.path,t,54.08,45.6,4.1,amp=1.05,up=.7,roll=12*math.sin((t-54)*1.0+.4),eye=blink(t,(55.3,)),seed=4)
     def cam(s,t,A):k=(t-54.08)/3.38;p_,T=path_at(s.path,s.d(t));Y=unit(np.cross([0,0,1.],T));e=p_+T*mix(4.4,2.2,k)-Y*mix(4.6,5.0,k)+np.array([0,0,mix(1.5,2.2,k)+.10*math.sin(t*1.1)]);return look(e,p_-T*mix(3.2,7.0,k)+Y*.3+np.array([0,0,-.2]),70,roll=4*math.sin(t*.7),lens=.010,focus=5.)
 class Flukes(Deep_):
     """the tail goes by, and leaves its shape in the water"""
-    ice=9.;expo=1.3;wk=1.0
+    ice=9.;expo=1.3;wk=.38
     def setup(s):s.path=Path([(-50,0,-2),(0,0,0),(18,1.5,1.2),(50,9,5)])
-    def pose(s,t):return swim(s.path,58.5+4.1*(t-57.46)+.12*math.sin(2*TAU*dr().barphase(t)+.8),TAU*dr().barphase(t)+STROKE,amp=1.15,roll=-8*ss(58,60.8,t),t=t,breath=.4,seed=5)
+    def pose(s,t):return ride(s.path,t,57.46,58.3,4.5,amp=1.2,roll=-12*ss(58,60.8,t),seed=5)
     def cam(s,t,A):k=(t-57.46)/3.38;q=on_body(A,12.6);p_,T=path_at(s.path,58.5+4.1*(t-57.46)-12.6);aim=.35*q+.65*p_+T*3.;e=np.array([mix(-9.2,-3.0,k),mix(-3.2,-2.2,k),mix(1.9,1.5,k)]);return look(e,aim,mix(66,58,k),roll=mix(5,-3,k),lens=.004,focus=np.linalg.norm(aim-e))
 def helix(R,z0,z1,turns,a0=0.,n=26,sg=1):a=np.linspace(0,1,n);return Path([(R*math.cos(a0+sg*q*turns*TAU),R*math.sin(a0+sg*q*turns*TAU),mix(z0,z1,q)) for q in a])
 class Spiral(Deep_):
     """up, round and round, toward the ice"""
     ice=16.;expo=1.6;water=dict(SEA,sig=(.040,.026,.019),scat=.0085,up=(.8,2.0,2.8));mbox=((-14,-14,-12),(14,14,15))
     def setup(s):s.path=helix(7.5,-9,13,1.45,a0=2.2)
-    def pose(s,t):return swim(s.path,29.+5.0*(t-60.83),TAU*1.5*dr().barphase(t)+STROKE,amp=.95,roll=26,t=t,breath=.4,seed=6)
+    def pose(s,t):return ride(s.path,t,60.83,28.6,5.6,amp=1.0,up=.3,roll=28,seed=6)
     def cam(s,t,A):k=(t-60.83)/3.38;q=on_body(A,3.);return look((mix(2.2,-1.2,k),mix(-1.5,-3.0,k),mix(-13.5,-12.5,k)),np.array([0,0,2.])*.35+q*.65,mix(64,70,k),roll=mix(-10,14,k),lens=.006,focus=16.)
 class Still2(Still):
     ice=16.;expo=1.8;water=dict(SEA,sig=(.024,.016,.012),scat=.0065,up=(.8,2.0,2.8));mbox=((-16,-26,-12),(16,14,15));mn=3600
     def setup(s):s.path=helix(7.5,-9,13,1.45,a0=2.2)
-    def pose(s,t):return swim(s.path,29.+5.0*(t-60.83),TAU*1.5*dr().barphase(t)+STROKE,amp=.95,roll=26,t=t,breath=.4,seed=6)
+    def pose(s,t):return ride(s.path,t,60.83,28.6,5.6,amp=1.0,up=.3,roll=28,seed=6)
     def cam(s,t,A):k=(t-s.a)/3.38;s.q=getattr(s,'q',on_body(A,4.5));return look(s.q+np.array([mix(4,5.5,k),mix(-24,-27,k),mix(-9,-10.5,k)]),s.q+np.array([0,0,1.]),56,roll=2,lens=.004,focus=26.)
-class Swim_(Deep_):
-    """1:07.  the shot he has already seen"""
-    def setup(s):s.D=Z.Swim.__new__(Z.Swim);s.D.lit=(480,270) if ROUGH else (960,540);s.D.spp=2 if ROUGH else 3;s.D.dr=dr();s.D.W=None;s.D.setup()
-    def pose(s,t):return s.D.pose(t)
-    def cam(s,t,A):return s.D.cam(t,A)
-    def frame(s,t):s.D.t0=0.;return s.D.frame(round(t*FPS))
 class Heart(Deep_):
-    """inside: it beats with the bass"""
-    ice=10.;expo=1.2;glow=5.2;rest=.24;wk=0;body=.8;water=dict(SEA,sig=(.10,.06,.042),scat=.014)
+    """1:07.  dark.  then the first beat, and the light of it runs out through the whole body"""
+    ice=10.;expo=1.2;rest=.24;wk=0;water=dict(SEA,sig=(.10,.06,.042),scat=.014)
     def setup(s):s.path=Path([(-40,-4,-3),(0,0,0),(40,3,2)])
-    def pose(s,t):return swim(s.path,41+3.6*(t-74.36),TAU*dr().barphase(t)+STROKE,amp=.8,roll=4,t=t,breath=breath_of(t,6.7,73.),seed=7)
-    def cam(s,t,A):h,R=A.heartat;k=(t-74.36)/3.38;j=.03*hit(t,7.);return look(h+R@np.array([mix(3.0,2.3,k),mix(-1.5,-.7,k),mix(.75,.35,k)]),h+R@np.array([-.2,0,.05])+[0,0,j*math.sin(t*60)],mix(58,52,k),roll=mix(6,-2,k),lens=.016,focus=mix(3.2,2.3,k),near=mix(2.0,1.35,k))
+    def body(s,t):return .95*ss(.02,1.1,t-67.60)
+    def glow(s,t):return 3.6+4.2*hump_(t-67.60,.03,.42)+3.5*hump_(t-67.93,.02,.30)+4.*hump_(t-69.92,.02,.42)+3.*hump_(t-70.24,.02,.30)
+    def own_k(s,t):return (1+.4*dr().sub(t))*ss(.1,1.3,t-67.6)
+    def lamps(s,t):
+        k=2.8*hump_(t-67.60,.03,.36)+2.*hump_(t-67.93,.02,.26)+2.6*hump_(t-69.92,.02,.38);h,R=s.hp;return [[*(h+R@np.array([.1,0,.5])),*(h-R@np.array([0,0,.5])),*(np.array([1.7,.62,.24])*k),.01,0,0]] if k>.01 else []
+    def lev(s,t):
+        lv,sh=dr().strings(t,rest=s.rest);S=sea(None).S;h=s.hp[0];d=np.array([np.linalg.norm((a+b)/2-h) for a,b,_ in S]);u=t-67.60;w=u-d/9.;return lv*np.clip(w/.12,0,1)+1.3*np.exp(-np.maximum(w,0)*3.2)*(w>0),sh+.09*np.exp(-np.maximum(w,0)*3)*(w>0)
+    def pose(s,t):
+        P=ride(s.path,t,67.6,41,3.6,amp=1.,up=.4,roll=4,seed=7);p_,R=P['curve'].at(AT[NC+4]);s.hp=(p_+R@np.array([.05,0,-1.42]),R);return P
+    def cam(s,t,A):
+        h,R=A.heartat;a=1-math.exp(-max(t-67.62,0)*2.6);b=1-math.exp(-max(t-69.93,0)*3.4);D_=1.55+.95*a+5.6*b;v=unit(np.array([mix(.93,.50,b),mix(-.34,-.86,b),mix(.10,-.02,b)]));j=.035*(hit(t,7.)>.02)*hit(t,7.);s.hp=(h,R);return look(h+R@(v*D_)+R@np.array([0,0,.10+.35*b]),h+R@np.array([mix(-.1,-.7,b),0,mix(.02,.35,b)])+np.array([0,j*math.cos(t*47),j*math.sin(t*60)]),mix(56,62,b),roll=mix(6,-3,ss(67.6,71,t)),lens=.014,focus=D_,near=D_*mix(.62,.52,b))
+class Swim_(Deep_):
+    """past us, close, and with weight: it surges on every bass note"""
+    off=3.39
+    def setup(s):
+        s.D=D_=Z.Swim.__new__(Z.Swim);D_.lit=(480,270) if ROUGH else (960,540);D_.spp=2 if ROUGH else 3;D_.dr=Shift(dr(),s.off);D_.W=None;D_.setup();path=D_.path
+        D_.pose=lambda t:ride(path,t+s.off,70.99,33.2,3.95,amp=1.15,up=.75,roll=math.degrees(.16*math.sin(.42*(t-67.6)+.3))+7*(-.5+1.1*ss(66,74,t)),eye=blink(t,(69.55,)),seed=2)
+    def pose(s,t):return s.D.pose(t-s.off)
+    def cam(s,t,A):return s.D.cam(t-s.off,A)
+    def frame(s,t):s.D.t0=0.;return s.D.frame((t-s.off)*FPS)
 class Still3(Still):
     ice=12.;expo=2.0;water=dict(SEA,sig=(.019,.012,.0092),scat=.0052,up=(.45,1.2,1.75));mbox=((-20,-24,-26),(20,24,11));mn=4200
     def setup(s):s.path=Path([(-40,-6,-2),(0,0,1.5),(40,9,3)])
-    def pose(s,t):return swim(s.path,46+3.6*(t-77.74),TAU*dr().barphase(t)+STROKE,amp=1.,roll=16,t=t,breath=.4,seed=8)
+    def pose(s,t):return ride(s.path,t,77.74,46,4.,amp=1.3,roll=16,seed=8)
     def cam(s,t,A):k=(t-s.a)/3.38;s.q=getattr(s,'q',on_body(A,4.5));return look(s.q+np.array([mix(10,11,k),mix(-20,-22,k),mix(-29,-33,k)]),s.q+np.array([0,0,1.]),56,roll=-6,lens=.004,focus=38.)
 class Roll(Deep_):
     """it rolls right over under the ice, and the harp breaks its light into pieces"""
     ice=5.2;expo=1.3;hard=1.;body=1.15;water=dict(SEA,up=(.7,1.8,2.5))
     def setup(s):s.path=Path([(-50,4,-1.5),(-10,1,0),(12,0,.6),(50,-6,0)])
     def d(s,t):return 49+4.4*(t-81.12)
-    def pose(s,t):x=(t-81.12)/3.38;o=.18;fl=lambda q:float(np.interp(q,[0,1],[.55,1.05]));return swim(s.path,s.d(t),TAU*dr().barphase(t)+STROKE,amp=.75,roll=360*ss(.04,.96,x),t=t,breath=.5,seed=9,arms=[dict(e=.05+.25*math.sin(x*math.pi),e1=.30,w=.15,w1=.35,flap=.7)]*2)
+    def pose(s,t):x=(t-81.12)/3.38;a=lambda c:ss(c-.10,c+1.30,t);return ride(s.path,t,81.12,48.6,4.7,amp=1.,up=.5,roll=180*a(81.13)+180*a(83.03),breath=.5,seed=9,arms=[dict(e=.05+.28*math.sin(x*TAU)**2,e1=.30,w=.15+.25*fl().push(t),w1=.35,flap=.7)]*2)
     def cam(s,t,A):k=(t-81.12)/3.38;p_,T=path_at(s.path,s.d(t));return look(p_+np.array([mix(5.5,-1.0,k),mix(-11.,-12.5,k),mix(-3.0,-1.6,k)]),p_+np.array([mix(-1.,-5.0,k),0,.2]),62,roll=mix(-5,5,k),lens=.007,focus=12.)
 class Eye2(Deep_):
     """close: the pieces go by in its eye"""
     ice=8.;expo=1.35;hard=1.;rest=.26;wk=0;body=1.1
     def setup(s):s.path=Path([(-50,2,-1),(0,0,0),(50,-2,1.5)])
-    def pose(s,t):return swim(s.path,50+3.4*(t-84.5),TAU*dr().barphase(t)+STROKE,amp=.55,roll=5,t=t,breath=.4,eye=blink(t,(85.35,)),seed=10)
+    def pose(s,t):return ride(s.path,t,84.5,50,3.6,amp=.7,up=.6,roll=5,eye=blink(t,(85.35,)),seed=10)
     def eye_look(s,t,W,cam):k=ss(86.45,86.8,t);return rot('z',mix(16,-3,k)+1.5*math.sin(t*1.7))@rot('y',mix(4,-2,k)),(mix(.60,.34,hit(t,2.2)),0.)
     def cam(s,t,A):p_,F=A.eyeframe(1);k=(t-84.5)/3.38;f=A.eyeR;e=p_+f@np.array([mix(.75,.25,k),mix(-1.7,-1.25,k),mix(.35,.12,k)]);return look(e,p_+f@np.array([.05,.05,.02]),42,roll=mix(5,-3,k),lens=.012,focus=np.linalg.norm(e-p_))
 class Still4(Still):
     ice=14.;expo=2.7;water=dict(SEA,sig=(.0150,.0095,.0072),scat=.0040,up=(.50,1.3,1.8));mbox=((-34,-60,-30),(34,10,13));mn=6000;mamt=1.1
     def setup(s):s.path=Path([(-40,-6,-6),(0,0,-3),(30,2,2),(60,4,9)])
-    def pose(s,t):return swim(s.path,50+3.6*(t-91.26),TAU*dr().barphase(t)+STROKE,amp=1.,roll=-10,t=t,breath=.4,seed=11)
+    def pose(s,t):return ride(s.path,t,91.26,50,4.,amp=1.3,roll=-10,seed=11)
     def cam(s,t,A):k=(t-s.a)/3.38;s.q=getattr(s,'q',on_body(A,4.5));return look(s.q+np.array([mix(-16,-18,k),mix(-60,-67,k),mix(-16,-19,k)]),s.q+np.array([2.,0,3.]),50,roll=1.5,lens=.002,focus=62.)
 class Dive(Deep_):
     """out of the dark, straight at us, with the harp in its mouth"""
-    ice=9.;expo=1.35;hard=.6;rest=.30;power=3.;water=dict(SEA,sig=(.05,.031,.022),scat=.010)
+    ice=9.;hard=.6;rest=.30;power=3.;water=dict(SEA,sig=(.05,.031,.022),scat=.010)
+    def expo(s,t):return 1.35-.62*ss(97.15,97.75,t)
     def setup(s):s.path=Path([(-60,-7,-9),(-28,-3,-6),(-6,-.4,-1.6),(8,.3,.8),(34,-1,2)])
-    def pose(s,t):u=t-94.64;return swim(s.path,41.+8.2*u+.1*math.sin(4*TAU*dr().barphase(t)),TAU*2*dr().barphase(t)+STROKE,amp=1.05,roll=mix(-24,10,ss(0,3.2,u)),t=t,breath=.7*ss(.5,2.6,u),gape=mix(3.,16.,ss(.8,2.6,u)),eye=1.,seed=12)
-    def cam(s,t,A):k=(t-94.64)/3.38;return look((9.5+.10*math.sin(t),-2.9,mix(-2.3,-1.7,k)),(mix(-10,4.6,k),mix(-.6,-.1,k),mix(-1.9,.9,k)),mix(50,78,ss(.2,.9,k)),roll=mix(-6,4,k),lens=.007,focus=8.)
+    def pose(s,t):u=t-94.64;return ride(s.path,t,94.64,40.4,8.3,amp=1.0,up=.4,roll=mix(-34,4,ss(0,2.4,u)),breath=.7*ss(.5,2.6,u),gape=mix(3.,27.,ss(.6,2.1,u)),eye=1.,seed=12)
+    def cam(s,t,A):
+        k=(t-94.64)/3.38;m=ss(.45,.80,k);h=on_body(A,-2.6);e=np.array([9.5,mix(-2.9,.0,ss(.1,.75,k))*(1-m)+m*h[1],mix(-2.0,.0,ss(.1,.75,k))*(1-m)+m*(h[2]-.55)]);a=np.array([mix(-10,-3,k),mix(-.6,0,k),mix(-1.9,.2,k)]);b=e+np.array([-6,.15*math.sin(t*3),.25]);return look(e,a*(1-m)+b*m,mix(50,92,ss(.25,.85,k)),roll=mix(-8,10,k),lens=.004,focus=5.)
 class Loop(Deep_):
     """over backwards, a whole circle in a bar and a half"""
     ice=17.;expo=1.5;hard=1.;body=1.1;wk=1.6;water=dict(SEA,sig=(.030,.019,.014),scat=.007,up=(.8,2.0,2.8));mbox=((-16,-20,-12),(16,12,15))
     def setup(s):a=np.linspace(-.55,1.35,40)*TAU;s.path=Path([(7.2*math.sin(q),0+1.2*q/TAU,-7.2*math.cos(q)+1.) for q in a])
     def pose(s,t):
-        d=16.5+8.2*(t-98.02);g=np.linspace(0,14.2,420);_,T=s.path.at(d-g);return swim(s.path,d,TAU*1.5*dr().barphase(t)+STROKE,amp=.70,roll=0,t=t,breath=.5,seed=13,up=np.cross(T,np.array([0,1.,0])),bend=.10)
+        d=16.2+8.6*(fl().D(t)-fl().D(98.02));g=np.linspace(0,14.2,420);_,T=s.path.at(d-g);return swim(s.path,d,fl().phase(t)+STROKE,amp=.85*fl().amp(t),roll=0,t=t,breath=.5,seed=13,up=np.cross(T,np.array([0,1.,0])),bend=.10)
     def cam(s,t,A):k=(t-98.02)/3.38;q=on_body(A,3.5);return look((mix(6,-5,k),mix(-25.,-23,k),mix(-5,2.5,k)),np.array([0,0,1.2])*.50+q*.50,64,roll=mix(-8,8,k),lens=.005,focus=19.)
 class Circle(Deep_):
     """two bars: it swims all the way round us, playing"""
     ice=9.;expo=1.3;hard=1.;rest=.22;body=1.05;wk=1.2
     def setup(s):s.path=helix(9.2,-1.6,1.8,1.6,a0=-2.6,n=44)
-    def d(s,t):return 24+5.0*(t-101.39)+.12*math.sin(4*TAU*dr().barphase(t))
-    def pose(s,t):return swim(s.path,s.d(t),TAU*2*dr().barphase(t)+STROKE,amp=.85,roll=30+6*math.sin(t*.8),t=t,breath=breath_of(t,6.7,101.),eye=blink(t,(103.0,105.9)),gape=8+3*math.sin(t*.9),seed=14)
+    def d(s,t):return 24+5.0*(t-101.39)
+    def pose(s,t):return ride(s.path,t,101.39,23.6,5.5,amp=1.05,up=.7,roll=30+10*math.sin(t*1.1),eye=blink(t,(103.0,105.9)),gape=8+3*math.sin(t*.9),seed=14)
     def cam(s,t,A):p_,T=path_at(s.path,s.d(t)-mix(-1.5,5.5,ss(101.6,107.9,t)));e=np.array([.5*math.sin(t*.5),.5*math.cos(t*.6),-1.3+.15*math.sin(t*.9)]);return look(e,p_+np.array([0,0,.2]),mix(70,76,ss(103,107,t)),roll=5*math.sin(t*.6),lens=.008,focus=9.)
 class Down(Deep_):
     """it turns its back on the ice and goes down to take a run at it"""
     ice=2.6;expo=1.7;wk=1.8;water=dict(SEA,sig=(.040,.026,.019),scat=.0085,up=(.7,1.8,2.5));mbox=((-10,-10,-30),(10,10,2.3))
     def setup(s):s.path=Path([(-22,3,-2),(-9,1.6,-1.2),(-1,.6,-2.6),(3.6,0,-9),(4.2,-.4,-20),(3.4,-.6,-48)])
     def pose(s,t):
-        d=12.5+5.2*(t-114.91)+1.0*max(t-115.9,0)**2;g=np.linspace(0,14.2,420);_,T=s.path.at(d-g);return swim(s.path,d,TAU*1.5*dr().barphase(t)+STROKE,amp=.95,roll=0,t=t,breath=.6,seed=15,up=unit(np.cross(T,np.array([.1,1.,.05]))))
+        d=12.2+5.6*(fl().D(t)-fl().D(114.91))+1.0*max(t-115.9,0)**2;g=np.linspace(0,14.2,420);_,T=s.path.at(d-g);return swim(s.path,d,fl().phase(t)+STROKE,amp=1.2*fl().amp(t),roll=0,t=t,breath=.6,seed=15,up=unit(np.cross(T,np.array([.1,1.,.05]))))
     def cam(s,t,A):k=(t-114.91)/3.38;q=on_body(A,mix(2,5.5,k));return look((mix(-3.0,-3.4,k),mix(-12.4,-9.6,k),mix(.2,1.3,k)),q,mix(64,62,k),roll=mix(4,-10,k),lens=.007,focus=np.linalg.norm(q-np.array([-3,-8.5,.8])))
 class Under_(Deep_):
     """1:58.  still, for the fifth time; then it goes"""
@@ -291,7 +355,10 @@ class Above:
         G=s.glow(t)
         if not G or ice is None:return
         OW,OH=W_,H_;yy,xx=np.mgrid[0:OH:2,0:OW:2].astype(np.float32);vx=(2*(xx+1)/OW-1)*cam[12]+cam[16];vy=(1-2*(yy+1)/OH)*cam[12]*OH/OW+cam[17];D_=vx[...,None]*cam[3:6]+vy[...,None]*cam[6:9]+cam[9:12];E=np.asarray(sc.cam,np.float32);z=D_[...,2];q=np.where(z<-1e-3,-E[2]/np.minimum(z,-1e-3),1e4);X=E[0]+D_[...,0]*q;Y=E[1]+D_[...,1]*q;b=np.zeros(xx.shape+(3,),np.float32)
-        for x,y,w,k,c in G:r2=((X-x)**2+(Y-y)**2)/(w*w);b+=(k*(np.exp(-r2*2.2)*.75+.25/(1+r2*2.6)**2))[...,None]*np.array(c,np.float32)**1.7
+        for q_ in G:
+            if len(q_)==5:x,y,w,k,c=q_;r2=((X-x)**2+(Y-y)**2)/(w*w)
+            else:x,y,x1,y1,w,k,c=q_;dx,dy=x1-x,y1-y;h=np.clip(((X-x)*dx+(Y-y)*dy)/(dx*dx+dy*dy),0,1);r2=((X-x-dx*h)**2+(Y-y-dy*h)**2)/(w*w)
+            b+=(k*(np.exp(-r2*2.2)*.75+.25/(1+r2*2.6)**2))[...,None]*np.array(c,np.float32)**1.7
         if not hasattr(s,'grain'):r=np.random.default_rng(3);s.grain=None
         tex=.72+.28*np.sin(X*1.7+np.sin(Y*.9)*1.4)*np.sin(Y*1.1+np.sin(X*.7)*1.7);b*=(tex*(q<900))[...,None];b=cv2.resize(b,(OW,OH),interpolation=cv2.INTER_LINEAR);m=np.clip(ice/.05,0,1);out[...,:3]+=b*(s.deepk*m*(1-.5*np.clip(ice,0,1)))[...,None]
     def hook(s,t):
@@ -332,32 +399,33 @@ class Watchers(Above):
     looks=[(87.9,(-22,40)),(89.2,(0,42)),(90.6,(20,40))]
     def x(s,t):return mix(-24,22,(t-87.88)/3.38)
     def view(s,t):return (mix(-.05,.06,ss(87.6,91.4,t)),-.10,.82)
-    def light(s,f,sc,t):x=s.x(t)/31.;g=np.array([.30,.62,1.])*(.30+.55*hit(t,3.)+.25*dr().sub(t));f.flash=np.stack([g*max(-x,0),g*.55*(1-abs(x)),g*max(x,0)]);f.aur=.34;f.I['village']=np.array([.55]*3);f.I['tree']=.10;f.I['lamps']=.45
+    def light(s,f,sc,t):x=s.x(t)/31.;g=np.array([.30,.62,1.])*(.30+.55*hit(t,3.)+.25*dr().sub(t));f.flash=np.stack([g*max(-x,0),g*.55*(1-abs(x)),g*max(x,0)]);v=1-.62*hit(t,4.)-.25*math.exp(-(s.x(t)/9)**2);f.aur=.34;f.I['village']=np.array([.55]*3)*v;f.I['tree']=.10*v;f.I['lamps']=.45*v
     def glow(s,t):
         x=s.x(t);b=dr().sub(t);h=.6+.7*hardness(t);y=41+2.*math.sin(t*1.1);return [(x+4.4,y,2.6,.34*h,(1.,.60,.26)),(x,y,3.6,(.36+.30*b)*h,(.30,.68,1.)),(x-6,y-.4,3.,(.20+.12*b),(.22,.55,.95)),(x-11,y-.2,2.4,.12,(.22,.55,.95))]
 class Faces(Above):
     """their faces, lit from the lake"""
     place='G';wk=0
     def view(s,t):k=ss(107.6,112,t);return (mix(-.16,.02,k),mix(.02,.05,k),mix(.62,.54,k))
-    def light(s,f,sc,t):b=.30+.55*hit(t,2.6)+.25*hardness(t);f.fwL=np.array([[.5,.9,1.5],[.8,1.5,2.4],[.4,.8,1.3]])*b;f.fwk=.95;f.aur=.6;f.I['fire']=.022;f.I['lamps']=.15;f.ex*=.55
+    def light(s,f,sc,t):b=.30+.55*hit(t,2.6)+.25*hardness(t);f.fwL=np.array([[.22,.62,1.25],[.34,1.0,2.0],[.18,.55,1.1]])*b;f.fwk=1.05;f.aur=.5;f.I['fire']=.006;f.I['lamps']=.035;f.spr=[];f.ex*=.62;f.snowamb=np.array([.01,.02,.035])
 class Rings(Above):
     """it goes round and round under the ice, and the ice begins to give"""
     looks=[(111.5,(0,42))]
     def view(s,t):k=ss(111.2,115.2,t);return (0,mix(-.06,-.16,k),mix(.90,.70,k))
-    def light(s,f,sc,t):g=np.array([.30,.62,1.])*(.45+.9*hit(t,2.5)+.25*dr().sub(t));f.flash=np.stack([g*.5,g*.9,g*.5]);f.aur=.34;f.I['village']=np.array([.6]*3);f.I['tree']=.12;f.I['lamps']=.5;j=.8*hit(t,6)*(t>113.8);f.view=(f.view[0]+.006*j*math.sin(t*70),f.view[1]+.007*j*math.cos(t*63),f.view[2])
+    def light(s,f,sc,t):g=np.array([.30,.62,1.])*(.45+.9*hit(t,2.5)+.25*dr().sub(t));f.flash=np.stack([g*.5,g*.9,g*.5]);v=max(1-.75*hit(t,2.6)-.30*(.5+.5*math.sin(t*41))*ss(113.8,114.0,t),.05);f.aur=.34;f.I['village']=np.array([.6]*3)*v;f.I['tree']=.12*v;f.I['lamps']=.5*v;j=.8*hit(t,6)*(t>113.8);f.view=(f.view[0]+.006*j*math.sin(t*70),f.view[1]+.007*j*math.cos(t*63),f.view[2])
     def glow(s,t):
         a=2.2*(t-111.5)+.8;R=mix(7.5,3.6,ss(111.5,114.9,t));b=dr().sub(t);h=.8+.8*hardness(t);G=[(R*1.5*math.cos(a-q*.30),41+R*math.sin(a-q*.30)*.9,2.7+.2*q,(.44+.30*b)*h*math.exp(-q*.42),(1.,.62,.28) if q<1 else (.28,.66,1.)) for q in range(5)];return G+[(0,41,7.,.12+.30*hit(t,2.),(.25,.6,1.))]
     def threads(s,t,W,cam):u=t-113.87;return crack_lines(min(1.+13*(1-math.exp(-max(u,0)*4.5)),14),3.2*(.35+.65*math.exp(-max(u,0)*1.2)),math.exp(-max(u,0)*4),1.2/1.25+.02,.02) if u>0 else NONE
 class Breach_(Above):
-    """2:02.  the shot he has already seen"""
-    def setup(s):s.D=Z.Breach.__new__(Z.Breach);s.D.dr=dr();s.D.W=None;s.D.setup()
-    def pose(s,t):return s.D.pose(t)
-    def frame(s,t):s.D.t0=0.;return s.D.frame(round(t*FPS)) if t>=HIT else s.D.frame(math.ceil(HIT*FPS))
+    """2:02.  out of the ice in a blink; time holds its breath; then away"""
+    W=staticmethod(ramp([(0,0),(.20,.30),(1.20,.80),(2.25,1.95),(3.38,3.38),(6.9,6.9)]))
+    def setup(s):s.D=Z.Breach.__new__(Z.Breach);s.D.W=None;s.D.dr=dr();s.D.setup()
+    def pose(s,t):return s.D.pose(HIT+s.W(max(t-HIT,0)))
+    def frame(s,t):w=HIT+s.W(max(t-HIT,1e-4));s.D.t0=0.;s.D.dr=Shift(dr(),t-w);return s.D.frame(w*FPS)
 class Valley(Above):
     """over the village"""
     place='E';S=2.9;O=np.array([0.,150.,43.]);hard=.35;k=1.1;mirror=False
     def setup(s):s.path=Path([(-46,-14,-14),(-26,-9,-4.5),(-8,-6,1.5),(10,-3,2.5),(30,6,1),(48,16,2)])
-    def pose(s,t):return swim(s.path,31.+4.4*(t-128.44)+.1*math.sin(2*TAU*dr().barphase(t)+.8),TAU*dr().barphase(t)+STROKE,amp=1.05,roll=mix(-28,-6,ss(128.4,131.8,t)),t=t,breath=breath_of(t,6.7,127.),seed=16)
+    def pose(s,t):return ride(s.path,t,128.44,30.6,5.2,amp=1.1,up=.8,roll=mix(-34,4,ss(128.4,131.8,t)),seed=16)
     def view(s,t):k=ss(127.8,132.2,t);return (mix(-.12,.03,k),mix(.05,.20,k),mix(.72,.80,k))
     def light(s,f,sc,t):g=np.array([.30,.60,1.])*(.6+.5*dr().sub(t)+.6*hit(t,3.));f.flash=np.stack([g*.6,g,g*.6]);f.aur=1.15;f.star=1.3;f.I['aur']=np.array([.5,.9,1.05])
 class Still6(Above):
@@ -373,7 +441,7 @@ class Fall(Above):
     place='E';S=2.7;O=np.array([10.,150.,37.]);k=1.1;hard=.5
     def setup(s):s.path=Path([(44,8,-6),(26,4,1.),(10,1,6.5),(-3,-1,8.4),(-12,-2,5.0),(-15.5,-3,-3),(-16.5,-4,-16),(-17,-5,-40)])
     def pose(s,t):
-        u=t-135.2;d=44.+7.5*u+3.*max(u-.5,0)**2;g=np.linspace(0,14.2,420);_,T=s.path.at(d-g);y=np.array([.12,-1.,.1]);return swim(s.path,d,TAU*1.5*dr().barphase(t)+STROKE,amp=mix(.95,.5,ss(136,137,t)),roll=0,t=t,breath=.6,seed=18,up=unit(np.cross(T,y)),arms=[dict(e=-.1,e1=.3,w=mix(.25,1.0,ss(135.9,136.9,t)),w1=.6,flap=.8)]*2)
+        u=t-135.2;d=44.+7.5*u+3.*max(u-.5,0)**2;g=np.linspace(0,14.2,420);_,T=s.path.at(d-g);y=np.array([.12,-1.,.1]);return swim(s.path,d,fl().phase(t)+STROKE,amp=mix(1.2,.5,ss(136,137,t)),roll=0,t=t,breath=.6,seed=18,up=unit(np.cross(T,y)),arms=[dict(e=-.1,e1=.3,w=mix(.25,1.0,ss(135.9,136.9,t)),w1=.6,flap=.8)]*2)
     def view(s,t):k=ss(134.9,137.2,t);return (mix(.02,-.10,k),mix(.30,.12,k),mix(.68,.80,k))
     def light(s,f,sc,t):g=np.array([.30,.60,1.])*(.7+.7*hit(t,2.5));f.flash=np.stack([g,g,g*.6]);f.aur=1.25;f.star=1.3;f.I['aur']=np.array([.5,.9,1.05])
 LAND=138.59
@@ -387,13 +455,15 @@ class Land(Above):
         d=s.L0-4.86+(11.5*u if u<0 else 11.5*(1-math.exp(-u/.9))*.9+3.*u);g=np.linspace(0,14.2,420);_,T=s.path.at(d-g);return swim(s.path,d,2.9*u+.5,amp=.5,roll=0,t=t,breath=.4,gape=3.,seed=19,up=unit(np.cross(T,np.array([.25,-1.,0]))),arms=[dict(e=-.1,e1=.35,w=1.15,w1=.35,flap=.4)]*2)
     def view(s,t):u=t-LAND;j=math.exp(-max(u,0)*2.2)*(u>0);cy=ease(u,[(-2,.52),(-1.2,.44),(-.35,.12),(.1,-.10),(1.,-.06),(4,-.02)]);z=ease(u,[(-2,.62),(-.3,.70),(.15,.74),(1.2,.92),(4,.965)]);return (.016*j*math.sin(u*57),cy+.022*j*math.cos(u*49),z)
     def light(s,f,sc,t):
-        u=t-LAND;q=math.exp(-max(u,0)*1.0)*(u>0);g=np.array([.32,.62,1.])*(.55*ss(-1.6,0,u)+3.6*q+.7*dr().sub(t));f.flash=np.stack([g*.8,g,g*.8]);f.aur=mix(1.,.35,ss(-.1,.5,u))+.35*ss(1.,3.3,u);f.hop=lambda i,t2:.62*max(0,math.sin(math.pi*min(max(u-.16-.02*(i%5),0)/.55,1)))*(.4+.6*((i*7)%5)/4);f.gone=lambda x_,y_:u>0 and math.hypot(x_,(y_-41))<8.4
+        u=t-LAND;q=math.exp(-max(u,0)*1.0)*(u>0);g=np.array([.32,.62,1.])*(.55*ss(-1.6,0,u)+3.6*q+.7*dr().sub(t));f.flash=np.stack([g*.8,g,g*.8]);v=1-.975*ss(.10,.62,u);f.I['village']=np.asarray(f.I['village'])*v*np.ones(3);f.I['tree']=np.asarray(f.I['tree'])*v;f.I['lamps']=np.asarray(f.I['lamps'])*v;f.I['fire']=np.asarray(f.I['fire'])*v;f.aur=mix(1.,.35,ss(-.1,.5,u))+.25*ss(1.,3.3,u);f.hop=lambda i,t2:.62*max(0,math.sin(math.pi*min(max(u-.16-.02*(i%5),0)/.55,1)))*(.4+.6*((i*7)%5)/4);f.gone=lambda x_,y_:u>0 and math.hypot(x_,(y_-41))<8.4+90*u
         if u>0:
             r=np.random.default_rng(9);D_=[]
             for i in range(90):
                 a=r.uniform(0,TAU);k=r.uniform(.6,1.3);e=(1-math.exp(-k*u))/k;w=r.uniform(3,10.)*(.5+r.random());z=r.uniform(1.,7.5)*math.exp(-w*.07);al=.36*min(u/.09,1)*math.exp(-u*r.uniform(.45,.85))
                 if al>.004:D_.append([math.cos(a)*(1.4+w*e*1.5)+.35*u,41+math.sin(a)*(1.4+w*e*1.2),-.6+z*e*1.15,1.2+3.*e*r.uniform(.6,1.3),.052,.070,.092,al,3,1,r.uniform(0,6)+u*.12,r.random()*9])
             f.spr=[q_ for q_ in f.spr]+D_
+    W2=staticmethod(ramp([(-3,-3),(0,0),(.14,.18),(1.35,.74),(2.5,1.85),(3.45,3.2)]))
+    def frame(s,t):return Above.frame(s,LAND+s.W2(t-LAND))
     def glow(s,t):
         u=t-LAND
         if u<0:return [(0,41,5.,.02*ss(-1.,0,u),(.3,.6,1.))]
@@ -413,11 +483,17 @@ class Stars(Above):
     def view(s,t):
         k=ss(142.4,145.4,t);b=ss(147.35,149.1,t);return (0,mix(mix(-.12,.485,k),-.16,b),mix(mix(.84,.47,k),.78,b))
     def light(s,f,sc,t):
-        v=ss(149.36,149.6,t)*math.exp(-max(t-149.6,0)*1.3);g=np.array([.34,.60,1.])*(.10+1.3*v);f.flash=np.stack([g*.6,g,g*.6]);f.aur=mix(.42,.26,ss(147.3,149.,t));q=mix(1.,.38,ss(146.5,148.8,t));f.I['village']=np.array([.8]*3)*q;f.I['tree']=.24*q;f.I['lamps']=.6*q;f.star=1.0;f.ex*=1-ss(150.2,150.78,t);f.snow=260;f.gone=lambda x_,y_:math.hypot(x_,(y_-41))<8.4
+        v=ss(149.36,149.6,t)*math.exp(-max(t-149.6,0)*1.3);g=np.array([.34,.60,1.])*(.10+1.3*v);f.flash=np.stack([g*.6,g,g*.6]);f.aur=mix(.42,.26,ss(147.3,149.,t));q=.025;f.I['village']=np.array([.8]*3)*q;f.I['tree']=.24*q;f.I['lamps']=.6*q;f.I['fire']=0.;f.gone=lambda x_,y_:True;f.star=1.0;f.ex*=1-ss(150.2,150.78,t);f.snow=260
     def glow(s,t):
         # something answers.  it is bigger, and further down
         o=[(0,41,5.,.09*math.exp(-(t-141.9)*.7),(.35,.65,1.))];u=t-149.41
-        if u>0:q=min(u/.10,1)*math.exp(-u*.85);o+=[(x,41+y,w,.95*q*k,c) for x,y,w,k,c in((11,0,4.6,.8,(1.,.58,.24)),(2,1,8.,.8,(.30,.62,1.)),(-7,0,8.,.7,(.26,.58,1.)),(-16,1,7.,.5,(.22,.52,.95)))]
+        if u>0:     # twenty-eight ribs, a spine and a jaw, far too big, lighting up one after another from the tail
+            on=lambda w,f=1.3:min(max(w,0)/.05,1)*(math.exp(-max(w,0)*f)*.7+.3);o.append((-2,41,17.,.15*min(u/.1,1)*math.exp(-u*.6),(.30,.62,1.)));o+=[(-31+4.6*j,41,-26.4+4.6*j,41,.55,.62*on(u-.034*j),(.95,.86,.62)) for j in range(10)]
+            for i in range(14):
+                x=-19+2.35*i;h=.6+6.6*math.sin((i+1.2)/15.2*math.pi)**1.15;c=(1.,.30,.26) if i%7==0 else (.36,.60,1.) if i%7==3 else (1.,.80,.48);k=.85*on(u-.10-.026*i)
+                for g in(1,-1):o+=[(x,41+g*.3,x-.5,41+g*h*.55,.46,k,c),(x-.5,41+g*h*.55,x-1.9,41+g*h,.46,k*.85,c)]
+            J=[(15,2.6),(19,3.9),(23,3.7),(27,2.3),(30.5,.2)];o+=[(J[q][0],41+g*J[q][1],J[q+1][0],41+g*J[q+1][1],.55,.72*on(u-.46-.02*q),(.90,.88,.80)) for q in range(4) for g in(1,-1)];T=[(-31,.2),(-34,2.2),(-37.5,5.)];o+=[(T[q][0],41+g*T[q][1],T[q+1][0],41+g*T[q+1][1],.6,.5*on(u),(.36,.66,1.)) for q in range(2) for g in(1,-1)]
+            o=[q if len(q)==5 else (.79*q[0]+1.,q[1],.79*q[2]+1.,q[3],*q[4:]) for q in o]
         return o
     def at(s,i,t):
         """where string i is: up out of the hole in the ice, wandering, then at rest"""
@@ -439,11 +515,13 @@ class Stars(Above):
             if k>0:X=np.linspace(.06,.94,12)[:,None]*(pos[b][0]-pos[a][0])+pos[a][0];Q.append(lines(w(X)[None],np.broadcast_to(np.array([.40,.72,1.])*(.45+1.4*(lv[a]+lv[b]))*k,X.shape)[None],.045))
         return np.concatenate(Q).astype(np.float32) if Q else NONE
 # ═════ the film
-CUT=[(Lake0,0.),(Dark,3.39),(Inside,11.),(Hand,16.9),(Weave,20.28),(Mouth,27.04),(Tail,30.42),(Eye,33.8),(Still1,37.19),(Rise,40.57),(Print,47.32),(Beneath,50.7),(Ride,54.08),(Flukes,57.46),(Spiral,60.83),(Still2,64.22),(Swim_,67.6),(Heart,74.36),(Still3,77.74),(Roll,81.12),(Eye2,84.5),(Watchers,87.88),(Still4,91.26),(Dive,94.64),(Loop,98.02),(Circle,101.39),(Faces,108.16),(Rings,111.54),(Down,114.91),(Under_,118.3),(Breach_,HIT),(Valley,128.44),(Still6,131.82),(Fall,135.2),(Land,136.89),(Stars,141.95)];END=150.8
+CUT=[(Lake0,0.),(Dark,3.39),(Inside,11.),(Hand,16.9),(Weave,20.28),(Mouth,27.04),(Tail,30.42),(Eye,33.8),(Still1,37.19),(Rise,40.57),(Print,47.32),(Beneath,50.7),(Ride,54.08),(Flukes,57.46),(Spiral,60.83),(Still2,64.22),(Heart,67.6),(Swim_,70.99),(Still3,77.74),(Roll,81.12),(Eye2,84.5),(Watchers,87.88),(Still4,91.26),(Dive,94.64),(Loop,98.02),(Circle,101.39),(Faces,108.16),(Rings,111.54),(Down,114.91),(Under_,118.3),(Breach_,HIT),(Valley,128.44),(Still6,131.82),(Fall,135.2),(Land,136.89),(Stars,141.95)];END=150.8
+EXTRA=[(Pov,160.,160.70),(Other,170.,170.60)]        # pictures the edit cuts in from somewhere else
 def cuts():
     E=[a for _,a in CUT]+[END];return [(f'{i+1:02d} {c.__name__.strip("_").lower()}',c,round(E[i]*FPS),round(E[i+1]*FPS)) for i,(c,_) in enumerate(CUT)]
+def extras():return [(f'x{i+1} {c.__name__.lower()}',c,round(a*FPS),round(b*FPS)) for i,(c,a,b) in enumerate(EXTRA)]
 def make(q):n,c,a,b=q;return c(n,a/FPS,b/FPS)
-def pick(names):return [q for q in cuts() if not names or any(x==q[0] or x==q[0][3:] or x==q[0][:2] for x in names)]
+def pick(names):return [q for q in cuts()+extras() if not names or any(x==q[0] or x==q[0][3:] or x==q[0][:2] for x in names)]
 def sketch(names):
     import previz as pv
     I=[];A=None;w,h=448,252
@@ -459,7 +537,7 @@ def sketch(names):
         I.append(np.hstack(R));print(q[0],flush=True)
     os.makedirs(OUTD,exist_ok=True);save(OUTD+'/sketch.jpg',np.vstack(I),88)
 def label(im,name,t):
-    h,w=im.shape[:2];s=f'{int(name[:2])}   {int(t//60)}:{t%60:04.1f}';im=im.copy();cv2.putText(im,s,(12,h-12),0,.42,(0,0,0),3,16);cv2.putText(im,s,(12,h-12),0,.42,(205,215,225),1,16);return im
+    h,w=im.shape[:2];s=f'{name.split()[0]}   {int(t//60)}:{t%60:04.1f}';im=im.copy();cv2.putText(im,s,(12,h-12),0,.42,(0,0,0),3,16);cv2.putText(im,s,(12,h-12),0,.42,(205,215,225),1,16);return im
 def go(names,step=60):
     os.makedirs(OUTD,exist_ok=True)
     for q in pick(names):
@@ -471,9 +549,9 @@ def go(names,step=60):
             try:os.close(os.open(lock,os.O_CREAT|os.O_EXCL))
             except FileExistsError:continue
             s=s or make(q);t0=time.time();tmp=f_[:-4]+'.tmp.mp4';e=min(i+step,b);z=['-vf','scale=1280:720:flags=lanczos'] if ROUGH else [];p_=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W_}x{H_}','-r',str(FPS),'-i','-',*z,'-c:v','libx264','-preset','veryfast','-crf','15','-pix_fmt','yuv420p',tmp],stdin=subprocess.PIPE)
-            for f in range(i,e):im=s.frame(f/FPS);p_.stdin.write(np.ascontiguousarray(label(im,n,f/FPS) if ROUGH else im).tobytes())
+            for f in range(i,e):im=s.frame(f/FPS);p_.stdin.write(np.ascontiguousarray(im).tobytes())
             p_.stdin.close();p_.wait()==0 and os.replace(tmp,f_);os.remove(lock);print(n,i,round((time.time()-t0)/(e-i),2),'s each',flush=True)
-BORROW={'03 inside':('drop',11.0),'17 swim':('swim',67.2),'30 under':('under',118.3),'31 breach':('breach',HIT)}
+BORROW={'30 under':('under',118.3)}
 def borrow():
     """the finished shots, cut to the film's own pictures"""
     for n,c,a,b in cuts():
@@ -490,7 +568,6 @@ def borrow():
             e=min(i+60,b);p_=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s','1280x720','-r',str(FPS),'-i','-','-c:v','libx264','-preset','veryfast','-crf','15','-pix_fmt','yuv420p',f'{OUTD}/{n} {i:05d}.mp4'],stdin=subprocess.PIPE)
             for f in range(i,e):
                 im=cv2.imdecode(S[int(np.clip(round(f-t0*FPS),0,len(S)-1))],1)[...,::-1];
-                if ROUGH:m=im.copy();cv2.putText(m,f'{int(n[:2])}   {int(f/FPS//60)}:{f/FPS%60:04.1f}',(24,696),0,.84,(0,0,0),6,16);cv2.putText(m,f'{int(n[:2])}   {int(f/FPS//60)}:{f/FPS%60:04.1f}',(24,696),0,.84,(205,215,225),2,16);im=m
                 p_.stdin.write(np.ascontiguousarray(im).tobytes())
             p_.stdin.close();p_.wait()
 def join(out):
