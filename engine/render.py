@@ -9,6 +9,7 @@ def open_film(plan):
     if plan['kind']=='song':
         M=json.load(open(plan['heard']));how=dict(plan['how']);st=how.pop('style',None) or 'auto'
         if st=='auto':st='storm' if M.get('heavy',0)>=.6 and sum(b-a>=.85 for a,b in M.get('holes',[]))>=3 else 'fireworks'
+        if st=='shadows':import shadow;return shadow.Film(M,**how)
         if st=='storm':import storm;return storm.film(M,**how)
         import choreo;return choreo.film(M,**how)
     d=os.path.join(HERE,'..','films',plan['name']);sys.path.insert(0,d);import film;return film.F

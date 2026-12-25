@@ -13,6 +13,7 @@ for song and film:   --draft        small and quick, to look at first
 only for song:       --title "…"  --by "…"  --end "…"     words at the start and the end
                      --elk 90       the elk of light begins to gather at that second (or just --elk)
                      --style storm     the heavy look (or fireworks; it chooses by itself if you don't say)
+                     --style shadows   strings of light and dancing shadows, no place, no people
                      --seed 3       another version of the show, same song
                      --bpm 92  --meter 3    if it hears the wrong speed, tell it"""
 import sys,os,argparse,json,subprocess
@@ -25,7 +26,9 @@ def main():
     if not os.path.exists(BUILD+'/listen.so') or a.what!='listen' and not (os.path.isdir(READY) and os.listdir(READY)):raise SystemExit('run  sh setup.sh  first')
     n=os.path.splitext(os.path.basename(a.name.rstrip('/')))[0];o=a.out or f'{OUT}/{n}';os.makedirs(o,exist_ok=True);snd=None
     if a.what in('listen','song'):
-        import song;h=o+'/song.json';M,X=song.listen(a.name,meter=a.meter,bpm=a.bpm);json.dump(M,open(h,'w'));song.picture(M,X,o+'/what I heard.png');snd=os.path.abspath(a.name)
+        import song;h=o+'/song.json';M,X=song.listen(a.name,meter=a.meter,bpm=a.bpm)
+        if a.style=='shadows':import ears;M['ears']=ears.more(a.name)
+        json.dump(M,open(h,'w'));song.picture(M,X,o+'/what I heard.png');snd=os.path.abspath(a.name)
         if a.what=='listen':print('see',o+'/what I heard.png');return
         plan=dict(kind='song',heard=os.path.abspath(h),how=dict(title=a.title,by=a.by,end=a.end,elk=a.elk if a.elk in(None,True) else float(a.elk),seed=a.seed,style=a.style))
     elif a.what=='film':

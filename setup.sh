@@ -6,7 +6,7 @@ python3 -c "import numpy,scipy,cv2,PIL,OpenImageIO" 2>/dev/null || pip install -
 command -v ffmpeg >/dev/null || { echo "ffmpeg is missing: install it first (apt-get install ffmpeg)"; exit 1; }
 mkdir -p build out
 cd engine
-for n in paint:paint fw:fw sky:sky storm:storm listen:listen; do gcc -O3 -march=native -ffast-math -fopenmp-simd -shared -fPIC -w -o ../build/${n#*:}.so.new ${n%:*}.c -lm -lmvec && mv -f ../build/${n#*:}.so.new ../build/${n#*:}.so; done
+for n in paint:paint fw:fw sky:sky storm:storm listen:listen shadow:shadow; do gcc -O3 -march=native -ffast-math -fopenmp-simd -shared -fPIC -w -o ../build/${n#*:}.so.new ${n%:*}.c -lm -lmvec && mv -f ../build/${n#*:}.so.new ../build/${n#*:}.so; done
 cd ..
 python3 engine/places.py unpack "$@"
 echo "Lantern is ready."
