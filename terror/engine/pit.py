@@ -10,11 +10,18 @@ import wood
 wood.D=D=ct.CDLL(SO);D.wood_new.restype=ct.c_void_p
 class Pit(ct.Structure):_fields_=[('c',ct.c_float*3),('x',ct.c_float*3),('y',ct.c_float*3),('z',ct.c_float*3),('top',ct.c_float),('s',ct.c_float*2)]
 A=np.array
+class Beam(ct.Structure):_fields_=[('c',ct.c_float*3),('d',ct.c_float*3),('r',ct.c_float),('wob',ct.c_float),('near',ct.c_float),('seed',ct.c_float)]
+def beams(L):
+    """gaps in the leaves, so that a patch of sun falls just where you want it. [(the lit place, the sun's direction, how wide, how ragged 0..1, how near things still throw a shadow, seed)]"""
+    q=(Beam*8)()
+    for k,(c,d,r,*m) in enumerate(L):
+        m=list(m)+[.35,.7,1.][len(m):];d=np.asarray(d,float);d=d/np.linalg.norm(d);q[k].c[:]=[float(a) for a in c];q[k].d[:]=list(d);q[k].r=r;q[k].wob,q[k].near,q[k].seed=m
+    D.pit_beams(len(L),q)
 def ready(w,ground=('ground',),rooted=lambda q:True):
     """tell the painter where every plant and stone stands, so that what stands on the hole goes with it. big things (the log, trees, boulders) are only cut inside the hole"""
     d=w.dir;big=('giant','pine','snag','boulder','brook','bridge','stump','mound','lean','poolstone');r=np.full((len(w.pieces),2),1e9,np.float32)
     for i,q in enumerate(w.pieces):
-        if q['piece'] in ground or any(b in q['piece'] for b in big) or not rooted(q):continue
+        if 'x' not in q or q['piece'] in ground or any(b in q['piece'] for b in big) or not rooted(q):continue
         r[i]=q['x'],q['z']
     root=np.ascontiguousarray(r[w.facepiece],np.float32);D.pit_ready(w.w,len(root),root.ctypes.data_as(ct.c_void_p))
 def holes(L):
@@ -22,7 +29,7 @@ def holes(L):
     q=(Pit*8)()
     for k,h in enumerate(L):
         for n in 'cxyz':getattr(q[k],n)[:]=[float(a) for a in h[n]]
-        q[k].top=h.get('top',.05)
+        q[k].top=h.get('top',.05);q[k].s[0]=h.get('cubetop',.6)
     D.pit_set(len(L),q)
 def frame(at,yaw,half,deep,up=(0,1,0)):
     """a square hole: at the middle of its mouth, half its width, how deep"""
