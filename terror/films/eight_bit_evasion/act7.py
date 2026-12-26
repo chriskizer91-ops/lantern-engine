@@ -167,7 +167,7 @@ class catch23(F7):
         return cam(e,s.c+mix((.02,.07,.0),(.05,.10,0),u),37,T)
 class stairs4(F7):
     """down the earth stairs on his bottom, like a child. and this time the last thump is there: arms up"""
-    name,a,b='stairs4',127.15,128.05
+    name,a,b='stairs4',127.15,128.29
     N=(127.15,127.45,127.64,127.95)
     def setup(s):
         super().setup();w=s.w;s.cut=Cut(w.y,SEAT[0]-.05,SEAT[1]+.05,SY);s.R,s.P=stairs(3,-.36,step=(.20,.150),wide=.40,room=(.70,.48),tall=.44,down0=.19);s.far=[s.cut.open(s.R)];s.pts=[s.cut.at(u,v+.004,-.20) for u,v in s.P];q=s.cut.at(-.30,0,-.21);s.sky=w.fr.frame(q[0],q[2],SY,.17,.30)

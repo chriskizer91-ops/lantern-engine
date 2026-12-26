@@ -212,6 +212,8 @@ def show(w,T,him=None,claws=None,long=1.,eyes=None,friend=None,things=(),far=(),
     """him: a Pose · claws: from tick() · friend: dict for Friend.pose (x,z,yaw,floor,...) or None · things: list of (v,f), near him · far: more (v,f) · loose: rows of blocks · crush: events · cut: a Cut (the earth sliced open; put its mesh in far=[cut.open(rooms)] and its lamps in more=under(w,cut)) · key: how strong the soft light on his face is, or (place, strength) · more: lamps [(place,size,colour,fog)] · gaps: own gaps in the leaves [((x,z),height above ground,radius,(raggedness, near))]"""
     q=w.q;name=w.now;night=dict(moon=1.,blue=1.,first=.8).get(name,0.);L=[l for l in loose if l is not None and len(l)]
     if gaps is not None:w.gaps(gaps)
+    w.fr.inside.dark,w.fr.inside.least=dict(day=(.020,.02),fresh=(.020,.02),pale=(.026,.03)).get(name,(.045,.05))          # in full sun the walls go black sooner: a hole, not a plank
+    w.fr.shine=dict(moon=.55,blue=.42,first=.15,pale=.06).get(name,.0)
     if friend is not None:v,f,c=w.fr.pose(T=T,**(friend if cut is None else {**friend,'cut':[*friend.get('cut',()),cut.hole]}));w.thing(1,v,f) if len(v) else w.thing(1);L+=[c] if len(c) else []
     else:pit.holes([] if cut is None else [cut.hole]);w.thing(1)
     for k,X in((2,things),(3,far)):

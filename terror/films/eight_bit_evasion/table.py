@@ -1,7 +1,7 @@
 """the editing table: finished pictures + the song -> the film. small push-ins and shakes exactly on the landings (BLOW lists in the act files), and the signature. nothing here draws anything again."""
 import subprocess
 from film import *
-SIGN=(166.35,168.3);TAIL=.5
+SIGN=(165.9,168.35);TAIL=.5
 def blows():
     B={t:(.010,2.2) for t in KICK}                             # every falling kick is felt a little
     for m in ACTS:
@@ -27,5 +27,5 @@ def join_film(out,crf=None):
         out_=1-ss(end-.55,end+.1,T)
         if out_<1:im=(im*out_).astype(np.uint8)
         if W>1000:r=np.random.default_rng(i);gr=cv2.resize(r.integers(0,6,(H//2,W//2),dtype=np.uint8),(W,H),interpolation=cv2.INTER_LINEAR);im=cv2.subtract(cv2.add(im,cv2.merge([gr]*3)),(2,2,2,0))
-        p.stdin.write(np.ascontiguousarray(Z.on(im,T,*SIGN)).tobytes())
+        p.stdin.write(np.ascontiguousarray(Z.on(im,T,*SIGN,y=.80)).tobytes())
     p.stdin.close();p.wait();print('made',out,'pictures missing:',len(miss),sorted({a for a,_ in miss}))

@@ -10,6 +10,7 @@ def grid(c,X,Y,Z,u,col,rough=.75,turn=None):
     """rows for loose blocks standing square to a frame. c (n,3)"""
     n=len(c);o=np.zeros((n,20),np.float32);h=np.broadcast_to(np.asarray(u,float)*.4975,(n,));o[:,:3]=c;o[:,3:6]=X*h[:,None];o[:,6:9]=Y*h[:,None];o[:,9:12]=Z*h[:,None];o[:,12:15]=col;o[:,18]=rough;return o
 class Friend:
+    shine=0.          # its three blades are its face: by night they give a breath of light, so that they are never lost in the dark (show() sets it)
     def __init__(s,ground,seed=5,soil=100,moss=104):
         s.y=ground;s.inside=pit.Inside(seed,soil=soil);s.soil=soil;s.moss=moss;s.n1=pit._noise(seed+4);s.n2=pit._noise(seed+6);s.h=None
     def up(s,x,z,e=.16):
@@ -45,10 +46,10 @@ class Friend:
                     q=t[k];bend=a0*q+d*(.35+2.35*q**.75);side=wg*(.25+1.0*q);see=(1-d)*(.62*q if look is not None else 0.);v=Y*math.cos(bend)+fl*math.sin(bend)+sd*math.sin(side)*.9+hx*math.sin(az*q)*.35+lk*math.sin(see)*1.1;v/=np.linalg.norm(v);path.append(path[-1]+v*st)
                 path=A(path);tg=np.gradient(path,axis=0);tg/=np.linalg.norm(tg,axis=1,keepdims=True);w0=np.cross(tg,fl+Y*.02);w0=hx*math.cos(az)+hz*math.sin(az);w0=w0-tg*(tg@w0)[:,None];w0/=np.linalg.norm(w0,axis=1,keepdims=True)+1e-9;nn=np.cross(w0,tg);hw=wd*size*(.62+.38*np.sin(np.pi*np.minimum(t*1.25+.12,1)))*np.clip((1.02-t)/.30,0.02,1)**.8
                 if cubes>=.03:
-                    u=.021*size;m=max(int(ln*size/u*1.02),4);q=np.linspace(0,1,m);C=np.stack([np.interp(q,t,path[:,i]) for i in range(3)],1);TG=np.stack([np.interp(q,t,tg[:,i]) for i in range(3)],1);TG/=np.linalg.norm(TG,axis=1,keepdims=True);W=np.stack([np.interp(q,t,w0[:,i]) for i in range(3)],1);W-=TG*(TG*W).sum(1)[:,None];W/=np.linalg.norm(W,axis=1,keepdims=True);col=A([.09,.24,.030])*(1-q[:,None])+A([.36,.56,.075])*q[:,None];L.append(grid(C,W,TG,np.cross(W,TG),u*(1.12-.30*q),col*(.85+.3*DICE[:m,j][:,None]),.45));continue
+                    u=.021*size;m=max(int(ln*size/u*1.02),4);q=np.linspace(0,1,m);C=np.stack([np.interp(q,t,path[:,i]) for i in range(3)],1);TG=np.stack([np.interp(q,t,tg[:,i]) for i in range(3)],1);TG/=np.linalg.norm(TG,axis=1,keepdims=True);W=np.stack([np.interp(q,t,w0[:,i]) for i in range(3)],1);W-=TG*(TG*W).sum(1)[:,None];W/=np.linalg.norm(W,axis=1,keepdims=True);col=A([.09,.24,.030])*(1-q[:,None])+A([.36,.56,.075])*q[:,None];L.append(grid(C,W,TG,np.cross(W,TG),u*(1.12-.30*q),col*(.85+.3*DICE[:m,j][:,None]),.45));L[-1][:,15:18]=col*(s.shine*(.35+.65*q))[:,None]*3.14;continue
                 o=np.zeros((45,12),np.float32)
                 for z_,(e,lift) in enumerate(((-1,0.),(0,-.30),(1,0.))):o[z_::3,:3]=path+w0*(e*hw)[:,None]+nn*(lift*hw)[:,None];nv=nn-w0*(e*.45);o[z_::3,3:6]=nv/np.linalg.norm(nv,axis=1,keepdims=True)
-                col=A([.060,.185,.022])*(1-t[:,None])+A([.30,.50,.060])*t[:,None];o[:,6:9]=np.repeat(col,3,0);o[1::3,6:9]*=1.35;o[:,9]=.38;o[:,11]=1;i=np.arange(14)*3;add(o,np.concatenate([np.stack([i,i+1,i+3],1),np.stack([i+1,i+4,i+3],1),np.stack([i+1,i+2,i+4],1),np.stack([i+2,i+5,i+4],1)]))
+                col=A([.060,.185,.022])*(1-t[:,None])+A([.30,.50,.060])*t[:,None];o[:,6:9]=np.repeat(col,3,0);o[1::3,6:9]*=1.35;o[:,9]=.38;o[:,10]=s.shine*np.repeat(.35+.65*t,3);o[:,11]=1;i=np.arange(14)*3;add(o,np.concatenate([np.stack([i,i+1,i+3],1),np.stack([i+1,i+4,i+3],1),np.stack([i+1,i+2,i+4],1),np.stack([i+2,i+5,i+4],1)]))
             s.root=root;s.tip=path[-1]
         L=np.concatenate(L) if L else np.zeros((0,20),np.float32)
         if not V:return np.zeros((0,12),np.float32),np.zeros((0,3),np.uint32),L

@@ -69,7 +69,7 @@ class C8(Shot):
     def at(s,x,z,up=0.):q=s.c+s.X*x+s.Z*z;return A([q[0],s.w.y(q[0],q[2])+up,q[2]])
 class feather(C8):
     """the hole breathes out, and the feather comes up on the warm air. it hangs, steps up, slides down, steps down, slides away. it was not falling, it was floating"""
-    name,a,b='feather',128.05,131.95
+    name,a,b='feather',128.29,131.95
     def draw(s,T):
         w,c=s.w,s.c;air(w);p,ro,pi=line(T,VOICE);sink=ss(131.62,132.06,T);f=s.go(p,(.20,.21,.22))+A([.105,.02-.24*(1-ss(128.0,128.30,T))-.30*sink,.0]);f=f+s.X*(-.20)*sink
         R=rz(ro*1.3+.10*math.sin(T*2.6))@rx(.45+pi)@rot(1.25+.25*math.sin(T*.9));F=w.things.feather(f,R=R,size=.95,curl=.5,T=T);F[0][:,6:9]*=.62

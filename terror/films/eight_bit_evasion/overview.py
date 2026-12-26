@@ -10,7 +10,7 @@ def make(out,cols=4,w=480):
         x=pad+(i%cols)*(w+pad);y=70+pad+(i//cols)*(h+cap+pad);t=BEST.get(s.name,(s.a+s.b)/2);k=round(t*FPS);g=[f'{OUT}/{s.name}/{j:05d}.jpg' for j in(k,k-1,k+1,k-2,k+2)];g=[q for q in g if os.path.exists(q)]
         if g:S.paste(Image.open(g[0]).convert('RGB').resize((w,h),Image.LANCZOS),(x,y))
         else:miss+=1
-        m=f'{int(s.a//60)}:{s.a%60:04.1f}';d.text((x+4,y+h+4),m,font=F(20),fill=(255,150,130));wd=WORDS.get(s.name) or (s.__doc__ or '').strip().split('. ')[0].split('\n')[0];f=F(20);X=x+70;Y=y+h+4;line=''
+        q_=round(s.a,1);m=f'{int(q_//60)}:{q_%60:04.1f}';d.text((x+4,y+h+4),m,font=F(20),fill=(255,150,130));wd=WORDS.get(s.name) or (s.__doc__ or '').strip().split('. ')[0].split('\n')[0];f=F(20);X=x+70;Y=y+h+4;line=''
         for q in wd.split():
             if d.textlength(line+' '+q,font=f)>w-(X-x)-6:
                 d.text((X,Y),line,font=f,fill=(222,218,210));line='';Y+=26
