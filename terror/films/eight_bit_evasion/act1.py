@@ -2,6 +2,7 @@
 from kit8 import *
 from kit8 import _h
 SY=.12                                         # which way he and his friend face at the seat: nearly to the camera
+BLADES=(1.72,-.55)                             # where his friend's three blades stand in the first and the last picture: beside him, not behind
 TOP=(-.30,.60)                                 # on the ant hill, just below the top, on the side that leans toward us
 class C1(Shot):
     wood,light='C','late'
@@ -9,14 +10,14 @@ class C1(Shot):
         w=s.w;s.c=A([SEAT[0],w.y(*SEAT),SEAT[1]]);s.t=A([TOP[0],w.y(*TOP),TOP[1]]);s.sunny=dict(gaps=[(SEAT,0.,.36)],far=[roof(w,s.c+A([0,.06,0]),.23)])
 class patch(C1):
     """a patch of gold sun. up on tiptoe in three, a wiggle down in six, and he sits. bliss"""
-    name,a,b='patch',0.,2.35
+    name,a,b,ex='patch',0.,2.35,1.22
     def draw(s,T):
         w,c=s.w,s.c;P=dance(T,TUNE,c+A([0,.004,0]),SY,sit=True) if T>.2 else posed(alive({**STAND,'open':.55,'gaze':(-.35,.55),'lean':-.06},T),c+A([0,.004,0]),SY)
-        k=ss(1.85,2.2,T);P.open=min(P.open,1-.62*k);show(w,T,P,friend=dict(x=SEAT[0],z=SEAT[1],yaw=SY,floor=0.,wag=.10*math.sin(T*2.1)),key=.35,**s.sunny)
-        u=T/2.35;return cam(c+mix((-.62,.50,2.05),(-.42,.44,1.70),u),c+A([.02,.13,-.05]),33,T)
+        k=ss(1.85,2.2,T);P.open=min(P.open,1-.62*k);show(w,T,P,friend=dict(x=SEAT[0],z=SEAT[1],yaw=SY,at=BLADES,floor=0.,wag=.10*math.sin(T*2.1)),key=.35,**s.sunny)
+        u=T/2.35;return cam(c+mix((-.56,.48,1.92),(-.38,.43,1.52),u),c+A([.03,.125,-.05]),33,T)
 class sinks(C1):
     """the ground sinks one step, and another. his toes tap on. he has not noticed. then he has"""
-    name,a,b='sinks',2.35,6.67
+    name,a,b,ex='sinks',2.35,6.67,1.22
     def draw(s,T):
         w,c=s.w,s.c;fl=keys(T,(2.35,-.0),(2.56,-.055,'out'),(2.69,-.055),(2.92,-.112,'out'),(5.70,-.112),(6.02,0.));h=w.fr.frame(*SEAT,SY,deep=.2)
         d=keys(T,(2.35,{**SIT,'open':.38}),(2.52,{**SIT,'open':.38,'squash':.94,'spike':.9}),(2.75,{**SIT,'open':.4}),(2.98,{**SIT,'open':.4,'squash':.95,'spike':.85}),(3.55,{**SIT,'open':.36,'tilt':.06}),(3.80,{**SIT,'open':.95}),(4.05,{**SIT,'gaze':(-.85,.05),'yaw':0.,'tilt':.03}),(4.38,{**SIT,'gaze':(.85,.05),'tilt':-.03}),(4.62,{**SIT,'gaze':(.1,-.9),'lean':.12}),(4.84,{**SIT,'open':1.,'spike':1.25,'squash':1.0}))
@@ -27,20 +28,20 @@ class sinks(C1):
             u=min((T-5.36)/.34,1);a0=h['c']+fwd(h)*.05-A([0,.16,0]);a1=c+A([-.36,0,.10]);a1[1]=w.y(a1[0],a1[2]);at=mix(a0,a1,ss(0,1,u));at[1]=a0[1]+(a1[1]-a0[1])*u+.17*4*u*(1-u)*.8
             pat=max(fall(T,6.02,.09),fall(T,6.20,.09),fall(T,6.38,.09));lift=.075*(1-max(ss(5.95,6.02,T)*(1-ss(6.05,6.12,T)),ss(6.14,6.20,T)*(1-ss(6.23,6.30,T)),ss(6.32,6.38,T)))
             q=keys(T,(5.36,UP),(5.70,{**CROUCH,'yaw':1.0}),(5.86,{**CROUCH,'yaw':1.05,'gaze':(.2,-.5),'smile':.0}),(6.45,{**CROUCH,'yaw':1.0,'gaze':(.2,-.5),'smile':-.6}),(6.66,{**SHY,'yaw':.7}));q['hands']=A([q['hands'][0],mix(q['hands'][1],(.105,.028+lift,.205),ss(5.72,5.9,T)*(1-ss(6.42,6.55,T)))]);P=posed(alive(q,T,.6),at,SY+q['yaw']*ss(5.4,5.68,T),look=c if 5.7<T<6.5 else None)
-        show(w,T,P,claws=claws,friend=dict(x=SEAT[0],z=SEAT[1],yaw=SY,floor=fl,wag=.10*math.sin(T*2.1)+.22*settle(T,2.35)+.22*settle(T,2.69),droop=[.55*ss(5.0,5.3,T)*(1-ss(6.45,6.66,T))*x for x in(1,.8,.6)]),loose=[crumbs(T,t,c,14,.007,.35,.5,.2,.7) for t in(2.36,2.70,6.02,6.20,6.38)],key=.35,**s.sunny)
+        show(w,T,P,claws=claws,friend=dict(x=SEAT[0],z=SEAT[1],yaw=SY,at=BLADES,floor=fl,wag=.10*math.sin(T*2.1)+.22*settle(T,2.35)+.22*settle(T,2.69),droop=[.55*ss(5.0,5.3,T)*(1-ss(6.45,6.66,T))*x for x in(1,.8,.6)]),loose=[crumbs(T,t,c,14,.007,.35,.5,.2,.7) for t in(2.36,2.70,6.02,6.20,6.38)],key=.35,**s.sunny)
         u=ss(5.2,6.0,T);return cam(c+mix((-.20,.40,1.26),(-.34,.46,1.42),u),c+mix((.0,.055,.0),(-.13,.09,.05),u),37,T)
 class runup(C1):
     """the sun has moved to the top of the ant hill. eight heavy steps, one missing, a jump, bottom first"""
     name,a,b='runup',6.67,7.99
     N=(6.67,6.83,6.99,7.18,7.48,7.68,7.82,7.99)
     def draw(s,T):
-        w=s.w;n=s.N;way=getattr(s,'way',None) or Path(w,[(1.02,1.62),(.62,1.38),(.20,1.08),(-.16,.76)]);s.way=way;i=sum(t<=T for t in n)-1;t0=n[max(i,0)];t1=n[min(i+1,7)];u=min(max((T-t0)/max(t1-t0,.01),0),1);k=min((i+u)/6.,1.)
+        w=s.w;n=s.N;way=getattr(s,'way',None) or Path(w,[(.72,1.30),(.44,1.13),(.12,.93),(-.16,.76)]);s.way=way;i=sum(t<=T for t in n)-1;t0=n[max(i,0)];t1=n[min(i+1,7)];u=min(max((T-t0)/max(t1-t0,.01),0),1);k=min((i+u)/6.,1.)
         at,y=way.at(k*(way.L-.02));y+=.55;trip=ss(7.24,7.33,T)*(1-ss(7.42,7.48,T));P=walk((i+u-.25*math.sin(2*math.pi*u)/(2*math.pi))*.5,at,y,stride=.15,run=.75,spike=1.15);P.lift+=.03*math.sin(math.pi*u);P.lean+=.45*trip;P.B=rot(0,P.lean,P.tilt)
         if trip>.1:P.hands=[mix(h,(sx*.16,.02,.17),trip) for h,sx in zip(P.hands,(-1,1))]
         if T>7.82:
             j=(T-7.82)/.17;a0=way.at(way.L-.05)[0];h=w.fr.frame(*TOP,.12,deep=.5);a1=s.t+A([0,.13,0]);at=mix(a0,a1,ss(0,1,j));at[1]+=.16*math.sin(math.pi*j*.75);P=posed(keys(T,(7.82,{**CROUCH,'yaw':3.0}),(7.90,{**UP,'yaw':1.8}),(7.99,{**SIT,'yaw':0.,'hands':A(_h(.150,.200,.02))})),at,None);P=posed(keys(T,(7.82,CROUCH),(7.90,UP),(7.99,{**SIT,'hands':A(_h(.150,.200,.02))})),at,mix(y,.12+0*math.pi,ss(0,1,j)) if False else y+(.12+2*math.pi-y if y>math.pi/2 else .12-y)*ss(0,1,j))
-        show(w,T,P,friend=dict(x=TOP[0],z=TOP[1],yaw=.12,floor=0.,blades=False),loose=[crumbs(T,t,way.at(min(j/6.,1)*(way.L-.02))[0],12,.006,.5,.8,.06,.6,seed=j) for j,t in enumerate(n)],key=((-.7,2.1,.9),1.6),gaps=[((-.28,.55),.0,.30)])
-        e=A([-.92,1.40,2.05]);return cam(mix(e,e+A([.10,.16,-.10]),(T-6.67)/1.3),mix(P.at+A([0,.12,0]),(.0,1.0,.95),.30),42,T,near=.05)
+        show(w,T,P,friend=dict(x=TOP[0],z=TOP[1],yaw=.12,floor=0.,blades=False),loose=[crumbs(T,t,way.at(min(j/6.,1)*(way.L-.02))[0],12,.006,.5,.8,.06,.6,seed=j) for j,t in enumerate(n)],key=((-.75,1.35,1.75),2.2),gaps=[((.62,1.22),0.,.34),((.18,.98),0.,.30),((-.28,.55),.0,.30)])
+        e=A([-.80,1.36,1.95]);return cam(mix(e,e+A([.10,.16,-.10]),(T-6.67)/1.3),mix(P.at+A([0,.12,0]),(.0,1.0,.95),.30),42,T,near=.05)
 class thinair(C1):
     """no landing. he sits on nothing, very pleased with his new seat. it lifts him a little. at the very top he looks down"""
     name,a,b='thinair',7.99,9.68
@@ -48,7 +49,7 @@ class thinair(C1):
         w=s.w;up=keys(T,(7.99,.13),(8.12,.085,'out'),(8.45,.12),(9.05,.185),(9.24,.215,'out'),(9.44,.215),(9.68,.0,'hit'));at=s.t+A([0,up+.012*math.sin(T*5.),0])
         d=keys(T,(7.99,{**SIT,'hands':A(_h(.150,.200,.02)),'spike':1.1}),(8.18,{**SIT,'squash':.80,'spike':1.0}),(8.42,{**SIT,'open':.42,'tilt':.09}),(8.68,{**SIT,'open':.42,'tilt':-.09,'hands':A(_h(.125,.030,.040))}),(8.95,{**SIT,'open':.45,'tilt':.05,'spike':1.0}),(9.20,{**SIT,'open':.9}),(9.27,{**SIT,'gaze':(0,-1.),'lean':.22,'open':1.}),(9.42,{**SIT,'gaze':(0,-1.),'lean':.22,'spike':1.45,'smile':-1.}),(9.55,{**FALL,'gaze':(0,.1)}),(9.68,FALL))
         P=posed(alive(d,T,.4),at,.12);show(w,T,P,friend=dict(x=TOP[0],z=TOP[1],yaw=.12,floor=-.9,top=.14,lip=.02,wag=.25*math.sin(T*6)*(T<9.2)),key=.5,gaps=[((-.28,.55),.0,.30)])
-        return cam(mix((-.62,1.62,2.05),(-.48,1.60,1.80),(T-7.99)/1.7),s.t+A([.02,.10+.4*up,0]),34,T)
+        return cam(mix((-.62,1.62,2.05),(-.50,1.62,1.86),(T-7.99)/1.7),s.t+A([.02,.08+.80*max(up,.10),0]),35,T)
 class Down(C1):
     """the earth cut open: five steps and a little room at the bottom"""
     def setup(s):

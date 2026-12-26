@@ -8,8 +8,7 @@ def shots(names=()):
     for m in ACTS:
         try:o+=importlib.import_module(m).ALL
         except Exception as e:
-            if names:print('!!',m,repr(e))
-            else:raise
+            print('!!',m,'does not load:',repr(e),flush=True)
     return sorted(o,key=lambda S:S.a)
 def times(S,every=1):return [k/FPS for k in range(math.ceil(S.a*FPS-1e-6),math.ceil(S.b*FPS-1e-6))][::every]
 def desk():
