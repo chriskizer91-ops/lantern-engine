@@ -113,6 +113,16 @@ Learned the hard way:
 - Seen from straight above, water shows its dull floor. `flood:{mirror:14}` keeps the sky in it: the trucks then drive in the sky.
 - `DEVW.off.far=1` takes the game's far hills away. The flat salt runs from x -28000 to 28000 and z -1000 to -32500; stay in the middle of it.
 - For a picture on its head use `flip:true` in the shot, not a camera held upside down (the water mirror goes black).
+- `K.lampK`, `c.lampK` (one truck) and `dark:true` now rule the beams of every truck. Headlights mirrored in water or steel are always brighter than the lamps themselves: `lampK` .05 to .3 there, or `dark:true` for trucks that follow.
+- A ring of light (`K.ripple`) follows the ground, ramps included, and stands up like a curtain under one. Give it `y:-.04` (flat water).
+- Trucks over the bumps of the steel valley slam. Take a line between two notes (angles 1.309, 2.37), not across them.
+- `lift:pump` over about .25 makes a parked truck hop by itself: he sees that as a glitch.
+- In `K.track` the camera follows the direction of travel. A truck that stands still and sways (`sw`) whips it round: `sw:0`.
+- A camera that rises out of the big drum passes the height (150 to 420 m) where a hollow mirror turns its picture over, and the whole steel flashes: `valley(glow,{soft:.09})` there.
+- Low sun straight into the lens over steel: `film:{streak:0}`, or a flat grey bar lies across the picture.
+- `K.WORDS` also takes `fade:[a,b]` (the picture goes to black) and `mix:[[t,seconds]]` (a soft cut).
+- Run `tests/flash.py` on the full-size film too: a small rough one hides flicker.
+- Six reviewers with one skeptic each, on the finished pictures, found 26 real faults in a film that looked done. Worth it every time, before the last render.
 - A film that needs skies says so: `K.open=()=>K.sky.load([...])`. Every worker holds its own copy, about 2.5 GB each with all parts: three workers on 16 GB, no more.
 
 ## Tests
