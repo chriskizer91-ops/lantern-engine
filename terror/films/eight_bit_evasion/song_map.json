@@ -1,0 +1,873 @@
+{
+ "tempo_note": "120 is right. Measured on the sound, the pattern repeats best every 4.0 s and 2.0 s, then 1.0 s and 0.5 s, and there is nothing at 0.25 s, so 240 is wrong. Every 0.5 s beat holds the same three steps from start to end. The BODY moves at half speed, though: one square clap every 2 s (third beat) and one big fall every 4 s. Count at 120, let feet follow the 0.5 s shuffle, and let big things (camera, giant, ground) move on 1 s, 2 s and 4 s. Real landings sit 10 to 20 ms after the written bar line. The first 8 s run about 40 ms late and are in place by about 12 to 16 s.",
+ "sections": [
+  {
+   "from": 0,
+   "to": 2.3,
+   "name": "Alone",
+   "plays": "One small tune, soft-edged and gliding, over quiet middle notes. No drums, nothing low. Climbs 0.52, 0.58, 0.71, comes down by 1.85.",
+   "feels": "Someone small throws himself up, hangs a blink, tumbles down the other side.",
+   "weight": 1,
+   "crush": 0
+  },
+  {
+   "from": 2.3,
+   "to": 6.66,
+   "name": "A floor far below",
+   "plays": "One soft low note opens at 2.35, sinks a step at 2.69, fades by about 4.0. Mallet notes hop above. Thin ticks begin to grow on the notes from about 4.9.",
+   "feels": "Something very big breathes out under him and he taps on as if he had not noticed.",
+   "weight": 2,
+   "crush": 1
+  },
+  {
+   "from": 6.66,
+   "to": 9.65,
+   "name": "The run-up that misses",
+   "plays": "Eight low knocks on the shuffle (6.67 to 7.99), one step left out at 7.33. No kick answers. Then a long wavering high line, highest at 9.24 to 9.42.",
+   "feels": "Heavy running feet, a jump, and no landing. Lifted and dizzy.",
+   "weight": 5,
+   "crush": 2
+  },
+  {
+   "from": 9.65,
+   "to": 11.97,
+   "name": "Down the stairs",
+   "plays": "Tune and low notes step down together (9.68, 9.84, 9.99, 10.17, 10.33) to the deepest note at 10.67, held to 11.97. Four quick taps at 11.67.",
+   "feels": "Slides down a staircase and lies at the bottom. A knuckle on a door.",
+   "weight": 4,
+   "crush": 2
+  },
+  {
+   "from": 11.97,
+   "to": 15.88,
+   "name": "Holds its breath",
+   "plays": "Bottom cut off. Single notes in an almost empty room, four quick taps again at 12.66, then mallets on every shuffle step. Grit and width grow.",
+   "feels": "Trotting on tiptoe, waiting for the floor.",
+   "weight": 1,
+   "crush": 3
+  },
+  {
+   "from": 15.88,
+   "to": 23.93,
+   "name": "First walk",
+   "plays": "First falling kick 15.94, first claps 16.31 and 16.94, ticks. Tune taps one note over and over. The ground goes away for one to two seconds at a time.",
+   "feels": "It has legs now. A swagger with a limp, stepping over holes.",
+   "weight": 6,
+   "crush": 6
+  },
+  {
+   "from": 23.93,
+   "to": 31.93,
+   "name": "Falls more often",
+   "plays": "Bright mallet fill 24.15 to 24.65, first double fall 26.45/26.64, one second with no floor from 28.95, then falls crowd in: 29.95, 30.31, 31.15, 31.46, 31.64.",
+   "feels": "Sings, trips, loses the ground, cannot keep his feet.",
+   "weight": 7,
+   "crush": 5
+  },
+  {
+   "from": 31.93,
+   "to": 39.93,
+   "name": "Something calls from above",
+   "plays": "Same drums, fewer kicks. A voice-like line slides down three notes (32.47 to 32.65) with echoes, and holds one long wavering note 35.00 to 35.67. Mallets climb 39.30 to 39.80.",
+   "feels": "Strolling with company. A call, and the call coming back.",
+   "weight": 6,
+   "crush": 4
+  },
+  {
+   "from": 39.93,
+   "to": 43.93,
+   "name": "Drains away",
+   "plays": "The call again at 40.47. No deep note from about 40.9 to 42.64, only middling bass hops. Last big kick 42.64 with a low dark voice over it.",
+   "feels": "The room gets bigger, the weight runs out.",
+   "weight": 4,
+   "crush": 4
+  },
+  {
+   "from": 43.93,
+   "to": 47.95,
+   "name": "Tiptoe over nothing",
+   "plays": "All low sound gone 43.93 to 47.15. Small ticks and one mallet note tapped six times. Then a rattle at 47.15 and four low shoves 47.30 to 47.81.",
+   "feels": "The ground is pulled out, he keeps stepping. Then a motor coughs and catches.",
+   "weight": 1,
+   "crush": 6
+  },
+  {
+   "from": 47.95,
+   "to": 59.93,
+   "name": "Broken into bits, first time",
+   "plays": "One four-second sentence three times (47.95, 51.95, 55.95): kick, small falling whine, hole, squeal, double kick, hole, kick-peep-kick, high note poked five times. The second one ends weak.",
+   "feels": "Full swagger, noisy and proud. You know every step before it comes.",
+   "weight": 8,
+   "crush": 7
+  },
+  {
+   "from": 59.93,
+   "to": 63.95,
+   "name": "Too much",
+   "plays": "The sentence breaks into a quick chattering tune (60.15 to 61.93). Most crushed place in the song. Then three falls 63.15, 63.45, 63.64.",
+   "feels": "Everything talks at once, then falls down the stairs.",
+   "weight": 8,
+   "crush": 10
+  },
+  {
+   "from": 63.95,
+   "to": 67.94,
+   "name": "Suddenly clean",
+   "plays": "One last kick at 63.95, its hum gone by about 64.3. Then a clipped stack of notes stamped on every shuffle step, climbing down in blocks (65.31, 66.65, 67.65).",
+   "feels": "Stepped off a ledge and did not fall. Down the stairs on tiptoe.",
+   "weight": 1,
+   "crush": 1
+  },
+  {
+   "from": 67.94,
+   "to": 75.95,
+   "name": "Lands so hard it buzzes",
+   "plays": "Kick 67.95 with a fast buzz inside it and all notes cut for half a second. Heavy dancing walk. No floor 72.95 to 74.44 while the drums run on, then double fall 74.45/74.64 and a long lowest note.",
+   "feels": "Lands, growls, struts, runs off an edge without noticing, gets caught.",
+   "weight": 7,
+   "crush": 6
+  },
+  {
+   "from": 75.95,
+   "to": 79.94,
+   "name": "Clean pool",
+   "plays": "Bass and grit switched off in the same instant, for four seconds. Single drops 76.46, 77.46. One note tapped seven times 78.81 to 79.81 while the ticks almost stop.",
+   "feels": "Weightless, outdoors, careful drips. Waiting at the edge.",
+   "weight": 0,
+   "crush": 0
+  },
+  {
+   "from": 79.94,
+   "to": 87.95,
+   "name": "Clean walk with a sigh",
+   "plays": "Full drums again with black air between them. A high line sighs down at 80.47 and 84.47 with small echoes. Three huge falls at 87.15, 87.44, 87.64.",
+   "feels": "Lighter on its feet, called and answered, then falls down the stairs.",
+   "weight": 7,
+   "crush": 2
+  },
+  {
+   "from": 87.95,
+   "to": 95.94,
+   "name": "The soft landing",
+   "plays": "No fourth thump, only a soft low hum to 88.97. Thin ticks. Deep notes return gently at 90.31. A new low singing phrase at 90.95. Quietest second of the song's body around 93.25. Stamping stack from 94.65.",
+   "feels": "Lands on something soft, nearly sleeps beside something huge and gentle, then draws itself up.",
+   "weight": 3,
+   "crush": 1
+  },
+  {
+   "from": 95.94,
+   "to": 103.94,
+   "name": "Broken into bits, second time",
+   "plays": "Kick 95.95, small falling whine 96.15 and 100.15, floor taken away after each landing, hardest double fall 98.45/98.64, high note tapped again and again.",
+   "feels": "Same creature, bigger, showing off.",
+   "weight": 9,
+   "crush": 7
+  },
+  {
+   "from": 103.94,
+   "to": 107.44,
+   "name": "Leans back",
+   "plays": "One kick at 103.95, choked after 0.15 s. No low sound to 107.44. Mallets walk, ticks are thin.",
+   "feels": "The ground is snatched away and he runs on in the air.",
+   "weight": 1,
+   "crush": 4
+  },
+  {
+   "from": 107.44,
+   "to": 111.94,
+   "name": "The giant stands up",
+   "plays": "Three deep shoves 107.45, 107.64, 107.80, then landing and full drums at 107.95. Low note almost never lets go. Widest sound of the song.",
+   "feels": "Knock, knock, knock, open. Huge, warm, slow stairs going down.",
+   "weight": 10,
+   "crush": 2
+  },
+  {
+   "from": 111.94,
+   "to": 118.64,
+   "name": "It crumbles, the first tune returns",
+   "plays": "A soft dirty thud at 111.95 breaks up into rumble. Drums gone. The opening tune comes back on clean mallets (112.46 to 113.81). One lonely falling kick at 115.95. Faint ticks from about 117.",
+   "feels": "The world falls off behind him and he climbs into clean, quiet air. Remembering.",
+   "weight": 1,
+   "crush": 0
+  },
+  {
+   "from": 118.64,
+   "to": 119.94,
+   "name": "The run-up again",
+   "plays": "The low knocks from 6.67 return: 118.65, 118.80, 118.97, 119.17, 119.45, 119.64, 119.80.",
+   "feels": "Knocking on a big door.",
+   "weight": 6,
+   "crush": 2
+  },
+  {
+   "from": 119.94,
+   "to": 127.94,
+   "name": "This time it lands",
+   "plays": "Real kick and full drums at 119.95. Mallets brighter and higher. Long holes below (120.68 to 122.44, 124.65 to 125.94). Many falls from 125.95, last tumble 127.15, 127.45, 127.64.",
+   "feels": "The joke from the start gets its ending. Then hanging and stamping.",
+   "weight": 7,
+   "crush": 3
+  },
+  {
+   "from": 127.94,
+   "to": 135.94,
+   "name": "Walk and flight together",
+   "plays": "A long wavering voice over drums and low notes, 128.05 to about 131.9: holds, steps up 128.97, slides down, steps down, slides away. From 132 the same walk without it, nearly no grit.",
+   "feels": "Carried from above with warm ground below. Then the singer has gone and he walks the same street alone.",
+   "weight": 7,
+   "crush": 2
+  },
+  {
+   "from": 135.94,
+   "to": 140.93,
+   "name": "The real flight",
+   "plays": "One kick at 135.95, then the floor goes at 136.65. The same voice line starts again at 136.05, step for step. Only small taps underneath. Rests on its lowest note.",
+   "feels": "Walks the same steps on nothing. Drifting down through open air.",
+   "weight": 1,
+   "crush": 1
+  },
+  {
+   "from": 140.93,
+   "to": 143.94,
+   "name": "Climbing in mid air",
+   "plays": "A tiny rattle at 140.94, chords climb 141.46 and 142.65, a low hum joins at 142.81 and is hit on every step. Grit thickens. Still no floor.",
+   "feels": "Runs on the spot at the top, getting more and more pixelated.",
+   "weight": 2,
+   "crush": 6
+  },
+  {
+   "from": 143.94,
+   "to": 151.94,
+   "name": "Broken into bits, last time",
+   "plays": "Everything lands at 143.95 after 7.3 s with no ground. Small whine 144.15 and 148.15, three hard notes over a hole 144.65, 144.81, 144.95, double falls 146.45 and 150.45.",
+   "feels": "Hits the ground, yelps, skips three stones over a gap. Happiest and grittiest at once.",
+   "weight": 9,
+   "crush": 7
+  },
+  {
+   "from": 151.94,
+   "to": 155.44,
+   "name": "Leans back again",
+   "plays": "Kick 151.95, floor gone from 152.66. Bright mallets dance alone over thin drums.",
+   "feels": "Lifted off, but dancing this time. You know what is coming.",
+   "weight": 2,
+   "crush": 4
+  },
+  {
+   "from": 155.44,
+   "to": 159.95,
+   "name": "The giant stands up again",
+   "plays": "Three shoves 155.45, 155.65, 155.81 and the landing 155.95. The loudest half second of the song. Wide, full, mostly clean.",
+   "feels": "Three giant footsteps. The last big strut, nothing held back.",
+   "weight": 10,
+   "crush": 2
+  },
+  {
+   "from": 159.95,
+   "to": 162.3,
+   "name": "Lights on, room empty",
+   "plays": "Drums, grit and floor all stop. The first tune a third time, bare: up 160.46, 160.51, 160.65, down 160.81 to 161.80.",
+   "feels": "One small clean creature runs up a few steps and tumbles back down.",
+   "weight": 1,
+   "crush": 0
+  },
+  {
+   "from": 162.3,
+   "to": 163.95,
+   "name": "Sits down",
+   "plays": "The floor slides in softly at 162.31, sinks to its lowest at 162.65 under the last note.",
+   "feels": "The ground comes up gently to meet him. A long warm breath out.",
+   "weight": 5,
+   "crush": 0
+  },
+  {
+   "from": 163.95,
+   "to": 164.8,
+   "name": "Left open",
+   "plays": "The low note is cut like a switch at 163.95. A faint flickering thread of the last note stays until the file ends.",
+   "feels": "One last little glow and a question nobody answers.",
+   "weight": 0,
+   "crush": 0
+  }
+ ],
+ "key_moments": [
+  {
+   "t": 0.04,
+   "end": 1.85,
+   "sound": "opening tune (soft lead, voice-like)",
+   "what": "Starts with no run-up. Climbs 0.52, 0.58, 0.71, then steps down to 1.85. This little tune returns note for note at 112.46 and 160.46.",
+   "checked": true,
+   "surprise": 5
+  },
+  {
+   "t": 2.35,
+   "end": 4,
+   "sound": "sub bass",
+   "what": "The first deep note opens softly, sinks one step at 2.69 and fades. No bang.",
+   "checked": true,
+   "surprise": 5
+  },
+  {
+   "t": 6.67,
+   "end": 7.99,
+   "sound": "higher bass note",
+   "what": "Eight running knocks: 6.67, 6.83, 6.99, 7.18, (nothing low at 7.33), 7.48, 7.68, 7.82, 7.99. The last one is higher and just rings out. No landing.",
+   "checked": true,
+   "surprise": 8
+  },
+  {
+   "t": 9.24,
+   "end": 9.42,
+   "sound": "floating line",
+   "what": "Slides up to the highest held note of the opening and stays for a blink.",
+   "checked": true,
+   "surprise": 5
+  },
+  {
+   "t": 10.33,
+   "end": 11.97,
+   "sound": "sub bass",
+   "what": "Bottom of the stairs: soft deep note at 10.33, deepest at 10.67, cut off at about 11.97.",
+   "checked": true,
+   "surprise": 5
+  },
+  {
+   "t": 12.66,
+   "end": 12.83,
+   "sound": "balafon",
+   "what": "Four very quick taps (12.66, 12.71, 12.76, 12.82), exactly one second after a lower, softer set at 11.67. A knuckle on a door.",
+   "checked": true,
+   "surprise": 6
+  },
+  {
+   "t": 15.94,
+   "end": 16.45,
+   "sound": "808 kick",
+   "what": "The first real fall. The low swells in just before it (from 15.87), then the sound snaps narrow and the bright notes go dark for about 0.2 s. (map.json misses this one, the sound has it.)",
+   "checked": true,
+   "surprise": 8
+  },
+  {
+   "t": 16.31,
+   "end": 17.31,
+   "sound": "claps and ticks",
+   "what": "First early clap 16.31, first square clap 16.94, then five running ticks (17.05, 17.10, 17.16, 17.23, 17.31) over no ground at all.",
+   "checked": true,
+   "surprise": 6
+  },
+  {
+   "t": 18.64,
+   "end": 19.8,
+   "sound": "808 kick",
+   "what": "Second fall, off the beat and deeper, after a small hop up at 18.45.",
+   "checked": true,
+   "surprise": 6
+  },
+  {
+   "t": 20.94,
+   "end": 21.95,
+   "sound": "clap, then no ground",
+   "what": "The clap switches the low sound off. One second of small feet over nothing.",
+   "checked": true,
+   "surprise": 6
+  },
+  {
+   "t": 24.15,
+   "end": 24.65,
+   "sound": "balafon",
+   "what": "First bright fill after the drop: up at 24.15, top with the clap at 24.32, tumbling 24.47 and 24.65.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 26.45,
+   "end": 26.64,
+   "sound": "808 kick",
+   "what": "First knock-knock: two equal falls 0.19 s apart. Trips and falls again before he has landed.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 28.94,
+   "end": 29.95,
+   "sound": "silence below, bell note",
+   "what": "The clap cuts a long warm bass dead. One second with no floor, and one high bell-like note alone at 29.15.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 31.15,
+   "end": 31.95,
+   "sound": "808 kick",
+   "what": "First tumble down the stairs: 31.15, 31.46, 31.64, landing 31.95.",
+   "checked": true,
+   "surprise": 8
+  },
+  {
+   "t": 32.47,
+   "end": 32.65,
+   "sound": "sliding cry",
+   "what": "A three-note slide down, answered by softer echoes about every half second. Again at 40.47.",
+   "checked": true,
+   "surprise": 5
+  },
+  {
+   "t": 35,
+   "end": 35.67,
+   "sound": "floating voice",
+   "what": "One long wavering note that hops up at 35.67, just before the kick at 35.95.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 39.3,
+   "end": 39.95,
+   "sound": "balafon",
+   "what": "Four notes climb (39.30, 39.46, 39.65, 39.80) while the bass steps down under the last two. All let go on the kick at 39.95.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 43.93,
+   "end": 47.15,
+   "sound": "silence below",
+   "what": "The whole bottom is cut away on the bar line for 3.2 s. The same mallet note is tapped six times as if nothing had happened.",
+   "checked": true,
+   "surprise": 8
+  },
+  {
+   "t": 47.15,
+   "end": 47.31,
+   "sound": "crushed rattle",
+   "what": "About seven taps roughly 24 ms apart, too fast to be steps. A motor coughing. Then low shoves 47.30, 47.45, 47.64, 47.81.",
+   "checked": true,
+   "surprise": 9
+  },
+  {
+   "t": 47.95,
+   "end": 48.63,
+   "sound": "drop",
+   "what": "First crushed big part lands: deep kick, floor, claps, grit.",
+   "checked": true,
+   "surprise": 6
+  },
+  {
+   "t": 48.15,
+   "end": 48.25,
+   "sound": "small falling whine",
+   "what": "The same three notes as the sliding cry, squeezed into 0.1 s, right after the landing. Also at 52.15, 56.15, 96.15, 100.15, 144.15, 148.15.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 49.15,
+   "end": 49.25,
+   "sound": "high squeal",
+   "what": "A bright note that slides down while there is no floor. Again at 53.15 and 57.15. Mallet or small voice, cannot tell.",
+   "checked": true,
+   "surprise": 6
+  },
+  {
+   "t": 50.45,
+   "end": 50.64,
+   "sound": "808 kick",
+   "what": "Kick, everything stops except one clean peep, harder kick at 50.64. Again at 58.45. At 54.45 the second one is only a soft push.",
+   "checked": true,
+   "surprise": 8
+  },
+  {
+   "t": 51.16,
+   "end": 51.81,
+   "sound": "balafon",
+   "what": "One high note poked five times on the shuffle. Again from 55.16 and 59.16.",
+   "checked": true,
+   "surprise": 5
+  },
+  {
+   "t": 60.15,
+   "end": 61.93,
+   "sound": "chattering lead",
+   "what": "A quick tune that never rests, in the most crushed place of the song. Happens only once.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 61.3,
+   "end": 61.81,
+   "sound": "higher bass note",
+   "what": "The bass has jumped up high and bounces four times (61.30, 61.46, 61.65, 61.81) with nothing deep below.",
+   "checked": true,
+   "surprise": 6
+  },
+  {
+   "t": 63.15,
+   "end": 63.95,
+   "sound": "808 kick",
+   "what": "Second tumble: 63.15, 63.45, 63.64, landing 63.95. Then drums, grit and ground go together.",
+   "checked": true,
+   "surprise": 9
+  },
+  {
+   "t": 65.31,
+   "end": 67.65,
+   "sound": "stamped note stack",
+   "what": "With nothing below, the stack climbs down in blocks: 65.31, 66.65, 67.65. (An extra stumble at 65.03.)",
+   "checked": true,
+   "surprise": 5
+  },
+  {
+   "t": 67.95,
+   "end": 68.3,
+   "sound": "808 kick with buzz",
+   "what": "The kick lands and every note is cut. Only the bass growls, chopped about every 23 ms. Hard crack at 68.31, notes back at 68.46.",
+   "checked": true,
+   "surprise": 9
+  },
+  {
+   "t": 72.95,
+   "end": 74.44,
+   "sound": "silence below",
+   "what": "The bass is taken away under drums at full speed. Legs still running past the edge.",
+   "checked": true,
+   "surprise": 8
+  },
+  {
+   "t": 74.45,
+   "end": 75.94,
+   "sound": "808 kick",
+   "what": "Caught twice: 74.45 and a deeper 74.64, then one long lowest note.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 75.94,
+   "end": 79.94,
+   "sound": "silence below",
+   "what": "Bass and grit vanish in one cut for four seconds. One high ringing drop at 76.46, one lower at 77.46.",
+   "checked": true,
+   "surprise": 8
+  },
+  {
+   "t": 78.81,
+   "end": 79.81,
+   "sound": "balafon",
+   "what": "The same note seven times while the ticks nearly stop. Waiting at the edge.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 79.94,
+   "end": 80.66,
+   "sound": "808 kick",
+   "what": "Lands out of near silence, then the high line sighs down at 80.47 (same cry as 32.47, higher). Again at 84.47.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 87.15,
+   "end": 87.9,
+   "sound": "808 kick",
+   "what": "Third tumble: 87.15, 87.44, 87.64. Three huge falls.",
+   "checked": true,
+   "surprise": 8
+  },
+  {
+   "t": 87.95,
+   "end": 88.97,
+   "sound": "soft low hum",
+   "what": "The landing that is missing. The other tumbles end in a fourth big fall. Here there is only a soft hum, less than half as loud as the falls before it, and no drop in pitch.",
+   "checked": true,
+   "surprise": 9
+  },
+  {
+   "t": 88.47,
+   "end": 88.65,
+   "sound": "sliding cry",
+   "what": "The high line sighs a moment after the soft landing.",
+   "checked": true,
+   "surprise": 6
+  },
+  {
+   "t": 90.31,
+   "end": 92.97,
+   "sound": "sub bass",
+   "what": "The deep note comes back like a tide, with hardly any thump (90.31, 90.65, 91.95), then is cut at 92.97.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 90.95,
+   "end": 91.9,
+   "sound": "low singing phrase",
+   "what": "Five notes (90.95, 91.03, 91.15, 91.46, 91.65), warm and close. I found it nowhere else. Voice or lead, cannot tell.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 92.97,
+   "end": 94.25,
+   "sound": "near silence",
+   "what": "The quietest second in the body of the song, around 93.25. A few held notes and tiny ticks.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 95.95,
+   "end": 96.64,
+   "sound": "drop",
+   "what": "Second crushed big part. Small falling whine at 96.15, floor gone again at about 96.7.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 98.45,
+   "end": 98.64,
+   "sound": "808 kick",
+   "what": "The hardest knock-knock of the song, the second one deeper and left ringing.",
+   "checked": true,
+   "surprise": 6
+  },
+  {
+   "t": 103.95,
+   "end": 104.08,
+   "sound": "808 kick",
+   "what": "The usual landing, choked after 0.15 s. No low sound for the next 3.4 s.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 107.45,
+   "end": 107.95,
+   "sound": "sub bass shoves",
+   "what": "Three deep shoves on one note: 107.45, 107.64, 107.80. The gaps get shorter. Pushes from below, not falls.",
+   "checked": true,
+   "surprise": 9
+  },
+  {
+   "t": 107.95,
+   "end": 109,
+   "sound": "drop",
+   "what": "The real fall lands, drums return, and the sound opens to its widest. Among the heaviest seconds of the song.",
+   "checked": true,
+   "surprise": 9
+  },
+  {
+   "t": 111.95,
+   "end": 112.9,
+   "sound": "dirty thud",
+   "what": "A soft, broken boom that crumbles to rumble. Drums and high hiss are gone. A collapse, not a hit.",
+   "checked": true,
+   "surprise": 9
+  },
+  {
+   "t": 112.46,
+   "end": 113.81,
+   "sound": "balafon",
+   "what": "The first tune again, plucked and clean: up 112.46, 112.51, 112.65, down 112.81, 112.96, 113.14, 113.45, 113.65, 113.81.",
+   "checked": true,
+   "surprise": 8
+  },
+  {
+   "t": 115.95,
+   "end": 117,
+   "sound": "808 kick",
+   "what": "One falling kick alone in empty air, exactly where the drop should be. Nothing follows it.",
+   "checked": true,
+   "surprise": 9
+  },
+  {
+   "t": 118.65,
+   "end": 119.8,
+   "sound": "higher bass note",
+   "what": "The run-up from 6.67 comes back (its closest match in the song): seven knocks, with the low step at 119.31 left out.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 119.95,
+   "end": 120.68,
+   "sound": "drop",
+   "what": "And now it lands, on a real kick with full drums, after 8 s without them. The punch line to 6.67.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 127.15,
+   "end": 127.95,
+   "sound": "808 kick",
+   "what": "Fourth and last tumble: 127.15, 127.45, 127.64, landing 127.95.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 128.05,
+   "end": 131.9,
+   "sound": "floating voice",
+   "what": "A long wavering line right after the kick. Steps up at 128.97 with the clap, while the ground is missing (128.65 to 129.30). Slides down at 129.65, steps down 130.67, slides away 131.70.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 136.05,
+   "end": 139.82,
+   "sound": "floating voice",
+   "what": "The very same line, step for step (up 136.97, slide 137.65, down 138.67, slide 139.65), with nothing under it from 136.65.",
+   "checked": true,
+   "surprise": 9
+  },
+  {
+   "t": 140.94,
+   "end": 141.31,
+   "sound": "tick rattle",
+   "what": "Six thin running ticks alone in the middle of the longest hole. The feet still remember.",
+   "checked": true,
+   "surprise": 8
+  },
+  {
+   "t": 142.65,
+   "end": 143.93,
+   "sound": "chords, low hum, crush",
+   "what": "Top of the climb at 142.65, hum joins 142.81, both hit on every step while the grit thickens.",
+   "checked": true,
+   "surprise": 6
+  },
+  {
+   "t": 143.95,
+   "end": 144.66,
+   "sound": "drop",
+   "what": "Third crushed big part. Everything lands at once after 7.3 s with no ground. Small whine at 144.15.",
+   "checked": true,
+   "surprise": 8
+  },
+  {
+   "t": 144.65,
+   "end": 145.45,
+   "sound": "balafon, then 808 kick",
+   "what": "Three hard notes over a hole (144.65, 144.81, 144.95), a low hop up at 145.31, a fall at 145.45. Told again from 148.65, with the hop one step earlier (149.14).",
+   "checked": true,
+   "surprise": 6
+  },
+  {
+   "t": 152.66,
+   "end": 155.44,
+   "sound": "silence below",
+   "what": "The floor is cut right after a landing. Mallets dance alone over thin drums.",
+   "checked": true,
+   "surprise": 6
+  },
+  {
+   "t": 155.45,
+   "end": 155.95,
+   "sound": "sub bass shoves",
+   "what": "Three giant footsteps again (155.45, 155.65, 155.81) into the landing at 155.95. The loudest half second of the song.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 159.95,
+   "end": 162.3,
+   "sound": "silence, then balafon",
+   "what": "Drums, grit and ground all stop and the drums never return. The first tune a third time: up 160.46, 160.51, 160.65, down 160.81, 160.96, 161.16, 161.46, 161.65, 161.80.",
+   "checked": true,
+   "surprise": 9
+  },
+  {
+   "t": 162.31,
+   "end": 162.65,
+   "sound": "sub bass",
+   "what": "The ground slides in softly in two steps down (162.31, 162.65), as at 2.35 and 10.33.",
+   "checked": true,
+   "surprise": 6
+  },
+  {
+   "t": 162.65,
+   "end": 163.95,
+   "sound": "last note",
+   "what": "The final mallet note is the same note the long voice began on at 128.05 and 136.05.",
+   "checked": true,
+   "surprise": 7
+  },
+  {
+   "t": 163.95,
+   "end": 164.8,
+   "sound": "silence below",
+   "what": "The low note is cut like a switch. A faint flicker of the last note hangs until the file ends.",
+   "checked": true,
+   "surprise": 8
+  }
+ ],
+ "lives": [
+  {
+   "sound": "808 kick (the fall)",
+   "life": "Not there until 15.94. Drops from high to very low in about 0.1 s. Opens each 4-second turn, then falls more and more often. Trips over itself in ten knock-knocks (26.45, 50.45, 54.45, 58.45, 74.45, 98.45, 102.45, 122.45, 146.45, 150.45) and four tumbles of three (31.15, 63.15, 87.15, 127.15). After the third tumble the landing is missing. One lonely fall at 115.95. Last real fall at 158.65."
+  },
+  {
+   "sound": "Deep ground (sub bass)",
+   "life": "The main character's floor. Opens softly without a kick at 2.35, 10.33, 90.31 and 162.31. Under the drums it walks down three steps every 4 s and jumps back up. It is taken away again and again: 11.97 to 15.87, 43.93 to 47.15, 64.3 to 67.45, 75.94 to 79.94, 92.97 to 95.94, 104.08 to 107.44, 112.3 to 115.94, 136.65 to 143.94 (longest, 7.3 s), 152.66 to 155.44, 159.95 to 162.3. At the end it sinks to its lowest step and is cut off at 163.95."
+  },
+  {
+   "sound": "Low shoves (the giant)",
+   "life": "Only twice at full size: 107.45 to 107.95 and 155.45 to 155.95. Three pushes on one deep note, each gap a bit shorter, then the landing. They open the two heaviest and widest parts. A lighter version at 47.30."
+  },
+  {
+   "sound": "Higher bass knocks",
+   "life": "The run-up at 6.67 that lands on nothing. It comes back at 118.65 and lands for real at 119.95. In between it is the little hop up just before a fall (19.82, 27.82, 37.14, 51.80, 97.29, 145.31)."
+  },
+  {
+   "sound": "Balafon / mallets",
+   "life": "Carries the limping step from the start, above all when everything else is gone. Taps one note stubbornly under the drums. Shines at 24.15 and 39.30. Drips at 76.46. Sings the first tune clean at 112.46 and 160.46. Plays the very last note at 162.65."
+  },
+  {
+   "sound": "The first tune",
+   "life": "Three times. 0.52 soft and gliding, 112.46 plucked after the collapse, 160.46 plucked and bare at the end. Same notes each time. It appears only when the drums are gone."
+  },
+  {
+   "sound": "Floating voice (voice, flute or synth, cannot tell which)",
+   "life": "High and dizzy at 8.0 to 9.4, one long breath at 35.00, low and dark at 43.0, close and warm at 90.95. Its big line comes twice: 128.05 with ground, 136.05 without. After about 140 I see it no more. The last mallet note is its first note."
+  },
+  {
+   "sound": "The small falling cry",
+   "life": "The same three notes down, in two sizes. Slow with echoes: 32.47, 40.47, and one size higher at 80.47, 84.47, 88.47. Quick, like a yelp just after a hard landing: 48.15, 52.15, 56.15, 96.15, 100.15, 144.15, 148.15. The yelp belongs only to the crushed big parts."
+  },
+  {
+   "sound": "Claps",
+   "life": "From 16.31 to 158.94. Two per 2 s and never even: the first about 0.14 s before the second beat, the other square on the third. So he steps too early, then has to wait. They shrink to taps in the floating parts but keep their places."
+  },
+  {
+   "sound": "Ticks and rattle",
+   "life": "Six quick ticks chase the square clap every 4.00 s from 16.94 to 156.94, usually when the ground has just gone. It goes on alone at 76.94 and 140.94, gives up after three at 64.94, and is missing at 88.94, 112.94, 116.94 and 136.94. Feet pedalling in the air."
+  },
+  {
+   "sound": "Crush (8-bit grit)",
+   "life": "None at first, creeps in from 5 s, clear from 14 s. Grows to its top at 60 to 63 s and switches off at 63.95. Back at 68, off dead at 75.94. Light at 80. Strong again at 96 and 144, about 60 percent of the top. Gone at 112, at 132 to 136 and for good after 159.95. So: bits when he is loud and proud, clean when he is alone."
+  },
+  {
+   "sound": "Long hiss",
+   "life": "A breath of noise in many bars, from 0.7 s after the bar line until the square clap cuts it. Like a foot dragged over gravel. Starts at 18.65, last at 158.65."
+  },
+  {
+   "sound": "Width",
+   "life": "Narrow at each early kick (15.94, 19.95, 23.95, 27.95, 31.95 squeeze to a point). Opens with age: widest at 107.95 to 112 and 156 to 160."
+  }
+ ],
+ "shuffle": "Inside every half second the sounds land at about 0, 205 and 360 ms: one long step, then two short ones (gaps about 205, 155, 140). Long-short-short, a friendly limp. The drums keep it to within about 10 ms from 16 to 160 s. Mallets on the main step come about 15 ms after the drums, so the parts without drums feel a touch lazier. In each 2-second bar the loud points are: landing at 0.01, early clap at 0.36 to 0.38, low push or second knock at 0.71, square clap at 1.01, small step at 1.37, small step at 1.72. That gives a walk of long, long, short (0.35, 0.35, 0.30 s) twice per bar. On the second beat (0.53) there is almost nothing, so his foot hangs there, except in the knock-knock bars, where a fall fills exactly that hole. In the holes keep the feet going softly: the song does.",
+ "disagreements": [
+  "87.95: one listener wrote a big landing, one a missing one, one a soft note. Settled: missing. No falling sweep, and about 7 dB quieter than the falls before it. Do not put a hard hit there.",
+  "91.95 and 90.31 were listed as kicks by one listener. They are soft pushes with no real fall.",
+  "15.94: not in map.json, but the sound clearly has the first fall there.",
+  "111.95: called a kick, a thud and a rumble. Settled: a softer thud that breaks up, no clean fall.",
+  "47.15 rattle: 'about five knocks' against 'about seven at 25 ms'. Settled: about seven, roughly 24 ms apart.",
+  "Run-up at 6.67: seven or eight knocks. Settled: eight, the last at 7.99 is higher and rings out.",
+  "107.45: shoves or kicks. Settled: the first three are pushes on one low note, only 107.95 is a full fall. Same at 155.45, where the first one has a short fall in it.",
+  "54.45, 102.45 and 150.45: the second knock is much softer than the first. At 54.65 it is only a push.",
+  "Opening tune: one heard mallets, one a gliding voice. The notes have soft edges and slide a little, so more a voice-like lead than a mallet. Not certain. From about 2.7 s it is mallets.",
+  "Falling whine and sliding cry were listed as two sounds. Measured, they step down the same three notes, one quick, one slow, so I treat them as one creature sound.",
+  "Longest hole: 7.3 or 7.4 s. The low note is really cut at 136.65 and returns at 143.94, so 7.3 s.",
+  "Drums between 111.95 and 119.95: 'none at all' against 'creeping in'. No real drums, but faint ticks do grow from about 117.",
+  "Crush in the parts at 96 and 144 was given as 8 or 9. Measured it is about 60 percent of the top at 60 s, so I say 7.",
+  "Crush at 136 to 138: partly the voice's own overtones, so I give it low.",
+  "Biggest turning point: listeners differ (63.95, 111.95, 136.05, 159.95). By change in sound 159.95 and 111.95 are strongest. The voice without ground at 136.05 is the longest. That is a matter of taste, not measurement.",
+  "Nobody can tell from the pictures whether the floating line is a person, a flute or a synth. The maker knows."
+ ],
+ "plain_words": "This song is about the ground. It keeps taking the floor away, and the small feet keep running anyway. It starts alone, with one little tune and nothing heavy under it. At 0:07 big feet run up, then miss the landing. At 0:16 the first real fall comes, and a limping walk begins: one long step, two short ones. At 0:48 it is broken into bits and proud of it. At 1:00 it is almost too much. At 1:03 it falls down the stairs, and suddenly everything is clean. At 1:27 it tumbles again, but the last thump never comes. It lands on something soft. The heaviest moments are 1:47 and 2:35. Something giant knocks three times and stands up. At 1:52 everything crumbles. The first tune comes back, small and clear. At 2:08 a long voice floats over the drums. At 2:16 it does the same line again, but now nothing is under it for seven seconds. That is the real flight. At 2:24 it lands in bits for the last time. At 2:40 the drums stop for good. The little tune comes home, sits down, and at 2:44 the ground is switched off. It ends like an open question."
+}
