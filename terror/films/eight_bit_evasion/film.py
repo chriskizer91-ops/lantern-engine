@@ -1,6 +1,7 @@
 """8-bit Evasion.   python3 film.py list · still name name:second,second … · go [names] · strip name [how many] · join out.mp4 · check
    the shots are in act1.py … act10.py. pictures are drawn first (go), then the editing table puts in the punches (join)."""
-import subprocess,importlib,fcntl,glob
+import subprocess,importlib,fcntl,glob,gc,ctypes
+LIBC=ctypes.CDLL('libc.so.6')
 from kit8 import *
 ACTS=[f'act{k}' for k in range(1,12) if os.path.exists(f'{HERE}/act{k}.py')]
 def shots(names=()):
@@ -50,9 +51,9 @@ def go(names):
             try:
                 im,e=picture(st.shot(S),T,tell=True);save(f+'.part.jpg',im,96);os.rename(f+'.part.jpg',f);n+=1
                 with open(f'{OUT}/eyes.txt','a') as g:g.write(f'{S.name} {T:.3f} {e[0]:.2f} {e[1]:.2f}\n')          # how much of his eyes can be seen, in every picture
-            
             finally:os.close(k);os.remove(f+'.lock')
-        print(S.name,n,f'drawn, {time.time()-t:.0f}s',flush=True)
+        st.sh.clear();gc.collect();LIBC.malloc_trim(0)          # a finished shot is let go, or four painters fill the machine
+        print(S.name,n,f'drawn, {time.time()-t:.0f}s, {int(open("/proc/self/statm").read().split()[1])*4096/1e9:.1f} GB',flush=True)
 def label(im,s):im=im.copy();cv2.putText(im,s,(8,im.shape[0]-9),0,.5,(0,0,0),3,16);cv2.putText(im,s,(8,im.shape[0]-9),0,.5,(255,255,255),1,16);return im
 def sheet(I,f,cols):
     while len(I)%cols:I.append(np.zeros_like(I[0]))
