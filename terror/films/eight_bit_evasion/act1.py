@@ -23,8 +23,7 @@ class sinks(C1):
         w,c=s.w,s.c;fl=keys(T,(2.35,-.0),(2.56,-.055,'out'),(2.69,-.055),(2.92,-.112,'out'),(5.70,-.112),(6.02,0.));h=w.fr.frame(*SEAT,SY,deep=.2)
         d=keys(T,(2.35,{**SIT,'open':.38}),(2.52,{**SIT,'open':.38,'squash':.94,'spike':.9}),(2.75,{**SIT,'open':.4}),(2.98,{**SIT,'open':.4,'squash':.95,'spike':.85}),(3.55,{**SIT,'open':.36,'tilt':.06}),(3.80,{**SIT,'open':.95}),(4.05,{**SIT,'gaze':(-.85,.05),'yaw':0.,'tilt':.03}),(4.38,{**SIT,'gaze':(.85,.05),'tilt':-.03}),(4.62,{**SIT,'gaze':(.1,-.9),'lean':.12}),(4.84,{**SIT,'open':1.,'spike':1.25,'squash':1.0}))
         base=c+A([0,fl,0]);claws=None
-        if T<4.86:P=posed(alive(d,T,.6),base,SY)
-        elif T<5.36:P=hanging(h,deep=.120-.02*ss(5.2,5.36,T));claws=tick(T,[4.92,4.99,5.05,5.16,5.23,5.31])
+        if T<5.36:P=meld(posed(alive(d,T,.6),base,SY),hanging(h,deep=.120-.02*ss(5.2,5.36,T)),ss(4.80,4.93,T));claws=tick(T,[4.92,4.99,5.05,5.16,5.23,5.31]) if T>4.87 else None
         else:
             u=min((T-5.36)/.34,1);a0=h['c']+fwd(h)*.05-A([0,.16,0]);a1=c+A([-.36,0,.10]);a1[1]=w.y(a1[0],a1[2]);at=mix(a0,a1,ss(0,1,u));at[1]=a0[1]+(a1[1]-a0[1])*u+.17*4*u*(1-u)*.8
             pat=max(fall(T,6.02,.09),fall(T,6.20,.09),fall(T,6.38,.09));lift=.075*(1-max(ss(5.95,6.02,T)*(1-ss(6.05,6.12,T)),ss(6.14,6.20,T)*(1-ss(6.23,6.30,T)),ss(6.32,6.38,T)))
@@ -37,7 +36,7 @@ class runup(C1):
     N=(6.67,6.83,6.99,7.18,7.48,7.68,7.82,7.99)
     def draw(s,T):
         w=s.w;n=s.N;way=getattr(s,'way',None) or Path(w,[(.72,1.30),(.44,1.13),(.12,.93),(-.16,.76)]);s.way=way;i=sum(t<=T for t in n)-1;t0=n[max(i,0)];t1=n[min(i+1,7)];u=min(max((T-t0)/max(t1-t0,.01),0),1);k=min((i+u)/6.,1.)
-        at,y=way.at(k*(way.L-.02));y+=.55;trip=ss(7.24,7.33,T)*(1-ss(7.42,7.48,T));P=walk((i+u-.25*math.sin(2*math.pi*u)/(2*math.pi))*.5,at,y,stride=.15,run=.75,spike=1.15);P.lift+=.03*math.sin(math.pi*u);P.lean+=.45*trip;P.B=rot(0,P.lean,P.tilt)
+        at,y=way.at(k*(way.L-.02));y+=.55;trip=ss(7.24,7.33,T)*(1-ss(7.38,7.53,T));P=walk((i+u-.25*math.sin(2*math.pi*u)/(2*math.pi))*.5,at,y,stride=.15,run=.75,spike=1.15);P.lift+=.03*math.sin(math.pi*u);P.lean+=.45*trip;P.B=rot(0,P.lean,P.tilt)
         if trip>.1:P.hands=[mix(h,(sx*.16,.02,.17),trip) for h,sx in zip(P.hands,(-1,1))]
         if T>7.82:
             j=(T-7.82)/.17;a0=way.at(way.L-.05)[0];h=w.fr.frame(*TOP,.12,deep=.5);a1=s.t+A([0,.13,0]);at=mix(a0,a1,ss(0,1,j));at[1]+=.16*math.sin(math.pi*j*.75);P=posed(keys(T,(7.82,{**CROUCH,'yaw':3.0}),(7.90,{**UP,'yaw':1.8}),(7.99,{**SIT,'yaw':0.,'hands':A(_h(.150,.200,.02))})),at,None);P=posed(keys(T,(7.82,CROUCH),(7.90,UP),(7.99,{**SIT,'hands':A(_h(.150,.200,.02))})),at,mix(y,.12+0*math.pi,ss(0,1,j)) if False else y+(.12+2*math.pi-y if y>math.pi/2 else .12-y)*ss(0,1,j))
@@ -90,10 +89,10 @@ class first(C1):
     def setup(s):super().setup();s.p=(.42,2.80);s.y=.25;s.g=A([s.p[0],s.w.y(*s.p),s.p[1]])
     def draw(s,T):
         w=s.w;h=w.fr.frame(*s.p,s.y,deep=.5);fl=keys(T,(15.94,-.0),(16.06,-.13,'out'),(16.48,-.13),(16.62,-.62,'out'));cl=None
-        if T<16.50:
+        if T<16.58:
             y=keys(T,(15.94,.0),(16.06,-.125,'out'));d=keys(T,(15.94,{**STAND,'spike':1.1}),(16.04,{**STAND,'spike':1.35,'squash':1.05,'hands':A(_h(.160,.215,.05))}),(16.22,{**STAND,'hands':A(_h(.165,.150,.07)),'squash':.92}),(16.48,{**STAND,'hands':A(_h(.165,.150,.07)),'gaze':(.2,-.6)}));P=posed(alive(d,T,.4),h['c']+A([0,y,0]),s.y)
-        else:
-            dp=keys(T,(16.50,.10),(16.70,.225,'out'),(17.31,.215),(17.55,.112,'out'),(18.45,.108),(18.64,.07));cl=tick(T,[16.94,17.05,17.10,17.16,17.23,17.31]);q=keys(T,(16.5,{**HANG,'spike':1.35}),(17.4,HANG),(17.75,{**HANG,'gaze':(-.8,.1)}),(18.1,{**HANG,'gaze':(.8,.1)}),(18.3,{**HANG,'gaze':(0,.2)}));P=hanging(h,alive(q,T,.6),dp,sway=.05*math.sin(T*6)*fall(T,16.6,.5))
+        if T>16.44:
+            dp=keys(T,(16.50,.10),(16.70,.225,'out'),(17.31,.215),(17.55,.112,'out'),(18.45,.108),(18.64,.07));cl=tick(T,[16.94,17.05,17.10,17.16,17.23,17.31]);q=keys(T,(16.5,{**HANG,'spike':1.35}),(17.4,HANG),(17.75,{**HANG,'gaze':(-.8,.1)}),(18.1,{**HANG,'gaze':(.8,.1)}),(18.3,{**HANG,'gaze':(0,.2)}));H_=hanging(h,alive(q,T,.6),dp,sway=.05*math.sin(T*6)*fall(T,16.6,.5));P=meld(P,H_,ss(16.44,16.58,T)) if T<16.58 else H_
         r=pulse(T,[(15.94,1.)],.62);E=crushed(w,h['c'],r,1);show(w,T,P,claws=cl,friend=dict(x=s.p[0],z=s.p[1],yaw=s.y,floor=min(fl,-.005),wag=.5*settle(T,15.94),cubes=.015),crush=E,loose=[crumbs(T,15.94,h['c'],70,.017,1.0,1.7,.2,1.0),crumbs(T,16.52,h['c'],16,.012,.3,.4,.15,.7)],key=.6,gaps=[(s.p,0.,.42)])
         k=.012*settle(T,15.94);u=ss(16.4,17.3,T);return cam(s.g+mix((-.10,.42+k,1.35),(-.06,.36,1.02),u),s.g+mix((.0,.10+k,0),(.0,.035,.03),u),38,T)
 class innocent(C1):

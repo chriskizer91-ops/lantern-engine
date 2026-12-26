@@ -63,7 +63,15 @@ def relight(w,name):
 def _num(a,b,k):
     if a is None or b is None or isinstance(a,(str,bool)):return a if k<.5 else b
     x=np.asarray(a,float)*(1-k)+np.asarray(b,float)*k;return float(x) if x.ndim==0 else x
-def keys(T,*K,ease='soft'):
+def _avg(a,b,c):
+    if b is None or a is None or c is None or isinstance(b,(str,bool)):return b
+    x=np.asarray(a,float)*.25+np.asarray(b,float)*.5+np.asarray(c,float)*.25;return float(x) if x.ndim==0 else x
+def keys(T,*K,ease='soft',h=1/30):
+    """like _keys, but nothing gets anywhere in one single picture: every jump is spread over three, with the sound in the middle"""
+    a,b,c=(_keys(t,*K,ease=ease) for t in(T-h,T,T+h))
+    if isinstance(b,dict):return {n:_avg(a.get(n,v),v,c.get(n,v)) for n,v in b.items()}
+    return _avg(a,b,c)
+def _keys(T,*K,ease='soft'):
     """a number, a place or a whole pose (dict) that goes from key to key: keys(T,(1.0,a),(1.5,b),(2.0,c,'hit')).
        how it ARRIVES at a key is the third word: 'soft' (default) · 'hit' speeds up and is there exactly on time · 'out' jumps off quickly and settles · 'line' · 'hold' stays at the old one until then"""
     if T<=K[0][0]:return K[0][1]
@@ -112,6 +120,17 @@ def alive(d,T,much=1.,seed=0.):
     """nobody stands still: breath, sway, tiny looks, a blink now and then"""
     d=dict(d);d['squash']=d['squash']*(1+.014*much*math.sin(2*math.pi*.42*T+seed));d['tilt']=d['tilt']+.022*much*math.sin(1.9*T+seed*2);d['lean']=d['lean']+.014*much*math.sin(1.3*T+1+seed);g=A(d['gaze'],float);d['gaze']=g+A([.05*math.sin(2.3*T+seed),.04*math.sin(3.1*T+2)])*much
     k=int((T+seed)/2.7);r=np.random.default_rng(k+int(seed*10)+400).random();t=(k+.25+.6*r)*2.7-seed;b=1-.95*math.exp(-((T-t)/.055)**2);d['open']=d['open']*b if d['open']>.5 else d['open'];return d
+def meld(P,Q,k):
+    """from one body to another (0..1): for the moment where he changes hands, say from standing to hanging on an edge. meld(P,Q,ss(t-.06,t+.06,T)) and nothing snaps"""
+    if k<=0:return P
+    if k>=1:return Q
+    import copy
+    O=copy.deepcopy(P);on=lambda M:(lambda u,_,v:u@v)(*np.linalg.svd(M))
+    for n in('lean','tilt','squash','open','jaw','spike','wild','size','lift','smile'):setattr(O,n,getattr(P,n)*(1-k)+getattr(Q,n)*k)
+    O.yaw=P.yaw+((Q.yaw-P.yaw+math.pi)%(2*math.pi)-math.pi)*k;O.gaze=tuple(mix(A(P.gaze,float),A(Q.gaze,float),k));O.at=mix(P.at,Q.at,k);O.R=on(P.R/P.size*(1-k)+Q.R/Q.size*k)*O.size;O.B=on(P.B*(1-k)+Q.B*k)
+    for n in('hands','feet'):                              # hands and feet go the straight way through the world
+        setattr(O,n,[(mix(P.out(a),Q.out(b),k)-O.at)@O.R/O.size**2 for a,b in zip(getattr(P,n),getattr(Q,n))])
+    return O
 def posed(d,at,yaw=None,look=None,much=1.):
     """a pose dict becomes a body at a place. look: a point in the world he looks at. claws and long go to show()"""
     P=Pose(at=at,yaw=d['yaw'] if yaw is None else yaw,lean=d['lean'],tilt=d['tilt'],squash=d['squash'],hands=list(d['hands']),feet=list(d['feet']),open=float(np.clip(d['open'],.0,1.)),gaze=tuple(d['gaze']),spike=d['spike'],smile=d['smile'],lift=d['lift'],jaw=d.get('jaw',0.));P=whole(P,d.get('pitch',0.),d.get('roll',0.))
