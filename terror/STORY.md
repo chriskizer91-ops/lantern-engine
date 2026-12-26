@@ -32,6 +32,19 @@ Christopher wants a **series** with him in it. After the first film (26 December
 | 1:49 | He jumps, and nothing breaks. He holds a flower and it stays a flower |
 | 2:01 | **He has kept one block.** It is teal, it glows, and it turns by itself |
 
+## Four explorations (`films/explorations/`)
+
+Short scenes, 16 to 19 seconds each, to find out which story pulls at Christopher. They are sketches. **Nothing in them is decided** until he says so.
+
+| Name | What happens |
+|---|---|
+| Hiccups | A moth sleeps on his nose. He hiccups, and the forest turns to blocks for a second. He holds his breath, swells, and the third one takes the whole Hollow. Then it is quiet, and a last tiny one breaks a single bud |
+| The One Block | The teal block opens two eyes. He sings it his three notes and it tries. It touches the moss, breaks it, and is ashamed. He holds out his hand and waits. It climbs up, and they sing together |
+| The Big One | Something heavy is coming. It is himself, giant, everything he ever broke. It sings his three notes as low as they go. He walks up to it and hugs it, and where he holds it, it turns to fur |
+| Under the Ice | He walks out on a frozen lake with his block. Something with a heart is under there. He touches the ice, and the harp whale from *Harp and Grime* lights up string by string, plays, and opens her eyes |
+
+**His theme** is three notes his own song keeps repeating from 1:10: G, E flat, C. The notes never change, the chord under them does: lonely over C minor, warm over A flat, at home over E flat.
+
 ## Where he is now
 
 Real and furry, in the Hollow, with the moth and one teal block nobody has explained.

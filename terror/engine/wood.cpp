@@ -49,7 +49,7 @@ struct Tex{int w,h,n;bool flip;vector<vector<uint8_t>>m;
     // linear light if lin, else plain numbers 0..1
     void at(float u,float v,float lod,bool lin,float*o)const{int L=min(max((int)(lod+.5f),0),n-1);int W=w>>L,H=h>>L;if(flip)v=1-v;u=(u-floorf(u))*W-.5f;v=(v-floorf(v))*H-.5f;int x=(int)floorf(u),y=(int)floorf(v);float a=u-x,b=v-y;int x0=(x+W)%W,x1=(x+1)%W,y0=(y+H)%H,y1=(y+1)%H;const uint8_t*d=m[L].data();const uint8_t*p=d+4*((size_t)y0*W+x0),*q=d+4*((size_t)y0*W+x1),*r=d+4*((size_t)y1*W+x0),*s=d+4*((size_t)y1*W+x1);float A=(1-a)*(1-b),B=a*(1-b),C=(1-a)*b,D=a*b;if(lin)for(int k=0;k<3;k++)o[k]=LIN[p[k]]*A+LIN[q[k]]*B+LIN[r[k]]*C+LIN[s[k]]*D;else for(int k=0;k<3;k++)o[k]=(p[k]*A+q[k]*B+r[k]*C+s[k]*D)*(1/255.f);o[3]=(p[3]*A+q[3]*B+r[3]*C+s[3]*D)*(1/255.f);}
     float alpha(float u,float v)const{if(flip)v=1-v;int x=(int)((u-floorf(u))*w),y=(int)((v-floorf(v))*h);x=min(x,w-1);y=min(y,h-1);return m[0][4*((size_t)y*w+x)+3]*(1/255.f);}};
-enum{PLAIN,LEAF,WATER,GEM,DROP,SOIL,BARK,ROCK,CAP,FLESH,SILK,GILL,VEIN,WING,CUBE,FUR,EYE,METAL,BONE};
+enum{PLAIN,LEAF,WATER,GEM,DROP,SOIL,BARK,ROCK,CAP,FLESH,SILK,GILL,VEIN,WING,CUBE,FUR,EYE,METAL,BONE,ICE};
 struct Mat{int kind,map,nrm,bump;float cut;float col[3];float em[3];float rough,spec,trans,bk;int grp;float shade;};   // shade: how many of its faces stop the light (leaves high up let most of it through)
 struct Ev{float c[3];float r,r0;int level;float rag;float spare;};
 struct Lamp{float p[3];float r;float c[3];float fog;};
@@ -61,7 +61,7 @@ struct Loose{vector<float>c;vector<float>vb;vector<uint32_t>ib;int id=-1;};     
 struct World{RTCDevice dev;RTCScene top,stat;vector<float>P,N,C,U,Ed,Ei;vector<uint32_t>F;vector<uint16_t>fm;vector<uint8_t>fm8;vector<float>fuv;size_t nv=0,nf=0,nsolid=0;vector<Tex>tx;vector<Mat>mt;vector<Cubes*>cu;Dyn dy[4];Loose lo;Set s;int T;OIDNDevice od=0;float s0=.015f;vector<float>tb;vector<uint8_t>tc;bool real=true;float far_=60.f;};
 static World*WW=0;
 struct Ctx{RTCRayQueryContext c;int mode;};   // mode 0 look, 1 shadow (sees through water, drops and silk), 2 the real world only, 3 blocks of one size only
-static thread_local int MODE=0;
+static thread_local int MODE=0;static thread_local float SUB=.5f;   // SUB: which of the looks through this dot, 0..1 (the same for every dot, so thin things stay clean)
 
 // is this place crushed?  level: which block size owns it (-1 none).  p in world
 static inline bool claims(const Set&s,int L,int x,int y,int z,float h,bool real=false){V c((x+.5f)*h,(y+.5f)*h,(z+.5f)*h);float j=-1;bool heal=false;for(int i=0;i<s.nev;i++)if(s.ev[i].level==-2){const Ev&e=s.ev[i];if(j<0)j=(hs(x+77*L,y,z)&1023)*(1/1023.f);if(len(c-V(e.c))+(j-.5f)*e.rag<e.r)return false;}(void)heal;   // a healed place: nothing here is crushed any more
@@ -70,7 +70,7 @@ static inline int owner(const World*w,V p,int above){const Set&s=w->s;if(!s.nev)
 static void filt(const RTCFilterFunctionNArguments*a){if(!a->valid[0])return;World*w=(World*)a->geometryUserPtr;const RTCRay*r=(const RTCRay*)a->ray;const RTCHit*h=(const RTCHit*)a->hit;unsigned g=h->geomID,pr=h->primID;V p(r->org_x+r->dir_x*r->tfar,r->org_y+r->dir_y*r->tfar,r->org_z+r->dir_z*r->tfar);
     if(g<2){size_t f=(g?w->nsolid:0)+pr;const Mat&m=w->mt[w->fm[f]];
         if(MODE&&m.shade<1&&((hs(pr/2,7,3)&1023)>=m.shade*1024)){a->valid[0]=0;return;}
-        if(MODE==1&&(m.kind==WATER||m.kind==DROP||m.kind==SILK)){a->valid[0]=0;return;}
+        if(MODE==1&&(m.kind==WATER||m.kind==DROP||m.kind==SILK||m.kind==ICE)){a->valid[0]=0;return;}
         if(g==1&&m.cut>0&&m.map>=0){const uint32_t*q=&w->F[f*3];float u=h->u,v=h->v,k=1-u-v;const float*A=&w->U[q[0]*2],*B=&w->U[q[1]*2],*C=&w->U[q[2]*2];if(w->tx[m.map].alpha(A[0]*k+B[0]*u+C[0]*v,A[1]*k+B[1]*u+C[1]*v)<m.cut){a->valid[0]=0;return;}}
         if(MODE!=2&&w->s.nev){int k=w->tc[f];if(k==1||(k==2&&owner(w,p,-1)>=0))a->valid[0]=0;}return;}
 }
@@ -135,7 +135,10 @@ static bool trace(const World*w,V o,V d,float tn,float tf,Hit&h,bool light=false
     return true;}
 static inline bool blocked(const World*w,V o,V d,float tn,float tf){int m=MODE;if(m==0)MODE=1;RTCRay r;r.org_x=o.x;r.org_y=o.y;r.org_z=o.z;r.dir_x=d.x;r.dir_y=d.y;r.dir_z=d.z;r.tnear=tn;r.tfar=tf;r.mask=-1;r.flags=0;r.time=0;r.id=0;rtcOccluded1(w->top,&r);MODE=m;return r.tfar<0;}
 // ---------------------------------------------------------------- light from the sky and the air
-static V skyc(const Set&s,V d){V S(s.sun);float up=d.y;V c=mix(V(s.gnd),V(s.sky),ss(-.25f,.55f,up));float k=max(dot(d,S),0.f);c+=V(s.sunc)*(s.skyglow*(.10f*k*k*k*k+.35f*powf(k,24)));return c*V(s.gain[1]);}
+// a frozen lake at night. spare[3] > 0: there is ice at y = 0. spare[4]: how strong the northern lights are. vc, vr: where the ice is swept clear of snow
+static V aurora(const Set&s,V d,int N=12){if(s.spare[4]<=0||d.y<.015f)return V(0.f);float t=s.time,k=1/(d.y+.10f);V o(0.f);for(int i=0;i<N;i++){float h=(1+i*.66f/N)*k,x=d.x*h,z=d.z*h;float w1=noise(V(x*.34f,z*.34f,t*.030f+4.f)),w2=noise(V(x*.9f+7.f,z*.9f,t*.05f));float a=x*.42f+z*.95f+2.3f*w1+.45f*w2,b=x*.95f-z*.42f;float c=.5f+.5f*sinf(a*1.55f+.6f),e=powf(c,16)+.35f*powf(.5f+.5f*sinf(a*1.55f+2.9f+w1*3),30);float ray=.45f+.85f*fabsf(noise(V(b*3.2f+w2*2,a*1.1f,t*.22f)))+.5f*noise(V(b*9.f,a,t*.35f));float g=e*max(ray,0.f)*(.35f+1.3f*ss(-.35f,.4f,noise(V(b*.42f+t*.02f,2.f,t*.02f))));float q=i/(N-1.f);o+=mix(V(.10f,1.f,.46f),V(.46f,.13f,.95f),powf(q,.8f))*(g*expf(-q*1.35f));}return o*(s.spare[4]*4.6f/N*ss(.015f,.16f,d.y));}
+static inline V over(const Set&s){return (V(s.sky)+V(.030f,.075f,.060f)*s.spare[4])*V(s.gain[1]);}   // the light of the whole sky together, quick
+static V skyc(const Set&s,V d,int fine=12){V S(s.sun);float up=d.y;V c=mix(V(s.gnd),V(s.sky),ss(-.25f,.55f,up));float k=max(dot(d,S),0.f);c+=V(s.sunc)*(s.skyglow*(.10f*k*k*k*k+.35f*powf(k,24)));if(s.spare[4]>0)c+=aurora(s,d,fine);return c*V(s.gain[1]);}
 // clouds, for places where you can see the sky. spare[0] how many, spare[1] how wide they are
 static V clouds(const Set&s,V d,V c){if(s.spare[0]<=0||d.y<.015f)return c;V S(s.sun);float k=1/(d.y+.10f);V q(d.x*k*s.spare[1]+s.time*.004f+s.spare[2],s.time*.006f,d.z*k*s.spare[1]);float f=fbm(q*V(1.f,1.f,1.6f),5)*1.9f+.5f,dn=ss(1.02f-s.spare[0],1.35f-s.spare[0]*.8f,f);if(dn<=0)return c;float th=fbm(q*V(1.f,1.f,1.6f)+V(S.x,0,S.z)*.22f,4)*1.9f+.5f,lit=cl(.62f+(f-th)*1.5f),g=max(dot(d,S),0.f);V L=mix(V(s.sky)*V(s.gain[1])*.55f+V(s.gnd)*V(s.gain[1])*.3f,V(s.sunc)*V(s.gain[0])*(.055f+.20f*powf(g,6))+V(s.sky)*V(s.gain[1])*.5f,lit);float far_=ss(.015f,.16f,d.y);return mix(c,L,dn*.92f*far_);}
 struct Surf{V alb,n,em;float rough,spec,trans;int kind;};
@@ -162,29 +165,51 @@ static Surf stuff(const World*w,const Hit&h,V wo){
 // what a second look sees: colour times the light already worked out there
 static V second(const World*w,const Hit&h,V wo){
     const Set&s=w->s;if(h.mat<0){int k=-1-h.mat;if(k==CUBE)return h.col*h.E*.3183f+h.T*V(s.gain[3]);return h.col*(V(s.sky)*V(s.gain[1])*.5f)+h.col*h.emi*V(s.gain[4]);}
-    const Mat&m=w->mt[h.mat];V a=h.col*V(m.col);if(m.map>=0){float q[4];w->tx[m.map].at(h.u,h.v,3,true,q);a=a*V(q);}if(m.kind==WATER)return V(.05f,.10f,.10f)*V(s.gain[1])*V(s.sky)*2.f+h.E*V(.02f,.04f,.035f);if(m.kind==DROP||m.kind==SILK)return h.E*.2f;V o=a*h.E*.3183f;if(m.grp>=0){V e(m.em);o+=(m.kind==VEIN||m.kind==GEM?e:e*a)*V(s.gain[m.grp]);}return o;}
+    const Mat&m=w->mt[h.mat];V a=h.col*V(m.col);if(m.map>=0){float q[4];w->tx[m.map].at(h.u,h.v,3,true,q);a=a*V(q);}if(m.kind==WATER)return V(.05f,.10f,.10f)*V(s.gain[1])*V(s.sky)*2.f+h.E*V(.02f,.04f,.035f);if(m.kind==ICE)return V(.05f,.10f,.13f)*(V(s.sky)*V(s.gain[1])*1.5f);if(m.kind==DROP||m.kind==SILK)return h.E*.2f;V o=a*h.E*.3183f;if(m.grp>=0){V e(m.em);o+=(m.kind==VEIN||m.kind==GEM?e:e*a)*V(s.gain[m.grp]);}return o;}
 static inline float ggx(float nh,float al){float q=nh*nh*(al*al-1)+1;return al*al/(3.1416f*q*q);}
 static V lobe(const Surf&S,V wo,V wi){float nl=dot(S.n,wi);V d=S.alb*(max(nl,0.f)*.3183f);if(nl>0){V H=unit(wi+wo);float nh=cl(dot(S.n,H)),vh=cl(dot(wo,H)),nv=max(dot(S.n,wo),.05f),al=S.rough*S.rough,F=S.spec+(1-S.spec)*powf(1-vh,5),kk=(S.rough+1)*(S.rough+1)/8,G=1/((nv*(1-kk)+kk)*(nl*(1-kk)+kk)*4);d+=V(min(ggx(nh,al)*F*G,60.f)*nl);}return d;}
 static float caustic(const World*w,V p){float t=w->s.time;float q[4];const Tex&x=w->tx[1];x.at(p.x*1.1f+.03f*t,p.z*1.1f-.09f*t,2,false,q);float a=q[0]-.5f;x.at(p.x*2.3f-.06f*t,p.z*2.3f-.13f*t,2,false,q);float b=q[1]-.5f;float c=1-fabsf(a+b)*5.5f;return .55f+1.9f*max(c,0.f)*max(c,0.f);}
 static V direct(const World*w,const Surf&S,V p,V ng,V wo,Rng&R,float u1,float u2){
     const Set&s=w->s;V out(0.f);V L0(s.sun);if(dot(ng,wo)<0)ng=ng*-1.f;
     if(s.sunc[0]+s.sunc[1]+s.sunc[2]>0){float a=6.2831853f*u1,r=sqrtf(u2)*s.sunr;V t=unit(cross(L0,V(.3f,.2f,1))),b=cross(L0,t);V L=unit(L0+t*(cosf(a)*r)+b*(sinf(a)*r));float g=dot(ng,L);bool back=g<0;
-        if(!back||S.trans>0){if(!blocked(w,p+ng*(back?-4e-4f:4e-4f),L,2e-4f,w->far_)){V c=V(s.sunc)*V(s.gain[0]);if(p.y<.02f)c=c*caustic(w,p)*V(.62f,.85f,.80f);if(!back)out+=c*lobe(S,wo,L);if(S.trans>0){float k=back?1.f:0.f;V tc=S.alb*V(1.25f,1.35f,.75f);out+=c*tc*(k*S.trans*fabsf(dot(S.n,L))*.3183f*1.6f);}}}}
+        if(!back||S.trans>0){if(!blocked(w,p+ng*(back?-4e-4f:4e-4f),L,2e-4f,w->far_)){V c=V(s.sunc)*V(s.gain[0]);if(s.spare[3]>0){if(p.y<-.01f)c=c*V(.30f,.55f,.62f);}else if(p.y<.02f)c=c*caustic(w,p)*V(.62f,.85f,.80f);if(!back)out+=c*lobe(S,wo,L);if(S.trans>0){float k=back?1.f:0.f;V tc=S.alb*V(1.25f,1.35f,.75f);out+=c*tc*(k*S.trans*fabsf(dot(S.n,L))*.3183f*1.6f);}}}}
     if(s.nl){float cdf[16],tot=0;for(int i=0;i<s.nl;i++){V l=V(s.la[i].p)-p;float d2=dot(l,l)+s.la[i].r*s.la[i].r;float nl=dot(S.n,l)/sqrtf(d2);tot+=lum(V(s.la[i].c))/d2*(max(nl,0.f)+.05f+S.trans*.2f);cdf[i]=tot;}if(tot>0){float u=R.f()*tot;int k=0;while(k<s.nl-1&&cdf[k]<u)k++;float pr=(cdf[k]-(k?cdf[k-1]:0))/tot;const Lamp&q=s.la[k];V j=unit(V(R.f()-.5f,R.f()-.5f,R.f()-.5f));V l=V(q.p)+j*q.r-p;float d=len(l);l=l/d;float g=dot(ng,l);if(g>0||S.trans>0)if(!blocked(w,p+ng*(g>0?4e-4f:-4e-4f),l,2e-4f,d-q.r*1.05f)){V c=V(q.c)*(1/(pr*max(d*d,q.r*q.r)));out+=g>0?c*lobe(S,wo,l):c*S.alb*(S.trans*fabsf(dot(S.n,l))*.4f);}}}
     return out;}
 static V gather(const World*w,const Surf&S,V p,V ng,V wo,float u1,float u2){
-    const Set&s=w->s;if(dot(ng,wo)<0)ng=ng*-1.f;V n=S.n;V o=ng;float pick=1;if(S.trans>0){float a=S.trans*.45f;if(u1<a){u1/=a;n=n*-1.f;o=o*-1.f;}else u1=(u1-a)/(1-a);}V d=onb(n,u1,u2);if(dot(d,o)<=0)d=d-o*(2*dot(d,o));Hit h;MODE=4;V L;bool ok=trace(w,p+o*4e-4f,d,2e-4f,w->far_,h,true);MODE=0;if(ok){L=second(w,h,d*-1.f);float f=expf(-s.sig*h.t);L=L*f+V(s.fogc)*V(s.gain[1])*(1-f);}else L=skyc(s,d);float m=mx(L);if(m>s.clampv)L=L*(s.clampv/m);return L*S.alb*(pick*s.bounce);}
+    const Set&s=w->s;if(dot(ng,wo)<0)ng=ng*-1.f;V n=S.n;V o=ng;float pick=1;if(S.trans>0){float a=S.trans*.45f;if(u1<a){u1/=a;n=n*-1.f;o=o*-1.f;}else u1=(u1-a)/(1-a);}V d=onb(n,u1,u2);if(dot(d,o)<=0)d=d-o*(2*dot(d,o));Hit h;MODE=4;V L;bool ok=trace(w,p+o*4e-4f,d,2e-4f,w->far_,h,true);MODE=0;if(ok){L=second(w,h,d*-1.f);float f=expf(-s.sig*h.t);L=L*f+V(s.fogc)*V(s.gain[1])*(1-f);}else L=skyc(s,d,5);float m=mx(L);if(m>s.clampv)L=L*(s.clampv/m);return L*S.alb*(pick*s.bounce);}
 static inline V refl(V d,V n){return d-n*(2*dot(d,n));}
 static bool refr(V d,V n,float eta,V&o){float c=-dot(d,n),k=1-eta*eta*(1-c*c);if(k<0)return false;o=unit(d*eta+n*(eta*c-sqrtf(k)));return true;}
 static inline float fres(float c,float f0){return f0+(1-f0)*powf(1-cl(c),5);}
+// inside clear ice: white sheets where it has cracked, columns of frozen bubbles, wind-blown snow on top
+static float border(float x,float z,float&id){int X=(int)floorf(x),Z=(int)floorf(z);float bx=0,bz=0,m=9;int gx=0,gz=0;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){uint32_t h=hs(X+i,17,Z+j);float a=X+i+(h&1023)/1023.f-x,b=Z+j+((h>>10)&1023)/1023.f-z,q=a*a+b*b;if(q<m){m=q;bx=a;bz=b;gx=i;gz=j;}}float e=9;id=0;for(int j=-2;j<3;j++)for(int i=-2;i<3;i++){if(i==0&&j==0)continue;uint32_t h=hs(X+gx+i,17,Z+gz+j);float a=X+gx+i+(h&1023)/1023.f-x,b=Z+gz+j+((h>>10)&1023)/1023.f-z,u=a-bx,v=b-bz,l=sqrtf(u*u+v*v)+1e-6f,q=(.5f*(a+bx)*u+.5f*(b+bz)*v)/l;if(q<e){e=q;id=(float)((h^hs(X+gx,17,Z+gz))&1023)/1023.f;}}return e;}
+static float snowy(const Set&s,V p){float d=len(V(p.x-s.vc[0],0,p.z-s.vc[2]));float f=fbm(V(p.x*.23f,1.7f,p.z*.23f),3)*1.9f+.30f*noise(V(p.x*1.7f,5,p.z*1.1f))+.13f*noise(V(p.x*7,9,p.z*5));f+=-.34f+.75f*ss(s.vr,s.vr*1.8f,d);return ss(.0f,.16f,f);}
+static float icy(const Set&s,V p,V e,float u,int N){ // how much white the look passes through on its way down (or up)
+    float W=0,L=min(.42f/max(fabsf(e.y),.18f),1.6f);
+    for(int i=0;i<N;i++){float t=L*(i+u)/N;V q=p+e*t;float dp=fabsf(q.y);float wx=q.x+.30f*noise(V(q.x*1.1f,0,q.z*1.1f))+.05f*noise(V(q.x*6,2,q.z*6)),wz=q.z+.30f*noise(V(q.x*1.1f,8,q.z*1.1f))+.05f*noise(V(q.x*6,7,q.z*6));float id=0,x=wx/2.1f,z=wz/2.1f,A=0,m1=noise(V(q.x*.8f,3,q.z*.8f));float tl=.55f*sinf(q.x*.7f+q.z*.4f);x+=dp*tl;z-=dp*tl*.7f;if(m1>-.50f&&dp<.50f){float a=border(x,z,id)*2.1f,have=ss(.30f,.42f,id)*ss(-.30f,.05f,m1+(id-.5f)*.5f),deep=.10f+.42f*id;float wd=.0034f+.004f*id;A=have*expf(-a*a/(wd*wd))*(1-ss(deep*.7f,deep,dp))*(.55f+.45f*fabsf(noise(q*V(9.f,14.f,9.f))*2));}
+        float m2=dp<.12f?noise(V(q.x*.5f+3,1,q.z*.5f)):-1;if(m2>.05f){float id2,a2=border(wx/.62f+3.f+dp*.4f,wz/.62f,id2)*.62f;A+=.55f*ss(.72f,.80f,id2)*ss(.05f,.30f,m2)*expf(-a2*a2/(.0022f*.0022f))*(1-ss(.05f,.12f,dp));}W+=(1-W)*min(A*L/N*17.f,1.f);}
+    // columns of flat bubbles
+    if(fabsf(e.y)>.12f)for(int j=0;j<6;j++){float dp=.045f+.062f*j,t=dp/fabsf(e.y);V q=p+e*t;float gx=q.x/.21f,gz=q.z/.21f;int X=(int)floorf(gx),Z=(int)floorf(gz);uint32_t h=hs(X,91,Z);float pr=.50f*ss(.02f,.30f,noise(V(X*.21f*.55f,4,Z*.21f*.55f))+.12f);if((h&1023)/1023.f>pr)continue;float cx=.32f+.36f*((h>>10)&255)/255.f,cz=.32f+.36f*((h>>18)&255)/255.f;uint32_t h2=hs(X,92+j,Z);float R_=.030f*(.35f+1.0f*(h2&255)/255.f)*(1-.06f*j);if(((h2>>8)&7)<2)continue;float a=(gx-floorf(gx)-cx)*.21f,b=(gz-floorf(gz)-cz)*.21f,l=sqrtf(a*a+b*b)*(1+.18f*noise(V(q.x*60,j,q.z*60)));float A=(1-ss(R_*.88f,R_,l))*(.30f+.55f*ss(R_*.55f,R_*.95f,l));W+=(1-W)*A*.8f;}
+    return cl(W);}
+static V under_(const Set&s,V o,V d,float th){V L(0.f);V c0=over(s);L+=c0*V(.012f,.040f,.050f)*(1-expf(-.10f*th));for(int i=0;i<s.nl;i++){const Lamp&q=s.la[i];if(q.p[1]>0)continue;V r=o-V(q.p);float tc=-dot(r,d),D=sqrtf(max(dot(r+d*tc,r+d*tc),0.f)+.10f);float I=(atanf((th-tc)/D)-atanf(-tc/D))/D;L+=V(q.c)*V(.95f,1.f,.78f)*(I*.0066f*expf(-.09f*max(tc,0.f)));}return L;}
 // what is over there, for mirrors and glass
 static V view(const World*w,V o,V d,float tn,Rng&R){const Set&s=w->s;Hit h;if(!trace(w,o,d,tn,w->far_,h,true))return skyc(s,d);V c=second(w,h,d*-1.f);float f=expf(-s.sig*h.t);return c*f+V(s.fogc)*V(s.gain[1])*(1-f);}
 static V path(const World*w,V o,V d,Rng&R,float*aux,float u1,float u2,float u3,float u4,float clipn){
-    const Set&s=w->s;V out(0.f),T(1.f);float tn=clipn;V o0=o,d0=d;float t0=-1;
+    const Set&s=w->s;V out(0.f),T(1.f);float tn=clipn;V o0=o,d0=d;float t0=-1;const bool lake=s.spare[3]>0;bool under=lake&&o.y<0;float Wc=0;
     for(int b=0;b<7;b++){Hit h;MODE=0;bool ok=trace(w,o,d,tn,w->far_*2,h);if(b==0){t0=ok?h.t:w->far_;if(aux)aux[6]=ok?h.t:1e4f;}
+        if(under){float th=min(ok?h.t:14.f,14.f);out+=T*under_(s,o,d,th);T=T*vexp(V(-.30f,-.085f,-.078f)*th);if(!ok)break;}
         bool wide=w->far_>100;   // a place so big that you see its horizon: far hills in the haze, not a black hole
         if(!ok){V k=skyc(s,d);if(wide&&d.y<.02f)k=mix(V(s.fogc)*V(s.gain[1])*.95f,k,ss(-.02f,.02f,d.y));out+=T*clouds(s,d,k)*(!wide&&b==0&&d.y<0?max(0.f,1+d.y*30.f)*.9f+.02f:1.f);if(!wide&&b==0&&d.y<-.03f)t0=1.5f;if(b==0&&aux){aux[0]=aux[1]=aux[2]=1;}break;}
         V wo=d*-1.f;int kind=h.mat<0?-1-h.mat:w->mt[h.mat].kind;
+        if(kind==ICE){V p=h.p;bool top=d.y<0;V n=unit(V(.010f*noise(p*2.3f)+.006f*noise(p*9.f),1,.010f*noise(p*2.3f+V(9.f))+.006f*noise(p*9.f+V(4.f))));if(!top)n=n*-1.f;if(dot(n,wo)<.01f)n=unit(n+wo*.03f);float sn=snowy(s,p);
+            if(sn>.5f){ // snow
+                if(!top){out+=T*V(.10f,.14f,.17f)*(over(s)*1.2f);if(aux&&b==0){aux[0]=aux[1]=aux[2]=.3f;aux[4]=-1;aux[3]=aux[5]=0;}break;}
+                Surf S;S.alb=V(.74f,.79f,.86f);S.em=V(0.f);S.trans=0;S.spec=.02f;S.rough=.9f;S.kind=PLAIN;float g=.012f;V q=p*V(3.1f,1,3.1f);float f0=fbm(q,3)+.4f*sn;S.n=unit(V((f0-fbm(q+V(g*8,0,0),3)-.4f*snowy(s,p+V(.02f,0,0)))*1.4f,1,(f0-fbm(q+V(0,0,g*8),3)-.4f*snowy(s,p+V(0,0,.02f)))*1.4f));if(aux&&b==0){aux[0]=S.alb.x;aux[1]=S.alb.y;aux[2]=S.alb.z;aux[3]=S.n.x;aux[4]=S.n.y;aux[5]=S.n.z;}
+                V ng(0,1,0);out+=T*(direct(w,S,p,ng,wo,R,u1,u2)+gather(w,S,p,ng,wo,u3,u4));break;}
+            V e;bool go=refr(d,n,top?.763f:1.31f,e);float F=go?fres(dot(top?n:n,wo),.018f):1.f;if(!go){d=refl(d,n);if(d.y>-.01f)d.y=-.01f;d=unit(d);o=p-V(0,3e-3f,0);tn=1e-3f;T=T*.92f;float W=icy(s,p,d,SUB,8);out+=T*V(W*.4f)*over(s)*.4f;T=T*(1-W);if(aux&&b==0){aux[0]=.5f;aux[1]=aux[2]=.6f;aux[3]=n.x;aux[4]=n.y;aux[5]=n.z;}continue;}
+            if(aux&&b==0){aux[0]=.5f;aux[1]=aux[2]=.6f;aux[3]=n.x;aux[4]=n.y;aux[5]=n.z;}
+            float W=icy(s,p,top?e:d*-1.f,SUB,10);W+=(1-W)*.55f*sn*sn*2;if(b==0)Wc=W;V Lc=over(s)*1.1f+V(s.sunc)*V(s.gain[0])*.10f;for(int i=0;i<s.nl;i++){V l=V(s.la[i].p)-(p-V(0,.10f,0));Lc+=V(s.la[i].c)*(.085f/(dot(l,l)+.012f));}
+            if(top){V r=refl(d,n);if(r.y<.01f)r.y=.01f;r=unit(r);V L=view(w,p+V(0,2e-3f,0),r,1e-3f,R);V H=unit(V(s.sun)+wo);if(s.sunc[0]>0&&!blocked(w,p+V(0,3e-3f,0),V(s.sun),1e-3f,w->far_))L+=V(s.sunc)*V(s.gain[0])*min(ggx(cl(dot(n,H)),.03f)*.25f,14.f);out+=T*L*F;}
+            T=T*(1-F);out+=T*Lc*(W*.62f);T=T*(1-W);d=e;o=p+V(0,top?-2e-3f:2e-3f,0);tn=1e-3f;under=top;if(b==0&&!top)t0=h.t;continue;}
         if(kind==WATER){V n;float q[4],q2[4];float t=s.time;const Tex&x=w->tx[1];float fx=h.p.x-.46f*sinf(h.p.z*.8f-.9f);x.at(fx*.53f,h.p.z*.76f+.081f*t,1,false,q);x.at(fx*1.4f-.074f*t,h.p.z*2.9f+.137f*t,1,false,q2);float k=1/(1+h.t*.10f);n=unit(V(((q[0]-.5f)*.26f+(q2[0]-.5f)*.17f)*k,1,((q[1]-.5f)*.26f+(q2[1]-.5f)*.17f)*k));if(dot(n,wo)<0)n=n*-1.f;if(dot(n,wo)<.03f)n=unit(n+wo*.05f);float F=fres(dot(n,wo),.021f);
             if(b==0&&aux){aux[0]=.5f;aux[1]=.6f;aux[2]=.6f;aux[3]=n.x;aux[4]=n.y;aux[5]=n.z;}
             V r=refl(d,n);if(r.y<.01f)r.y=.01f;V L=view(w,h.p+V(0,3e-3f,0),unit(r),1e-3f,R);{V H=unit(V(s.sun)+wo);float nh=cl(dot(n,H));if(s.sunc[0]>0&&!blocked(w,h.p+V(0,3e-3f,0),V(s.sun),1e-3f,w->far_))L+=V(s.sunc)*V(s.gain[0])*min(ggx(nh,.035f)*.25f,14.f);}out+=T*L*F;T=T*(1-F);V e;if(!refr(d,n,.752f,e))break;d=e;o=h.p-V(0,2e-3f,0);tn=1e-3f;Hit g;continue;}
@@ -199,7 +224,8 @@ static V path(const World*w,V o,V d,Rng&R,float*aux,float u1,float u2,float u3,f
             T=T*V(expf(-1.6f*tm*3),expf(-4.6f*tm*3),expf(-1.1f*tm*3))*.8f;if(x&&g.mat>=0&&w->mt[g.mat].kind==GEM){o=g.p+e*1e-3f;d=e;tn=5e-4f;b+=1;continue;}o=p-n*1e-3f;d=e;tn=5e-4f;continue;}
         if(h.mat==-1-EYE&&0){}
         Surf S=stuff(w,h,wo);if(aux&&(b==0||aux[0]==.5f||aux[0]==.8f)){if(b){aux[0]=S.alb.x;aux[1]=S.alb.y;aux[2]=S.alb.z;}else{aux[0]=S.alb.x;aux[1]=S.alb.y;aux[2]=S.alb.z;aux[3]=S.n.x;aux[4]=S.n.y;aux[5]=S.n.z;}}
-        if(b&&kind!=GEM&&h.p.y<.02f&&d0.y<0){float th=h.t;T=T*vexp(V(-1.9f,-.55f,-.62f)*min(th,1.5f));}
+        if(aux&&Wc>0){for(int k=0;k<3;k++)aux[k]=aux[k]*(1-Wc)+Wc*.85f;Wc=0;}
+        if(!lake&&b&&kind!=GEM&&h.p.y<.02f&&d0.y<0){float th=h.t;T=T*vexp(V(-1.9f,-.55f,-.62f)*min(th,1.5f));}
         V c=direct(w,S,h.p,h.ng,wo,R,u1,u2)+gather(w,S,h.p,h.ng,wo,u3,u4)+S.em;
         // shine from everything around, for smooth things
         if(kind==METAL){V n2=unit(S.n+onb(S.n,u4,u3)*(S.rough*S.rough*.9f));V rr=refl(d,n2);V g=dot(h.ng,wo)<0?h.ng*-1.f:h.ng;if(dot(rr,g)<=0)rr=rr-g*(2*dot(rr,g));V mc=S.alb*2.1f+V(.02f);c=c*.45f+vmin(view(w,h.p+g*4e-4f,rr,2e-4f,R),s.clampv)*mc;}
@@ -243,13 +269,13 @@ void wood_getcE(World*w,int L,float*o){for(Cubes*q:w->cu)if(q->id==8+L)memcpy(o,
 void wood_render(World*w,const float*cam,int W,int H,int spp,uint32_t seed,float*col,float*aux){
     const Cam&c=*(const Cam*)cam;V o(c.p),X(c.R),Y(c.R+3),Z(c.R+6);LODK=2*c.tw/W;prep(w);
     par(w,H,[&](int y){for(int x=0;x<W;x++){Rng R;R.s=mixs((uint64_t)(y*W+x)*0x9E3779B97F4A7C15ull+seed*0xD1B54A32D192ED03ull);R.n();R.n();V s(0.f);float A[7]={0,0,0,0,0,0,0},dm=1e9;float b[8];for(float&q:b)q=R.f();
-        for(int k=0;k<spp;k++){auto j=[&](int i,float a){float v=b[i]+k*a;return v-floorf(v);};float px=(2*(x+j(0,.754877f))/W-1)*c.tw+c.ox,py=(1-2*(y+j(1,.569840f))/H)*c.tw*H/W+c.oy;V d=Z+X*px+Y*py;V oo=o;if(c.lens>0){float a=6.2831853f*j(2,.618034f),r=sqrtf(j(3,.414214f))*c.lens;V f=o+d*c.focus;oo=o+X*(cosf(a)*r)+Y*(sinf(a)*r);d=f-oo;}d=unit(d);float q[7]={0,0,0,0,0,0,1e4f};V g=path(w,oo,d,R,q,j(4,.754877f),j(5,.569840f),j(6,.754877f),j(7,.569840f),c.clipn);if(g.x==g.x&&g.y==g.y&&g.z==g.z)s+=g;for(int i=0;i<6;i++)A[i]+=q[i];dm=min(dm,q[6]);}
+        for(int k=0;k<spp;k++){SUB=(k+.5f)/spp;auto j=[&](int i,float a){float v=b[i]+k*a;return v-floorf(v);};float px=(2*(x+j(0,.754877f))/W-1)*c.tw+c.ox,py=(1-2*(y+j(1,.569840f))/H)*c.tw*H/W+c.oy;V d=Z+X*px+Y*py;V oo=o;if(c.lens>0){float a=6.2831853f*j(2,.618034f),r=sqrtf(j(3,.414214f))*c.lens;V f=o+d*c.focus;oo=o+X*(cosf(a)*r)+Y*(sinf(a)*r);d=f-oo;}d=unit(d);float q[7]={0,0,0,0,0,0,1e4f};V g=path(w,oo,d,R,q,j(4,.754877f),j(5,.569840f),j(6,.754877f),j(7,.569840f),c.clipn);if(g.x==g.x&&g.y==g.y&&g.z==g.z)s+=g;for(int i=0;i<6;i++)A[i]+=q[i];dm=min(dm,q[6]);}
         float*C=col+3*((size_t)y*W+x),*B=aux+7*((size_t)y*W+x);float k=1.f/spp;C[0]=s.x*k;C[1]=s.y*k;C[2]=s.z*k;for(int i=0;i<6;i++)B[i]=A[i]*k;B[6]=dm;}});}
 // light worked out on a small picture, put onto a big one: every big dot looks into the forest twice for its own colour and edge, and takes its light from small dots that saw the same thing
 void wood_sharpen(World*w,const float*cam,const float*lc,const float*la,int lw,int lh,const float*soft,int W,int H,int look,float*out){
     const Cam&c=*(const Cam*)cam;V o(c.p),X(c.R),Y(c.R+3),Z(c.R+6);LODK=2*c.tw/W;const Set&s=w->s;float fx=W*.5f/c.tw;V fogL=V(s.fogc)*V(s.gain[1]);
     par(w,H,[&](int y){for(int x=0;x<W;x++){const float*S0=soft+3*((size_t)y*W+x);V sum(0.f);for(int q=0;q<look;q++){float jx=look==1?.5f:(q&1?.75f:.25f),jy=look==1?.5f:look==2?(q?.25f:.75f):((q+.5f)/look);float px=(2*(x+jx)/W-1)*c.tw+c.ox,py=(1-2*(y+jy)/H)*c.tw*H/W+c.oy;V d=unit(Z+X*px+Y*py);Hit h;MODE=0;bool ok=trace(w,o,d,c.clipn,w->far_*2,h);float z=ok?h.t:1e4f;V n(0.f),al(1.f);bool plain=ok;
-            if(ok){int kind=h.mat<0?-1-h.mat:w->mt[h.mat].kind;if(kind==WATER||kind==DROP||kind==GEM||kind==SILK){plain=false;n=h.n;if(dot(n,d)>0)n=n*-1.f;}else{Surf F=stuff(w,h,d*-1.f);al=F.alb;n=F.n;}}
+            if(ok){int kind=h.mat<0?-1-h.mat:w->mt[h.mat].kind;if(kind==WATER||kind==DROP||kind==GEM||kind==SILK||kind==ICE){plain=false;n=h.n;if(dot(n,d)>0)n=n*-1.f;}else{Surf F=stuff(w,h,d*-1.f);al=F.alb;n=F.n;}}
             float vz=z*dot(d,Z),b=c.lens>0?c.lens*fabsf(1/vz-1/c.focus)*fx:0.f,ks=ss(1.0f,3.2f,b);if(ks>=1){sum+=V(S0);continue;}
             float u=(x+jx)*lw/W-.5f,v=(y+jy)*lh/H-.5f;int x0=(int)floorf(u),y0=(int)floorf(v);V C(0.f),Aa(0.f);float wt=0,best=1e9;const float*B=0,*BA=0;
             for(int k=-1;k<3;k++)for(int j=-1;j<3;j++){int a=x0+j,e=y0+k;if(a<0||e<0||a>=lw||e>=lh)continue;size_t i=(size_t)e*lw+a;const float*A=la+7*i,*L=lc+3*i;float dz=fabsf(A[6]-z)/(.010f*z+.004f);if(z>9e3f&&A[6]>9e3f)dz=0;float f=(u-a)*(u-a)+(v-e)*(v-e),nl=sqrtf(A[3]*A[3]+A[4]*A[4]+A[5]*A[5])+1e-6f,nn=ok?max(0.f,(A[3]*n.x+A[4]*n.y+A[5]*n.z)/nl):1.f,da=plain?fabsf(A[0]-al.x)+fabsf(A[1]-al.y)+fabsf(A[2]-al.z):0.f;float g=expf(-f*1.05f-min(dz*dz,30.f)-da*2.5f)*(.06f+nn*nn*nn);C+=V(L)*g;Aa+=V(A)*g;wt+=g;float m=dz+f*.12f+da;if(m<best){best=m;B=L;BA=A;}}

@@ -4,7 +4,7 @@ import ctypes as ct,numpy as np,math,cv2,time,json,os
 from paths import BUILD
 D=ct.CDLL(BUILD+'/wood.so');D.wood_new.restype=ct.c_void_p
 p=lambda a:a.ctypes.data_as(ct.c_void_p);f32=lambda a:np.ascontiguousarray(a,np.float32)
-PLAIN,LEAF,WATER,GEM,DROP,SOIL,BARK,ROCK,CAP,FLESH,SILK,GILL,VEIN,WING,CUBE,FUR,EYE,METAL,BONE=range(19)
+PLAIN,LEAF,WATER,GEM,DROP,SOIL,BARK,ROCK,CAP,FLESH,SILK,GILL,VEIN,WING,CUBE,FUR,EYE,METAL,BONE,ICE=range(20)
 class Ev(ct.Structure):_fields_=[('c',ct.c_float*3),('r',ct.c_float),('r0',ct.c_float),('level',ct.c_int),('rag',ct.c_float),('spare',ct.c_float)]
 class Lamp(ct.Structure):_fields_=[('p',ct.c_float*3),('r',ct.c_float),('c',ct.c_float*3),('fog',ct.c_float)]
 F=ct.c_float

@@ -32,6 +32,10 @@ No graphics card. Two processors and 8 GB are enough for two workers. Light is f
 | `films/bitcrushed_terror/place.py`, `tower.py` | The two stages: Hollow 10 x 10 m, Tower 1 km wide and 245 m tall |
 | `films/bitcrushed_terror/part1.py`, `scenes.py`, `skyline.py` | The 58 shots, a small class each: `a,b` from when to when, `draw(T)` sets the scene and returns the camera |
 | `films/bitcrushed_terror/film.py` | `list` · `still name:second,second …` · `go [names, hollow, tower]` · `join out.mp4`. `BLOW`, `RING` and `SIGN` are the editing table: changing them draws nothing again |
+| `films/explorations/` | Four short scenes with their own music (see `STORY.md`). `times.py` is one clock for both, so they cannot drift apart. `music.py` · `film.py list · still name:second,second · go · join` · `scenes4.py`, `ice.py` the shots |
+| `creatures/bit.py` | The living block: `bit(at,yaw,open,gaze,sad,squash,lean,tilt,feet,glow)`, `lamp(at)` the light it gives, `hop(u,a,b,high)` |
+| `films/explorations/lake.py` | A frozen lake: clear ice at height 0 with cracks and frozen bubbles, blown snow, firs, stars, northern lights, and the harp whale on the bottom. `w.play(47 numbers)` lights her strings, `w.glow` gives the lamps that go with them, `w.eye(±1)` is where her eyes are. New material `ICE`; `S.spare[3]=1` says there is a lake, `S.spare[4]` how strong the lights in the sky are, `S.vc`/`S.vr` where the ice is swept clear |
+| `engine/sound.py`, `chip.py` | Music from arithmetic, and his own instruments. `Parts(folder, harp=file)` reads the stems Suno gives and cuts single hits, notes and whole bars out of them (`hit bar get`), at any speed and pitch. `crush`, `blip`, `say(t,'oh')` his voice, `glitch` the tape itself hiccups. `tools/see_music.py` draws a picture of a piece: you cannot hear, so look |
 | `tools/` | `strip.py` (movement at a glance), `open_view.py` (where a camera can stand), `flash.py`, `flash_part.py` (safe to look at?), `hits.py` (on the beat?), `draw.sh` |
 
 ## The way a film gets made
@@ -44,6 +48,14 @@ No graphics card. Two processors and 8 GB are enough for two workers. Light is f
 6. **Draw:** `OUT=<new folder> sh ../../tools/draw.sh log shot shot … &`, two workers. About 6 s a picture, 6 hours for the first film. It carries on where it stopped. The machine may sleep when nobody is waiting on it, so keep waiting on it. Old pictures in `OUT` are reused: use a new folder after changing a shot.
 7. **Join** (`SONG=song.wav`), then `flash.py` (3 is the limit) and `hits.py` (first film: 90 of 93 hits within 80 ms).
 8. Send Full HD and a 720p copy for the phone.
+
+## Music made here
+
+`PARTS=folder-with-stems HARP=harp_and_grime.mp3 python3 films/explorations/music.py` writes four pieces. The stems and songs are Christopher's and are never kept in this repo: ask him for them. *Bitcrushed Terror* is exactly 110 beats a minute, bars start at 0, C minor. *Harp and Grime* is 71, G minor. After writing, look at the picture **and** measure how loud each instrument is against the others at phone range (300 to 6000 Hz): soft pads bury the tune easily.
+
+## Finding a stage
+
+The best thing that happened to these scenes was a search. Try every spot on the ground and every direction, let `w.sees` count how much of him and of the thing in his hands is free of leaves, draw the best fifteen as small stills, and choose by eye. `Place(x,z,k)` in `scenes4.py` is such a spot with its own left, right and ahead. The nest under the violet crystals is `Place(3.36,1.68,1)`, the edge of the stream with room for a giant is `Place(2.2,3.4,9)`. The smallest blocks only exist near the middle of the Hollow: cut more for a new spot (`nest_blocks` in `film.py`), or the ground turns into a hole.
 
 ## Blocks
 
