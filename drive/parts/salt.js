@@ -369,7 +369,7 @@ const DRV=SPV+`layout(location=0) in vec4 iA;layout(location=1) in vec4 iB;unifo
 void main(){int v=gl_VertexID;vec2 q=vec2(v==1||v==2||v==4?1.:-1.,v==2||v==4||v==5?1.:-1.);vec3 p=iA.xyz,rel=(iB.xyz-uVcam)*uDt*.5;vec4 a=uVP*vec4(p-rel,1.),b=uVP*vec4(p+rel,1.),c=uVP*vec4(p,1.);
   if(a.w<.12||b.w<.12){gl_Position=vec4(2.,2.,2.,1.);return;}
   vec2 A=a.xy/a.w*uPix*.5,B=b.xy/b.w*uPix*.5,d=B-A;float l=length(d);vec2 t=l>.01?d/l:vec2(0.,1.),n=vec2(-t.y,t.x);
-  float w=iA.w*abs(uProj[1][1])*uPix.y*.5/c.w,W=max(w,.62),al=iB.w*min(1.,w*w/(W*W)*1.0+.0)*pow((2.*W)/(2.*W+l),.55)*smoothstep(.15,.7,c.w);
+  float w=iA.w*abs(uProj[1][1])*uPix.y*.5/c.w,W=max(w,.62),al=iB.w*min(1.,w*w/(W*W)*1.0+.0)*pow((2.*W)/(2.*W+l),.55)*smoothstep(.15,.7,c.w)*mix(1.,.22,smoothstep(1.6,5.,w));   /* a big drop close by is clear, not white */
   l=min(l,uPix.x*.06);vec2 C=c.xy/c.w*uPix*.5+n*q.x*(W+.5)+t*q.y*(l*.5+W+.5);
   vec3 V=normalize(uCam-p),sun,lm=inDrop(p,V,sun);float k=fract(iA.w*9173.+iB.x*7.);vec3 col=skyAt(V,k*.9)*(.55+.5*k)+(sun*1.5+lm*2.2)*(.35+1.9*k*k*k);float fg=1.-exp(-uFogDen*c.w*.8);col=mix(col,uFogCol+uFogAmb,fg);
   vC=vec4(col,al);vQ=vec2(q.x*(W+.5),q.y*(l*.5+W+.5));vR=W;vZ=c.w;vC.a=al;gl_Position=vec4(C/(uPix*.5)*c.w,c.z,c.w);vQ.y=q.y*(l*.5+W+.5);vC.rgb=col;gl_PointSize=1.;
