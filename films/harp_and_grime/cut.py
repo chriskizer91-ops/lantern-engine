@@ -14,7 +14,7 @@ class Reel:
         else:return np.zeros((H2,W2,3),np.uint8)
         i=a+(f-a)//60*60;k=(n,i)
         if k not in s.C:
-            if len(s.C)>5:s.C.pop(next(iter(s.C)))
+            if len(s.C)>1:s.C.pop(next(iter(s.C)))
             q=f'{VD}/{n} {i:05d}.mp4';q=q if os.path.exists(q) else f'{SPARE}/{n} {i:05d}.mp4';v=cv2.VideoCapture(q);o=[]      # SPARE: a rough picture where the final one is not drawn yet
             while True:
                 g,im=v.read()
@@ -35,7 +35,7 @@ def where(t):
 # ── the blows: when, where in the picture, how hard, colour split, ring
 BLOW=[(13.50,(.50,.42),1.,1),(33.06,(.40,.62),.75,1),(36.24,(.50,.50),.55,0),(40.57,(.50,.60),.45,0),(43.13,(.56,.70),.65,1),(46.27,(.48,.62),.85,1),(67.60,(.50,.50),.85,1),(69.92,(.50,.50),.8,1),(81.13,(.50,.45),.6,0),(94.64,(.40,.62),.5,0),(113.87,(.50,.50),.26,1),(HIT0,(.50,.55),1.1,0),(125.06,(.40,.35),.4,0),(128.44,(.30,.35),.5,0),(135.2,(.6,.3),.4,0),(138.59,(.50,.62),.90,1),(149.41,(.50,.68),.34,1)]
 HOLES=[(37.19,40.57),(64.22,67.60),(77.74,81.12),(91.26,94.64),(118.30,121.60),(131.82,135.20)]
-CRACKED=[(81.12,87.88),(91.26,108.16)]           # while the harp is distorted, the picture itself breaks
+CRACKED=[(81.12,87.88),(94.64,108.16)]           # while the harp is distorted, the picture itself breaks
 def dip(t,a,b,c,d):return ss(a,b,t)*(1-ss(c,d,t))
 _n=[None]
 def harp(t):
@@ -56,7 +56,7 @@ def look_at(E,t):
             k=q*hump(u,.010,.24);z+=.115*k;sp+=11*q*hump(u,.008,.15);sm+=.22*q*hump(u,.008,.11);bl+=.52*q*hump(u,.010,.30);gain*=1+.45*q*hump(u,.006,.13);sx+=15*k*math.sin(t*67+a);sy+=17*k*math.cos(t*59+a);tw+=1.3*k*math.sin(t*41+a);at=[at[0]+(c[0]-.5)*min(k*2,1),at[1]+(c[1]-.5)*min(k*2,1)]
             if ring:r=.05+1.25*(1-math.exp(-u*1.7));e=math.exp(-u*2.1)*min(u/.03,1);R.append((c[0],c[1],r,.045+.05*u,46*q*e,.30*q*e));r2=r-.16;r2>.04 and R.append((c[0],c[1],r2,.03,24*q*e,.12*q*e))
     # slow push inwards while something is about to happen
-    for a,b,q in((11.4,13.50,.07),(35.64,36.24,.05),(41.4,43.13,.05),(44.6,46.27,.05),(66.,67.55,.06),(118.6,121.6,.06),(137.2,138.55,.0)):
+    for a,b,q in((11.4,13.50,.07),(35.64,36.24,.05),(41.4,43.13,.05),(44.6,46.27,.05),(66.,67.55,.06),(118.6,121.6,.0),(137.2,138.55,.0)):
         if a<t<b:z+=q*((t-a)/(b-a))**2.2
     p=dict(zoom=z,at=tuple(at),turn=tw,shake=(sx*W2/1280,sy*W2/1280),split=sp,smear=min(sm,.5),rings=R,bloom=min(bl,1.2),gain=gain)
     # dark before the blow
@@ -69,7 +69,7 @@ def look_at(E,t):
     if s<.9:p['tint']=(1-.10*(1-s),1.,1+.06*(1-s))
     # the frame: narrow in the verses, a little narrower each time the world stops, and then it opens
     b=.098
-    for i,(a,c) in enumerate(HOLES[:5]):b+=(.030+.010*i)*dip(t,a,a+1.4,c-.02,c+.10)
+    for i,(a,c) in enumerate(HOLES[:5]):b+=(.030+.010*i if i<4 else .022)*dip(t,a,a+1.4,c-.02,c+.10)
     u=t-HIT0;o=1-math.exp(-u/.05)*(1+u/.05) if u>0 else 0.;p['bars']=max(b*(1-o),0.)
     if t>141.9:p['bars']=.098*ss(147.4,149.2,t)
     # the harp breaks the picture
@@ -104,10 +104,10 @@ def picture(E,R,t):
     if t>=150.24-1e-4:im=im[...,::-1].copy();im=cv2.LUT(im,np.stack([np.clip(np.arange(256)*k,0,255) for k in(1.05,.80,.62)],1).astype(np.uint8)[None])       # not amber: this one's eye is blue
     p=look_at(E,t);u=t-HIT0
     if 0<=u<.95:
-        q={**p,'bars':0.};B=E(im,q);A=R(HIT0-1/FPS+.001);C=E.ice(77,(.675,.10),120,.36);o=E.burst(A,B,C,u);b=int(round(p['bars']*H2))
+        q={**p,'bars':0.};B=E(im,q);A=R(HIT0-1/FPS+.001);C=E.ice(77,(.70,.14),120,.36);o=E.burst(A,B,C,u);b=int(round(p['bars']*H2))
         if b:o[:b]=0;o[-b:]=0
         return o
-    if -.17<=u<0:C=E.ice(77,(.675,.10),120,.36);k=ss(-.17,0,u);p['shards']=(C,(C.dist<k*.8)*.10*k)
+    if -.17<=u<0:C=E.ice(77,(.70,.14),120,.36);k=ss(-.17,0,u);p['shards']=(C,(C.dist<k*.8)*.10*k)
     return E(im,p)
 def note(im,t):
     if not ROUGH:return im

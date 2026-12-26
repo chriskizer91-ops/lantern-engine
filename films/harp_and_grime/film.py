@@ -363,7 +363,9 @@ class Down(Deep_):
     def cam(s,t,A):k=(t-114.91)/3.38;q=on_body(A,mix(2,5.5,k));return look((mix(-3.0,-3.4,k),mix(-12.4,-9.6,k),mix(.2,1.3,k)),q,mix(64,62,k),roll=mix(4,-10,k),lens=.007,focus=np.linalg.norm(q-np.array([-3,-8.5,.8])))
 class Under_(Deep_):
     """1:58.  still, for the fifth time; then it goes"""
-    def setup(s):s.D=Z.Under.__new__(Z.Under);s.D.lit=(480,270) if ROUGH else LIT;s.D.spp=2;s.D.dr=dr();s.D.W=None;s.D.setup()
+    def setup(s):
+        s.D=Z.Under.__new__(Z.Under);s.D.lit=(480,270) if ROUGH else LIT;s.D.spp=2;s.D.dr=dr();s.D.W=None;s.D.setup();s.D.cam=s.wide
+    def wide(s,t,A=None):c=Z.Under.cam(s.D,t);c[12]*=1.27;return c      # further back, so the whole tail fits between the bars
     def pose(s,t):return s.D.pose(t)
     def cam(s,t,A):return s.D.cam(t)
     def frame(s,t):s.D.t0=0.;return s.D.frame(round(t*FPS))

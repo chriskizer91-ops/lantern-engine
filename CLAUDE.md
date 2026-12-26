@@ -99,7 +99,7 @@ Movement, learned the hard way: one tail stroke per bar when cruising; never fas
 
 Learned the hard way: threads need a lot less light than you think (values near 1, not 10). Light them like an engraving, moon from above and strings from inside, or they look like a hologram. Anything with no light on its outside turns into a black hole in front of the threads. A light is a line, so it glows in the water by itself; keep helpers weak.
 
-Speed: the light is worked out at 960x540 and put onto any size by `deep_sharpen` (edges stay sharp), so 1920x1080 costs almost the same as 1280x720: about 5 s a picture. `FILM_SIZE=1920x1080 python3 film.py go`. 3 samples are enough for moving pictures, 36 for a portrait.
+Speed: the light is worked out at 960x540 and put onto any size by `deep_sharpen` (edges stay sharp), so 1920x1080 costs almost the same as 1280x720: about 5 s a picture. `FILM_SIZE=1920x1080 python3 film.py go`. 2 samples with the light at 800x450 look the same as 3 at 960x540 and take a third less time (36 for a portrait). Two workers, one core each (`taskset -c 0`, `-c 1`): about 3 s a picture together, the whole of *Harp and Grime* in 4 hours. Do not open finished pieces with `cut.py still` while two workers load the valley: together they run out of memory and a worker dies. After that, delete its `.lock` and `.tmp.mp4` and start it again; finished pieces are kept. Background work here is stopped after 2 hours, so plan a long draw in parts.
 
 ### A new place
 
