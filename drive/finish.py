@@ -37,7 +37,7 @@ def put(a,im,cx,cy,k,turn=0,col=(1,1,1)):
 def words(a,T):
     W,H=G['W'],G['H'];S=G['show'];q=S.get('title')
     if q and q['a']-.1<T<q['out']:
-        w,L=letters('t',q['text'],'Black',int(H*.140),.42);n=len(L);k0=min(1,W*.80/w)
+        w,L=letters('t',q['text'],'Black',int(H*.140),q.get('track',.42));n=len(L);k0=min(1,W*.80/w)
         for i,(x,im) in enumerate(L):
             u=ss(q['a']+.025*i,q['a']+.025*i+.28,T);s=T-q['a'];go=max(0,T-q['b']-.035*((i*7)%n));fade=1-ss(q['b']+.55,q['out']-.05,T)
             y=H*q.get('y',.80)+(1-u)*H*.05+H*.0055*np.sin(s*1.9+i*2.3)-H*.55*go*go;put(a,im,W/2+x*k0+go*(x/w)*W*.10,y,u*fade,.010*np.sin(s*1.3+i*1.7)*u+go*.25*np.sin(i*2.1))

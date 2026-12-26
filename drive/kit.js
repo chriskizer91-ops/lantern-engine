@@ -180,7 +180,8 @@ K.picture=(T,dt=1/30)=>{const S=K.shot,s1=clock(S,T),h=Math.max(0,s1-K.s);APP.t+
   K.C={eye,f,r:C.up?cross(f,up):r,u:up,fov:C.fov||.9};if(K.dry){cars.forEach((t,i)=>back(t,keep[i]));return s1;}
   if(K.first){K.settle(eye);K.first=false;for(const t of cars)t.drawPrev=null;}
   CAM.shake=0;render(dt);cars.forEach((t,i)=>back(t,keep[i]));return s1;};
-K.grab=(T,q=.96)=>{K.picture(T);return R.canvas.toDataURL('image/jpeg',q);};
+/* flip:true in a shot turns the finished picture on its head */
+K.grab=(T,q=.96)=>{K.picture(T);const c=R.canvas;if(!K.shot.flip)return c.toDataURL('image/jpeg',q);const o=document.createElement('canvas'),g=(o.width=c.width,o.height=c.height,o.getContext('2d'));g.translate(c.width,c.height);g.rotate(Math.PI);g.drawImage(c,0,0);return o.toDataURL('image/jpeg',q);};
 
 /* a rehearsal: drive the shot without painting it, and say what went wrong */
 K.rehearse=(S,fps=30)=>{K.dry=true;const N0=Math.ceil(S.a*fps-1e-6),N1=Math.ceil(S.b*fps-1e-6),r=K.begin(S,N0/fps),o={id:S.id,n:N1-N0,bad:[]},say=(k,v)=>{if(!o.bad.some(b=>b[0]===k))o.bad.push([k,v]);};let first=null,vis=0,near=1e9,far=0,sizes=[];

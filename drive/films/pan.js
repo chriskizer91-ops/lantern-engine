@@ -76,8 +76,8 @@ shot('wheel',t(4),t(5),{look:du(PI/2+.5),near:.05,trucks:()=>[{path:go(0,Z,0,lau
   cam:(K,T,s)=>({eye:[3.4+.5*s,.24,Z+3.9-.25*s],at:[1.9+launch(5.2,30)(s)*.55,.62,Z+.6],fov:.52})});
 shot('alone',t(5),t(6),{look:du(PI/2+.10),trucks:()=>[{path:go(-13,Z-120,0,13.5),spin:2}],each:K=>{K.lampK=.7;},cam:(K,T,s)=>({eye:[0,1.5+.10*s,Z],at:[1.5+1.2*s,5.6,Z-120],fov:.27})});
 /* the world the wrong way up: what we take for the sky is the water. Then a truck runs through it, and it breaks */
-shot('under',t(6),t(7),{look:du(PI/2-.12,{flood:{mirror:5,ripple:.35,rims:.5}}),near:.06,set:()=>{put((K,s,T)=>halo([14,19,Z-64],10,.9*ss(.1,1.0,s),{dir:K.nrm([.25,1,.35])}));},trucks:()=>[{path:go(-26,Z-9.5,0,21),spin:3}],each:(K,s)=>{K.lampK=.6;},
-  cam:(K,T,s)=>({eye:[0,1.15,Z],at:[3-1.2*s,-3.8,Z-40],up:[.05-.03*s,-1,0],fov:.80})});
+shot('under',t(6),t(7),{flip:true,look:du(PI/2-.12,{flood:{ripple:.35,rims:.6}}),near:.06,set:()=>{put((K,s,T)=>halo([14,19,Z-64],10,.9*ss(.1,1.0,s),{dir:K.nrm([.25,1,.35])}));},trucks:()=>[{path:go(-26,Z-9.5,0,21),spin:3}],each:(K,s)=>{K.lampK=.6;},
+  cam:(K,T,s)=>({eye:[0,1.15,Z],at:[3-1.2*s,-3.8,Z-40],up:[.05-.03*s,1,0],fov:.80})});
 shot('run',t(7),t(8),{look:du(PI/2+.03,{LOOK:{hl:.6}}),key:t(8),trucks:()=>[{path:go(0,Z-9,-PI/2,s=>s<0?26*s-3.2*s*s:26*s),spin:9}],each:(K,s,T)=>{K.lampK=.7+.5*ss(-1.2,0,s);},
   cam:(K,T,s)=>({eye:[1.55,.62,Z],at:[.3,1.25+.5*ss(-2,0,s),Z-30],fov:mix(.26,.46,ss(-1.5,0,s))})});
 
@@ -119,7 +119,7 @@ shot('trio',t(21),t(22),{key:D3[0],look:du(PI+.05),set:()=>D3.forEach((d,i)=>hit
 shot('gone',t(22),t(23),{look:em(PI/2),set:()=>{put((K,s,T)=>crystal({p:[60,0,Z-1500],h:34,yaw:.3,k:.9*ss(-.2,1.4,s)}));},trucks:()=>pack(0,Z-6,PI/2,29,{w:.75,d:.75}),each:(K,s,T)=>{trails([TQ,CO,TQ,CO,TQ],{life:2.4,k:.9})(K,s,T);},cam:(K,T,s)=>({eye:[-2,1.2+5.5*s5(s/2.1),Z+4],at:[14,5.0+1.0*s,Z-120],fov:.50-.05*s})});
 
 /* ==== 0:45  the blue hour. Everything grows quiet ==== */
-shot('settle',t(23),t(24),{look:em(PI/2-.3),set:()=>{put((K,s,T)=>{halo([1.5,13,Z-40],8,1.1*ss(-.1,1.1,s),{dir:K.nrm([.15,.8,.6])});});},trucks:()=>[{path:still(40,Z+60),face:0,dark:true}],each:(K,s,T)=>{NOTES().filter(n=>n[0]>=t(23)-.1&&n[0]<=T).forEach((n,i)=>{wave(-4+(n[2]-66)*.55,Z-9-((n[2]*7)%5)*1.4,n[0],{speed:2.2,life:1.8,k:1.1*n[1],w:.06});});},cam:(K,T,s)=>({eye:[-1+.5*s,1.25,Z],at:[1,-3.4+.5*s,Z-22],fov:.80})});
+shot('settle',t(23),t(24),{look:em(PI/2-.3,{flood:{ripple:.25}}),set:()=>{put((K,s,T)=>{halo([1.5,13,Z-40],8,1.1*ss(-.1,1.1,s),{dir:K.nrm([.15,.8,.6])});});},trucks:()=>[{path:still(40,Z+60),face:0,dark:true}],each:(K,s,T)=>{NOTES().filter(n=>n[0]>=t(23)-.1&&n[0]<=T).forEach((n,i)=>{wave(-4+(n[2]-66)*.55,Z-9-((n[2]*7)%5)*1.4,n[0],{speed:2.2,life:1.8,k:1.1*n[1],w:.06});});},cam:(K,T,s)=>({eye:[-1+.5*s,1.25,Z],at:[1,-3.4+.5*s,Z-22],fov:.80})});
 shot('player',t(24),t(26),{look:bl(PI/2+.1),set:()=>put((K,s,T)=>{isle({p:[42,0,Z-120],yaw:.2});drummer({p:[-3,0,Z-44],yaw:PI,T,look:.25});halo([-3,10.5,Z-52],8,.55*ss(.2,2,s),{dir:K.nrm([.1,1,.45])});}),trucks:()=>[{path:still(60,Z+60),face:0,dark:true}],each:(K,s,T)=>{lens([-3,2,Z-44],5);},cam:(K,T,s)=>({eye:[-10+2.0*s,1.7,Z-32],at:[-3.6+.3*s,2.55,Z-44],fov:.44})});
 /* lamps come on, one drum each, then it wakes */
 const LD=[t(26,1),t(26,2.6),54.39,54.88,55.19];
@@ -146,7 +146,7 @@ shot('hang',69.95,E1,{key:E1,warp:W1,look:bl(PI/2+.15),set:()=>bigRing(1.1),truc
 shot('sea fire',E1,t(37),{key:E1,look:ni(PI/2),set:()=>{hit(E1,15,Z,{k:1.5,ring:{speed:34,life:5,k:2.4}});bigRing(1);},trucks:(K,S)=>[Object.assign(thru(K,{}) [0])],cam:(K,T,s)=>({eye:[15-20*s5(s/2.6),1.1+15*s5(s/2.3),Z+19+16*s5(s/2.6)],at:[16+7*s,1.5,Z-6*s],fov:.80})});
 shot('gallop',t(37),t(38),{look:ni(PI),set:()=>[73.53,74.72].forEach((d,i)=>hit(d,30*(d-t(37))-10,Z+(i?9:-8),{ring:{speed:22,k:1.5,col:i?CO:TQ}})),trucks:()=>pack(0,Z,0,30,{w:.95,d:.8}),each:trails([TQ,CO,TQ,CO,TQ],{life:3.4,k:1.3}),cam:K.track((T,s)=>[-20-2*s,-9,4.6+1.0*s],[10,2,-.5],.74,{thump:.12,k:4})});
 shot('claw',t(38),t(39),{look:ni(-PI/2+.4),near:.07,shutter:.6,trucks:()=>[{path:ring(0,Z,11,1.7,PI),slip:-.80,spin:15,paint:'#c04a30'}],each:(K,s,T)=>{trails([CO],{life:2.6,k:1.5})(K,s,T);halo([0,7.5,Z],7,.8,{dir:[0,1,0]});K.lampK=.7;},cam:K.track((T,s)=>[-5.6+.5*s,2.6,-.45],[-.4,-.4,-.05],.68,{thump:.16,k:9})});
-shot('milky way',t(39),t(40),{look:ni(-PI/2),trucks:()=>[0,17,34,51,68].map((b,i)=>({path:go(-14,Z-112,0,17,s=>1.2*sin(s*.8+i),b),spin:3})),each:K=>{K.lampK=.35;},cam:(K,T,s)=>({eye:[0,1.4,Z],at:[-9+1.5*s,20.5,Z-112],fov:.62})});
+shot('milky way',t(39),t(40),{look:ni(-PI/2),trucks:()=>[0,17,34,51,68].map((b,i)=>({path:go(-14,Z-112,0,17,s=>1.2*sin(s*.8+i),b),spin:3})),each:K=>{K.lampK=.12;},cam:(K,T,s)=>({eye:[0,1.4,Z],at:[-9+1.5*s,20.5,Z-112],fov:.62})});
 /* the bass slides down, and so do they: a shining slope we have not seen before, and no end to it */
 const VR=()=>K.PAN.BIG.R,bowl=(a,r)=>[r*cos(a),VZ-r*sin(a)];
 const valley=(glow,o={})=>{K.PAN.ground();put((K,s,T)=>{const g=typeof glow==='function'?glow(T,s):glow;if(!g.rip)g.rip=g;K.PAN.valley(Object.assign({glow:g,gain:2},o));});};
@@ -158,9 +158,10 @@ shot('deeper',80.92,t(42),{key:t(40),look:ni(PI/2+2.2,{wet:0}),set:()=>valley(T=
 
 /* ==== 1:23  they write in the water ==== */
 shot('three',t(42),t(43),{look:ni(PI/2,{LOOK:{hl:.7}}),set:()=>hit(t(42),0,Z-70,{k:1.2,ring:{speed:30,k:1.8}}),trucks:()=>[0,1,2].map(i=>({path:go(0,Z-66,-PI/2,30,s=>[0,-4.8,4.8][i],[0,2.5,2.5][i]),spin:9})),each:trails([MILK,TQ,CO],{life:2.6,k:1.4}),cam:(K,T,s)=>({eye:[2.4,.45,Z+1.5],at:[.4,1.6+1.2*ss(1.0,1.96,s),Z-30],fov:.62+.12*ss(.8,1.96,s)})});
-const RS=[70,30,12/5,.40],ros=n=>Array.from({length:n},(_,i)=>({path:rosette(0,Z,...RS,i*2*PI/5),spin:9,slip:0}));
+const TURN=2*PI*6/5;                                              /* five on one closed curve: a turn and a fifth apart, so that together they draw all of it */
+const RS=[70,30,12/5,.44],ros=n=>Array.from({length:n},(_,i)=>({path:rosette(0,Z,...RS,i*TURN),spin:9,slip:0}));
 const rosLit=(k=1.3,life=9)=>(K,s,T)=>K.F.forEach((F,i)=>trail({id:'ro'+i,path:F.path,s0:s-life,s1:s,life,k,w:.5,col:i%2?CO:TQ}));
-shot('writing',t(43),t(45),{look:top(ni(PI/2)),pre:1,set:()=>[85.31,86.79].forEach((d,i)=>hit(d,0,Z,{ring:{speed:44,life:4,k:1.6,col:i?CO:TQ,w:.8}})),trucks:()=>ros(5),each:rosLit(1.7,15),cam:(K,T,s)=>({eye:[0,176+34*s5(s/4.2),Z+.1],fwd:[0,-1,0],up:[sin(.09*s),0,-cos(.09*s)],fov:.98,free:true})});
+shot('writing',t(43),t(45),{look:top(ni(PI/2)),pre:1,set:()=>[85.31,86.79].forEach((d,i)=>hit(d,0,Z,{ring:{speed:44,life:4,k:1.6,col:i?CO:TQ,w:.8}})),trucks:()=>ros(5),each:rosLit(1.5,17),cam:(K,T,s)=>({eye:[0,176+34*s5(s/4.2),Z+.1],fwd:[0,-1,0],up:[sin(.09*s),0,-cos(.09*s)],fov:.98,free:true})});
 shot('inside',t(45),t(46),{key:t(43),look:ni(PI/2-.6),trucks:()=>ros(5),each:rosLit(1.5,9),set:()=>[89.23,90.20].forEach((d,i)=>hit(d,0,Z,{ring:{speed:30,life:3,k:1.4,col:i?CO:TQ}})),cam:(K,T,s)=>{const p=K.F[0].path(s+.55),q=K.F[0].path(s-.1);return {eye:[(p[0]*.86),1.1,(p[1]-Z)*.86+Z],at:[q[0],1.0,q[1]],fov:.86};}});
 shot('rocks',t(46),t(48),{look:ni(PI/2),set:()=>put((K,s,T)=>{[[-8,-26,'slab',.4,1.5],[9,-52,'wedge',2,2.0],[-10,-84,'stack',1,1.8],[11,-112,'ledge',4,2.1],[-7,-140,'reef',3,1.6]].forEach(([x,z,kind,yaw,k])=>K.rock({p:[x,.2,Z+z],sea:W0,kind,yaw,s:k}));}),trucks:()=>[{path:go(0,Z+6,PI/2,28,s=>3.4*sin(s*1.72+.5)),spin:9,slip:s=>-.20*cos(s*1.72+.5)},{path:go(0,Z+6,PI/2,28,s=>3.4*sin(s*1.72+.1),9),spin:9,slip:s=>-.20*cos(s*1.72+.1)}],each:trails([TQ,CO],{life:3,k:1.4}),cam:K.track((T,s)=>[-19+1.0*s,.4*sin(s),3.1-.35*s],[14,0,-.2],.70,{k:3.2,thump:.12,car:1})});
 shot('long night',t(48),96.64,{look:ni(-PI/2+.05,{LOOK:{hl:.9}}),trucks:()=>pack(0,Z-150,-PI/2,33,{w:.8,d:1.2}),each:(K,s,T)=>{K.lampK=.6+.7*K.thump(T);},cam:(K,T,s)=>({eye:[-1.6,.8,Z],at:[0,2.6,Z-110],fov:.17+.03*s})});
@@ -214,18 +215,18 @@ shot('ready',144.60,t(74),{key:t(74),look:da(1.1,onPan()),set:()=>valley(struck(
 /* ==== 2:26  the trucks play the pan ==== */
 const FIN=[[148.11,0],[148.63,14],[149.10,7],[149.42,24],[152.03,4],[152.56,19],[153.03,9],[153.51,26],[155.97,2],[156.13,17],[156.95,11],[157.27,28],[159.88,6],[160.45,21]];
 const lit=(fade=1.0)=>struck(FIN.map(([d,i])=>[i,d,1.7]).concat([[24,t(74),2]]),{fade,tune:.9});
-const runs=()=>[0,1,2,3,4].map(i=>{const a=PI/2+i*2*PI/5;return {path:rosette(0,VZ,78,44,12/5,.33,a),spin:9};});
-const runLit=(life=7,w=.6)=>(K,s,T)=>K.F.forEach((F,i)=>trail({id:'rl'+i,path:F.path,s0:s-life,s1:s,life,k:1.2,w,col:i%2?CO:TQ}));
-shot('whole',t(74),t(76),{look:top(da(PI/2,onPan()),10),pre:1,set:()=>valley(lit()),trucks:runs,each:runLit(19,.7),cam:(K,T,s)=>{const u=s5(s/4.4);return {eye:[20*sin(.2*s),300+60*u,VZ+130-40*u],at:[0,0,VZ+8],fov:.86,free:true};}});
+const runs=()=>[0,1,2,3,4].map(i=>{const a=PI/2+i*TURN;return {path:rosette(0,VZ,78,44,12/5,.33,a),spin:9};});
+const runLit=(life=7,w=.6,k=1.2)=>(K,s,T)=>K.F.forEach((F,i)=>trail({id:'rl'+i,path:F.path,s0:s-life,s1:s,life,k,w,col:i%2?CO:TQ}));
+shot('whole',t(74),t(76),{look:top(da(PI/2,onPan()),10),pre:1,set:()=>valley(lit()),trucks:runs,each:runLit(22,.35,.75),cam:(K,T,s)=>{const u=s5(s/4.4);return {eye:[20*sin(.2*s),300+60*u,VZ+130-40*u],at:[0,0,VZ+8],fov:.86,free:true};}});
 shot('grooves',t(76),t(77),{key:t(74),look:da(.2,onPan()),set:()=>valley(lit()),trucks:runs,each:runLit(4,.3),cam:K.track((T,s)=>[-9.0,2.6,1.6],[8,-.6,.0],.78,{k:4,thump:.14})});
 const J1=152.03,J2=155.97,J3=159.88;
 const leapTo=(G,i,yaw,V,from=1.25,o={})=>(K,S)=>{const p=K.PAN.valleyAt(i),j=K.jump(Object.assign({u:p.x,v:p.z,yaw,V,S:{key:G},from:G-from,H:2.2,L:12},o));put((K,s,T)=>j.ramp.push(1));return j;};
-shot('play',t(77),t(78),{key:J1,look:da(PI-.3,onPan()),set:()=>valley(lit()),trucks:(K,S)=>[leapTo(J1,4,.4,26)(K,S)],cam:(K,T,s)=>{const p=K.PAN.valleyAt(4),y=K.gy(p.x,p.z);return {eye:[p.x+15,y+1.0,(p.z)+2],at:[p.x,y+2.0,p.z],fov:.80};}});
+shot('play',t(77),t(78),{key:J1,look:da(PI-.3,onPan()),set:()=>valley(lit()),trucks:(K,S)=>[leapTo(J1,4,.4,26)(K,S)],cam:(K,T,s)=>{const p=K.PAN.valleyAt(4),y=K.gy(p.x,p.z),q=K.F[0].path(s),u=ss(-.1,.9,s)*.85;return {eye:[p.x+15,y+1.1+.3*s,p.z+3.5],at:[mix(p.x,q[0],u),y+2.0-.5*u,mix(p.z,q[1],u)],fov:.80};}});
 shot('bank',t(78),t(79),{look:da(PI/2+.9,onPan()),set:()=>valley(lit()),trucks:()=>[0,1,2].map(i=>({path:ring(0,VZ,VR()-26-i*4.5,-.19,.6+i*.06),spin:8})),each:runLit(3,.3),cam:K.track((T,s)=>[-10.5,4.2,2.0],[7,-2.5,-.3],.78,{k:4,thump:.12})});
 shot('cross2',t(79),t(80),{key:J2,look:da(PI/2,onPan()),set:()=>valley(lit()),trucks:(K,S)=>{const p=K.PAN.valleyAt(24),z=p.z;return [[0,1],[PI,-1]].map(([yaw,q],i)=>{const j=K.jump({u:p.x+q*8,v:z+q*-1.7,yaw,V:25,S:{key:J2},from:J2-1.25,H:2.0,L:11,col:i?CO:TQ,air:{g:i?7.6:15,lean:.1}});put((K,s,T)=>j.ramp.push(1));return j;});},cam:(K,T,s)=>{const p=K.PAN.valleyAt(24),z=p.z;return {eye:[p.x+1.5*s,K.gy(p.x,z+24)+1.2,z+25],at:[p.x,3.6,z],fov:.86};}});
 /* and it is not the only one */
 shot('orchestra',t(80),t(81),{look:da(PI/2+.25),set:()=>{valley(lit());put((K,s,T)=>K.PAN.field({T,list:NOTES(),gain:3}));},trucks:()=>pack(-40,VZ+330,0,30,{n:5,w:.8}),each:trails([TQ,CO,TQ,CO,TQ],{life:3}),cam:(K,T,s)=>({eye:[-60+9*s,3.5+5*s,VZ+430],at:[10+4*s,38,VZ],fov:.88})});
-shot('all of it',t(81),t(82),{key:J3,look:da(PI/2),set:()=>{valley(lit(.8));put((K,s,T)=>K.PAN.field({T,list:NOTES(),gain:3}));},trucks:runs,each:runLit(19,.7),cam:(K,T,s)=>({eye:[-60+10*s,210+26*s,VZ+430+18*s],at:[0,30+10*s,VZ-260],fov:.92,free:true})});
+shot('all of it',t(81),t(82),{key:J3,look:da(PI/2),set:()=>{valley(lit(.8));put((K,s,T)=>K.PAN.field({T,list:NOTES(),gain:3}));},trucks:runs,each:runLit(22,.35,.75),cam:(K,T,s)=>({eye:[-60+10*s,210+26*s,VZ+430+18*s],at:[0,30+10*s,VZ-260],fov:.92,free:true})});
 
 /* ==== 2:41  morning. The drum gets small again ==== */
 shot('centre',t(82),t(84),{look:da(PI/2,onPan()),pre:1,set:()=>valley(T=>notesOf(T).map(v=>v*.9)),trucks:()=>[{path:still(0,VZ),face:PI/2}],each:(K,s,T)=>{K.lampK=.5*(1-ss(1.5,3.4,s));},cam:(K,T,s)=>({eye:[0,9+250*Math.pow(s5(s/4.05),1.5),VZ+.1],fwd:[0,-1,0],up:[sin(.05*s),0,-cos(.05*s)],fov:.86,free:true})});

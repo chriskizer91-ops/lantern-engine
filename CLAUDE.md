@@ -76,12 +76,13 @@ In `blender/` (needs `pip install bpy pyoidn OpenEXR`): copy `sK.py`, build with
 
 ## Driving films (`drive/`)
 
-Same listener, different painter: Christopher's driving game (the `Hollow-Creek-` repo, version 11) runs without a screen as a film set, and the trucks do exactly what the choreography says. First film: `films/apesanteur.js` ("Apesanteur", dark French rap, 95 bpm).
+Same listener, different painter: Christopher's driving game (the `Hollow-Creek-` repo, version 11) runs without a screen as a film set, and the trucks do exactly what the choreography says. First film: `films/apesanteur.js` ("Apesanteur", dark French rap, 95 bpm, desert, storm). Second: `films/pan.js` ("Pan", steel drum and deep bass, 122 bpm: trucks play a steel pan the size of a valley, on flooded salt).
 
 Needs the `Hollow-Creek-` repo beside this one (or `HOLLOW_CREEK=` its folder), Playwright with Chromium, and `apt-get update; apt-get install -y libegl1 libgles2 libegl-mesa0 libgl1-mesa-dri` (Mesa draws about five times faster than Chrome's own software renderer; if one of the four is missing it is not used, and the log says "slow renderer"). The game itself is never changed: a patched copy goes to the temp folder.
 
 ```
 python3 lantern.py listen song.mp3
+python3 drive/sky/make.py                                                         # once per machine, before a film with painted skies: 5 skies, 67 MB each, ten minutes
 node drive/render.js apesanteur out/song/song.json out/apesanteur --workers 3     # pictures, 1920x864, 30 a second; carries on where it stopped
 python3 drive/finish.py out/apesanteur song.mp3 --phone                           # title, bars, sound, film.mp4 and a phone copy
 ```
@@ -95,6 +96,8 @@ python3 drive/finish.py out/apesanteur song.mp3 --phone                         
 | `films/*.js` | A film: `K.LOOKS` (light), then `shot(id, from, to, {look, trucks, each, cam, key, warp})`. `s` is the stunt clock, 0 at `key`; `warp` slows time down without moving the landing |
 | `render.js`, `finish.py` | Pictures, then the film |
 | `set.js` | Keeps a set open on a port, for trying things: opening takes a minute, a picture less than a second |
+| `models.js` | The model shop: meshes from code (`K.tube`, `K.lathe`, `K.join`…), materials (`K.mat`), things in the scene (`K.props`), lamps (`K.lamps`), ground of our own (`K.grounds`). Emptied and filled again for every picture |
+| `parts/*.js` | Things a film can switch on; each file begins with its own list of what it can do. `sky` five real skies (`look:{sky:'dusk',sunAz}`), `salt` the flooded plain and its mirror (`flood:1`), `pan` the steel drum, hand size and valley size, `light` halos, crystal towers, light on the water, trails, `isle` palms, rocks, the player, birds, `lens` film camera and depth of field (`film:1`, `K.lens`), `ramp` chrome ramps and whole jumps (`K.jump`). `*.patch.js` beside them change the game's own shaders |
 
 Learned the hard way:
 
@@ -106,6 +109,11 @@ Learned the hard way:
 - Trucks clear bushes and yuccas from their own path by themselves. `clear:[[x,z,r]]` also keeps plants out from in front of the lens.
 - Lightning (`strobe` in the film) flickers twice. Two strikes within a second make four flashes: give the second one `again=0`.
 - After big landings trucks hug the ground (`hug:0` turns that off).
+- `K.rehearse` does not see two trucks flying through each other. Work out the smallest distance between them over the shot; keep it above 3 m.
+- Seen from straight above, water shows its dull floor. `flood:{mirror:14}` keeps the sky in it: the trucks then drive in the sky.
+- `DEVW.off.far=1` takes the game's far hills away. The flat salt runs from x -28000 to 28000 and z -1000 to -32500; stay in the middle of it.
+- For a picture on its head use `flip:true` in the shot, not a camera held upside down (the water mirror goes black).
+- A film that needs skies says so: `K.open=()=>K.sky.load([...])`. Every worker holds its own copy, about 2.5 GB each with all parts: three workers on 16 GB, no more.
 
 ## Tests
 
