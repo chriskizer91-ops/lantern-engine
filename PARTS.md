@@ -100,6 +100,7 @@ Two things were written and never used in any film: realistic eyes and a serpent
 - Phone copies of tall films came out larger than the film. Contact sheets squashed tall and square pictures.
 - The flash check missed flashes in films with 60 pictures a second.
 - Far out on the lake, people stood 1.2 m down in the ice.
+- On the ice the light of the northern lights was switched on in a single picture. It now comes up with them.
 - "CHRISTOPHER" in sky letters ran off both sides. Sky letters are also ready six times sooner.
 
 ## Known weak spots, left alone because they are a matter of taste or belong to another branch
@@ -113,4 +114,6 @@ Two things were written and never used in any film: realistic eyes and a serpent
 - Storm and duel cannot be open in the same program.
 - In the shadows look `--seed` changes nothing, and long titles are cut in tall films (branch `forest`).
 - `harp_and_grime` and `bitcrushed_terror` are run by their own files, not by `lantern.py film` (branch `forest`).
+- Pieces. *sand*: in a wide film the plate fills only the middle at the biggest moment; tall and square suit it better. *ink*: the dark blue of the deep notes rules the second half of a song with much bass (`--set much=.6`, or other `inks`). *window*: after the biggest moment of a long song the camera goes back and forth between glass and floor. *water*: if the biggest moment is almost at the end, the water is already calming when it comes. *land*: in full daylight the lights of the notes are hard to see on a phone. *flock*: a biggest moment in the first third of a song is passed over for a later one.
+- Pieces hear a full orchestra only in part, about six notes of ten. A MIDI file cures that.
 - Clay: an upright post needs `up=(1,0,0)`, or it becomes a square block. Lamps after number 128 are ignored without a word (branch `forest`).
