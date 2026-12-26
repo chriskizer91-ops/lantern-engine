@@ -32,6 +32,13 @@ static inline float ph2(float c){return .7f*hg(c,.55f)+.3f*hg(c,-.12f);}
 /* what a grain of cloud gives off, for each unit of sunlight, under t of cloud on the sun's side: straight on, a few bounces, many */
 static inline float glow(float c,float t){return ph1(c)*expf(-t)+.62f*ph2(c)*expf(-.40f*t)+(1+.25f*c)*(2.35f/(4*PI))*expf(-.012f*t)/(1+.105f*t);}
 
+/* ---------- a lamp in place of the sun (the last rose of a dusk, the moon) ---------- */
+/* az, el: where it stands (radians); lo, hi: its light 0.5 km and 6 km up; m0, m1: where it has set and where it stands free (sine of its height, seen from the cloud) */
+void lamp_set(float az,float el,const float*lo,const float*hi,float m0,float m1){A.s[0]=cosf(el)*cosf(az);A.s[1]=sinf(el);A.s[2]=cosf(el)*sinf(az);A.mu=sinf(el);
+  for(int j=0;j<EH;j++)for(int i=0;i<EW;i++){float h=14.f*j/(EH-1),mu=mixf(-.07f,.12f,i/(EW-1.f)),t=ss(.5f,6.f,h),g=ss(m0,m1,mu);for(int k=0;k<3;k++)Etab[(j*EW+i)*3+k]=mixf(lo[k],hi[k],t)*g;}}
+/* lightning inside the heaps: places in the world (km), light (three colours), how big the glowing middle is (km) */
+static float Bolt[16][7];static int nBolt=0;void bolts_set(const float*p,int n){nBolt=n>16?16:n;memcpy(Bolt,p,nBolt*28);}
+
 /* ---------- heaps ---------- */
 typedef struct{float C[3],X[3],Y[3],Z[3],lo[3],hi[3],h;int n[3],m[3];float*sd,*tau,*amb;float feat,amp,sig,width,off[3],wisp,base,dist,s[3],mu,rad,az;int oct;}Heap;
 static Heap He[512];static int nH=0;
@@ -80,24 +87,31 @@ void heaps_light(void){static float D[ND][3],W[ND];for(int k=0;k<ND;k++){float c
 static inline void grid4(const Heap*H,const float*q,float*o){const int*n=H->m;float ih=.5f/H->h,x=cl((q[0]-H->lo[0])*ih,0,n[0]-1.001f),y=cl((q[1]-H->lo[1])*ih,0,n[1]-1.001f),z=cl((q[2]-H->lo[2])*ih,0,n[2]-1.001f);int i=x,j=y,k=z;x-=i;y-=j;z-=k;const float*p=H->amb+((size_t)(k*n[1]+j)*n[0]+i)*4;int a=n[0]*4,b=n[0]*n[1]*4;for(int c=0;c<4;c++,p++){float d=p[0]+(p[4]-p[0])*x,e=p[a]+(p[a+4]-p[a])*x,f=p[b]+(p[b+4]-p[b])*x,g=p[a+b]+(p[a+b+4]-p[a+b])*x;d+=(e-d)*y;f+=(g-f)*y;o[c]=d+(f-d)*z;}}
 static void heap_ray(const Heap*H,const float*d,float c,float px,float jit,float*col,float*Tr,float*tm){
   float o[3]={-dot3(H->C,H->X),-dot3(H->C,H->Y),-dot3(H->C,H->Z)},e[3]={dot3(d,H->X),dot3(d,H->Y),dot3(d,H->Z)},t0=.05f,t1=1e4;if(!box(H,o,e,&t0,&t1))return;float ih=1/H->h,bd=band(H),w=0,T=1,foot=fmaxf(px*H->dist,.006f);int oct=2+(int)cl(log2f(H->feat/(2.2f*foot)),0,H->oct?H->oct:5);float mn=cl(.55f*foot,.35f*H->width,H->h),t=t0+mn*jit,in=mn;int empty=0;
+  float BL[16][3];for(int b=0;b<nBolt;b++){float r[3]={Bolt[b][0]-H->C[0],Bolt[b][1]-H->C[1],Bolt[b][2]-H->C[2]};BL[b][0]=dot3(r,H->X);BL[b][1]=dot3(r,H->Y);BL[b][2]=dot3(r,H->Z);}
   while(t<t1&&T>.004f){float q[3]={o[0]+e[0]*t,o[1]+e[1]*t,o[2]+e[2]*t},sd=grid(H->sd,H->n,H->lo,ih,q);if(sd>bd+H->width){t+=fmaxf((sd-bd)*.85f,mn);in=mn;continue;}
     float ao,s=carve(H,q,sd,oct,&ao),sg=soft(H,s);if(sg<=.01f*H->sig){t+=cl(s*.5f,mn,H->h*2);in=mn;continue;}
     /* cloud: look toward the sun from here, finely at first, then what the block knows */
     float ts=0,l=0,dl=mn*1.3f;for(int k=0;k<5;k++){float g=l+dl*.5f,p[3]={q[0]+H->s[0]*g,q[1]+H->s[1]*g,q[2]+H->s[2]*g};ts+=soft(H,carve(H,p,grid(H->sd,H->n,H->lo,ih,p),oct>3&&k<3?oct-1:3,0))*dl;l+=dl;dl*=1.7f;}
     {float p[3]={q[0]+H->s[0]*l,q[1]+H->s[1]*l,q[2]+H->s[2]*l};int in_=1;for(int k=0;k<3;k++)if(p[k]<H->lo[k]||p[k]>H->hi[k])in_=0;if(in_)ts+=grid(H->tau,H->m,H->lo,.5f*ih,p);}
-    float am[4],E[3];grid4(H,q,am);sunOn(q[1],H->mu,E);float g=glow(c,ts)*am[3],ds=in,x=expf(-sg*ds),k=T*(1-x);for(int i=0;i<3;i++)col[i]+=k*(E[i]*g+am[i]*2.15f*ao);w+=k*t;T*=x;t+=ds;in=fminf(in*1.22f,H->h*1.2f);}
+    float am[4],E[3];grid4(H,q,am);sunOn(q[1],H->mu,E);float g=glow(c,ts)*am[3],ds=in,x=expf(-sg*ds),k=T*(1-x);for(int i=0;i<3;i++)col[i]+=k*(E[i]*g+am[i]*2.15f*ao);w+=k*t;
+    /* light from inside: it wanders out from lump to lump, and what lies in its way holds it back */
+    for(int b=0;b<nBolt;b++){float v[3]={BL[b][0]-q[0],BL[b][1]-q[1],BL[b][2]-q[2]},r=sqrtf(dot3(v,v))+1e-4f,rc=Bolt[b][6];if(r>30)continue;float tb=0,l=0,dl=mn*1.5f,ir=1/r;for(int m=0;m<9&&l<r;m++){float g_=l+dl*.5f,p[3]={q[0]+v[0]*ir*g_,q[1]+v[1]*ir*g_,q[2]+v[2]*ir*g_},sd_=grid(H->sd,H->n,H->lo,ih,p);tb+=(m<4?soft(H,carve(H,p,sd_,3,0)):soft(H,sd_))*fminf(dl,r-l);l+=dl;dl*=1.7f;}
+      float f=k*expf(-.030f*tb)/(1+.05f*tb)*expf(-r/6.5f)/(r*r+rc*rc)*(.55f+.45f*ao);for(int i=0;i<3;i++)col[i]+=f*Bolt[b][3+i]*expf(-r*(i==0?.045f:i==1?.028f:.0f));}T*=x;t+=ds;in=fminf(in*1.22f,H->h*1.2f);}
   *Tr=T;*tm=T<1?w/(1-T):t0;}
 
 /* ---------- sheets ---------- */
-typedef struct{int type;const float*tex;int n;float size,h,thick,sig,turn,gain,far;float s[3];}Sheet;static Sheet Sh[8];static int nS=0;void sheets_clear(void){nS=0;}
+typedef struct{int type;const float*tex;int n;float size,h,thick,sig,turn,gain,far;float s[3];float at[4];}Sheet;static Sheet Sh[8];static int nS=0;void sheets_clear(void){nS=0;}
 /* type 0: thin streaks (cirrus), 1: lumps in rows (altocumulus). tex: n x n, how much cloud, repeats every size km; cirrus has a second n x n after it, fine threads, repeating three times as often */
-void sheet_add(int type,const float*tex,int n,float size,float h,float thick,float sig,float turn,float far){Sheet*S=Sh+nS++;S->type=type;S->tex=tex;S->n=n;S->size=size;S->h=h;S->thick=thick;S->sig=sig;S->turn=turn;S->far=far;S->s[0]=S->s[1]=S->s[2]=1;}
+void sheet_add(int type,const float*tex,int n,float size,float h,float thick,float sig,float turn,float far){Sheet*S=Sh+nS++;S->type=type;S->tex=tex;S->n=n;S->size=size;S->h=h;S->thick=thick;S->sig=sig;S->turn=turn;S->far=far;S->s[0]=S->s[1]=S->s[2]=1;S->at[3]=0;}
+/* the last sheet only stands round one place: x z (km), whole within r0, gone at r1 */
+void sheet_where(float x,float z,float r0,float r1){float*a=Sh[nS-1].at;a[0]=x;a[1]=z;a[2]=r0;a[3]=r1;}
 /* the sunlight on the last sheet, reddened by hand: seen from below at sunset */
 void sheet_tint(float r,float g,float b){float*s=Sh[nS-1].s;s[0]=r;s[1]=g;s[2]=b;}
 static inline float tex2(const float*T,int n,float x,float y){x-=floorf(x);y-=floorf(y);x=x*n;y=y*n;int i=x,j=y;x-=i;y-=j;i%=n;j%=n;int i1=(i+1)%n,j1=(j+1)%n;const float*a=T+(size_t)j*n,*b=T+(size_t)j1*n;/* smooth, so that no dots show overhead */x=x*x*(3-2*x)*.5f+x*.5f;y=y*y*(3-2*y)*.5f+y*.5f;return (a[i]*(1-x)+a[i1]*x)*(1-y)+(b[i]*(1-x)+b[i1]*x)*y;}
 static inline float sheetD(const Sheet*S,const float*p,float h,float foot){float ca=cosf(S->turn),sa=sinf(S->turn),x=(p[0]*ca+p[2]*sa)/S->size,y=(-p[0]*sa+p[2]*ca)/S->size,u=(h-S->h)/S->thick;/* u -1..1 */
-  if(S->type==0){float a=tex2(S->tex,S->n,x,y),f=1-ss(.02f,.3f,foot);if(f>0){float b=tex2(S->tex+(size_t)S->n*S->n,S->n,x*3.1f+.37f,y*3.1f+.11f);a*=mixf(1,.30f+.70f*b,f);f=1-ss(.006f,.09f,foot);if(f>0){b=tex2(S->tex+(size_t)S->n*S->n,S->n,x*9.7f+.71f,y*9.7f+.23f);a*=mixf(1,.55f+.45f*b,f);}}return a*fmaxf(0,1-u*u);}
-  float a=tex2(S->tex,S->n,x,y);if(a<=0)return 0;float v=u<0?-u*1.7f:u,d=a*.95f-v;if(d<-.35f)return 0;float f=1-ss(.06f,.35f,foot);if(f>0){float q=1/(S->thick*1.5f);d+=f*.42f*(vol(Wn,p[0]*q,h*q,p[2]*q)+.5f*vol(Wn,p[0]*q*2.1f+3,h*q*2.1f,p[2]*q*2.1f));}return cl(d*2.2f,0,1);}
+  float in=1;if(S->at[3]>0){float dx=p[0]-S->at[0],dz=p[2]-S->at[1];in=ss(S->at[3],S->at[2],sqrtf(dx*dx+dz*dz)+.25f*S->at[3]*vol(Gn,p[0]*.021f,.4f,p[2]*.021f));if(in<=0)return 0;}
+  if(S->type==0){float a=tex2(S->tex,S->n,x,y),f=1-ss(.02f,.3f,foot);if(f>0){float b=tex2(S->tex+(size_t)S->n*S->n,S->n,x*3.1f+.37f,y*3.1f+.11f);a*=mixf(1,.30f+.70f*b,f);f=1-ss(.006f,.09f,foot);if(f>0){b=tex2(S->tex+(size_t)S->n*S->n,S->n,x*9.7f+.71f,y*9.7f+.23f);a*=mixf(1,.55f+.45f*b,f);}}return a*fmaxf(0,1-u*u)*in;}
+  float a=tex2(S->tex,S->n,x,y)*mixf(.15f,1,in)-.35f*(1-in);if(a<=0)return 0;float v=u<0?-u*1.7f:u,d=a*.95f-v;if(d<-.35f)return 0;float f=1-ss(.06f,.35f,foot);if(f>0){float q=1/(S->thick*1.5f);d+=f*.42f*(vol(Wn,p[0]*q,h*q,p[2]*q)+.5f*vol(Wn,p[0]*q*2.1f+3,h*q*2.1f,p[2]*q*2.1f));}return cl(d*2.2f,0,1);}
 static void sheet_ray(const Sheet*S,const float*d,float c,float px,float jit,float*col,float*Tr,float*tm,const float*up,const float*dn){
   float R=A.Rg,mu=d[1],a=S->h-S->thick,b=S->h+S->thick,t0=-R*mu+sqrtf(R*R*(mu*mu-1)+(R+a)*(R+a)),t1=-R*mu+sqrtf(R*R*(mu*mu-1)+(R+b)*(R+b));if(t0>S->far)return;if(t1>S->far*1.2f)t1=S->far*1.2f;int N=S->type==0?10:34;float dt=(t1-t0)/N,T=1,w=0;*tm=t0;float fade=1-ss(S->far*.6f,S->far,t0);
   float am=0;for(int i=0;i<N&&T>.01f;i++){float t=t0+(i+jit)*dt,p[3]={d[0]*t,d[1]*t,d[2]*t},h=p[1]+(p[0]*p[0]+p[2]*p[2])/(2*(R+p[1])),foot=px*t/fmaxf(mu,.04f)*.5f,s=sheetD(S,p,h,foot);if(s<=.002f)continue;float sg=s*S->sig*fade;
@@ -146,3 +160,5 @@ void picture(float*out,int W,int H,int spp,const float*back,float lim){phase_mak
 int heaps(void){return nH;}
 void set_threads(int n){omp_set_num_threads(n);}
 #include "galaxy.c"
+#include "milky.c"
+#include "range.c"

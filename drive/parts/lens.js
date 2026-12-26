@@ -134,7 +134,7 @@ const film=function(rr){const f=filmNow();rr.P.final=f?FILMP:film0;if(!f)return;
   G.use(FILMP);G.set(FILMP,{uF0:[f.glow,f.veil,0,f.keep],uF1:[f.fill,f.toe,f.vig,f.grain],uF2:[f.flare,f.sharp,f.ghosts??0,0],uHalC:[...f.halCol,f.hal],uStrC:f.streak>0?f.streakCol.map(v=>v*f.streak):[0,0,0]});
   Object.assign(rr.po.finTex,{uStr:b,uB1:rr.bl[1].t,uB3:rr.bl[3].t,uGla:need('gla',w>>2,h>>2,'rgba16f')});};
 /* the renderer calls this when the light of the picture is finished, before the glow. true: not yet, there are more to add */
-R.lens=function(S){if(gather.call(this,S))return true;film(this);return false;};
+R.lens=function(S){if(gather.call(this,S))return true;K.__wet&&K.__wet(this);film(this);return false;};   /* K.__wet: water on the front glass, parts/glass.js */
 const gather=function(S){const ps=X.pass||{i:0,n:1},n=ps.n;if(n>1){const f=filmNow();if(f)glare(this,f,ps.i,n);}const w=this.W,h=this.H,U=lensNow(S),on=U[1]+U[2]>0;if(n===1&&!on)return false;
   const acc=need('acc',w,h,'rgba16f');G.bind(acc.fb);if(ps.i===0){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);}
   run(ADD,acc.fb,{uNear:this.near,uFar:this.far,uW:1/n,uLens:U,uInvVP:this.U.uInvVP,uVPnj:this.U.uVPnj,uCam:this.U.uCam},{uSrc:this.mbT,uNrm:this.nT,uSSR:this.ssrT,uDepth:this.dT},true);
@@ -165,6 +165,49 @@ const MIRROR=`
 vec3 lnEnv(vec3 R,vec3 P,float rough){vec3 d=R;float oc=1.;if(R.y<-.015){float t=min((P.y-uFloor.w)/-R.y,90.);vec3 h=P+R*t;d=normalize(h-uFloor.xyz+vec3(0.,1e-3,0.));oc=carOcc(vec3(h.x,uFloor.w+.04,h.z));}
   vec3 b=textureLod(uProbe,d,rough*uProbeLod).rgb*mix(.18,1.,oc);if(uSkyOn>.5)b=mix(b,skyDome(R,rough*7.),smoothstep(-.01,.03,R.y));return b;}
 `;
+/* MUD. Wet brown mud where wheels throw it: a ragged coat from the sills up, a crust round the arches, fans of splatter that fly back and up from each
+   wheel and sag as they go, a veil between, runs that the water drew. p: the truck's own place (x ahead, y up, z right; the wheels at x 1.53 and -1.36, y .49),
+   nl: which way it faces, fp: metres to a dot. x how thick (0..1), y the veil (0..1), z how high it stands (metres), w a number for its colour */
+const MUD=`
+uniform vec4 uMk;uniform vec3 uMwet;uniform vec3 uMdry;
+float msat(float x){return clamp(x,0.,1.);}
+float mh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float mn(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(mh(i),mh(i+vec2(1,0)),u.x),mix(mh(i+vec2(0,1)),mh(i+vec2(1,1)),u.x),u.y);}
+/* clots: p in cells of one clot at most, n how many of the cells have one, st how long drawn along x, e a ragged edge. x covered, y height in cells */
+vec2 clots(vec2 p,float n,float st,float sm,float e){if(n<.004)return vec2(0.);if(sm<.35){p+=vec2(mn(p*1.5+3.),mn(p*1.5+31.))*.40-.20;e+=(mn(p*4.3)-.5)*1.1+(mn(p*9.1+5.)-.5)*.6;}   /* no two alike, none round */
+  vec2 c=floor(p),f=p-c,o=vec2(0.);sm=max(sm,.02);
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(i,j),id=c+g+uMk.z;float u=mh(id);if(u>n)continue;float v=mh(id+19.7),w=mh(id+7.1),z=mh(id+41.3);
+    vec2 d=g+.2+.6*vec2(v,w)-f;d.x*=d.x>0.?1./st:1.6/st;float R=(.05+.40*z*z*z*z)*smoothstep(0.,.30,n-u+.03),l=length(d)+e*R,a=1.-smoothstep(R-sm,R+sm,l);o=max(o,vec2(a,a*R*sqrt(max(0.,1.-l*l/(R*R+1e-5)))));}
+  return o;}
+vec4 mudAt(vec3 p,vec3 nl,float fp){float k=uMk.x;vec3 a=abs(nl);float fine=1.-smoothstep(.006,.02,fp);vec2 q=a.z>.6?p.xy+vec2(p.z>0.?0.:31.,0.):a.x>.6?p.zy+vec2(p.x>0.?57.:77.,3.):p.xz+vec2(0.,113.);
+  float n1=mn(q*2.1),n2=mn(q*6.7+9.),n3=mn(q*27.),n4=fine>0.?mn(q*83.):.5,y=p.y;vec2 cf=p.xy-vec2(1.53,.49),cr=p.xy-vec2(-1.36,.49);float ar=min(length(cf),length(cr)),A=smoothstep(1.02,.62,ar);
+  float fh=smoothstep(.0045,.0012,fp),th=0.,veil=0.,h=0.,rag=(n3-.5)*.9+(n4-.5)*.5;vec2 c;
+  if(a.z>.6||a.y<=.6&&a.x<=.6){
+    /* the flank. The fan of a wheel: r along it, b across it; what flies far has fallen a little */
+    float L=.27+.32*k+.50*k*k,W=0.,S=0.,cl=0.,ch=0.;
+    for(int i=0;i<2;i++){vec2 v=i==0?cf:cr;float r=length(v),b=atan(v.y,-v.x)+.16*max(r-.5,0.)*max(r-.5,0.),w=exp(-max(r-.55,0.)/(.16+.80*k))*smoothstep(-.42,-.02,b)*(1.-smoothstep(.55+.5*k,1.25+.75*k,b))*smoothstep(.40,.60,r);if(w<.02)continue;
+      float lr=log(max(r,.1)),s=mn(vec2(lr*2.6,b*21.))*.6+mn(vec2(lr*6.,b*53.)+7.)*.4;W=max(W,w);S=max(S,s*w);
+      float e=(n3-.5)*.9;c=clots(vec2(lr*6.5,b*11.)+float(i)*37.,w*(.06+.60*k),1.6,fp/r*11.,e);cl=max(cl,c.x);ch=max(ch,c.y*r*.09);c=clots(vec2(lr*17.,b*30.)+float(i)*17.,w*(.20+1.15*k),1.9,fp/r*30.,e);cl=max(cl,c.x);ch=max(ch,c.y*r*.033);
+      if(fine>0.){c=clots(vec2(lr*44.,b*74.),w*(.4+1.4*k),1.5,fp/r*74.,0.);cl=max(cl,c.x*fine);ch=max(ch,c.y*r*.013);}}
+    float f=(L-y)*2.7+A*(.55+.9*k)*smoothstep(1.15,.9,y)+(n1-.5)*1.05+(n2-.5)*.75+rag*.30+(S-.25*W)*1.7*k;th=smoothstep(.02,.34,f)*msat(k*4.);
+    veil=smoothstep(-1.7,.25,f)*(.35+.65*n2)*.8+1.35*S+.5*W*W;
+    /* loose splatter over all of it, less the higher up */
+    float up=smoothstep(.45+1.35*k,.35+.35*k,y);c=clots(q*vec2(13.,15.),up*(.10+.34*k),1.25,fp*14.,(n3-.5)*.8);cl=max(cl,c.x);ch=max(ch,c.y*.07);if(fine>0.){c=clots(q*57.,up*(.18+.8*k),1.,fp*57.,0.);cl=max(cl,c.x*fine);ch=max(ch,c.y*.017);}
+    h=max(ch*.5*fh,smoothstep(-.1,1.1,f)*(.005+.007*n2+.004*n3+.0016*n4*fh));th=max(th,cl);
+    /* what the water drew down through it: thin runs, clean in the middle, thicker at the rims */
+    float ru=mn(vec2(q.x*118.+n2*1.6,y*2.3+n1*3.)),rv=smoothstep(.70,.80,ru)*smoothstep(.35,.6,mn(q*vec2(9.,3.)+41.));veil*=1.-.42*rv;veil+=.30*smoothstep(.52,.66,ru)*(1.-smoothstep(.68,.76,ru))*veil;}
+  else if(a.x>.6){bool bk=nl.x<0.;
+    /* behind the truck the air whirls and paints the whole tail; the nose only drives through what others throw */
+    float L=bk?.34+.50*k+.62*k*k:.32+.40*k+.12*k*k,f=(L-y)*(bk?1.9:2.6)+(n1-.5)*1.1+(n2-.5)*.8+rag*.35;th=smoothstep(.05,.42,f)*msat(k*4.);veil=smoothstep(bk?-1.7:-1.2,.3,f)*(.35+.65*n2)*(bk?1.:.8);
+    float up=smoothstep((bk?.8:.55)+1.5*k,.5+.3*k,y);c=clots(q*11.,up*(.10+.42*k),1.2,fp*11.,(n3-.5)*.9);float cl=c.x,ch=c.y*.09;c=clots(q*33.,up*(.12+.6*k),1.1,fp*33.,(n4-.5)*.5);cl=max(cl,c.x);ch=max(ch,c.y*.03);h=max(ch*.5*fh,smoothstep(-.1,1.1,f)*(.005+.007*n2+.004*n3));th=max(th,cl);
+    float ru=mn(vec2(q.x*61.+n2*1.6,y*2.+n1*3.)),rv=smoothstep(.68,.78,ru)*smoothstep(.35,.6,mn(q*vec2(8.,3.)+41.));veil*=1.-.65*rv;veil+=.30*smoothstep(.52,.66,ru)*(1.-smoothstep(.68,.76,ru))*veil;th*=1.-.45*rv*smoothstep(.9,1.2,y);}
+  else{/* what looks up catches what comes down: thick on steps and bumpers, specks on the bonnet, the roof, the rack */
+    float f=(.62+.62*k-y)*2.4+(n1-.5)*1.2+(n2-.5)*.9+rag*.4;if(nl.y<0.)f=(.55+.7*k-y)*2.4+(n1-.5)*.8+(n2-.5)*.6;th=smoothstep(.0,.35,f)*msat(k*4.);veil=smoothstep(-1.6,.3,f)*(.3+.7*n2)*.9;
+    float up=mix(1.,.45,smoothstep(1.2,2.0,y))*(1.-.35*smoothstep(.9,-.6,p.x)*step(1.2,y));c=clots(q*12.,up*(.03+.30*k*k+.08*k),1.3,fp*12.,(n3-.5)*.9);float cl=c.x,ch=c.y*.08;c=clots(q*38.,up*(.05+.62*k),1.2,fp*38.,0.);cl=max(cl,c.x);ch=max(ch,c.y*.026);h=max(ch*.5*fh,smoothstep(-.1,1.1,f)*(.004+.007*n2+.003*n3));th=max(th,cl);veil=max(veil,.35*k*n2*up);}
+  veil=msat(veil);if(fine>0.){float g=mn(q*210.)*.6+mn(q*410.)*.4;if(fp<.0008)g=mix(g,mn(q*930.),.45);veil=mix(veil,veil*.55+.75*smoothstep(1.-veil,1.25-veil,g+.22),fine*smoothstep(.0030,.0010,fp));}return vec4(th,msat(veil)*msat(k*2.2),h,n1*.45+n2*.35+n3*.2);}
+/* the colour of mud: dark where it is deep and wet, lighter where it is thin and dries */
+vec3 mudHue(vec4 m,float wet){return mix(uMdry,uMwet,msat(wet*(.72+.45*m.x)-.36*smoothstep(.45,.8,m.w)*(1.-.5*m.x)))*(.72+.55*m.w);}
+`;
 const BODY=`
 uniform mat4 uM;uniform sampler2D uTyT;uniform float uTyre;uniform float uShine;
 /* metal flakes: always about a dot and a half wide on the screen, finer ones melting together as they get far */
@@ -186,6 +229,12 @@ void lnParts(int m,vec3 V,bool tyre,inout vec3 N,inout vec3 Ng,inout vec3 alb,in
       alb=vec3(.034,.0335,.033)*(.85+.3*vn3(vL*55.));spec=.12;shin=4.;
       if(sw*fade>.01){float s=-sign(determinant(Mr))*sign(vL.z),e=.0012,h=tyreH(r,a,s),hr=tyreH(r+e,a,s),ha=tyreH(r,a+e/r,s);vec3 er=vec3(vL.xy/r,0.),et=vec3(-er.y,er.x,0.);N=normalize(N-Mr*(er*(hr-h)+et*(ha-h))/e*.0021*sw*fade);alb*=1.+.35*sat(h)*sw*fade;{float v=(r-.313)/.062;if(v>0.&&v<1.)alb=mix(alb,vec3(.42,.41,.39)*(.75+.35*vn3(vL*90.)),textureGrad(uTyT,vec2(a*s*.31830989,v),vec2(gFP/1.09,0.),vec2(0.,gFP/.062)).r*sw*uTyre);}shin=mix(4.,9.,sat(h)*sw);}
       float wt=sat(max(uFin.y,uWet*.9)*(.55+.9*vn3(vL*vec3(9.,9.,22.))+.5*smoothstep(.36,.46,r)-.25));alb*=1.-.45*wt;clear=.85*wt;clearR=.16+.14*vn3(vL*31.);Ng=normalize(mix(Ng,N,.7)+(vec3(vn3(vL*80.),vn3(vL*80.+7.),vn3(vL*80.+13.))-.5)*.10*wt*fade);}
+    /* tyres full of mud: the grooves shut, the wall smeared from the edge inward, all of it wet */
+    if(uMk.x>.001){float k=uMk.x,r=length(vL.xy),a=atan(vL.y,vL.x);vec3 nl=transpose(Mr)*Ng;float s=sign(vL.z)*9.+uMk.z,n1=mn(vec2(a*2.3+s,r*9.)),n2=mn(vec2(a*9.+s,r*31.)),n3=mn(vec2(a*34.,vL.z*60.+r*70.)+s),fl=smoothstep(.75,.45,abs(nl.z));
+      float gv=smoothstep(.0,.012,.437+.030*k+.012*(n2-.5)+.006*(n3-.5)-r),wall=smoothstep(.0,.30,k*1.25+(r-.45)*mix(9.,3.2,k)+(n1-.5)*.8+(n2-.5)*.6+(n3-.5)*.25),th=msat(mix(wall,max(gv,.55*wall*n2*k),fl*step(.40,r)))*msat(k*4.);
+      vec2 c=clots(vec2(a*7.,r*21.)+s,.15+.6*k,1.,gFP*21.,(n3-.5)*.8);th=max(th,c.x*msat(k*3.)*(1.-fl));
+      vec4 q=vec4(th,0.,th*(.003+.005*n2+.002*n3)+c.y*.012,n1*.45+n2*.3+n3*.25);float w=uMk.y;alb=mix(alb,mudHue(q,w),th*.96);metal*=1.-th;spec=mix(spec,.45,th);shin=mix(shin,8.,th);clear=mix(clear,.60*w,th);clearR=mix(clearR,mix(.12,.24,q.w)+min(.2,gFP*25.),th);
+      vec3 ra=cross(dFdy(vP),Ng),rb=cross(Ng,dFdx(vP));float dt=dot(dFdx(vP),ra);vec3 gr=(dFdx(q.z)*ra+dFdy(q.z)*rb)*sign(dt)/max(abs(dt),1e-9);gr*=.8*smoothstep(.010,.0015,gFP)*inversesqrt(1.+2.2*dot(gr,gr));N=normalize(N-gr);Ng=normalize(Ng-gr*.8);}
   }else if(m==81&&(vL.x>1.&&(vL.x>2.2&&vL.y>1.1||vL.x<1.2))){
     /* a mirror bowl cut in facets, with the bulb seen in it */
     vec4 q=lampAt(vL);vec2 p=(vec2(z,vL.y)-q.xy)/q.z;float x0=vL.x>2.?2.268:1.032,xx=(vL.x-x0)/q.z,an=atan(p.y,p.x),r=length(p);float ca=(floor(an*2.8647890)+.5)/2.8647890,cr=(min(floor(r*3.),2.)+.5)/3.;vec2 c=vec2(cos(ca),sin(ca))*cr,w=mix(p,c*1.02,.62);
@@ -213,6 +262,11 @@ void lnParts(int m,vec3 V,bool tyre,inout vec3 N,inout vec3 Ng,inout vec3 alb,in
       vec4 c1=cell(q*78.),c2=cell(q*vec2(41.,30.));float th=1.-smoothstep(lvl-.1,lvl+.75,up);float dr=(1.-smoothstep(.10+.22*c1.w,.16+.24*c1.w,c1.x))*step(c1.w,th*.62)+(1.-smoothstep(.10+.2*c2.w,.17+.2*c2.w,c2.x*(1.+.3*n3)))*step(c2.w,th*.24);
       float fd=1.-smoothstep(.004,.016,gFP);dr=mix(th*.16,dr,fd);float k=sat(film*(.30+.45*n2+.25*n3)*(.75+.5*run)*1.1+dr*.62)*uFin.z*(nl.y>.8?.45:1.);k=sat(k*1.25);
       vec3 salt=vec3(.56,.545,.52)*(.8+.3*n3);alb=mix(alb,salt,k);metal*=1.-k;spec=mix(spec,.1,k);shin=mix(shin,2.,k*.9);clear*=1.-.93*k;clearR=mix(clearR,.22,sat(film*uFin.z*1.4));}
+    /* mud, over everything but what is inside */
+    if(uMk.x>.001&&!(m==73||m==74||m==75||m==84||m==85||m==89||m==90)){
+      vec4 q=mudAt(vL,transpose(Mr)*Ng,gFP);float und=max(smoothstep(.93,.80,z)*smoothstep(.86,.70,vL.y),smoothstep(.93,.86,z)*smoothstep(.86,.66,min(length(vL.xy-vec2(1.53,.49)),length(vL.xy-vec2(-1.36,.49)))));q.x=max(q.x,und*msat(uMk.x*1.5)*(.55+.45*q.w));   /* the frame and the axles sit in it */
+      float w=uMk.y,a=msat(max(q.x,q.y*.62)),r=smoothstep(.020,.003,gFP);vec3 mc=mudHue(q,w);alb=mix(alb,mc,a);emc*=1.-.86*q.x-.25*q.y;metal*=1.-a;spec=mix(spec,.45,a);shin=mix(shin,mix(5.,11.,w),a);clear=mix(clear*(1.-.55*q.y),.80*w,q.x);clearR=mix(clearR,mix(.10,.20,q.w),a);
+      vec3 ra=cross(dFdy(vP),Ng),rb=cross(Ng,dFdx(vP));float dt=dot(dFdx(vP),ra);vec3 gr=(dFdx(q.z)*ra+dFdy(q.z)*rb)*sign(dt)/max(abs(dt),1e-9);gr*=r*inversesqrt(1.+1.6*dot(gr,gr));N=normalize(N-gr);Ng=normalize(Ng-gr*.8);}
     /* nothing on a truck is blacker than this */
     alb=max(alb,vec3(.018,.0182,.019));
     /* a coat of varnish is never quite flat */
@@ -222,7 +276,7 @@ void lnParts(int m,vec3 V,bool tyre,inout vec3 N,inout vec3 Ng,inout vec3 alb,in
 vec3 lnAmb(Surf s){vec3 a=textureLod(uProbe,normalize(s.N+vec3(0.,.45,0.)),uProbeLod-.6).rgb;return mix(ambient(s),a*s.diff*s.ao*uFin.w*mix(2.2,1.,sat(lum(s.diff)*4.)),.85);}
 `;
 const truckP=()=>{const S=rutShaders(),D=Object.assign({},P_LAND.defs);let f=S.FS;const r=(a,b)=>{if(f.split(a).length!==2){console.warn('lens: the truck cannot find '+a.slice(0,60));return;}f=f.replace(a,()=>b);};
-  r('void main(){\n#ifdef TUFT',(f.includes('vec3 skyDome(')?'':K.GL_SKY)+LAMPS+MIRROR+BODY+'void main(){\n#ifdef TUFT');
+  r('void main(){\n#ifdef TUFT',(f.includes('vec3 skyDome(')?'':K.GL_SKY)+LAMPS+MIRROR+MUD+BODY+'void main(){\n#ifdef TUFT');
   r('alb=pc;vec3 fc=floor(vL*420.);float fl=h13(fc);alb*=.975+.05*fl;','');
   r('N=normalize(N+(vec3(fl,h13(fc+17.1),h13(fc+31.7))-.5)*.35*sat(1.-gFP/.004)*uDetail);','');
   r('spec=.5;shin=60.;metal=.4;clear=1.;clearR=.035;dirty=true;','lnPaint(pc,alb,N,V,metal);spec=.5;shin=20.;clear=1.;clearR=.010;dirty=true;');
@@ -239,15 +293,19 @@ const truckP=()=>{const S=rutShaders(),D=Object.assign({},P_LAND.defs);let f=S.F
 const glassP=()=>{const S=rutShaders();return prog2('glass',`
 in vec3 vP;in vec3 vN;in vec4 vC;in float vMat;in vec3 vL;in vec4 vCur;in vec4 vPrev;in vec2 vUV;
 layout(location=0) out vec4 oCol;layout(location=1) out vec4 oNrm;layout(location=2) out vec4 oVel;uniform mat4 uM;uniform float uLamps;uniform float uSide;
-${LAMPS+MIRROR}
+${LAMPS+MIRROR+MUD}
 vec3 glLight(Surf s){vec3 c=dynLights(s);if(uCSMOn>0.){float h=length(uCam-s.P)<uCSMS.x?csmLayer(s.P,s.N,0,.6):csmLayer(s.P,s.N,1,.6);c+=brdfL(s,uSunDir,uSunCol*(h<0.?1.:h),.003);}return c;}
-void main(){int m=int(vMat+.5);vec3 N=normalize(vN),V=normalize(uCam-vP);bool fr=dot(N,V)>0.;if(fr!=(uSide>0.))discard;if(!fr)N=-N;mat3 Mr=mat3(uM);vec3 Vl=normalize(transpose(Mr)*V);float px=length(fwidth(vP)),al=0.,z=abs(vL.z);vec3 E=vec3(0.);
+void main(){int m=int(vMat+.5);vec3 N=normalize(vN),V=normalize(uCam-vP);bool fr=dot(N,V)>0.;if(fr!=(uSide>0.))discard;if(!fr)N=-N;mat3 Mr=mat3(uM);vec3 Vl=normalize(transpose(Mr)*V);float px=length(fwidth(vP)),al=0.,z=abs(vL.z);vec3 E=vec3(0.);vec4 mu=vec4(0.);
   Surf s;s.P=vP;s.V=V;s.N=N;s.Nc=N;s.diff=vec3(0.);s.F0=vec3(.045);s.rough=.03;s.ao=1.;s.clear=0.;s.clearR=.03;s.spec=1.;s.trans=0.;float NoV=max(dot(N,V),1e-3),F=.045+.955*pow(1.-NoV,5.);F=min(1.,F*1.75);
   if(m==2||m==3){
     /* car glass: grey-green, darker in the back; a breath of dried spray on it that catches the light, wiped in two arcs in front */
     float T=m==3?.66:.26;T=pow(T,1./max(NoV,.35)*.8);float wipe=0.;if(m==3&&vL.x>.1&&abs((transpose(Mr)*N).y)>.3){vec2 q=vec2(vL.z,(vL.x-.98)*-1.25);for(int i=0;i<2;i++){float r=length(q-vec2(i==0?-.52:.10,.0));wipe=max(wipe,smoothstep(.60,.585,r)*smoothstep(.12,.14,r));}}
     vec2 q=vec2(vL.x+vL.z,vL.y);float dust=(.35+.4*vn(q*5.)+.25*vn(q*41.))*(1.-.85*wipe)*(.012+.16*uFin.z*(1.-smoothstep(1.35,2.0,vL.y)*.6));
     s.diff=vec3(.62,.61,.60);s.trans=.8;s.rough=.05;vec3 d=glLight(s)+textureLod(uProbe,N,uProbeLod-.6).rgb*s.diff;E+=d*dust;al=1.-T*(1.-dust);al=mix(al,1.,F);
+    if(uMk.x>.001){vec3 nl=transpose(Mr)*N*uSide;if(m==3&&nl.x>.25)nl=vec3(1.,0.,0.);mu=mudAt(vL,nl,px);float k=uMk.x,g1=mn(q*3.3),g2=mn(q*vec2(90.,31.));mu.y=max(mu.y,k*(.22+.75*g1*g1)*(.7+.6*g2)*(m==3?1.1:mix(1.,.45,smoothstep(1.45,1.95,vL.y))));
+      if(m==3&&nl.x>.1){/* two arcs wiped clean, with the mud the blades pushed aside lying in a line at their ends */float rim=0.;for(int i=0;i<2;i++){float r=length(vec2(vL.z,(vL.x-.98)*-1.25)-vec2(i==0?-.52:.10,0.));rim=max(rim,exp(-pow((r-.612)/.012,2.)));}
+        mu.x=max(mu.x,rim*step(wipe,.5)*k*(.4+g1));mu.x*=1.-.97*wipe;mu.y*=1.-.86*wipe;mu.y+=.05*k*wipe*(.4+g2);}
+      mu.y*=.62;}
     s.diff=vec3(0.);}
   else{
     al=.10;if(m==108&&uSide>0.){vec4 k=lampAt(vL);float sz=vL.z<0.?-1.:1.;vec2 p=(vec2(z,vL.y)-k.xy)/k.z;vec3 lc=k.w>.5?vec3(1.,.955,.88):vec3(1.,.90,.72);vec2 v2=vec2(Vl.z*sz,Vl.y);
@@ -256,8 +314,9 @@ void main(){int m=int(vMat+.5);vec3 N=normalize(vN),V=normalize(uCam-vP);bool fr
         float b=beamK(w.x)*.5+beamK(Vl.x)*.5,edge=smoothstep(1.02,.90,r);E+=lc*uLamps*25.*b*(.55+.45*cos(rb*6.28)*bnd)*edge*(.55+.6*exp(-r*r*2.6));N=normalize(N+Mr*vec3(0.,0.,rb*.35*bnd*sz));al=.14+.10*cr*bnd;}
       else{/* a pod: nine cups behind a flat glass */float pt=vL.y>2.?.024:.020;vec2 q=vec2(z,vL.y)-k.xy;vec2 qq=q+v2/max(Vl.x,.3)*.004;vec2 id=clamp(floor(qq/pt+.5),-1.,1.),l=(qq-id*pt)/(pt*.5);float r=length(l),cup=smoothstep(1.04,.92,r);vec2 off=v2/max(Vl.x,.25)*.55;
         float b=beamK(Vl.x),cres=exp(-dot(l+off,l+off)*3.2);E+=lc*uLamps*25.*cup*(b*(.35+.65*(1.-r*r*.7))+.16*cres+.03);E+=lc*uLamps*25.*(1.-cup)*b*.05;al=.10;}}
-    al=mix(al,1.,F);}
+    al=mix(al,1.,F);if(uMk.x>.001&&uSide>0.){mu=mudAt(vL,transpose(Mr)*N,px);mu.xy*=vec2(.55,.45);E*=(1.-.9*mu.x)*(1.-.5*mu.y);}}
   vec3 R=reflect(-V,N);vec3 c=E+lnEnv(R,vP,.03)*F;s.N=N;s.F0=vec3(.045);if(uSide>0.)c+=glLight(s);
+  if(mu.x+mu.y>.003){float a=msat(max(mu.x,mu.y));s.diff=mudHue(mu,uMk.y)*(uSide>0.?1.:.16);s.trans=.25*(1.-mu.x);s.F0=vec3(.03);s.rough=.35;vec3 d=glLight(s)+textureLod(uProbe,normalize(N+vec3(0.,.45,0.)),uProbeLod-.6).rgb*s.diff*1.3+lnEnv(R,vP,.3)*F*uMk.y*.6;c=mix(c,d,a);al=mix(al,1.,a);}
   if(any(isnan(c))||any(isinf(c)))c=vec3(0.);oCol=vec4(min(c,vec3(6e4)),al);oNrm=vec4(0.);oVel=vec4(0.);}`,S.VS);};
 const prog2=(n,fs,vs)=>{const p=prog(n,K.GL_LIT().replace(/vec3 envAt[\s\S]*$/,'')+fs,vs,{NOTOWN:1});p.own=false;return p;};
 /* what is moulded into the wall of the tyres */
@@ -267,7 +326,8 @@ const tyreT=()=>{if(X.tyT)return X.tyT;const c=document.createElement('canvas');
   const t=G.texture(4096,128,'rgba8',{mips:true,wrap:'repeat',aniso:8});gl.bindTexture(gl.TEXTURE_2D,t.t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.generateMipmap(gl.TEXTURE_2D);return X.tyT=t;};
 const fin=()=>{const q=K.finish??(filmNow()?true:null);return q?(typeof q==='object'?q:{}):null;};
 const cars=()=>[GAME.car,...K.list];
-const finU=()=>{const t=GAME.car,f=fin()||{},y=Math.max(K.gy(t.p[0],t.p[2]),K.water(t.p[0],t.p[2])>-1e8?K.water(t.p[0],t.p[2]):-1e9);return {uFin:[f.mud??0,f.wet??0,Math.max(0,Math.min(1,K.saltDirt||0)),f.fill??2],uTyre:f.letters??.25,uShine:f.shine??1.7,uFloor:[t.p[0]-RO[0],t.p[1]+1.1-RO[1],t.p[2]-RO[2],y-RO[1]]};};
+const MUDC={wet:[.105,.070,.045],dry:[.36,.28,.20]};
+const finU=()=>{const t=GAME.car,f=fin()||{},y=Math.max(K.gy(t.p[0],t.p[2]),K.water(t.p[0],t.p[2])>-1e8?K.water(t.p[0],t.p[2]):-1e9);return {uFin:[f.mud??0,f.wet??0,Math.max(0,Math.min(1,K.saltDirt||0)),f.fill??2],uMwet:(K.MUD||MUDC).wet,uMdry:(K.MUD||MUDC).dry,uTyre:f.letters??.25,uShine:f.shine??1.7,uFloor:[t.p[0]-RO[0],t.p[1]+1.1-RO[1],t.p[2]-RO[2],y-RO[1]]};};
 /* somebody at the wheel. A cap, dark glasses, a cloth over nose and mouth against the salt, a hooded jacket, both hands on the wheel; made once as one smooth skin over simple bodies (a net laid where their distance is 0) */
 const driver=()=>{if(X.man&&X.man.v===4)return X.man;const cap=(p,a,b,r0,r1)=>{const d=K.sub3(b,a),q=K.sub3(p,a),h=Math.max(0,Math.min(1,K.dot(q,d)/K.dot(d,d)));return Math.hypot(q[0]-d[0]*h,q[1]-d[1]*h,q[2]-d[2]*h)-(r0+(r1-r0)*h);},ell=(p,c,r)=>{const x=(p[0]-c[0])/r[0],y=(p[1]-c[1])/r[1],z=(p[2]-c[2])/r[2],l=Math.hypot(x,y,z),g=Math.hypot(x/r[0],y/r[1],z/r[2]);return g>1e-6?l*(l-1)/g:-Math.min(...r);},sm=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25;};
   const parts=p=>{const z=Math.abs(p[2]),q=[p[0],p[1],z];let skin=ell(p,[-.128,1.722,0],[.096,.118,.076]);skin=sm(skin,ell(p,[-.092,1.662,0],[.066,.058,.054]),.04);skin=sm(skin,ell(p,[-.030,1.708,0],[.020,.026,.014]),.02);skin=sm(skin,ell(q,[-.135,1.708,.079],[.024,.034,.010]),.012);skin=sm(skin,cap(p,[-.165,1.64,0],[-.20,1.52,0],.054,.06),.03);
@@ -298,11 +358,13 @@ wrap(CARHOOK,'opaque',o0=>function(rr,U,texs){const f=fin();if(!f)return o0.call
 if(!X.glass){X.glass={glass(rr,U,texs){window.K.__glass&&window.K.__glass(rr,U,texs);}};R.extra.push(X.glass);}
 K.__glass=(rr,U,texs)=>{if(!fin())return;const P=glassP();G.use(P);G.set(P,U);G.tex(P,texs);G.tex(P,{uSkyTex:K.skyTex});const u=finU();for(const k in u)G.uni(P,k,u[k]);for(const k of ['uInst','uMLv'])G.uni(P,k,0);G.uni(P,'uPrevOn',1);G.uni(P,'uFarDrop',[0,0,0,0]);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
-  for(const t of cars()){const M=t.drawPrev&&t.drawPrev.body;if(!M)continue;const c=U.uCam,d=Math.hypot(M[12]-c[0],M[13]-c[1],M[14]-c[2]);if(d>220)continue;const S=modOf(t);if(!S)continue;const pn=['bodyG','hoodG'].map(k=>S[k]).filter(Boolean);if(!pn.length)continue;G.uni(P,'uM',M);G.uni(P,'uPrevM',M);G.uni(P,'uLamps',lampOf(t));for(const s of [-1,1]){G.uni(P,'uSide',s);pn.forEach(drawMesh);}}
+  for(const t of cars()){const M=t.drawPrev&&t.drawPrev.body;if(!M)continue;const c=U.uCam,d=Math.hypot(M[12]-c[0],M[13]-c[1],M[14]-c[2]);if(d>220)continue;const S=modOf(t);if(!S)continue;const pn=['bodyG','hoodG'].map(k=>S[k]).filter(Boolean);if(!pn.length)continue;G.uni(P,'uM',M);G.uni(P,'uPrevM',M);G.uni(P,'uLamps',lampOf(t));G.uni(P,'uMk',mudOf(t));for(const s of [-1,1]){G.uni(P,'uSide',s);pn.forEach(drawMesh);}}
   gl.bindVertexArray(null);};
+/* how muddy one truck is: car.mud, or K.mudDirt for all; how wet (car.mudWet, K.mudWet, 1), and its own pattern */
+const mudOf=t=>{const c=(v,d)=>Math.max(0,Math.min(1,v??d));return [c(t.mud??K.mudDirt,0),c(t.mudWet??K.mudWet,1),(cars().indexOf(t)%7)*53,0];};
 /* how bright a truck's own lamps are: out when it is dark, and dimmed with the light they throw */
 const lampOf=t=>APP.lights&&!t.dark?(K.lampK??1)*(t.lampK??1):0;
-{const c0=carUniformsW.base||carUniformsW;carUniformsW=function(t,v,d){c0(t,v,d);if(fin())gl.uniform1f(CUR.u.uLamps,lampOf(t));};carUniformsW.base=c0;}
+{const c0=carUniformsW.base||carUniformsW;carUniformsW=function(t,v,d){c0(t,v,d);if(fin()){gl.uniform1f(CUR.u.uLamps,lampOf(t));if(CUR.P&&CUR.P.u.uMk)G.uni(CUR.P,'uMk',mudOf(t));}};carUniformsW.base=c0;}
 /* the red pool behind a truck fades out instead of ending in a hard arc */
 {const c0=carLights.lens?carLights.base:carLights,e0=Math.cos(1.3);carLights=function(t,L){c0(t,L);if(fin())for(const q of L.dyn)if(q.type===1&&Math.abs(q.cosO-e0)<1e-9){q.type=0;q.pos=q.pos.map((v,i)=>v+q.dir[i]*.4);q.r=q.r>8?8:5;q.col=q.col.map(v=>v*.35);}};carLights.lens=true;carLights.base=c0;}
 /* the box of six small pictures that shiny things mirror: how fine */
