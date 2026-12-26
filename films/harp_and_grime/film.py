@@ -12,7 +12,7 @@ from shots import *
 from whale_motion import lie,become,Sea,swim
 from flow import Flow,Riding,Shift,ramp
 import stagehand as SH
-W_,H_=SIZE;LIT=(480,270) if ROUGH else (960,540);SPP=1 if ROUGH else 3;THREADS=620 if ROUGH else 1000;OUTD=ROOT+('/out/whale/rough' if ROUGH else '/out/whale/film')
+W_,H_=SIZE;LIT=(480,270) if ROUGH else (800,450);SPP=1 if ROUGH else 2;THREADS=620 if ROUGH else 1000;OUTD=ROOT+('/out/whale/rough' if ROUGH else '/out/whale/film')
 _dr=[None]
 def dr():
     if _dr[0] is None:_dr[0]=Drive(SONG,HEARD)
@@ -153,7 +153,7 @@ class Inside(Lying):
     """0:13.  everything goes dark; the bass lands; time almost stops while the silt hangs; then the breath comes in all at once"""
     W=staticmethod(ramp([(11,11),(13.4,13.4),(13.58,13.63),(14.5,13.98),(15.25,14.80),(16.0,15.95),(16.92,17.05)]))
     def setup(s):
-        s.D=D_=Z.Drop.__new__(Z.Drop);D_.lit=(560,315) if ROUGH else (1120,630);D_.spp=2 if ROUGH else 3;D_.dr=dr();D_.W=None;D_.setup();C=Z.Drop;w=s.W
+        s.D=D_=Z.Drop.__new__(Z.Drop);D_.lit=(560,315) if ROUGH else (960,540);D_.spp=2;D_.dr=dr();D_.W=None;D_.setup();C=Z.Drop;w=s.W
         D_.pose=lambda t:C.pose(D_,w(t));D_.silt=lambda t:C.silt(D_,w(t));D_.weave=lambda t:C.weave(D_,w(t));D_.cam=lambda t,A=None:C.cam(D_,w(t))
     def pose(s,t):return s.D.pose(t)
     def cam(s,t,A):return s.D.cam(t)
@@ -295,7 +295,7 @@ class Swim_(Deep_):
     """past us, close, and with weight: it surges on every bass note"""
     off=3.39
     def setup(s):
-        s.D=D_=Z.Swim.__new__(Z.Swim);D_.lit=(480,270) if ROUGH else (960,540);D_.spp=2 if ROUGH else 3;D_.dr=Shift(dr(),s.off);D_.W=None;D_.setup();path=D_.path
+        s.D=D_=Z.Swim.__new__(Z.Swim);D_.lit=(480,270) if ROUGH else LIT;D_.spp=2;D_.dr=Shift(dr(),s.off);D_.W=None;D_.setup();path=D_.path
         D_.pose=lambda t:ride(path,t+s.off,70.99,33.2,3.95,amp=1.15,up=.75,roll=math.degrees(.16*math.sin(.42*(t-67.6)+.3))+7*(-.5+1.1*ss(66,74,t)),eye=blink(t,(69.55,)),seed=2)
     def pose(s,t):return s.D.pose(t-s.off)
     def cam(s,t,A):return s.D.cam(t-s.off,A)
@@ -363,7 +363,7 @@ class Down(Deep_):
     def cam(s,t,A):k=(t-114.91)/3.38;q=on_body(A,mix(2,5.5,k));return look((mix(-3.0,-3.4,k),mix(-12.4,-9.6,k),mix(.2,1.3,k)),q,mix(64,62,k),roll=mix(4,-10,k),lens=.007,focus=np.linalg.norm(q-np.array([-3,-8.5,.8])))
 class Under_(Deep_):
     """1:58.  still, for the fifth time; then it goes"""
-    def setup(s):s.D=Z.Under.__new__(Z.Under);s.D.lit=(480,270) if ROUGH else (960,540);s.D.spp=2 if ROUGH else 3;s.D.dr=dr();s.D.W=None;s.D.setup()
+    def setup(s):s.D=Z.Under.__new__(Z.Under);s.D.lit=(480,270) if ROUGH else LIT;s.D.spp=2;s.D.dr=dr();s.D.W=None;s.D.setup()
     def pose(s,t):return s.D.pose(t)
     def cam(s,t,A):return s.D.cam(t)
     def frame(s,t):s.D.t0=0.;return s.D.frame(round(t*FPS))
@@ -408,7 +408,7 @@ class Above:
         def go(sc,v,t2,out,zo,ice):
             cam=s.camera(sc,v);s.under(sc,cam,out,ice,t);OW,OH=W_,H_;W=s.W;G_=s.gain;yy,xx=np.mgrid[0:OH,0:OW].astype(np.float32);vx=(2*(xx+.5)/OW-1)*cam[12]+cam[16];vy=(1-2*(yy+.5)/OH)*cam[12]*OH/OW+cam[17];ln=np.sqrt(1+vx*vx+vy*vy);A2=np.zeros((OH,OW,7),np.float32);A2[...,6]=np.minimum(zo/s.S*ln,1e4)
             if W is not None:
-                W.d.set(sig=(.0004,)*3,scat=0.,up=(0,0,0),amb=tuple(np.array([.012,.045,.060])*1.1),amb_dn=.55,bed=0.,zc=1e3,zb=-1e3);C_,A_=W.d.shot(cam,OW,OH,2 if ROUGH else 4,1,raw=True,seed=int(t*30)+1);cov=np.clip(np.linalg.norm(A_[...,3:6],axis=2),0,1);zk=A_[...,6]/ln*s.S;near=(zk<zo+.4);al=(cov*near)[...,None]
+                W.d.set(sig=(.0004,)*3,scat=0.,up=(0,0,0),amb=tuple(np.array([.012,.045,.060])*1.1),amb_dn=.55,bed=0.,zc=1e3,zb=-1e3);C_,A_=W.d.shot(cam,OW,OH,2 if ROUGH else 3,1,raw=True,seed=int(t*30)+1);cov=np.clip(np.linalg.norm(A_[...,3:6],axis=2),0,1);zk=A_[...,6]/ln*s.S;near=(zk<zo+.4);al=(cov*near)[...,None]
                 k_=8;mk=np.zeros((OH//k_,OW//k_),np.float32);B=np.stack([cam[3:6],cam[6:9],cam[9:12]],1)
                 for X,_,kd,_ in W.A.L:
                     Y=X[::3,::2].reshape(-1,3);Y=Y[Y[:,2]*s.S+s.O[2]>0]

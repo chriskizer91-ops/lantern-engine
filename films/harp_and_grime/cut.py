@@ -3,6 +3,7 @@
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import film as F_;from film import *;from edit import Edit,hump
 W2,H2=(1280,720) if ROUGH else SIZE;HIT0=round(HIT*FPS)/FPS-1e-4;VD=ROOT+('/out/whale/rough' if ROUGH else '/out/whale/film')
+SPARE=os.environ.get('SPARE',ROOT+'/out/whale/keep')
 class Reel:
     """any picture of the film, by its time"""
     def __init__(s):s.L=[(a,b,n) for n,c,a,b in cuts()+extras()];s.C={}
@@ -14,11 +15,11 @@ class Reel:
         i=a+(f-a)//60*60;k=(n,i)
         if k not in s.C:
             if len(s.C)>5:s.C.pop(next(iter(s.C)))
-            v=cv2.VideoCapture(f'{VD}/{n} {i:05d}.mp4');o=[]
+            q=f'{VD}/{n} {i:05d}.mp4';q=q if os.path.exists(q) else f'{SPARE}/{n} {i:05d}.mp4';v=cv2.VideoCapture(q);o=[]      # SPARE: a rough picture where the final one is not drawn yet
             while True:
                 g,im=v.read()
                 if not g:break
-                o.append(im)
+                o.append(im if im.shape[1]==W2 else cv2.resize(im,(W2,H2),interpolation=cv2.INTER_CUBIC))
             s.C[k]=o
         else:s.C[k]=s.C.pop(k)
         o=s.C[k];return o[min(f-i,len(o)-1)] if o else np.zeros((H2,W2,3),np.uint8)
