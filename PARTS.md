@@ -101,6 +101,8 @@ Two things were written and never used in any film: realistic eyes and a serpent
 - The flash check missed flashes in films with 60 pictures a second.
 - Far out on the lake, people stood 1.2 m down in the ice.
 - On the ice the light of the northern lights was switched on in a single picture. It now comes up with them.
+- A new mix saved under the old file name got the pictures of the old song, and a changed film quietly reused its old pieces. Pieces now notice; films say which finished pieces are older than the change.
+- The rose window could not be one of several guests in the night sky.
 - "CHRISTOPHER" in sky letters ran off both sides. Sky letters are also ready six times sooner.
 
 ## Known weak spots, left alone because they are a matter of taste or belong to another branch

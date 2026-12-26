@@ -220,7 +220,7 @@ class Window(Piece):
         """the eye gets used to the dark: where little of the glass is lit for some seconds it opens, and it is as before when the sun comes"""
         e=s.look_(T);w=0.;v=0.
         for k in range(math.ceil(T-5),math.floor(T+5)+1):
-            if k not in s.dark:t=min(max(k,s.a),s.b);s.dark[k]=float(np.sqrt(np.minimum(lum(s.light(t,36))*s.look_(t)['ex'],1.)).mean())
+            if k not in s.dark:t=min(max(k,s.a),s.b);s.dark[k]=float(np.sqrt(np.minimum(lum(Window.light(s,t,36))*s.look_(t)['ex'],1.)).mean())
             q=(1-((k-T)/5)**2)**2;w+=q;v+=q*s.dark[k]
         return {**e,'ex':e['ex']*min(max(.178*w/v,1.)**1.1,2.)}
     def look_(s,T):u=s.sunrise(T);down=max([ss(a,a+.42*(b-a),T)*(1-ss(b-.42*(b-a),b,T)) for a,b,k in s.visits if k=='floor' and a<T<b] or [0.]);e=1+down*mix(1.1,.45,u);return {**s.eye,'toe':mix(.010,.030,u) if T<s.big else mix(.03,.014,ss(0,1,(T-s.big)/max((s.b-s.big)*.8,3.))),'ex':e*(mix(1.25,1.08,u) if T<s.big else mix(1.08,1.45,ss(0,1,(T-s.big)/min(max((s.b-s.big)*.8,3.),30.))))}

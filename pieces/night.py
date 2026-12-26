@@ -13,12 +13,14 @@ wishes:  what=window     which piece hangs there.  or several, one after another
          hush=[a,b]      from second a to second b the village goes dark and the snow hangs still; at b everything comes back at once
          gather=[a,b]    from second a to second b the lamps of the village grow half as bright again
          view=[[t,x,y,zoom],…]   where the eye looks at second t: x and y -1..1, zoom 1 the whole picture, .5 half of it
+         dawn=[a,b]      until second a the sky is the deep blue behind a frosted window, by second b it is this night's own.  for coming in through join='late'
+         lean=[-.3,.3]   over the lake the camera steps sideways by this much.  [0,0] when a tree at the edge of a wide picture frays
          …               every other wish is passed on to the piece in the sky (midnight=62.5 for the clock)
 
    what you hear -> what you see:  whatever the piece in the sky does with the song, and the whole valley answers in its colours; the great tree breathes on the beat"""
 from kit import *
 import importlib
-MINE=('what','where','size','high','rise','glow','fireworks','people','canvas','soft','hush','gather','view')
+MINE=('what','where','size','high','rise','glow','fireworks','people','canvas','soft','hush','gather','view','lean','dawn')
 ROUND=('window','clock','sand')                                    # these are drawn on a square
 DISC=('window','clock')                                            # and these are cut out round, like a moon, with a thin metal rim
 def edge(name,W,H,f=None):
@@ -71,7 +73,7 @@ class Night(Piece):
         s.cue=cue;s.calm=max([q['t'] for q in cue],default=1e9);s.shows={};s.film=S.Film(cue,s.b+1.,None,FPS);s.keep=None
         if not g('people',1):s.film.crowd=[]
         d=s.b-s.a;V=VIEW.get(s.n,[(0,0,.80),(0,.05,.92),(0,.08,.97)]);V=[(0,mix(V[2][1],V[0][1],.30),mix(V[2][2],V[0][2],.34)),*V[1:]] if s.words_ else V;t1=min(.30*d,9.);K=[(0,V[0]),(t1,V[1]),(d,V[2])] if not g('view') else [(float(q[0])-s.a,tuple(float(x) for x in q[1:4])) for q in g('view')];add=lambda f,sc,t,T:s.hang(f,sc,T)
-        if s.n=='K':s.film.lake(s.a,s.b+1,K,-.3,.3,extra=add)
+        if s.n=='K':s.film.lake(s.a,s.b+1,K,*g('lean',(-.3,.3)),extra=add)
         elif s.n=='H':s.film.square(s.a,s.b+1,K,extra=add)
         elif s.n=='E':s.film.valley(s.a,s.b+1,K,extra=add)
         else:
@@ -91,6 +93,7 @@ class Night(Piece):
         f.deep=list(getattr(f,'deep',[]))+[behind(np.dstack([L/max(f.ex,.1),np.broadcast_to(np.asarray(s.sky.cover(T) if s.guest is None else s.disc if s.what in DISC else 0.,np.float32),(*L.shape[:2],1))]),c,rt,u,hw,hh)]
         # three beams of light on the valley: from the left, the middle and the right of the picture
         q=cv2.resize(L,(24,12),interpolation=cv2.INTER_AREA);z=np.stack([q[:,:9].mean((0,1)),q[:,7:17].mean((0,1)),q[:,15:].mean((0,1))]);f.flash=np.asarray(z*np.array([1.,1.15,1.])[:,None]*11.*s.shine);f.aur*=mix(.35,1.7,ss(s.calm+2,s.calm+9,T));f.star*=.8
+        if s.how.get('dawn'):p,q=s.how['dawn'];k=ss(p,q,T);f.flash=f.flash*k;f.aur*=k;f.fog*=k;f.zen,f.hor,f.haze=[np.asarray(z)*(np.array([.38,.61,.81])*(1-k)+k) for z in(f.zen,f.hor,f.haze)]
         i,p=s.H.beat(T)
         if 'tree' in f.I:f.I['tree']=np.asarray(f.I['tree'])*(1+.5*s.H.power(T)*math.exp(-p*s.H.one/.24))
         f.snowamb=tuple(np.asarray(f.snowamb)*.7)

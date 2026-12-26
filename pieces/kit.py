@@ -126,9 +126,9 @@ class Remembers(Piece):
     def step(s,q,T,dt):raise NotImplementedError
     def draw(s,q,T):raise NotImplementedError
     def shelf(s):
-        """where the snapshots of this very piece are kept (another song, size, seed or changed code: another shelf)"""
+        """where the snapshots of this very piece are kept (another song, a new mix under the old name, another speed, size, seed or changed code: another shelf)"""
         if not hasattr(s,'_shelf'):
-            src=b''.join(open(f'{HERE}/{f}','rb').read() for f in sorted(os.listdir(HERE)) if f.split('.')[0]==type(s).__module__ and f.endswith(('.py','.c')));k=json.dumps([s.name,s.H.path if hasattr(s.H,'path') else '',s.H.seconds,s.W,s.H_,s.a,s.b,s.seed,{k:repr(v) for k,v in sorted(s.how.items())},s.version]).encode();s._shelf=f"{OUT}/rehearsed/{s.name}_{hashlib.md5(k+src).hexdigest()[:12]}"
+            src=b''.join(open(f'{HERE}/{f}','rb').read() for f in sorted(os.listdir(HERE)) if f.split('.')[0]==type(s).__module__ and f.endswith(('.py','.c')));k=json.dumps([s.name,os.path.basename(getattr(s.H,'kept','')) or getattr(s.H,'path',''),s.H.seconds,s.W,s.H_,s.a,s.b,s.seed,{k:repr(v) for k,v in sorted(s.how.items())},s.version]).encode();s._shelf=f"{OUT}/rehearsed/{s.name}_{hashlib.md5(k+src).hexdigest()[:12]}"
         return s._shelf
     def _keep(s,n,q):os.makedirs(s.shelf(),exist_ok=True);t=f'{s.shelf()}/{n:06d}.{os.getpid()}.tmp.npz';np.savez(t,**q);os.replace(t,f'{s.shelf()}/{n:06d}.npz')
     def _kept(s):return sorted(int(f[:-4]) for f in (os.listdir(s.shelf()) if os.path.isdir(s.shelf()) else []) if f.endswith('.npz') and f[:-4].isdigit())

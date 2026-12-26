@@ -1,6 +1,6 @@
 """draw a film: many small pieces side by side, one per processor, then joined without touching the picture again.
 A stopped film carries on where it left off."""
-import os,sys,json,time,subprocess,multiprocessing as mp
+import os,sys,json,time,hashlib,subprocess,multiprocessing as mp
 HERE=os.path.dirname(os.path.abspath(__file__))
 def enc(crf):return ['-c:v','libx264','-preset','medium','-crf',str(crf),'-pix_fmt','yuv420p','-profile:v','high','-x264-params','aq-mode=3:aq-strength=0.8:deblock=-1,-1:keyint=120:colorprim=bt709:transfer=bt709:colormatrix=bt709','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-color_range','tv']
 def open_film(plan):
@@ -32,13 +32,26 @@ def work(plan,size,lst,lock,out,crf):
         for k in range(a,b):p.stdin.write(F.picture(k/fps).tobytes())
         p.stdin.close()
         if p.wait()==0:os.replace(tmp,f'{out}/{a:06d}.mp4');print(f'  frames {a}-{b} ({n}) {time.time()-t:.0f} s',flush=True)
+def remember(plan,parts,lst,sound):
+    """writes down what every piece of the film is made from, and says so if finished pieces are older than the code or the song"""
+    R=os.path.join(HERE,'..');D=['engine']+(['pieces'] if plan['kind']!='song' else [])+(['films/'+plan['name']] if plan['kind']=='film' else []);md=lambda f:hashlib.md5(open(f,'rb').read()).hexdigest()
+    now={f'{d}/{f}':md(f'{R}/{d}/{f}') for d in D for f in sorted(os.listdir(f'{R}/{d}')) if f.endswith(('.py','.c'))}
+    if sound and os.path.exists(sound):now['the song']=md(sound)
+    key=hashlib.md5(json.dumps(now,sort_keys=True).encode()).hexdigest()[:8];p=parts+'/made_from.json';old=json.load(open(p)) if os.path.exists(p) else dict(files={},parts={});old['files'][key]=now;late={}
+    for j in lst:
+        k=f'{j[0]:06d}'
+        if not os.path.exists(f'{parts}/{k}.mp4'):old['parts'][k]=key
+        elif old['parts'].get(k,key)!=key:late[k]=old['files'][old['parts'][k]]
+    json.dump(old,open(p,'w'))
+    if late:
+        ch=sorted({f for q in late.values() for f in {*q,*now} if q.get(f)!=now.get(f)});print(f"ATTENTION: {len(late)} of {len(lst)} pieces were finished before this changed: {', '.join(ch)}\n  They are used again as they are. If the change shows in them, delete them and run the same command again: {parts}\n  {' '.join(sorted(late))}",flush=True)
 def film(plan,out,size='1920x1080',crf=20,sound=None,span=None,workers=None,name='film'):
     """draw everything, join it, add the sound. span=(from,to) in seconds draws only a part"""
     os.environ['LANTERN_SIZE']=size;F=open_film(plan);S,fps=shots(F);hasattr(F,'rehearse') and F.rehearse(workers);parts=f'{out}/parts_{size}'+(f'_{span[0]}_{span[1]}' if span else '');os.makedirs(parts,exist_ok=True);lst=[];lo,hi=(round(span[0]*fps),round(span[1]*fps)) if span else (0,S[-1][1])
     for a,b,n in S:
         a,b=max(a,lo),min(b,hi)
         for k in range(a,b,120):lst.append((k,min(k+120,b),n))
-    json.dump(plan,open(parts+'/plan.json','w'));workers=workers or max(1,min(os.cpu_count() or 1,len(lst)))
+    remember(plan,parts,lst,sound);json.dump(plan,open(parts+'/plan.json','w'));workers=workers or max(1,min(os.cpu_count() or 1,len(lst)))
     for f in os.listdir(parts):
         if f.endswith('.busy'):os.replace(f'{parts}/{f}',f'{parts}/{f[:-5]}.old')
     print(f'{(hi-lo)/fps:.1f} seconds, {hi-lo} pictures, {len(lst)} pieces, {workers} at a time',flush=True);t=time.time();c=mp.get_context('spawn');lock=c.Lock();P=[c.Process(target=work,args=(plan,size,lst,lock,parts,crf)) for _ in range(workers)];[p.start() for p in P];[p.join() for p in P]

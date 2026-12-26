@@ -15,7 +15,7 @@ python3 lantern.py help
 
 1. `python3 lantern.py listen song.mp3`, then look at `out/<song>/what I heard.png`. Are the beat marks even? Do quiet and huge land where you would expect? If the speed is clearly double or half, or he says it feels wrong, pass `--bpm` / `--meter`.
 2. `python3 lantern.py song song.mp3 --title "…" --stills 24`, then look at `stills.jpg`.
-3. Full film: same command without `--stills`, add `--phone` for a small copy. Run it in the background; it takes about 1 s of processor time per picture. If it is stopped, the same command carries on where it left off. Change the show, though, and you must use a new `--out` folder, or the old pieces are reused.
+3. Full film: same command without `--stills`, add `--phone` for a small copy. Run it in the background; it takes about 1 s of processor time per picture. If it is stopped, the same command carries on where it left off. Change the show or the song, though, and finished pieces are used again as they are: it says ATTENTION and names them. Delete those where the change shows (minutes instead of an hour), or use a new `--out` folder.
 4. Send him the film and the phone copy. Never commit films or songs to this repo.
 
 The look is chosen in `render.open_film`: `storm` if the song is heavy and has three or more long holes in the bass, else `fireworks`. Force it with `--style`. The third look, `--style duel` (the angel and the Maw), is never chosen by itself.
@@ -74,13 +74,13 @@ In `blender/` (needs `pip install bpy pyoidn OpenEXR`): copy `sK.py`, build with
 
 ## Pieces: any song, any shape
 
-`pieces/` is a second, freer way to make pictures: each piece is one way of seeing music, in one file, with no village needed (only `night` uses the places). `PARTS.md` lists every part in the engine and what is weak.
+`pieces/` is a second, freer way to make pictures: each piece is one way of seeing music, in one file, with no village needed (`night` needs its place open, `frost` shows one behind the glass if it is open). `PARTS.md` lists every part in the engine and what is weak.
 
 ```
 python3 lantern.py pieces                                      what there is
 python3 lantern.py piece sand song.mp3 --stills 12             look first (--shape tall|square, --set wish=value)
 python3 lantern.py piece sand song.mp3 --draft --from 30 --to 45
-python3 lantern.py programme song.mp3 --pieces ink,flock,clock  changes on a new part of the song; --join melt dark iris dust sweep bright cut
+python3 lantern.py programme song.mp3 --pieces ink,flock,clock  changes on a new part of the song; --join melt late dark iris dust sweep bright cut
 python3 lantern.py loop sand song.mp3 --bars 4 --shape tall    seamless, no sound
 python3 lantern.py cover window song.mp3 --title "…"           3000 x 3000 still
 python3 lantern.py piece night song.mp3 --set what=sparks --set count=10 --set at=60 --set then=2027
@@ -93,6 +93,8 @@ python3 lantern.py piece night song.mp3 --set what=sparks --set count=10 --set a
 - **To make a moment big, empty the one before it.** `hush` puts out lamps, sky, people and halos within three pictures; `gather=[a,b]` lets the village grow brighter before that; no rocket may climb through the silence (`lift=0`); the largest fireworks belong to midnight and to nothing else.
 - **Words and fireworks fight for the same sky.** Keep bursts at |u| 1.15 or more while words stand (tall: above them, v .96 and up, r x .58, and u x .62). Over the last words only gold at the sides.
 - **Match cuts are measured, not guessed.** A `view` key is `[t,x,y,zoom]` in shares of the place picture; the camera comes to rest at every key, so use few. Going through the breath in the frost, or from the clock over the tree to the clock over the lake, both pictures must show the thing at the same spot and size.
+- **Through the breath**: frost `away=[a,b]` melts the whole pane clear, the next act has `join='late'` and the same view, and in `night` `dawn=[a,b]` keeps the deep blue sky at first. A match cut is right when the clipped camera agrees too: measure the finished pictures, not the numbers you typed.
+- In a wide lake shot the near tree at the left edge frays when the camera steps sideways: `lean=[0,0]`.
 - `join='bright'` is whitest exactly on `a`. `open=1.8` lets an act begin brighter than it is. `letters`, `y` size and place the title (tall: 122 and .71).
 - A countdown runs backwards from the drop, on the beats (`H.beats`), not on the seconds.
 - Pieces with memory are rehearsed once before drawing; snapshots are kept in `out/rehearsed`. A changed song, size or file rehearses again by itself.

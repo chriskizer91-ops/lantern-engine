@@ -19,7 +19,7 @@ wishes: place='E'      which village: E the valley, H the square, K the lake, 'n
         peak=0         the second when the pane is full; 0 = the biggest moment of the song
         breath=1       0 = no breath at the end, the pane stays frozen
         hole=.46       how big the breath is (1 = half the shorter side)
-        away=[a,b]     from second a to second b the hole goes on melting until the whole pane is clear.  with join='late' the next picture can then simply be what is behind it
+        away=[a,b]     (after the breath) from second a to second b the hole goes on melting until the whole pane is clear.  with join='late' the next picture can then simply be what is behind it
         near=1.0       how near the eye has come, by the end, to the place where the breath will be: 1.1 a tenth nearer
         fine=1         the ferns: 1.4 coarse and bold, .8 like lace
         moon='#a9c8ff' the colour of the cold light"""
@@ -27,7 +27,8 @@ from kit import *
 C_=fast('frost');C_.threads(int(os.environ.get('LANTERN_THREADS','1')));C_.fr_full.restype=F_
 SEG=np.dtype([(k,'f4') for k in('x0','y0','x1','y1','t0','t1','w','g')]+[('f','i4'),('lev','i4'),('r','f4'),('id','i4'),('s','f4')])
 class HOW(ct.Structure):_fields_=[(k,F_) for k in 'now u bend bendw op moon lamp amb spec fresh fall glint gphi lx ly lz mr mg mb film R rim fog ox oy'.split()]
-READY=HERE+'/../places/ready/'
+from paths import READY
+READY+='/'
 # which lamps of a place belong together: the cold light, two families of warm windows, and the tree.  then the part of the picture to show: middle x, middle y, height, and what the breath uncovers: x, y
 VIEW=dict(E=(dict(night=.55,blue=.10,aur=.8),dict(w1=1.6,w3=2.,lamps=1.),dict(w2=1.7,w4=1.),dict(tree=1.8),(.5,.60,.66,.5,.617)),
           H=(dict(night=.7,aur=1.),dict(lamps=1.2,chapel=2.),dict(house=1.5),dict(tree=.6),(.5,.55,.80,.46,.62)),
@@ -63,6 +64,7 @@ class Frost(Piece):
     def village(s,pl):
         W,Hh=s.W,s.H_;w,h=max(W//2,64),max(Hh//2,36);G=[]
         have=[p for p in ([pl] if pl in VIEW else [])+['H','K','E'] if os.path.exists(f'{READY}{p}_lay.npy') and os.path.exists(f'{READY}{p}.json')] if pl!='none' else []
+        if pl!='none' and have[:1]!=[pl]:print(f'frost: the place {pl} is not open; showing',have[0] if have else 'a painted village',f'(sh setup.sh {pl})',flush=True)
         if have:
             p=have[0];lay=np.load(f'{READY}{p}_lay.npy',mmap_mode='r');names=json.load(open(f'{READY}{p}.json'))['groups'];hh,ww=lay.shape[2:];cx,cy,sz,ix,iy=VIEW[p][4];c=min(hh*min(sz*(.65+.35*s.ay),.96),ww*Hh/W);x0=int(min(max(ww*cx-c*W/Hh/2,0),ww-c*W/Hh));y0=int(min(max(hh*cy-c/2,0),hh-c));x1,y1=int(x0+c*W/Hh),int(y0+c);s.see=((ww*ix-x0)/(c*W/Hh)*2-1)*s.ax,((hh*iy-y0)/c*2-1)*s.ay
             cut=lambda A:cv2.resize(np.asarray(A[...,y0:y1,x0:x1],np.float32).transpose(1,2,0) if A.ndim==3 else np.asarray(A[y0:y1,x0:x1],np.float32),(W,Hh),interpolation=cv2.INTER_AREA if c>Hh else cv2.INTER_CUBIC)

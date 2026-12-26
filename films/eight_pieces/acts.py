@@ -2,7 +2,7 @@
 ACTS=[ # piece, seconds, title, by
  ('window',15.4,'The window','Bach, Toccata in D minor'),
  ('sand',14.2,'The singing plate','R. Strauss, Thus Spoke Zarathustra'),
- ('water',14.6,'Still water','Satie, Gymnopédie No. 1'),
+ ('water',14.6,'Still water','Satie, First Gymnopédie'),
  ('ink',14.6,'Ink','Beethoven, Moonlight Sonata'),
  ('land',15.2,'The song as a country','Grieg, Morning Mood'),
  ('frost',13.4,'Frost','Tchaikovsky, Dance of the Sugar Plum Fairy'),

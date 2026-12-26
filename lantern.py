@@ -27,7 +27,7 @@ HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE+'/engine'
 def main():
     if len(sys.argv)<2 or sys.argv[1] in('-h','--help','help'):print(__doc__);return
     if sys.argv[1] in('pieces','piece','programme','loop','cover'):sys.path.insert(0,HERE+'/pieces');import programme;return programme.main(sys.argv[1:])
-    p=argparse.ArgumentParser(add_help=False);p.add_argument('what');p.add_argument('name',nargs='?');[p.add_argument('--'+k) for k in('title','by','end','out','style')];p.add_argument('--elk',nargs='?',const=True);[p.add_argument('--'+k,action='store_true') for k in('draft','phone')];[p.add_argument('--'+k,type=float) for k in('from','to','bpm')];[p.add_argument('--'+k,type=int) for k in('stills','meter','workers')];p.add_argument('--seed',type=int,default=7);p.add_argument('--crf',type=float,default=20);a=p.parse_args();size='960x540' if a.draft or a.stills else '1920x1080';size=os.environ.get('LANTERN_SIZE',size);os.environ['LANTERN_SIZE']=size
+    p=argparse.ArgumentParser(add_help=False);p.add_argument('what');p.add_argument('name',nargs='?');[p.add_argument('--'+k) for k in('title','by','end','out','style')];p.add_argument('--elk',nargs='?',const=True);[p.add_argument('--'+k,action='store_true') for k in('draft','phone')];[p.add_argument('--'+k,type=float) for k in('from','to','bpm')];[p.add_argument('--'+k,type=int) for k in('stills','meter','workers')];p.add_argument('--seed',type=int,default=7);p.add_argument('--crf',type=float,default=20);a=p.parse_args();size='960x540' if a.draft or a.stills else '1920x1080';e=os.environ.get('LANTERN_SIZE');size=size if not e else 'x'.join(str(int(v)//4*2) for v in e.split('x')) if a.draft else e;os.environ['LANTERN_SIZE']=size
     from paths import OUT,READY,BUILD
     if a.what=='films':print('\n'.join(sorted(d for d in os.listdir(HERE+'/films') if os.path.exists(f'{HERE}/films/{d}/film.py'))));return
     if not os.path.exists(BUILD+'/listen.so') or a.what!='listen' and not (os.path.isdir(READY) and os.listdir(READY)):raise SystemExit('run  sh setup.sh  first')
@@ -37,7 +37,7 @@ def main():
         if a.what=='listen':print('see',o+'/what I heard.png');return
         plan=dict(kind='song',heard=os.path.abspath(h),how=dict(title=a.title,by=a.by,end=a.end,elk=a.elk if a.elk in(None,True) else float(a.elk),seed=a.seed,style=a.style))
     elif a.what=='film':
-        plan=dict(kind='film',name=n);snd=o+'/music.wav'
+        plan=dict(kind='film',name=n);snd=o+'/music.wav' if os.path.exists(f'{HERE}/films/{n}/music.py') else f'{OUT}/{n}/music.wav'
         if not a.stills and not os.path.exists(snd):
             import render;F=render.open_film(plan);hasattr(F,'events') and F.events();os.path.exists(snd) or subprocess.run([sys.executable,f'{HERE}/films/{n}/music.py',snd],check=True)
     else:raise SystemExit(__doc__)
@@ -50,5 +50,5 @@ def main():
         c=3;h_=round(640*P[0].shape[0]/P[0].shape[1]);I=[cv2.resize(P[k],(640,h_),interpolation=3) for k in range(len(T))];I+=[np.zeros_like(I[0])]*(-len(I)%c);f=o+'/stills.jpg';cv2.imwrite(f,np.vstack([np.hstack(I[k:k+c]) for k in range(0,len(I),c)]),[1,88]);print('see',f);return
     lo,hi=getattr(a,'from'),a.to;span=None
     if lo is not None or hi is not None:F=render.open_film(plan);S,fps=render.shots(F);span=(lo or 0.,min(hi or 1e9,S[-1][1]/fps))
-    w_,h_=(int(v) for v in size.split('x'));f=render.film(plan,o,size,a.crf if not a.draft else 23,snd,span,a.workers,n+('' if w_>h_ else ' tall' if h_>w_ else ' square')+(' draft' if a.draft else '')+(' part' if span else ''));a.phone and render.phone(f)
+    w_,h_=(int(v) for v in size.split('x'));f=render.film(plan,o,size,a.crf if not a.draft else 23,snd,span,a.workers,n+('' if w_>h_ else ' tall' if h_>w_ else ' square')+(' draft' if a.draft else '')+(f' {span[0]:g}-{span[1]:g}' if span else ''));a.phone and render.phone(f)
 if __name__=='__main__':main()

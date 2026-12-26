@@ -36,7 +36,7 @@ def dust(A,B,u,col=(1.,.42,.10),seed=1,**_):
     """A is eaten away like paper by an ember, B is behind it"""
     H,W=A.shape[:2];w=min(W,960);n=clouds(w,round(w*H/W),2.6,at=(seed*7.3,seed*3.1),octaves=6,gain=.52);n=cv2.resize(n,(W,H),interpolation=cv2.INTER_CUBIC);d=n-(-1.45+2.9*ss(0,1,u));k=math.sin(math.pi*min(max(u,0),1));e=lambda a,b:np.clip((d-a)/(b-a),0,1)[...,None]
     m=1-e(-.012,.012);char=.25+.75*e(.02,.30);return A*(1-m)*char+B*m+(np.exp(-(d/.022)**2)[...,None]*2.2+np.exp(-np.abs(d)/.07)[...,None]*.22)*np.array(col,np.float32)*min(k*2.5,1)
-def cut(A,B,u,**_):return A if u<.5 else B
+def cut(A,B,u,**_):return A if u<.5-1e-6 else B
 JOINS=dict(melt=melt,late=late,dark=dark,bright=bright,iris=iris,sweep=sweep,dust=dust,cut=cut)
 EYE=dict(ex=1.,bloom=.10,sat=1.,toe=.012,grain=.010,vig=.18)
 class Programme:
@@ -109,6 +109,11 @@ def round_trip(H,start,bars):
 def value(v):
     try:return json.loads(v)
     except ValueError:return v
+def tag_of(plan,H):
+    """the name of the folder for finished parts: another wish, a new mix under the old name, or any changed code, and it is another folder"""
+    k=json.dumps(plan,sort_keys=True)+os.path.basename(getattr(H,'kept',''))
+    for d in(HERE,HERE+'/../engine'):k+=''.join(hashlib.md5(open(f'{d}/{f}','rb').read()).hexdigest() for f in sorted(os.listdir(d)) if f.endswith(('.py','.c')))
+    return hashlib.md5(k.encode()).hexdigest()[:8]
 def main(argv):
     if argv[0]=='pieces':
         import importlib
@@ -126,14 +131,14 @@ def main(argv):
         if g.title:m=words(W,Y,[(g.title,'cg500',118,.03)]+([(g.by,'cg500i',58,.015)] if g.by else []),.835,gap=.80);sh=np.clip(cv2.GaussianBlur(m,(0,0),W/60)*3,0,.8)[...,None];m=m[...,None];L=L*(1-sh)*(1-m)+m*np.array([1.,.93,.80],np.float32)*.95/e['ex']
         print('cover:',save(f'{o}/cover {g.names[0]} {t:.1f}.png',develop(L,seed=1,**{**e,'grain':.004})));return
     if g.what=='loop':
-        size=(DRAFT if g.draft else SIZE)[g.shape];q=round_trip(H,getattr(g,'from'),g.bars or 4);acts[0].update(a=max(q[0]-q[2]-14,0.),b=min(q[1]+1.,H.seconds));plan=dict(kind='pieces',song=snd,acts=acts,seed=g.seed,hear=hear,loop=q);import render;o=g.out or f'{OUT}/{os.path.splitext(os.path.basename(snd))[0]}/loops';tag=hashlib.md5(json.dumps(plan,sort_keys=True).encode()).hexdigest()[:8]
+        size=(DRAFT if g.draft else SIZE)[g.shape];q=round_trip(H,getattr(g,'from'),g.bars or 4);acts[0].update(a=max(q[0]-q[2]-14,0.),b=min(q[1]+1.,H.seconds));plan=dict(kind='pieces',song=snd,acts=acts,seed=g.seed,hear=hear,loop=q);import render;o=g.out or f'{OUT}/{os.path.splitext(os.path.basename(snd))[0]}/loops';tag=tag_of(plan,H)
         nm=f'{g.names[0]} {g.shape} {q[0]:.0f}s'+(' draft' if g.draft else '');f=render.film(plan,f'{o}/{tag}',f'{size[0]}x{size[1]}',g.crf if not g.draft else 23,None,None,g.workers,nm);r=f'{o}/{nm}.mp4';os.replace(f,r);print(f'loop: {r}, {q[1]-q[0]:.2f} seconds, plays round and round');return
     if g.title:acts[0]['title']=g.title;acts[0]['by']=g.by
-    plan=dict(kind='pieces',song=snd,acts=acts,seed=g.seed,hear=hear);tag=hashlib.md5((json.dumps(plan,sort_keys=True)+''.join(hashlib.md5(open(f'{HERE}/{f}','rb').read()).hexdigest() for f in sorted(os.listdir(HERE)) if f.endswith(('.py','.c')))).encode()).hexdigest()[:8]
+    plan=dict(kind='pieces',song=snd,acts=acts,seed=g.seed,hear=hear);tag=tag_of(plan,H)
     n=os.path.splitext(os.path.basename(snd))[0];nm=(g.names[0] if g.what=='piece' else 'programme')+('' if g.shape=='wide' else ' '+g.shape);o=g.out or f'{OUT}/{n}/{nm}';os.makedirs(o,exist_ok=True);F=Programme(H,acts,*size,seed=g.seed);F.how_heard=hear
     if g.stills:
         threads(os.cpu_count() or 1);T=[a+(b-a)*(k+.5)/g.stills for k in range(g.stills)];I=[]
         for t in T:u=F.picture(t);cv2.putText(u,f'{int(t)//60}:{t%60:04.1f}',(16,u.shape[0]-16),0,.7,(255,255,255),2,16);I.append(u)
         print('see',save(o+'/stills.jpg',sheet(I,3 if g.shape!='tall' else 6,640 if g.shape!='tall' else 320)));return
     import render;span=(F.first,F.total) if F.first>0 or F.total<H.seconds-.05 else None
-    f=render.film(plan,f'{o}/{tag}',f'{size[0]}x{size[1]}',g.crf if not g.draft else 23,snd,span,g.workers,f'{n} - {nm}'+(' draft' if g.draft else '')+(' part' if span else ''));q=f'{o}/{os.path.basename(f)}';os.replace(f,q);print('film:',q);g.phone and render.phone(q)
+    f=render.film(plan,f'{o}/{tag}',f'{size[0]}x{size[1]}',g.crf if not g.draft else 23,snd,span,g.workers,f'{n} - {nm}'+(' draft' if g.draft else '')+(f' {span[0]:g}-{span[1]:g}' if span else ''));q=f'{o}/{os.path.basename(f)}';os.replace(f,q);print('film:',q);g.phone and render.phone(q)
