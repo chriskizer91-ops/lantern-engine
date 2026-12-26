@@ -31,7 +31,7 @@ He hears things you can't. Ask him where it felt right.
 - Words are easiest to read over dark ice (y about .34–.42 in the opening shot) or in the empty sky.
 - Light in a place is about 7 times brighter on screen than the number you type (exposure). New solid things (`tris`) want colours of .001–.05, glowing lines .1–.5.
 - Anything solid drawn over the ice must clear the ice mask under it, or reflections show through.
-- Flashing: keep full-screen flashes to 3 a second at most. `python3 tests/flash.py film.mp4` measures it.
+- Flashing: keep full-screen flashes to 3 a second at most. `python3 tests/flash.py film.mp4` measures it. Big grains or birds sliding past can fool it (Eight Pieces, 0:16.5): then look at the brightness of the whole picture over that second before you believe either.
 - **Motion:** Christopher saw the storm elk's headbanging as a glitch, and wants no reindeer in the duel look. Nothing solid should snap on a beat. Let it swell *before* the hit and arrive on it (`swell`, `bite` in `duel.py`), and put the sharpness into light, teeth and cuts. Nothing may jump: every count that grows needs `ss()` around each step.
 - He likes abstract, patterned, too big to understand. Glimpses first, the whole thing late.
 - Look at full-size stills of the busiest moments before a full render. A render is an hour; a still is a second.
