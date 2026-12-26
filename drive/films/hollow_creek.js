@@ -21,8 +21,8 @@ shot('ford',2,{look:gold(-2.45,.17),dirt:[[.35,.4,.1,.2],.5,.8],trucks:()=>[{pat
   cam:(K,T,s)=>{const f=dir(2.1),e=[-26.8+f[0]*15+3.1,143.8+f[1]*15+1.4];return {eye:[e[0],-3.55+1.0,e[1]],at:[-26.8+f[0]*2,-3.55+3.4,143.8+f[1]*2],fov:.80};},slow:{n:28,shutter:.6,lens:.012,near:1.8}});
 shot('hole',2,{spray:[.52,.34,.21],look:gold(PI-.10,.13),dirt:[[.6,.7,.3,.2],.9,.9],trucks:()=>[{path:go(-172,556,0,slow(15,8,.4)),air:[{a:-.55,b:0,g:12}],spin:14}],each:(K,s)=>{K.once('a',.01,s,()=>K.splash(K.car(0),1.35));},
   cam:(K,T,s)=>({eye:[-153.5,.78+.42,558.6],at:[-172,.78+2.3,556],fov:.74}),slow:{n:28,shutter:.7,lens:.02,near:1.8}});
-shot('gumbo',2,{look:day(-2.6,.30),dirt:[[.7,.8,.8,0],.8,.8],pre:9,trucks:()=>[{path:s=>{const u=s+10,r=5+2.1*u,a=.6*u+.02*u*u;return [-345+r*cos(a),636+r*sin(a)*.8];},spin:10}],
-  cam:(K,T,s)=>({eye:[-345,46,640],fwd:[0,-1,0],up:[.35,0,-.94],fov:.80,free:true}),slow:{lens:0}});
+shot('gumbo',2,{look:day(-2.6,.30),dirt:[[.7,.8,.8,0],.8,.8],pre:9,trucks:()=>[{path:s=>{const u=s+10,r=4+1.3*u,a=.75*u+.012*u*u;return [-345+r*cos(a),636+r*sin(a)*.8];},spin:10}],
+  cam:(K,T,s)=>({eye:[-345,44,638],fwd:[0,-1,0],up:[.35,0,-.94],fov:.80,free:true}),slow:{lens:0}});
 shot('mirror',2,{look:day(-2.2,.36,{cloud:.5}),trucks:()=>[{path:go(-500,-372,-.35,22),spin:3}],cam:(K,T,s)=>({eye:[-560,1.36+1.5,-455],at:[-560+100*cos(-1.17),1.36+15,-455-100*sin(-1.17)],fov:.80}),slow:{lens:.02,on:0}});
 shot('snow',2,{look:gold(-2.3,.20,{sunCol:[8.6,5.2,2.6],cloud:.2}),dirt:[[.6,.7,.4,0],.8,.2],trucks:()=>[{path:s=>[2996+cos(-.4)*17*s,6760-sin(-.4)*17*s+1.2*sin(s*1.6)],slip:.30,spin:12}],cam:K.track((T,s)=>[9.5-1.5*s,-5.2,.35],[0,0,.25],.70,{}),slow:{shutter:.6,lens:.015}});
 shot('mist',2,{look:lk('mist',1.2,.3),dirt:[[.5,.6,.2,.1],.8,.8],trucks:()=>[{path:go(101,62,-.18,3.2),spin:4}],cam:(K,T,s)=>({eye:[131.5,K.gy(131,61)+1.3,60.5],at:[112,K.gy(112,62)+1.9,61.5],fov:.62}),slow:{lens:.03,on:0,near:2}});

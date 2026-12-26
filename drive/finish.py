@@ -65,7 +65,7 @@ if __name__=='__main__':
     name=A.name or show['name'];out=f'{A.dir}/{name}.mp4';wav=f'{A.dir}/song.wav'
     if not os.path.exists(wav):subprocess.run(['ffmpeg','-v','error','-y','-i',A.song,'-ar','48000','-ac','2',wav],check=True)
     x=['-c:v','libx264','-preset','medium','-crf',str(A.crf),'-maxrate','14M','-bufsize','28M','-tune','film','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-g','60','-c:a','aac','-b:a','256k','-movflags','+faststart']
-    f=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(n0/FPS),'-t',str((n1-n0)/FPS),'-i',wav,'-map','0:v','-map','1:a',*(['-af',f'afade=t=in:d=.05,afade=t=out:st={(n1-n0)/FPS-.4}:d=.4'] if n0 or n1<round(show['end']*FPS) else []),'-vf','scale=out_color_matrix=bt709:out_range=tv',*x,out+'.new.mp4'],stdin=subprocess.PIPE)
+    f=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(n0/FPS),'-t',str((n1-n0)/FPS),'-i',wav,'-map','0:v','-map','1:a',*(['-af',f'afade=t=in:d=.05,afade=t=out:st={max(0,(n1-n0)/FPS-.4)}:d=.4'] if n0 or n1<round(show['end']*FPS) else []),'-vf','scale=out_color_matrix=bt709:out_range=tv',*x,out+'.new.mp4'],stdin=subprocess.PIPE)
     with Pool(os.cpu_count(),setup,(d,show,W,H)) as p:
         for k,b in enumerate(p.imap(one,range(n0,n1),4)):
             f.stdin.write(b)

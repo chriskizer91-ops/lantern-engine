@@ -108,7 +108,9 @@ const start=(t,F,s)=>{t.film=null;F.s=s;F.fl=null;const c=F.at(s),y=K.gy(c.x,c.z
   t.v.set([c.vx,0,c.vz]);t.w.fill(0);for(const w of t.wheels){w.xs=undefined;w.xd=0;w.ta7=0;w.FyB=0;w.jk=0;w.arb7=0;w.contact=false;w.dig=0;w.hcIm=0;w.hcWt=0;w.w=c.v/w.R;}
   t.steer=0;t._fs=undefined;t.air=false;t.airT=0;t.rev=false;t.revT=0;const pt=t.pt;pt.rev=false;pt.hold=false;pt.st='run';pt.gear=Math.min(pt.e.nG,c.v>30?4:c.v>18?3:c.v>9?2:1);t.drawPrev=null;t.mlDrowned=t.mlWet=t.mlFlood=0;t._hs=null;t.film=F;};
 /* a truck that is drawn a little further on than its last whole step, so slow motion glides */
-const ahead=(t,e)=>{const k={p:[...t.p],q:[...t.q]},F=t.film;if(F&&F.fl){const P=F.pose(F.s+e);t.p.set(P.p);t.q.set(P.q);}else{for(let i=0;i<3;i++)t.p[i]+=t.v[i]*e;const w=t.w,h=qa(nrm([...w]),len([...w])*e);t.q.set(qm(h,[...t.q]));}qToM(t.M,t.q);return k;},back=(t,k)=>{t.p.set(k.p);t.q.set(k.q);qToM(t.M,t.q);};
+const ahead=(t,e)=>{const k={p:[...t.p],q:[...t.q],a:t.wheels.map(w=>w.ang)},F=t.film;if(K.moment)for(const w of t.wheels)w.ang+=w.w*e;if(F&&F.fl){const P=F.pose(F.s+e);t.p.set(P.p);t.q.set(P.q);}else{for(let i=0;i<3;i++)t.p[i]+=t.v[i]*e;const w=t.w,h=qa(nrm([...w]),len([...w])*e);t.q.set(qm(h,[...t.q]));}qToM(t.M,t.q);return k;},back=(t,k)=>{t.p.set(k.p);t.q.set(k.q);t.wheels.forEach((w,i)=>{w.ang=k.a[i];});qToM(t.M,t.q);};
+/* fn(t) as the truck will be drawn, not as it was at the last whole step */
+K.asDrawn=(t,fn)=>{const k=ahead(t,Math.max(0,Math.min(DT_,GAME.acc))),r=fn(t);back(t,k);return r;};
 
 /* ---------- skies ---------- */
 const AIR={fog:1,amb:1,key:1};Object.defineProperty(DYB,'air',{get(){return AIR;},configurable:true});
@@ -141,11 +143,13 @@ const road=(S,list)=>{const o=[],s0=clock(S,S.a)-.8,s1=clock(S,S.b)+.1;for(const
 
 /* ---------- bursts, splashes, dirt ---------- */
 const RND=()=>Math.random();
-K.burst=(x,y,z,o={})=>{const k=o.kind||4,c=o.col||HCS_COL.sand,v=o.v||[0,0,0],sp=o.speed||6,up=o.up||5;for(let i=0;i<(o.n||300);i++){const a=RND()*6.283,b=RND(),r=(o.r||.4)*Math.sqrt(RND());
+/* a shot may throw a little dust in every picture; the slow camera asks many times a picture, and only the first time counts */
+const enough=()=>K.moment&&K.moment.i>0&&!K.inOnce;
+K.burst=(x,y,z,o={})=>{if(enough())return;const k=o.kind||4,c=o.col||HCS_COL.sand,v=o.v||[0,0,0],sp=o.speed||6,up=o.up||5;for(let i=0;i<(o.n||300);i++){const a=RND()*6.283,b=RND(),r=(o.r||.4)*Math.sqrt(RND());
   hcsAdd(x+Math.cos(a)*r,y+.05,z+Math.sin(a)*r,v[0]*.35+Math.cos(a)*sp*(.4+.8*b),up*(.35+.9*RND()),v[2]*.35+Math.sin(a)*sp*(.4+.8*b),(o.life||1.1)*(.6+.8*RND()),(o.size||.13)*(.7+.6*RND()),o.grow||1.3,o.alpha||.78,k,c,k===4?1.3:k===5?.55:.35,y-.1);}};
 K.land=(t,o={})=>{for(const w of t.wheels)K.burst(w.cp[0],w.cp[1],w.cp[2],Object.assign({n:260,speed:7,up:6,v:[...t.v]},o));};
 K.splash=(t,k=1)=>{const y=K.water(t.p[0],t.p[2]);if(y<-1e8)return;const q=MLWK.R[4],l=Math.hypot(t.v[0],t.v[2])||1;q.spT=-9;q.x=t.p[0];q.z=t.p[2];q.ux=t.v[0]/l;q.uz=t.v[2]/l;q.w0=1;mlWkSplash(q,22*k,y,2);mlRpPoke(t.p[0],t.p[2],1.4*k);K.burst(t.p[0],y,t.p[2],{kind:5,col:hcsWater(t.p[0],t.p[2]),n:900*k|0,speed:8,up:9*k,v:[...t.v],r:1.4});};
-K.dust=(x,y,z,n=14,o={})=>{const c=o.col||[.55,.42,.3];for(let i=0;i<n;i++)fxAdd('dust',[x+(RND()-.5)*(o.r||2),y+.2,z+(RND()-.5)*(o.r||2)],[(RND()-.5)*3+(o.v?o.v[0]*.2:0),.6+RND()*1.6,(RND()-.5)*3+(o.v?o.v[2]*.2:0)],(o.size||.5)*(.7+.6*RND()),(o.life||2.4)*(.6+.7*RND()),c);};
+K.dust=(x,y,z,n=14,o={})=>{if(enough())return;const c=o.col||[.55,.42,.3];for(let i=0;i<n;i++)fxAdd('dust',[x+(RND()-.5)*(o.r||2),y+.2,z+(RND()-.5)*(o.r||2)],[(RND()-.5)*3+(o.v?o.v[0]*.2:0),.6+RND()*1.6,(RND()-.5)*3+(o.v?o.v[2]*.2:0)],(o.size||.5)*(.7+.6*RND()),(o.life||2.4)*(.6+.7*RND()),c);};
 K.dirt=(t,m=[.04,.02,.08,.12],tread=.3,wet=.1)=>{const C=mlCoat(t);for(const q of C.q)q.set(m);C.tread.fill(tread);C.wet.fill(wet);};
 K.flame=(t,k)=>{if(t===GAME.car){GAME.voice.flame=k;GAME.voice.flameL=1.5;}else t.fx={flame:k,flameL:1.5};};
 
@@ -155,8 +159,8 @@ const speedAt=(S,T)=>{const w=S.warp;if(!w)return 1;if(typeof w==='number')retur
 /* the stunt clock at film time T: 0 at S.key, running at the shot's speed on either side */
 const clock=(S,T)=>{const n=Math.max(1,Math.ceil(Math.abs(T-S.key)*240)),h=(T-S.key)/n;let a=0;for(let i=0;i<n;i++)a+=speedAt(S,S.key+(i+.5)*h)*h;return a;};
 K.clock=clock;K.speedAt=speedAt;
-K.pre=(dt)=>{for(let k=dt;k>1e-9;){const h=Math.min(k,.045);step(h);k-=h;}};
-K.begin=(S,T0)=>{K.shot=S;K.sub=K.was=null;K.lastT=undefined;if(K.rib)K.rib.clear();K.near=S.near||0;K.shutter=S.shutter;K.flash=0;K.expo=1;K.lampK=1;K.lamps=[];K.env=null;K.done={};seed(S.seed||7);
+K.pre=(dt)=>{for(let k=dt;k>1e-9;){const h=Math.min(k,.045);K.hs=h;step(h);k-=h;}};
+K.begin=(S,T0)=>{K.shot=S;K.moment=K.was=null;K.lastT=undefined;if(K.rib)K.rib.clear();K.near=S.near||0;K.shutter=S.shutter;K.flash=0;K.expo=1;K.lampK=1;K.lamps=[];K.env=null;K.done={};seed(S.seed||7);
   K.look(S.look);APP.t=100+T0;const list=S.trucks(K,S);GAME.car.film=null;for(const o of K.A)if(o)o.film=null;
   K.list=[];const cars=list.map((d,i)=>{const t=i?K.A[i]:GAME.car;if(i)K.list.push(t);t.dark=!!d.dark;t.lampK=1;t.fx=null;K.paint(t,d.paint?{paint:d.paint,rim:d.rim||'#121214',clad:d.clad||'#0d0d0f'}:K.PAINT[i]);return t;});
   const pre=S.pre??2,warm=S.warm??9,s0=clock(S,T0-warm/30)-pre;K.F=list.map(d=>new Stunt(d));
@@ -169,13 +173,13 @@ K.begin=(S,T0)=>{K.shot=S;K.sub=K.was=null;K.lastT=undefined;if(K.rib)K.rib.clea
   viewCut();CAM.cut=true;R.hasPrev=false;R.resetTAA=true;TLIST.forEach(L=>L.k.fill(NaN));for(const t of cars)t.drawPrev=null;
   K.N=warm;K.first=true;return {warm,s:K.s};};
 /* something that must happen once, the first time the stunt clock passes a */
-K.once=(id,a,s,fn)=>{if(s>=a&&!K.done[id]){K.done[id]=1;if(s-a<.2)fn();}};
+K.once=(id,a,s,fn)=>{if(s>=a&&!K.done[id]){K.done[id]=1;if(s-a<.2){K.inOnce=true;fn();K.inOnce=false;}}};
 /* the picture at film time T (they must be asked for in order) */
 K.picture=(T,dt=1/30)=>{const S=K.shot,s1=clock(S,T),h=Math.max(0,s1-K.s);APP.t+=h;K.pre(h);K.s=s1;K.T=T;[GAME.car,...K.list].forEach((t,i)=>K.dirt(t,...(K.F[i].dirt||S.dirt||[])));const V=GAME.voice;V.flame=Math.max(0,V.flame-dt*7);for(const o of K.list)if(o.fx)o.fx.flame=Math.max(0,o.fx.flame-dt*7);
   S.each&&S.each(K,s1,T);const cars=[GAME.car,...K.list],e=GAME.acc,keep=cars.map(t=>ahead(t,Math.max(0,Math.min(DT_,e))));
   const C=S.cam(K,T,s1,dt);let eye=C.eye.slice(),f=C.fwd||nrm(sub(C.at,eye));if(!C.free){const g=K.gy(eye[0],eye[2]),w=K.water(eye[0],eye[2]);eye[1]=Math.max(eye[1],g+.28,w>g?w+.22:-1e9);if(C.at)f=nrm(sub(C.at,eye));}
   const r=nrm(cross(f,[0,1,0])),u=cross(r,f),q=C.roll||0,up=C.up?nrm(add(C.up,f,-dot(C.up,f))):[0,1,2].map(i=>u[i]*Math.cos(q)+r[i]*Math.sin(q));
-  if(K.sub){const L=K.lensAt({eye,f,up,fov:C.fov||.9},T,s1);eye=L.eye;f=L.f;}   /* the slow camera looks through another spot of the lens every moment */
+  if(K.moment){const L=K.lensAt({eye,f,up,fov:C.fov||.9},T,s1);eye=L.eye;f=L.f;}   /* the slow camera looks through another spot of the lens every moment */
   window.__cam={eye,fwd:f,up,fov:C.fov||.9};
   K.C={eye,f,r:C.up?cross(f,up):r,u:up,fov:C.fov||.9};if(K.dry){cars.forEach((t,i)=>back(t,keep[i]));return s1;}
   if(K.first){K.settle(eye);K.first=false;for(const t of cars)t.drawPrev=null;}

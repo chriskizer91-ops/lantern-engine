@@ -98,6 +98,7 @@ The same with the slow camera (below): `node drive/render.js apesanteur_slow out
 | `places.md` | 88 places and moments in the game worth filming, with exact coordinates, read from its code |
 | `films/*.js` | A film: `K.LOOKS` (light), then `shot(id, from, to, {look, trucks, each, cam, key, warp})`. `s` is the stunt clock, 0 at `key`; `warp` slows time down without moving the landing |
 | `render.js`, `finish.py` | Pictures, then the film |
+| `films/hollow_creek.js`, `hollow_creek_ideas.md` | First stills and three written plans for the film that goes with the game |
 | `set.js` | Keeps a set open on a port, for trying things: opening takes a minute, a picture less than a second |
 
 ### The slow camera (`slow.js`)
@@ -111,6 +112,8 @@ Ribbons of light: in `each`, `const p=K.lamps3(truck)` says where its lamps are 
 - Fast things close to the lens need more moments (`n:40`), or lamps draw combs instead of lines.
 - For a ring of light the camera must stand higher than the lamps; from their own height it is only a line.
 - In a set, `K.slowK=.3` draws a quick rough version of a slow shot.
+- The game counts in steps of 1/240 s and a moment is shorter. Whatever a film reads from a truck (`K.lamps3`) must come through `K.asDrawn`, or it lags behind the picture. Dust thrown loosely in `each` counts once per picture, in `K.once` always.
+- After changing `kit.js`, `slow.js` or `studio.js`, close the set and open a new one.
 
 Learned the hard way:
 
