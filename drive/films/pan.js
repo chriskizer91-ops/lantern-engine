@@ -61,7 +61,7 @@ const sway=(T,k=0)=>K.noise(T*.45,k);
 /* ==== 0:00  a steel drum, alone. Real size, close enough to touch ==== */
 const PP=[0,1.02,Z];                                               /* the small pan: the middle of its bowl's rim */
 const far1=()=>[{path:still(-60,Z-46),face:.3,dark:false}];
-const small=(look,T0,o={})=>Object.assign({look,pre:.6,trucks:far1,set:()=>put((K,s,T)=>{const O={at:PP,yaw:o.yaw??.35,glow:K.PAN.play(T,NOTES()),gain:o.gain??1.7};O.sticks=K.PAN.sticks(T,NOTES(),O);K.PAN.small(O);})},o);
+const small=(look,T0,o={})=>Object.assign({look,pre:.6,trucks:far1,set:()=>put((K,s,T)=>{const O={at:PP,yaw:o.yaw??.35,tilt:o.tilt??.10,glow:K.PAN.play(T,NOTES()),gain:o.gain??1.7};O.sticks=K.PAN.sticks(T,NOTES(),O);K.PAN.small(O);})},o);
 shot('skin',0,t(1),small(du(PI/2+.25),0,{each:(K,s,T)=>{K.expo=ss(0,.35,T);lens([PP[0]+.02,PP[1]-.10,PP[2]-.02],9);},near:.012,
   cam:(K,T)=>({eye:[PP[0]-.30+.045*T,PP[1]+.055+.004*T,PP[2]+.26-.022*T],at:[PP[0]+.10,PP[1]-.115,PP[2]-.12],fov:.52,free:true})}));
 shot('sticks',t(1),t(2),small(du(PI/2+.25),0,{near:.012,each:(K,s,T)=>{lens([PP[0],PP[1]-.1,PP[2]],7);},
@@ -229,8 +229,10 @@ shot('orchestra',t(80),t(81),{look:da(PI/2+.25),set:()=>{valley(lit());put((K,s,
 shot('all of it',t(81),t(82),{key:J3,look:da(PI/2),set:()=>{valley(lit(.8));put((K,s,T)=>K.PAN.field({T,list:NOTES(),gain:3}));},trucks:runs,each:runLit(22,.35,.75),cam:(K,T,s)=>({eye:[-60+10*s,210+26*s,VZ+430+18*s],at:[0,30+10*s,VZ-260],fov:.92,free:true})});
 
 /* ==== 2:41  morning. The drum gets small again ==== */
-shot('centre',t(82),t(84),{look:da(PI/2,onPan()),pre:1,set:()=>valley(T=>notesOf(T).map(v=>v*.9)),trucks:()=>[{path:still(0,VZ),face:PI/2}],each:(K,s,T)=>{K.lampK=.5*(1-ss(1.5,3.4,s));},cam:(K,T,s)=>({eye:[0,9+250*Math.pow(s5(s/4.05),1.5),VZ+.1],fwd:[0,-1,0],up:[sin(.05*s),0,-cos(.05*s)],fov:.86,free:true})});
-shot('end',t(84),K.END,small(da(PI/2+.2),0,{yaw:0,each:(K,s,T)=>{K.expo=1-ss(4.6,6.6,s);lens(s=>[PP[0],PP[1]-.1,PP[2]],5);},cam:(K,T,s)=>{const u=s5(s/5.2);return {eye:[PP[0]-.55*u,PP[1]+.92-.42*u,PP[2]+.02+1.25*u],at:[PP[0]+.05*u,PP[1]-.13+.20*u,PP[2]-.25*u],up:[0,u,-1+u*.999],fov:.72,free:true};}}));
+/* the last picture of the valley and the first of the hand-sized drum are the same picture: as big, turned the same way, in the same light */
+const DAY=()=>top(da(PI/2),10),FAR=26.6+170/(.86*Math.tan(.40)),NEAR=.285/(.86*Math.tan(.40));
+shot('centre',t(82),t(84),{look:DAY(),pre:1,set:()=>valley(T=>notesOf(T).map(v=>v*.9)),trucks:()=>[{path:still(0,VZ),face:PI/2}],each:(K,s,T)=>{K.lampK=.5*(1-ss(1.5,3.4,s));},cam:(K,T,s)=>({eye:[0,9*Math.pow(FAR/9,s5((s+.25)/4.15)),VZ+.1],fwd:[0,-1,0],up:[sin(.05*(s-2*BAR)),0,-cos(.05*(s-2*BAR))],fov:.80,free:true})});
+shot('end',t(84),K.END,small(DAY(),0,{yaw:0,tilt:0,each:(K,s,T)=>{K.expo=1-ss(4.6,6.6,s);lens(s=>[PP[0],PP[1]-.1,PP[2]],5);},cam:(K,T,s)=>{const u=s5(s/5.2);return {eye:[PP[0]-.55*u,PP[1]+NEAR-(NEAR-.50)*u,PP[2]+.001+1.27*u],at:[PP[0]+.05*u,PP[1]-.13+.20*u,PP[2]-.25*u],up:[0,u,-1+u*.999],fov:mix(.80,.72,u),free:true};}}));
 
 /* what the last step writes over the pictures, and where the black bars close in */
 K.WORDS={name:'PAN',end:K.END,title:{text:'PAN',a:t(3,.4),b:t(4)-.42,out:t(4)+.9,y:.50},credit:{text:'NOIZY STUDIO PRODUCTIONS',a:168.7,b:171.7,y:.5},silences:[[Q1,E1],[139.8,G9]],bar:.115};
