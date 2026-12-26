@@ -1,6 +1,7 @@
 """the Honeysuckle Tower and its wood (1 km, 245 m tall), from the page "Honeysuckle Tower - Through the looking glass", for the wide shots."""
 from place import *
 TDATA=os.environ.get('TOWER',os.path.realpath(HERE+'/../../places/ready/tower'))
+if not os.path.exists(TDATA+'/scene.json'):import hollow as _h;_h.unpack('tower')
 def tkinds(J):
     K=[]
     for m in J['mats']:

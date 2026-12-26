@@ -2,7 +2,7 @@
 import sys,os;HERE=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[HERE+'/../../engine',HERE+'/../../creatures',HERE]
 from wood import *
 DATA=os.environ.get('HOLLOW',os.path.realpath(HERE+'/../../places/ready/hollow'))
-if not os.path.exists(DATA+'/scene.json'):import hollow as _h;_h.unpack(DATA)
+if not os.path.exists(DATA+'/scene.json'):import hollow as _h;_h.unpack('hollow')
 def az(a,e):a,e=math.radians(a),math.radians(e);return (math.sin(a)*math.cos(e),math.sin(e),-math.cos(a)*math.cos(e))
 MORN=dict(sun=az(75,54),sunc=(36.,24.,13.),sky=(1.45,1.4,1.95),gnd=(.5,.40,.50),fogc=(.42,.38,.62),sig=.034,g=.60)
 # places that matter (metres)

@@ -122,15 +122,15 @@ Speed: the light is worked out at 960x540 and put onto any size by `deep_sharpen
 
 ### The forest studio (real light, and a world that crushes into blocks)
 
-Honeysuckle Hollow (10 x 10 m, 2.4 million triangles) from Christopher's page "Honeysuckle Wood - Underleaf", drawn by following light: sun with soft shadows, light bounced off everything, haze with sunbeams, water, crystals, dew. No graphics card. Built for *Bitcrushed Terror*. `sh build_deep.sh` once, then `python3 engine/hollow.py unpack` (3 s).
+Honeysuckle Hollow (10 x 10 m, 2.4 million triangles) from Christopher's page "Honeysuckle Wood - Underleaf", drawn by following light: sun with soft shadows, light bounced off everything, haze with sunbeams, water, crystals, dew. No graphics card. Built for *Bitcrushed Terror*. `sh build_deep.sh` once, then `python3 engine/hollow.py unpack` (the Hollow and the Tower, a few seconds).
 
 | File | What it does |
 |---|---|
 | `engine/wood.cpp`, `wood.py` | `Wood`: `mood`, `gain(group, how bright)`, `lamps`, `crush`, `thing(k,v,f)` (anything that moves), `loose(rows)` (flying blocks), `shot(cam,W,H,spp)`, `probe`, `sees(a,b)` (is anything in the way?). Light groups: 0 sun, 1 sky, 2 glowing things (crystals, gills, veins), 3 glow of blocks, 4 glow of moving things |
-| `engine/hollow.py` | packs and unpacks the Hollow. `tools/hollow_from_page.mjs` takes a place out of one of his pages |
+| `engine/hollow.py` | packs and unpacks the two places. A new one: `node tools/hollow_from_page.mjs PAGE.html FOLDER`, then `python3 engine/hollow.py pack FOLDER NAME` (120 MB becomes 20 MB, nothing moves more than 2.5 cm in a place 1 km wide) |
 | `creatures/terror.py` | the monster. `Pose(at,yaw,squash,lean,tilt,hands,feet,open,gaze,smile,jaw,spike,size)`, `walk hop sit` give moving poses, `blocks(P,u)` in cubes of size `u`, `Real()` with 30,000 bristles, quills, claws, wet eyes: `.pose(P,keep=)` moves every hair in 0.2 s and can be real in one spot and blocks elsewhere |
 | `creatures/moth.py`, `vine.py` | `Moth(DATA)`: `.real(at,fw,up,flap,size)`, `.blocks(…)`. `Vine(DATA)`: `.grow(points,open,face)` a honeysuckle growing along any line, `open` 0 bud … 1 flower |
-| `films/bitcrushed_terror/place.py`, `tower.py` | the two stages: the Hollow, and the Tower (1 km, 245 m tall, from his page "Honeysuckle Tower"). The first start works the light out (3 and 5 minutes) and keeps it. The Tower's own data (120 MB) is not in the repo: make it with `node tools/hollow_from_page.mjs PAGE.html places/ready/tower` |
+| `films/bitcrushed_terror/place.py`, `tower.py` | the two stages: the Hollow, and the Tower (1 km, 245 m tall, from his page "Honeysuckle Tower"). The first start works the light out (3 and 5 minutes) and keeps it. |
 | `films/bitcrushed_terror/kit.py` | what shots share: `layers hopping lifting healed` (blocks), `strong(a,b)` (the hits of the song), `Way tell` (paths, footprints), `gazeto`, `flutter flap`, `show` (puts the monster and flying blocks in the picture, keeps them off the lens) |
 | `films/bitcrushed_terror/part1.py`, `scenes.py`, `skyline.py` | the 58 shots, one small class each: `a,b` start and end second, `draw(T)` sets the scene and returns the camera |
 | `films/bitcrushed_terror/film.py` | the film. `list` · `still name:second,second …` (six tiles take 20 s) · `go [names, hollow, tower]` · `join out.mp4`. Rough draft first: `FILM_SIZE=480x270 SPP=1 EVERY=2 OUT=rough python3 film.py go` draws the whole song in 35 minutes. `BLOW` and `RING` are the editing table: changing them draws nothing again |
