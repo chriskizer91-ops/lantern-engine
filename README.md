@@ -98,7 +98,7 @@ About one second of work per picture, 30 pictures per second of film, shared bet
 | `engine/` | The listener, the two choreographers, the painter, the fireworks, the storm, the music maker |
 | `places/packed/` | Nine finished places, every lamp stored as its own layer of light |
 | `pieces/` | The pieces: ways of seeing music that work with any song and any shape |
-| `films/` | Films made by hand: *The Light Comes Back*, *Midnight on the Ice*, and *Eight Pieces*, which shows the pieces |
+| `films/` | Films made by hand: *The Light Comes Back*, *Midnight on the Ice*, *Eight Pieces*, which shows the pieces, and *The Final Note*, a New Year countdown |
 | `blender/` | How the places, trees, houses and people were modelled |
 | `data/` | The people, the elk, the lettering |
 

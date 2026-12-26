@@ -95,7 +95,7 @@ class Loop:
         return develop(L,seed=round(t*s.fps),**e)
     def rehearse(s,workers=None):s.F.rehearse(workers)
 def open_plan(plan):
-    H=Score.open(plan['song'],**plan.get('hear',{}));F=Programme(H,plan['acts'],OW,OH,plan.get('seed',7));F.how_heard=plan.get('hear',{});return Loop(F,*plan['loop']) if plan.get('loop') else F
+    H=Score.open(plan['song'],**plan.get('hear',{}));W,Y=(int(x) for x in os.environ.get('LANTERN_SIZE',f'{OW}x{OH}').split('x'));F=Programme(H,plan['acts'],W,Y,plan.get('seed',7));F.how_heard=plan.get('hear',{});return Loop(F,*plan['loop']) if plan.get('loop') else F
 def round_trip(H,start,bars):
     """a whole number of bars that suits a loop: from where it was asked for, else round the biggest moment.  (a, b, how long the end and the beginning overlap)"""
     B=[t for t in H.bars if t<=H.seconds];one=H.one*H.M['meter'];n=max(int(bars),1);L=n*one;x=min(1.2,.35*L);B=[t for t in B if t>=x+.05 and t+L<=H.seconds] or [min(x+.05,max(H.seconds-L,0.))]

@@ -89,6 +89,8 @@ python3 lantern.py piece night song.mp3 --set what=sparks --set count=10 --set a
 - Wishes for a piece are at the top of its file. In a programme they go to every piece; for different wishes per act write the acts in a file (`--acts`, a list of `piece a b join over title how`).
 - `Score` (`pieces/notes.py`) is what pieces ask: `keys(T)` all 128 keys, `between(t0,t1)` notes that begin, `tune(T)`, `swell(kind,T)` for solid things, `clock(T)` for turning things, `power(T)`, `far(T)`, `biggest()`. From sound alone it finds about 80 to 99% of the notes of one or two instruments, about 60% of a full orchestra. **Ask him for the MIDI**: `song.mid` beside `song.mp3` is found by itself.
 - A new piece: copy the shape of `sparks.py` (no memory) or `ink.py` (has memory: class `Remembers`). Return light, never finished pictures; measure everything in `s.u`; the same `T` must always give the same picture. Then `python3 tests/pieces.py name`.
+- **A film from pieces**: copy `films/the_final_note/film.py`. It is only a cut list. `stage=[a,b]` lets a piece believe it is on for longer than it is shown (so the clock can leave and come back further into its story). In `night`, `what` can be a list of acts that follow each other in the sky, `hush=[a,b]` puts the village out and stops the snow, `fireworks` takes a written list, `view` a camera path. `sparks` takes `cues=[[t,"word","10"],…]`.
+- A countdown runs backwards from the drop, on the beats (`H.beats`), not on the seconds.
 - Pieces with memory are rehearsed once before drawing; snapshots are kept in `out/rehearsed`. A changed song, size or file rehearses again by itself.
 
 ## Tests

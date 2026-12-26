@@ -146,6 +146,8 @@ class Remembers(Piece):
         """walk through once and keep a snapshot every few seconds.  carries on where an earlier rehearsal stopped"""
         n=math.ceil(((until if until is not None else s.b)-s.a)*FPS);k=s._kept();t=time.time()
         if k and k[-1]>=n-s.every:return
+        import glob,shutil
+        for d in sorted(glob.glob(f'{OUT}/rehearsed/{s.name}_*'),key=os.path.getmtime)[:-6]:shutil.rmtree(d,ignore_errors=True)          # only the last few songs of every piece are remembered
         s.reach(n,keep=True);say and print(f'{s.name}: rehearsed {n} pictures in {time.time()-t:.0f} s',flush=True)
     def light(s,T):return s.draw(s.reach(max(round((T-s.a)*FPS),0)),T)
 def pieces():

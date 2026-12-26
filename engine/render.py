@@ -34,7 +34,7 @@ def work(plan,size,lst,lock,out,crf):
         if p.wait()==0:os.replace(tmp,f'{out}/{a:06d}.mp4');print(f'  frames {a}-{b} ({n}) {time.time()-t:.0f} s',flush=True)
 def film(plan,out,size='1920x1080',crf=20,sound=None,span=None,workers=None,name='film'):
     """draw everything, join it, add the sound. span=(from,to) in seconds draws only a part"""
-    F=open_film(plan);S,fps=shots(F);hasattr(F,'rehearse') and F.rehearse(workers);parts=f'{out}/parts_{size}'+(f'_{span[0]}_{span[1]}' if span else '');os.makedirs(parts,exist_ok=True);lst=[];lo,hi=(round(span[0]*fps),round(span[1]*fps)) if span else (0,S[-1][1])
+    os.environ['LANTERN_SIZE']=size;F=open_film(plan);S,fps=shots(F);hasattr(F,'rehearse') and F.rehearse(workers);parts=f'{out}/parts_{size}'+(f'_{span[0]}_{span[1]}' if span else '');os.makedirs(parts,exist_ok=True);lst=[];lo,hi=(round(span[0]*fps),round(span[1]*fps)) if span else (0,S[-1][1])
     for a,b,n in S:
         a,b=max(a,lo),min(b,hi)
         for k in range(a,b,120):lst.append((k,min(k+120,b),n))
