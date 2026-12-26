@@ -33,7 +33,7 @@ const pump=(hits,k=1)=>(s)=>{let a=0;for(const h of hits){const d=s-h;if(d>-.2&&
 const L=[];const shot=(id,a,b,o)=>{const S=Object.assign({id,a,b,key:a},o);L.push(S);return S;};
 const flight=(S,from,o={})=>Object.assign({a:K.clock(S,from),b:0},o);
 const landAll=(K,s,o)=>K.once('land',0.01,s,()=>{for(let i=0;i<=K.list.length;i++)K.land(K.car(i),o);});
-const strobe=(T,a,k=1)=>T<a?0:.62*k*(exp(-(T-a)*17)+.55*(T>a+.12?exp(-(T-a-.12)*10):0));   /* lightning: two strokes, then gone */
+const strobe=(T,a,k=1,again=.55)=>T<a?0:.62*k*(exp(-(T-a)*17)+again*(T>a+.12?exp(-(T-a-.12)*10):0));   /* lightning: two strokes, then gone. No more than three in any second */
 const W=[0,-1800];   /* the salt */
 
 /* ==== 0:00 the wait ==== */
@@ -125,7 +125,7 @@ shot('pack',t(36,3),t(38),{look:st(-.2),trucks:()=>pack(-190,-54,3.0,24),each:(K
 /* off the cliff: 10 m down, one after the other, each on a drum of that bar (sixteenths 0, 3, 8, 11, 16) */
 const DR=[0,3,8,11,16].map(n=>n*BT/4);
 shot('cliff',t(38),t(39),{look:st(PI-.5,{rain:.5}),clear:[[2140,1568,14]],trucks:()=>[0,1,2,3,4].map(i=>{const b=DR[i],lat=[0,-3,2.4,-2.2,1.5][i];return {path:s=>go(2131.5,1560+lat,0,s=>s<0?30*s:slow(30,24,.4)(s))(s-b),spin:8,air:[{a:b-.98,b,g:12.5,nose:.07,nose1:.02,lean:(i%2?.06:-.06)}]};}),
-  each:(K,s,T)=>{for(let i=0;i<5;i++)K.once('l'+i,DR[i],s,()=>K.land(K.car(i),{n:240,speed:6,up:6}));K.flash=strobe(T,t(38),1)+strobe(T,t(38,1.5),.7);},cam:(K,T,s)=>({eye:[2147+noise2(T)*.05,K.gy(2147,1571.5)+.8,1571.5],at:[2119+2*s,6.2-.5*s+.35*K.thump(T),1559.5],fov:.76})});
+  each:(K,s,T)=>{for(let i=0;i<5;i++)K.once('l'+i,DR[i],s,()=>K.land(K.car(i),{n:240,speed:6,up:6}));K.flash=strobe(T,t(38),.6)+strobe(T,t(38,1.5),.5,0);},cam:(K,T,s)=>({eye:[2147+noise2(T)*.05,K.gy(2147,1571.5)+.8,1571.5],at:[2119+2*s,6.2-.5*s+.35*K.thump(T),1559.5],fov:.76})});
 shot('ramp',t(39),Q3,{key:Q3,look:st(PI-.2),trucks:()=>[{path:go(708,1320,PI,27),spin:11},{path:go(708,1327,PI,27,s=>0,3),spin:11},{path:go(708,1313,PI,27,s=>0,3),spin:11}],each:(K,s,T)=>{K.flash=strobe(T,t(39),.5);},cam:K.track([-7.6,1.4,.35],[4,0,.4],.80,{thump:.12})});
 /* silence three: five at once, climbing the cliff side of the dune */
 const five=(S)=>[0,7.5,-7.5,15,-15].map((l,i)=>{const V=25,w=-K.clock(S,Q3)-.10*Math.abs(l/7.5);return {path:go(708-V*w*1,1320+l,PI,s=>s<0?V*s:slow(V,V*.75,.6)(s)),spin:7,air:[{a:-w,b:0,g:36-3.5*Math.abs(l/7.5),nose:.12+.03*i,lean:(i%2?1:-1)*.06*i,nose1:.05}]};});
