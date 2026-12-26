@@ -183,5 +183,7 @@ function down(h,fov){return (K,T,s,dt)=>{const q=K.ride(0,dt,4);return {eye:[q.p
 function smoothY(K,x,z,dt){const y=K.gy(x,z);K.cs.sy=K.cs.sy===undefined?y:K.cs.sy+(y-K.cs.sy)*(1-exp(-(dt||.03)*4));return K.cs.sy;}
 /* what the last step writes over the pictures, and where the black bars close in */
 K.WORDS={name:'APESANTEUR',end:K.END,title:{text:'APESANTEUR',a:t(3.5),b:t(4),out:t(4)+1.25,y:.80},credit:{text:'NOIZY STUDIO PRODUCTIONS',a:153.35,b:156.5,y:.5},silences:[[Q1,D1],[Q2,D2],[Q3,D3],[Q4,D4],[Q5,D5]],bar:.115};
+/* for films that start from this one */
+K.OF={BAR,BT,t,Q2,D2,go,ring,still,slow,launch,pump,lk,bl,mo,st,da,flight,landAll,strobe,noise2};
 K.SHOTS=L;return JSON.stringify(L.map(S=>[S.id,+S.a.toFixed(3),+S.b.toFixed(3)]));
 })()

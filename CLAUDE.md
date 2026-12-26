@@ -86,15 +86,31 @@ node drive/render.js apesanteur out/song/song.json out/apesanteur --workers 3   
 python3 drive/finish.py out/apesanteur song.mp3 --phone                           # title, bars, sound, film.mp4 and a phone copy
 ```
 
+The same with the slow camera (below): `node drive/render.js apesanteur_slow out/song/song.json out/apesanteur_slow --workers 3`, or `--slow 24` with any film. Always a new folder.
+
 `--shots drop2,moon` draws only those. To redo a shot after changing it, delete its pictures (`show.json` lists the times). `--part 48:53` on `finish.py` makes a short piece.
 
 | File | What it does |
 |---|---|
 | `kit.js` | Everything a film needs inside the game, as `K`. `Stunt` puts a truck on `path(s)` to the centimetre, and the game's own springs, dirt and leaning do the rest. `air:[{a,b,g,flip,roll,spin,nose}]` is a flight that touches down exactly at `b`. Cameras: `track` (rides beside), `stand` (on the ground, turning), `bolt` (screwed to the truck). `land`, `splash`, `burst`, `flame`, `dust`; `once(id,at,s,fn)`; `thump(T)` follows the low drums; `flash`, `expo`, `lampK` |
 | `studio.js` | Opens the game, patches it, loads the kit |
+| `slow.js` | The slow camera and the ribbons of light (below) |
+| `places.md` | 88 places and moments in the game worth filming, with exact coordinates, read from its code |
 | `films/*.js` | A film: `K.LOOKS` (light), then `shot(id, from, to, {look, trucks, each, cam, key, warp})`. `s` is the stunt clock, 0 at `key`; `warp` slows time down without moving the landing |
 | `render.js`, `finish.py` | Pictures, then the film |
 | `set.js` | Keeps a set open on a port, for trying things: opening takes a minute, a picture less than a second |
+
+### The slow camera (`slow.js`)
+
+A game takes one snapshot per picture. The slow camera takes 24 or more moments inside one picture and adds them up as light, before the glow and the exposure. Spray turns to silk, edges are clean, shadows are soft, and the lens can be as wide as you like. It costs 15 to 60 seconds of drawing per picture instead of one, so use it for big moments or short films.
+
+In a shot: `slow:{n:24, shutter:.5, lens:.012, on:0, near:1.6, sun:.012}`. `n` moments; `shutter` .5 is cinema, .7 suits water, 1 is dreamy; `lens` is half the lens's width in metres (.01 beside a wheel, .03 for a truck, .1 for a row of trucks); `on` is what is sharp: a truck's number, a point, `K.lensPoint(metres)`, or a function of `T,s` that gives one of them, which is a focus pull. `slow:false` keeps a shot quick.
+
+Ribbons of light: in `each`, `const p=K.lamps3(truck)` says where its lamps are and `K.ribbon('name',p.tailL,{col,w,k,life})` leaves a line in the air there. Things stand in front of it and behind it as they should. `K.lamps=[...K.glow('name',4)]` lets it light the ground. `K.rib.clear()` wipes them. A film that begins with `/* on other` is a new version of that film (`apesanteur_slow.js`).
+
+- Fast things close to the lens need more moments (`n:40`), or lamps draw combs instead of lines.
+- For a ring of light the camera must stand higher than the lamps; from their own height it is only a line.
+- In a set, `K.slowK=.3` draws a quick rough version of a slow shot.
 
 Learned the hard way:
 

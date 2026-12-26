@@ -156,7 +156,7 @@ const speedAt=(S,T)=>{const w=S.warp;if(!w)return 1;if(typeof w==='number')retur
 const clock=(S,T)=>{const n=Math.max(1,Math.ceil(Math.abs(T-S.key)*240)),h=(T-S.key)/n;let a=0;for(let i=0;i<n;i++)a+=speedAt(S,S.key+(i+.5)*h)*h;return a;};
 K.clock=clock;K.speedAt=speedAt;
 K.pre=(dt)=>{for(let k=dt;k>1e-9;){const h=Math.min(k,.045);step(h);k-=h;}};
-K.begin=(S,T0)=>{K.shot=S;K.near=S.near||0;K.shutter=S.shutter;K.flash=0;K.expo=1;K.lampK=1;K.lamps=[];K.env=null;K.done={};seed(S.seed||7);
+K.begin=(S,T0)=>{K.shot=S;K.sub=K.was=null;K.lastT=undefined;if(K.rib)K.rib.clear();K.near=S.near||0;K.shutter=S.shutter;K.flash=0;K.expo=1;K.lampK=1;K.lamps=[];K.env=null;K.done={};seed(S.seed||7);
   K.look(S.look);APP.t=100+T0;const list=S.trucks(K,S);GAME.car.film=null;for(const o of K.A)if(o)o.film=null;
   K.list=[];const cars=list.map((d,i)=>{const t=i?K.A[i]:GAME.car;if(i)K.list.push(t);t.dark=!!d.dark;t.lampK=1;t.fx=null;K.paint(t,d.paint?{paint:d.paint,rim:d.rim||'#121214',clad:d.clad||'#0d0d0f'}:K.PAINT[i]);return t;});
   const pre=S.pre??2,warm=S.warm??9,s0=clock(S,T0-warm/30)-pre;K.F=list.map(d=>new Stunt(d));
@@ -175,6 +175,7 @@ K.picture=(T,dt=1/30)=>{const S=K.shot,s1=clock(S,T),h=Math.max(0,s1-K.s);APP.t+
   S.each&&S.each(K,s1,T);const cars=[GAME.car,...K.list],e=GAME.acc,keep=cars.map(t=>ahead(t,Math.max(0,Math.min(DT_,e))));
   const C=S.cam(K,T,s1,dt);let eye=C.eye.slice(),f=C.fwd||nrm(sub(C.at,eye));if(!C.free){const g=K.gy(eye[0],eye[2]),w=K.water(eye[0],eye[2]);eye[1]=Math.max(eye[1],g+.28,w>g?w+.22:-1e9);if(C.at)f=nrm(sub(C.at,eye));}
   const r=nrm(cross(f,[0,1,0])),u=cross(r,f),q=C.roll||0,up=C.up?nrm(add(C.up,f,-dot(C.up,f))):[0,1,2].map(i=>u[i]*Math.cos(q)+r[i]*Math.sin(q));
+  if(K.sub){const L=K.lensAt({eye,f,up,fov:C.fov||.9},T,s1);eye=L.eye;f=L.f;}   /* the slow camera looks through another spot of the lens every moment */
   window.__cam={eye,fwd:f,up,fov:C.fov||.9};
   K.C={eye,f,r:C.up?cross(f,up):r,u:up,fov:C.fov||.9};if(K.dry){cars.forEach((t,i)=>back(t,keep[i]));return s1;}
   if(K.first){K.settle(eye);K.first=false;for(const t of cars)t.drawPrev=null;}

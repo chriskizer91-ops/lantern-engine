@@ -77,7 +77,7 @@ About one second of work per picture, 30 pictures per second of film, shared bet
 | `engine/` | The listener, the two choreographers, the painter, the fireworks, the storm, the music maker |
 | `places/packed/` | Nine finished places, every lamp stored as its own layer of light |
 | `films/` | Two films made by hand: *The Light Comes Back* and *Midnight on the Ice* |
-| `drive/` | Driving films: stunts cut to a song, filmed inside the driving game Hollow Creek |
+| `drive/` | Driving films: stunts cut to a song, filmed inside the driving game Hollow Creek, also with a slow camera (many moments in one picture, focus pulls, ribbons of light) |
 | `blender/` | How the places, trees, houses and people were modelled |
 | `data/` | The people, the elk, the lettering |
 

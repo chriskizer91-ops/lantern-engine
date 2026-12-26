@@ -44,7 +44,7 @@ def words(a,T):
     q=S.get('credit')
     if q and q['a']-.5<T:
         w,L=letters('c',q['text'],'SemiBold',int(H*.041),.40);k=ss(q['a'],q['a']+.7,T)*(1-ss(q['b']-.6,q['b'],T))
-        d=ss(q['a']-.5,q['a']+.8,T);a[:]=255*np.clip(a/255,0,1)**(1+1.1*d)*(1-.14*d)      # the light goes down as the name comes up, shadows first, so the sun keeps its colour
+        d=ss(q['a']-.5,q['a']+.8,T)*(1-ss(q['b'],q['b']+.6,T))*q.get('dim',1);a[:]=255*np.clip(a/255,0,1)**(1+1.1*d)*(1-.14*d)      # the light goes down as the name comes up, shadows first, so the sun keeps its colour
         for x,im in L:put(a,im,W/2+x*(1+.02*(T-q['a'])),H*q.get('y',.5),k*.92)
 def bars(T):
     for a,b in G['show'].get('silences',[]):
@@ -58,14 +58,14 @@ def one(i):
         n=int(b);a[:n]=0;a[H-n:]=0;a[n]*=1-(b-n);a[H-1-n]*=1-(b-n)
     return np.clip(a+.5,0,255).astype(np.uint8).tobytes()
 if __name__=='__main__':
-    A=P.parse_args();show=json.load(open(f'{A.dir}/show.json'));d=f'{A.dir}/pictures';W,H=Image.open(f"{d}/{(round(float(A.part.split(':')[0])*FPS) if A.part else 0):05d}.jpg").size;n0,n1=0,round(show['end']*FPS)
+    A=P.parse_args();show=json.load(open(f'{A.dir}/show.json'));d=f'{A.dir}/pictures';W,H=Image.open(f"{d}/{(round(float(A.part.split(':')[0])*FPS) if A.part else int(np.ceil(show.get('start',0)*FPS-1e-6))):05d}.jpg").size;n0,n1=int(np.ceil(show.get('start',0)*FPS-1e-6)),int(np.ceil(show['end']*FPS-1e-6)) if 'start' in show else round(show['end']*FPS)
     if A.part:n0,n1=(round(float(x)*FPS) for x in A.part.split(':'))
     gone=[i for i in range(n0,n1) if not os.path.exists(f'{d}/{i:05d}.jpg')]
     if gone:sys.exit(f'{len(gone)} pictures are missing, the first is {gone[0]}')
     name=A.name or show['name'];out=f'{A.dir}/{name}.mp4';wav=f'{A.dir}/song.wav'
     if not os.path.exists(wav):subprocess.run(['ffmpeg','-v','error','-y','-i',A.song,'-ar','48000','-ac','2',wav],check=True)
     x=['-c:v','libx264','-preset','medium','-crf',str(A.crf),'-maxrate','14M','-bufsize','28M','-tune','film','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-g','60','-c:a','aac','-b:a','256k','-movflags','+faststart']
-    f=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(n0/FPS),'-t',str((n1-n0)/FPS),'-i',wav,'-map','0:v','-map','1:a','-vf','scale=out_color_matrix=bt709:out_range=tv',*x,out+'.new.mp4'],stdin=subprocess.PIPE)
+    f=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(n0/FPS),'-t',str((n1-n0)/FPS),'-i',wav,'-map','0:v','-map','1:a',*(['-af',f'afade=t=in:d=.05,afade=t=out:st={(n1-n0)/FPS-.4}:d=.4'] if n0 or n1<round(show['end']*FPS) else []),'-vf','scale=out_color_matrix=bt709:out_range=tv',*x,out+'.new.mp4'],stdin=subprocess.PIPE)
     with Pool(os.cpu_count(),setup,(d,show,W,H)) as p:
         for k,b in enumerate(p.imap(one,range(n0,n1),4)):
             f.stdin.write(b)

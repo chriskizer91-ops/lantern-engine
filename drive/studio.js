@@ -16,6 +16,14 @@ exports.patched=()=>{const f=exports.findGame(),o=path.join(os.tmpdir(),'drive-s
   /* reflections in finer steps than a game can afford: without this a mirrored truck is made of dots */
   r("for(int i=0;i<56;i++){if(i>=uSteps)break;","for(int i=0;i<150;i++){if(i>=uSteps)break;");
   r("dt=max(.2,t*(flat_?(uSteps>40?.13:.24):uSteps>40?.105:.16));","dt=max(.2,t*(uSteps>100?.045:flat_?(uSteps>40?.13:.24):uSteps>40?.105:.16));");
+  /* the slow camera (slow.js): its own shake for clean edges, a sharper sum of the four dots around each dot, and a stop before the glow and the exposure where it collects the light */
+  r("const j = JIT[this.frameN % (this.scale < .8 ? 32 : 8)];","const j = S.jit || JIT[this.frameN % (this.scale < .8 ? 32 : 8)];");
+  r("float w=exp(-2.29*dot(dd,dd));","float w=exp(-(2.29+uSharp)*dot(dd,dd));");
+  r("      po.taaU.uJit = this.jit;","      po.taaU.uJit = this.jit;po.taaU.uSharp = S.jit ? 2.2 : 0;");
+  r("      const Pb = G.use(this.P.bdown);","      if (S.collect && S.collect(S)) {this.prevVP = this.VPnj;this.frameN++;return;}\n      const Pb = G.use(this.P.bdown);");
+  /* and grain that fills every dot evenly over the moments of one picture (dark glass, leaves, fog, reflections) */
+  const G0='float ign(vec2 px,int fr){px+=5.588238*float(fr&63);return fract(52.9829189*fract(.06711056*px.x+.00583715*px.y));}';if(s.split(G0).length!==3)throw Error('the grain has moved');
+  s=s.split(G0).join('float ign(vec2 px,int fr){float k=0.;if(fr>65535){k=float(fr&65535)*.61803399;fr=fr>>16;}px+=5.588238*float(fr&63);return fract(52.9829189*fract(.06711056*px.x+.00583715*px.y)+k);}');
   const n=o+'.'+process.pid;fs.writeFileSync(n,s);fs.renameSync(n,o);return o;};
 exports.open=async({W=1920,H=864,quality='high',log=()=>{}}={})=>{
   /* Mesa's software renderer is about five times faster than Chrome's own; without it, Chrome's */
@@ -32,5 +40,5 @@ exports.open=async({W=1920,H=864,quality='high',log=()=>{}}={})=>{
   await ev("mltSand();GAME.car.build.key!=='crawler'&&mlSuvKind(GAME.car)!=='crawler'&&mlSuvSet('crawler');1");
   await until('the ground',()=>p.evaluate(()=>{const l=__ml.land();return !!(l.soil&&l.at)||!!l.no;}));
   await until('the truck',()=>ev('!!hcLow(GAME.car.bi)&&!!hcLow(GAME.car.bi).far'));
-  await ev(fs.readFileSync(path.join(HERE,'kit.js'),'utf8'));
+  for(const f of ['kit.js','slow.js'])await ev(fs.readFileSync(path.join(HERE,f),'utf8'));
   return {page:p,ev,close:()=>b.close(),software:mesa?'mesa':'chrome'};};
