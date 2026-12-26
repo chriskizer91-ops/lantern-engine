@@ -20,7 +20,7 @@ class Film:
         f.ex=7.6*k;f.spr=smoke([c for c in SMK(sc)],T,.55,.030,6,1.15,.030,7.,10.,.22)+flames(sc,'fire',.9,T,1.5,1.3)+embers(sc.lamps['fire']['p'],T,10,4,.35,4.5)
     def adapt(s,f,T):
         """the camera closes its eye a little when the sky is bright"""
-        sh=SHOWS.get(f.p)
+        sh=showof(scene(f.p),f.p) if f.p in Show.AIM else None      # made here if need be: else the first picture of every worker is too bright
         if sh is None:return
         W=np.exp(-np.arange(16)/7.)*np.minimum((np.arange(16)+1)/4.,1);q=float(sum(w*sh.light(T-k*.06).sum() for k,w in enumerate(W))/W.sum());f.ex*=1/(1+.045*q)
     def lake(s,a,b,V,l0=-.3,l1=.3,extra=None):

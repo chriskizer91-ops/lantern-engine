@@ -27,7 +27,9 @@ def listen(path,verbose=True,meter=None,bpm=None):
     a=act-act.mean();n=1<<int(np.ceil(np.log2(2*T)));ac=np.fft.irfft(np.abs(np.fft.rfft(a,n))**2)[:int(FR*6)]/(a@a+1e-9);lag=np.arange(len(ac));lo,hi=int(FR*60/210),int(FR*60/52);sc=np.zeros(hi+1)
     for L in range(lo,hi+1):
         q=lambda k:np.interp(L*k,lag,ac);sc[L]=q(1)+.6*q(2)+.45*q(4)+.25*q(3)-.35*q(.5)*0;sc[L]*=math.exp(-.5*(math.log2((60*FR/L)/112.)/.75)**2) if not bpm else math.exp(-.5*(math.log2((60*FR/L)/bpm)/.05)**2)
-    best=int(np.argmax(sc));C=ct.CDLL(BUILD+'/listen.so');fp=lambda v:np.ascontiguousarray(v,np.float32).ctypes.data_as(ct.c_void_p)
+    best=int(np.argmax(sc))
+    if best<lo or act.max()<1e-6:best=int(round(FR*60/(bpm or 100.)))    # silence, or one steady tone: no beat to find, so an ordinary one is assumed
+    C=ct.CDLL(BUILD+'/listen.so');fp=lambda v:np.ascontiguousarray(v,np.float32).ctypes.data_as(ct.c_void_p)
     # walk through the song in thirds of a look, so that no tempo falls between two steps
     U=3 if best<45 else 2;lo2,hi2=int(best*U*.80),int(math.ceil(best*U*1.25));fa=np.interp(np.arange(T*U)/U,np.arange(T),act);pri=np.log(np.exp(-.5*((np.log2(np.arange(lo2,hi2+1)/(best*U)))/.13)**2)+1e-6);o=np.zeros(T*U,np.int32);k=C.beats(fp(fa),T*U,lo2,hi2,ct.c_float(200.),fp(pri),14,o.ctypes.data_as(ct.c_void_p));b=o[:k][::-1].astype(float)/U
     # settle each beat on the exact start of the sound, then smooth out the wobble

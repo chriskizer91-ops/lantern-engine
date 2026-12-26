@@ -77,7 +77,7 @@ CACHE={}
 class Scene:
     def __init__(s,n):
         J=s.J=json.load(open(READY+f'/{n}.json'));s.n=n;s.W,s.H=J['W'],J['H'];s.G=J['groups'];L=lambda k:np.load(READY+f'/{n}_{k}.npy',mmap_mode='r');s.lay=L('lay');s.alb=L('alb');s.nrm=L('nrm');s.z=L('z');s.al=L('al');M=np.array(J['M']);s.cam=f32(M[:3,3]);s.R=f32(M[:3,:3].T.copy());s.th=math.tan(math.radians(J['fov'])/2);s.tw=s.th*s.W/s.H
-        s.h=ct.c_void_p(C.scene_new(s.W,s.H,F_(s.tw),F_(s.th),P(s.cam),P(s.R),P(s.z),P(s.al),P(s.alb),P(s.nrm),len(s.G),P(s.lay)));g=np.load(READY+f'/{n}_grid.npz');s.grid=dict(zip(s.G,g['grid']));s.gc=dict(zip(s.G,J['gc']));s.hz=g['hz'];s.hg=J['hg'];s.moon=J['moon'];s.sun=J.get('sun');s.lamps={}
+        s.h=ct.c_void_p(C.scene_new(s.W,s.H,F_(s.tw),F_(s.th),P(s.cam),P(s.R),P(s.z),P(s.al),P(s.alb),P(s.nrm),len(s.G),P(s.lay)));g=np.load(READY+f'/{n}_grid.npz');s.grid=dict(zip(s.G,g['grid']));s.gc=dict(zip(s.G,J['gc']));s.hz=np.maximum(g['hz'],0) if n=='K' else g['hz'];s.hg=J['hg'];s.moon=J['moon'];s.sun=J.get('sun');s.lamps={}
         for l in J['lamps']:s.lamps.setdefault(l['g'],l)
         s.amb0=float(np.percentile(s.grid['night'],12))
         def power(l):
@@ -195,7 +195,7 @@ def paint(f):
     if S:S=f32(S);C.sprites(sc.h,P(v),OW,OH,F_(t),len(S),P(S),P(out),P(zo),F_(.32))
     if f.snow>0:
         L=f32([[*lp[j],li[j],li[j]*.5,li[j]*.185] for j in range(3) if li[j]>0]+[l for l in lans if l[3]>0][:8]+f.lights or np.zeros((0,6)));C.snow(sc.h,P(v),OW,OH,F_(t),int(f.snow),P(f32(f.snowamb)),P(f32(f.wind)),len(L),P(L),F_(f.snowfocus),F_(f.snowscale),P(out),P(zo))
-    T0=tick('sprites',T0);bl=bloom(out);T0=tick('bloom',T0);C.finish(P(out),P(np.ascontiguousarray(bl)),OW,OH,F_(f.ex),F_(f.bk),P(f32(f.fade)),int(t*3000)&0xffffff,F_(f.grain),F_(f.sat),P(u8))
+    T0=tick('sprites',T0);np.nan_to_num(out,copy=False);bl=bloom(out);T0=tick('bloom',T0);C.finish(P(out),P(np.ascontiguousarray(bl)),OW,OH,F_(f.ex),F_(f.bk),P(f32(f.fade)),int(t*3000)&0xffffff,F_(f.grain),F_(f.sat),P(u8))
     T0=tick('finish',T0)
     for tx in f.text:tx(u8)
     return u8

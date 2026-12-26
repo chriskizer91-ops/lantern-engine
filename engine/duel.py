@@ -251,7 +251,7 @@ def film(M,title=None,by=None,end=None,elk=None,seed=7,fps=30):
     F=Film([dict(t=-60.,w='sky',kind='pip',u=0.,v=.5,c='white',c2='white',r=.3)],total,None,fps,[(rev[0]+1.,(0,90)),(big[0],(0,60))]);F.story=st;F.M=M;bars=np.array(M['bars'] or [0.])
     SKR=np.array([[.30,.02,.05],[1.35,.055,.05],[.55,.02,.10]]);SKI=np.array([[.10,.16,.30],[.10,.30,.52],[.10,.24,.60]]);calm=lambda T:ss(t3+.25,t3+1.6,T)
     def common(f,sc,T,n):
-        h=st.heat(T)*(1-(T>=t3));g=min(T/big[0],1.);k=st.punch(T,k=6.);S,fl,amp=strike(sc,st,T,n)
+        h=st.heat(T)*(1-(T>=t3));g=min(T/max(big[0],1.),1.);k=st.punch(T,k=6.);S,fl,amp=strike(sc,st,T,n)
         if T>shut-.05:S,amp=None,0.;fl=fl*0
         w=swell(T);f.flash=fl*.62;f.skym=lerp(SKI,SKR,h);f.aur=(.50*(1-h)+h*(.26+.26*g+.08*k))*(1. if n=='K' else .8);f.star=.9*(1-h)+.12;f.snowt=st.snow(T);f.wind=(3.4,.8);f.snow=int(mix(520,2600,h))*(1 if n!='E' else .6);f.snowamb=lerp((.020,.027,.042),(.018,.012,.016),h)*1.3;f.sat=mix(.80,1.05,h);f.zen=np.array([.0005,.0010,.0034])*(1-h)+np.array([.0009,.0003,.0006])*h+amp*np.array([.004,.006,.010]);f.hor=np.array([.005,.009,.021])*(1-h)+np.array([.012,.0026,.0028])*h+amp*np.array([.008,.010,.017]);f.haze=np.array([.0050,.0090,.018])*(1-h)+np.array([.0070,.0022,.0028])*h+amp*np.array([.003,.004,.007]);f.deep=[]
         if S is not None:f.deep=[lambda sc,v,t,out,zo,ice:(S_.segs(sc.h,P(v),OW,OH,len(S),P(S),P(out),P(zo),0,F_(0),4,F_(1.),F_(.9*OW/1920)),None)[1]]
@@ -346,7 +346,7 @@ def film(M,title=None,by=None,end=None,elk=None,seed=7,fps=30):
         F.shot('H',a,b,go)
     def faces(a,b,V=None):
         def go(f,sc,t,T):
-            fire_circle(f,sc,T,t+30);f.people=[Shifted(m,a) for m in f.people];h=st.heat(T);g=min(T/big[0],1);k=st.punch(T,k=5.);fl=strike(Place('K'),st,T,'K')[1];f.fwL=fl*.9+np.array([.14,.010,.005])*h*(.8+1.6*k)+skylight(T,h)*.42;f.fwk=2.0;f.skyk=.4;f.hero=.022;f.folk=.008;f.I=dict(night=.30,aur=np.array(lerp([.5,.6,.9],[1.1,.07,.05],h)),fire=np.array([.045,.012,.007])*(1+.6*k*h),lamps=np.array([.06,.02,.013]));f.snowt=st.snow(T);f.wind=(3.,.6);f.snow=1100;f.sat=.85
+            fire_circle(f,sc,T,t+30);f.people=[Shifted(m,a) for m in f.people];h=st.heat(T);g=min(T/max(big[0],1.),1);k=st.punch(T,k=5.);fl=strike(Place('K'),st,T,'K')[1];f.fwL=fl*.9+np.array([.14,.010,.005])*h*(.8+1.6*k)+skylight(T,h)*.42;f.fwk=2.0;f.skyk=.4;f.hero=.022;f.folk=.008;f.I=dict(night=.30,aur=np.array(lerp([.5,.6,.9],[1.1,.07,.05],h)),fire=np.array([.045,.012,.007])*(1+.6*k*h),lamps=np.array([.06,.02,.013]));f.snowt=st.snow(T);f.wind=(3.,.6);f.snow=1100;f.sat=.85
             for q in f.spr:
                 if q[8]==1:q[6]*=.6;q[5]*=.65;q[4]*=.8
             f.ex=auto_ex(sc,dict(night=.34,aur=.8,fire=.085,lamps=.5),.55);f.view=lerpk(V or [(0,(-.10,.02,.72)),(b-a,(.06,.03,.62))],t);f.lean=(mix(-.05,.05,t/(b-a)),0)

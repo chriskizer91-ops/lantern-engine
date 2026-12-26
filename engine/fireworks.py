@@ -27,7 +27,7 @@ def pattern(kind,r,txt=None):
         P=[(math.cos(a)*.46,math.sin(a)*.46-.10) for a in np.linspace(0,math.pi,36)]+[(x,-.14) for x in np.linspace(-.95,.95,44)]
         for k in range(7):a=math.pi*(k+.5)/7;P+=[(math.cos(a)*q,math.sin(a)*q-.10) for q in np.linspace(.62,.96,7)]
         P+=[(x,-.34+.035*math.sin(x*16)) for x in np.linspace(-.55,.55,24)];return np.array(P)
-    big=len(txt)>2;im=Image.new('L',(900,600),0);d=ImageDraw.Draw(im);sz=350 if big else 620
+    big=len(txt)>2;im=Image.new('L',(900,600),0);d=ImageDraw.Draw(im);sz=350 if big else 620;sz=min(sz,int(sz*850/max(font('cg600',sz).getlength(txt),1)))      # long words get smaller instead of losing their ends
     try:d.text((450,300),txt,font=font('cg600',sz),fill=255,anchor='mm',features=['lnum'])
     except Exception:d.text((450,300),txt,font=font('cg600',sz),fill=255,anchor='mm')
     a=cv2.dilate((np.asarray(im)>120).astype(np.uint8),np.ones((3,3) if big else (9,9),np.uint8));P=[];st=8.6 if big else 13.5;ed=cv2.erode(a,np.ones((3,3),np.uint8),iterations=2 if big else 3)
@@ -36,11 +36,12 @@ def pattern(kind,r,txt=None):
         if L[-1]<20:continue
         for u in np.linspace(0,L[-1],max(int(L[-1]/st),3),endpoint=False):P.append([np.interp(u,L,c[:,0]),np.interp(u,L,c[:,1])])
     ys,xs=np.where(cv2.erode(ed,np.ones((3,3),np.uint8),iterations=3));g=np.random.default_rng(3)
+    n=len(P);Q=np.empty((max(n,900)+1,2));Q[:n]=np.array(P).reshape(-1,2)      # one growing table: the same dots as before, much sooner
     for i in g.permutation(len(ys)):
-        p=np.array([xs[i],ys[i]],float)
-        if np.min(np.hypot(*(np.array(P)-p).T))>st*1.02:P.append(p)
-        if len(P)>=900:break
-    P=np.array(P);return np.c_[(P[:,0]-450)/450,-(P[:,1]-300)/450]
+        p=(float(xs[i]),float(ys[i]))
+        if n==0 or np.hypot(Q[:n,0]-p[0],Q[:n,1]-p[1]).min()>st*1.02:Q[n]=p;n+=1
+        if n>=900:break
+    P=Q[:n];return np.c_[(P[:,0]-450)/450,-(P[:,1]-300)/450]
 _PT={}
 class Shell:
     __slots__=('p','a','b','light','pos','dur','big','lt','t0','kind','R','side')
@@ -61,7 +62,7 @@ class Show:
                     d=dict(H=95.,E=190.)[n];h=h0+math.radians(A['az'][0]+(q['i']-4)/4*A['az'][1]*1.05);e=math.radians(dict(H=5.,E=-3.)[n]);c=cam+d*np.array([math.sin(h)*math.cos(e),math.cos(h)*math.cos(e),math.sin(e)])
                 rt=np.array([math.cos(h0),-math.sin(h0),0.]);up=np.array([0,0,1.]);F=np.cross(up,rt);occ=0.;sc_=q['r']*A['rk']**.75
             s.add(q,kd,c,sc_,rt,up,F,g,occ,pxk,n)
-        s.stars=f32(np.concatenate(s.stars));s.P=f32(np.array([x.p for x in s.S]));s.a=np.array([x.a for x in s.S]);s.b=np.array([x.b for x in s.S])
+        s.stars=f32(np.concatenate(s.stars) if s.stars else np.zeros((0,10)));s.P=f32(np.array([x.p for x in s.S]));s.a=np.array([x.a for x in s.S]);s.b=np.array([x.b for x in s.S])
     def star(s,d,sp,o=None,dl=None,g=None):
         n=len(d);a=np.zeros((n,10));a[:,:3]=d;a[:,3]=sp;a[:,4:7]=0 if o is None else o;a[:,7]=0 if dl is None else dl;a[:,8:10]=g.random((n,2));i=s.nst;s.stars.append(a);s.nst+=n;return i,n
     def push(s,kd,c,R,t,st,c0,c1,g,occ,px,**k):
@@ -239,7 +240,7 @@ def paint(f):
     for h in getattr(f,'near',[]):h(sc,v,t,out,zo,None)
     st_=getattr(f,'snowt',None);st_=t if st_ is None else st_
     if f.snow>0:Lg=f32([l for l in lans if l[3]>0][:8] or np.zeros((0,6)));C.snow(sc.h,P(v),OW,OH,F_(st_),int(f.snow),P(f32(f.snowamb)),P(f32(f.wind)),len(Lg),P(Lg),F_(f.snowfocus),F_(f.snowscale),P(out),P(zo))
-    T0=tick('sprites',T0);bl=bloom(out);T0=tick('bloom',T0);C.finish(P(out),P(np.ascontiguousarray(bl)),OW,OH,F_(f.ex),F_(f.bk),P(f32(f.fade)),int(t*3000)&0xffffff,F_(f.grain),F_(f.sat),P(u8));tick('finish',T0)
+    T0=tick('sprites',T0);np.nan_to_num(out,copy=False);bl=bloom(out);T0=tick('bloom',T0);C.finish(P(out),P(np.ascontiguousarray(bl)),OW,OH,F_(f.ex),F_(f.bk),P(f32(f.fade)),int(t*3000)&0xffffff,F_(f.grain),F_(f.sat),P(u8));tick('finish',T0)
     for tx in f.text:tx(u8)
     return u8
 tick=En.tick;PROF=En.PROF
