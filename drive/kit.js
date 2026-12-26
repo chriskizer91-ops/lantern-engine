@@ -22,7 +22,7 @@ const qm=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1
   qE=(y,p,r)=>qm(qm(qa([0,1,0],y),qa([0,0,1],p)),qa([1,0,0],r)),
   slerp=(a,b,t)=>{let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3],k=1;if(d<0){d=-d;k=-1;}let u,v;if(d>.9995){u=1-t;v=t;}else{const o=Math.acos(d),so=Math.sin(o);u=Math.sin((1-t)*o)/so;v=Math.sin(t*o)/so;}v*=k;const q=[0,1,2,3].map(i=>a[i]*u+b[i]*v),l=Math.hypot(...q);return q.map(x=>x/l);};
 const yawOf=M=>Math.atan2(-M[6],M[0]);
-Object.assign(K,{add,sub,dot,cross,len,nrm,mix,cl,ss,s5,wrap,noise,qE,yawOf});
+Object.assign(K,{add,sub,dot,cross,len,nrm,mix,cl,ss,s5,wrap,noise,qE,yawOf,qm,qa});
 const Go={y:0,n:[0,1,0],surf:''};
 K.gy=(x,z)=>{RANCH.world.groundAt(x,z,Go);return Go.y;};
 K.water=(x,z)=>{const w=mlWL(x,z);return w>-90?w+MLS.h0:-1e9;};
@@ -123,8 +123,9 @@ R.Q.fogSteps=56;R.Q.ssr=140;   /* light in the air and mirrors: fine steps, no d
   E.expoBias*=Math.max(.002,K.expo);if(K.env)K.env(E);return E;};}
 /* lamps: the roof pods really light the road, on every truck; and any lamp a shot asks for */
 {const c0=carLights;carLights=function(t,L){const keep=APP.lights;APP.lights=keep&&!t.dark;c0(t,L);if(L.headlights)L.headlights.col=L.headlights.col.map(v=>v*K.lampK);APP.lights=keep;
-  if(keep)for(const o of [t,...K.list]){if(o.dark||L.dyn.length>=13)continue;const M=o.M,x=-.13-o.cg[0],y=2.2-o.cg[1],k=(K.L.pods??1)*K.lampK*(o.lampK??1);if(k>.01)L.dyn.push({pos:[0,1,2].map(a=>o.p[a]-RO[a]+M[a*3]*x+M[a*3+1]*y),r:60,col:[620*k,570*k,500*k],type:1,dir:nrm([M[0]-M[1]*.12,M[3]-M[4]*.12,M[6]-M[7]*.12]),cosO:Math.cos(.5)});}
-  for(const q of K.lamps||[])if(L.dyn.length<16)L.dyn.push(Object.assign({},q,{pos:[q.p[0]-RO[0],q.p[1]-RO[1],q.p[2]-RO[2]]}));};}
+  for(const q of K.lamps||[])if(L.dyn.length<16)L.dyn.push(Object.assign({},q,{pos:[q.p[0]-RO[0],q.p[1]-RO[1],q.p[2]-RO[2]]}));
+  if(keep)for(const o of [t,...K.list]){if(o.dark||L.dyn.length>=16)continue;const M=o.M,x=-.13-o.cg[0],y=2.2-o.cg[1],k=(K.L.pods??1)*K.lampK*(o.lampK??1);if(k>.01)L.dyn.push({pos:[0,1,2].map(a=>o.p[a]-RO[a]+M[a*3]*x+M[a*3+1]*y),r:60,col:[620*k,570*k,500*k],type:1,dir:nrm([M[0]-M[1]*.12,M[3]-M[4]*.12,M[6]-M[7]*.12]),cosO:Math.cos(.5)});}
+  };}
 
 /* ---------- the renderer: roll, near things, every shadow every picture, clean cuts ---------- */
 {const m0=camMats,n0=sasNear;camMats=(c,a)=>{const q=window.__cam;if(q&&q.up)c.up=q.up.slice();return m0(c,a);};sasNear=()=>K.near||n0();}
@@ -156,7 +157,7 @@ const speedAt=(S,T)=>{const w=S.warp;if(!w)return 1;if(typeof w==='number')retur
 const clock=(S,T)=>{const n=Math.max(1,Math.ceil(Math.abs(T-S.key)*240)),h=(T-S.key)/n;let a=0;for(let i=0;i<n;i++)a+=speedAt(S,S.key+(i+.5)*h)*h;return a;};
 K.clock=clock;K.speedAt=speedAt;
 K.pre=(dt)=>{for(let k=dt;k>1e-9;){const h=Math.min(k,.045);step(h);k-=h;}};
-K.begin=(S,T0)=>{K.shot=S;K.near=S.near||0;K.shutter=S.shutter;K.flash=0;K.expo=1;K.lampK=1;K.lamps=[];K.env=null;K.done={};seed(S.seed||7);
+K.begin=(S,T0)=>{K.shot=S;K.near=S.near||0;K.shutter=S.shutter;K.flash=0;K.expo=1;K.lampK=1;K.lamps=[];K.props=[];K.env=S.env||null;K.done={};seed(S.seed||7);
   K.look(S.look);APP.t=100+T0;const list=S.trucks(K,S);GAME.car.film=null;for(const o of K.A)if(o)o.film=null;
   K.list=[];const cars=list.map((d,i)=>{const t=i?K.A[i]:GAME.car;if(i)K.list.push(t);t.dark=!!d.dark;t.lampK=1;t.fx=null;K.paint(t,d.paint?{paint:d.paint,rim:d.rim||'#121214',clad:d.clad||'#0d0d0f'}:K.PAINT[i]);return t;});
   const pre=S.pre??2,warm=S.warm??9,s0=clock(S,T0-warm/30)-pre;K.F=list.map(d=>new Stunt(d));
@@ -202,5 +203,9 @@ K.stand=(eye,fov,opt={})=>(K,T,s,dt)=>{const g=x=>typeof x==='function'?x(T,s):x
 K.bolt=(o,a,fov,opt={})=>(K,T,s,dt)=>{const g=x=>typeof x==='function'?x(T,s):x,t=car(opt.car||0),M=t.M,P=v=>[0,1,2].map(i=>t.p[i]+M[i*3]*v[0]+M[i*3+1]*v[1]+M[i*3+2]*v[2]),k=opt.level||0;const U=nrm(mix([M[1],M[4],M[7]],[0,1,0],k));return {eye:P(g(o)),at:P(g(a)),fov:g(fov),up:U,roll:0,free:true};};
 /* the drums, as a push that swells to the hit and dies away: K.hits is [[T,strength]...] */
 K.hits=[];K.thump=T=>{let a=0;for(const [t,k] of K.hits){const d=T-t;if(d>-.05&&d<.5)a+=k*(d<0?1+d/.05:Math.exp(-d*9));}return a;};
+/* a file of the lantern-engine folder: await K.file('out/skies/dusk.bin') -> ArrayBuffer */
+K.file=async f=>{const r=await fetch('https://lantern.files/'+f);if(!r.ok)throw Error('no such file: '+f);return r.arrayBuffer();};
+/* a trial picture: one truck driving straight, any look, any camera, after n pictures.  {look,u,v,yaw,V,trucks,cam,each,env,n,T} */
+K.still=o=>{const T=o.T||10,n=o.n??10,S=Object.assign({id:'still',a:T,b:T+9,key:T,look:{},trucks:()=>[{path:s=>[(o.u||0)+Math.cos(o.yaw||0)*(o.V??12)*s,(o.v||0)-Math.sin(o.yaw||0)*(o.V??12)*s],face:(o.V===0?(o.yaw||0):undefined)}]},o);K.begin(S,T);for(let i=0;i<n;i++)K.picture(T+i/30);return K.grab(T+n/30);};
 return 'kit ready';
 })()
