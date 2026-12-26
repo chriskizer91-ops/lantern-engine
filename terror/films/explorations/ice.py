@@ -24,7 +24,7 @@ class Out(Ice):
     """he walks out onto the ice with his block. the ice sings"""
     name='out';a,b=0.,2.95
     def draw(s,T):
-        w=s.w;s.quiet(T);u=min(T,2.15);z0=HERE_+[0,0,-1.15];q=ss(-.4,2.3,u)*1.30-.05;stop=ss(2.10,2.24,T);h=math.exp(-max(T-2.1,0)/.18)*(T>2.1);at=z0+[0,.02*h*math.sin(min(max((T-2.1)/.2,0),1)*math.pi),q*1.0];P=Tr.walk(u/1.2+.05,at,.05,stride=.085,smile=mix(.7,-.6,stop),open=1.05+.25*h,spike=.6+.9*h);P.hands=[(-.060,.085,.150),(.060,.085,.150)];P.gaze=tuple(mix((.35*math.sin(T*2.2),.05),(0,-.95),ss(2.25,2.5,T)));P.lean=P.lean+.20*ss(2.3,2.7,T);p=P.out(np.array([0,.092,.165]))
+        w=s.w;s.quiet(T);u=min(T,2.15);z0=HERE_+[0,0,-1.15];q=ss(-.4,2.3,u)*1.30-.05;stop=ss(2.10,2.24,T);h=math.exp(-max(T-2.1,0)/.18)*(T>2.1);at=z0+[0,.02*h*math.sin(min(max((T-2.1)/.2,0),1)*math.pi),q*1.0];P=Tr.walk(u/1.2+.05,at,.05,stride=.085,smile=mix(.7,-.6,stop),open=1.05+.25*h,spike=.6+.9*h);P.hands=[(-.056,.122,.150),(.056,.122,.150)];P.gaze=tuple(mix((.35*math.sin(T*2.2),.05),(0,-.95),ss(2.25,2.5,T)));P.lean=P.lean+.20*ss(2.3,2.7,T);p=P.out(np.array([0,.078,.172]))
         L=s.tiny(P,p,1.+.5*h,.05,open=1.,gaze=(.2*math.sin(T*1.7),.2),lean=.0);w.lamps([L,(tuple(at+[-.55,.50,.85]),.10,(.16,.24,.30),0.)]);w.commit();k=ss(0,2.95,T);return look(HERE_+mix([.42,.13,1.15],[.34,.16,1.02],k),HERE_+mix([-.02,.30,-.6],[.0,.20,-.1],k),mix(62,54,k),lens=.0015,near=.05,focus=mix(1.7,1.05,k))
 class Down(Ice):
     """he looks down. bubbles, cracks, and something that is not a stone"""

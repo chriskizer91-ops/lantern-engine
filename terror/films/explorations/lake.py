@@ -30,7 +30,7 @@ def build():
     s=90.;add([[-s,0,-s],[s,0,-s],[s,0,s],[-s,0,s]],np.array([[0,2,1],[0,3,2]]),(1,1,1),0,np.tile([0.,1,0],(4,1)))
     v=z['v']/65535.*(hi-lo)+lo+SHIFT;w=z['wear']/255.;c=np.array([.66,.60,.50])*(.42+.58*w[:,:1])*(1-.35*w[:,1:2]*[.6,.8,1.]);add(v,z['f'],c,2,norm(z['n'].astype(float)))
     g=np.linspace(-24,24,220);X,Z=np.meshgrid(g,g,indexing='ij');Y=-4.42+.16*bumps(X,Z,.5,1)+.05*bumps(X,Z,2.6,2);add(*grid(X,Z,Y),(.085,.090,.080),1)
-    r=np.random.default_rng(3);a=np.linspace(0,2*np.pi,241);q=np.r_[26,28,30,33,37,42,48,55,64,75,88,104,120.];A_,Q=np.meshgrid(a,q,indexing='ij');X,Z=Q*np.cos(A_),Q*np.sin(A_);h=lambda X,Z:np.clip((np.hypot(X,Z)*(1+.10*np.sin(np.arctan2(Z,X)*3+1)+.06*np.sin(np.arctan2(Z,X)*7))-27)/70,0,1)**1.15*(24+9*bumps(X,Z,.035,5,3))+.25*bumps(X,Z,.3,6,2)*np.clip((np.hypot(X,Z)-27)/8,0,1)-.03+.35*np.clip((np.hypot(X,Z)-26)/6,0,1)
+    r=np.random.default_rng(3);a=np.linspace(0,2*np.pi,241);q=np.r_[26,28,30,33,37,42,48,55,64,75,88,104,120.];A_,Q=np.meshgrid(a,q,indexing='ij');X,Z=Q*np.cos(A_),Q*np.sin(A_);h=lambda X,Z:np.clip((np.hypot(X,Z)*(1+.10*np.sin(np.arctan2(Z,X)*3+1)+.06*np.sin(np.arctan2(Z,X)*7))-27)/70,0,1)**1.15*(24+9*bumps(X,Z,.035,5,3))+.25*bumps(X,Z,.3,6,2)*np.clip((np.hypot(X,Z)-27)/8,0,1)+.02+.35*np.clip((np.hypot(X,Z)-26)/6,0,1)
     v,f=grid(X,Z,h(X,Z));add(v,f[:,::-1],(.60,.66,.76),3)
     T=[pine(r) for _ in range(6)]
     for k in range(1500):
