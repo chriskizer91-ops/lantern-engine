@@ -42,8 +42,9 @@ def words(a,T):
             u=ss(q['a']+.025*i,q['a']+.025*i+.28,T);s=T-q['a'];go=max(0,T-q['b']-.035*((i*7)%n));fade=1-ss(q['b']+.55,q['out']-.05,T)
             y=H*q.get('y',.80)+(1-u)*H*.05+H*.0055*np.sin(s*1.9+i*2.3)-H*.55*go*go;put(a,im,W/2+x*k0+go*(x/w)*W*.10,y,u*fade,.010*np.sin(s*1.3+i*1.7)*u+go*.25*np.sin(i*2.1))
     q=S.get('credit')
-    if q and q['a']<T:
-        w,L=letters('c',q['text'],'Medium',int(H*.036),.42);k=ss(q['a'],q['a']+.7,T)*(1-ss(q['b']-.6,q['b'],T))
+    if q and q['a']-.5<T:
+        w,L=letters('c',q['text'],'SemiBold',int(H*.041),.40);k=ss(q['a'],q['a']+.7,T)*(1-ss(q['b']-.6,q['b'],T))
+        d=ss(q['a']-.5,q['a']+.8,T);a[:]=255*np.clip(a/255,0,1)**(1+1.1*d)*(1-.14*d)      # the light goes down as the name comes up, shadows first, so the sun keeps its colour
         for x,im in L:put(a,im,W/2+x*(1+.02*(T-q['a'])),H*q.get('y',.5),k*.92)
 def bars(T):
     for a,b in G['show'].get('silences',[]):

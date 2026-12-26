@@ -182,6 +182,6 @@ function s0(a,b){return (T,s)=>mix(a,b,ss(0,2,s));}
 function down(h,fov){return (K,T,s,dt)=>{const q=K.ride(0,dt,4);return {eye:[q.p[0]+q.f[0]*2.5,q.p[1]+h,q.p[2]+q.f[2]*2.5],fwd:[0,-1,0],up:q.f,fov,free:true};};}
 function smoothY(K,x,z,dt){const y=K.gy(x,z);K.cs.sy=K.cs.sy===undefined?y:K.cs.sy+(y-K.cs.sy)*(1-exp(-(dt||.03)*4));return K.cs.sy;}
 /* what the last step writes over the pictures, and where the black bars close in */
-K.WORDS={name:'APESANTEUR',end:K.END,title:{text:'APESANTEUR',a:t(3.5),b:t(4),out:t(4)+1.25,y:.80},credit:{text:'NOISE PRODUCTIONS',a:153.35,b:156.5,y:.5},silences:[[Q1,D1],[Q2,D2],[Q3,D3],[Q4,D4],[Q5,D5]],bar:.115};
+K.WORDS={name:'APESANTEUR',end:K.END,title:{text:'APESANTEUR',a:t(3.5),b:t(4),out:t(4)+1.25,y:.80},credit:{text:'NOIZY STUDIO PRODUCTIONS',a:153.35,b:156.5,y:.5},silences:[[Q1,D1],[Q2,D2],[Q3,D3],[Q4,D4],[Q5,D5]],bar:.115};
 K.SHOTS=L;return JSON.stringify(L.map(S=>[S.id,+S.a.toFixed(3),+S.b.toFixed(3)]));
 })()

@@ -2,6 +2,8 @@
 
 Christopher (GitHub `chriskizer91-ops`) can't code and uses a phone. He sends a song or an idea; you run this and send back a finished video. Creative choices are yours unless he makes them. Explain in plain words, prove with pictures and simple numbers.
 
+Christopher's artist name is **noiz**, and every film is signed **NOIZY STUDIO PRODUCTIONS** (with a Z and a Y, never "Noise").
+
 ## Start (about half a minute)
 
 ```

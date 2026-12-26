@@ -6,7 +6,7 @@ Give it a song. It listens, finds the beat, the drums, the tune, the quiet parts
 
 This is the tool, not the videos. Every film it makes can be made again, or made differently, from what is in here.
 
-Made by Christopher (Noise Productions) and Claude, December 2026.
+The film tools of **Noizy Studio Productions**. Made by Christopher (noiz) and Claude, December 2026.
 
 ## How to use it (no code needed)
 
