@@ -117,6 +117,7 @@ K.LOOKS={};
 K.look=(o)=>{const b=typeof o==='string'?K.LOOKS[o]:o,B=b.like?Object.assign({},K.LOOKS[b.like]||TOD[b.like],b):b,base=TOD[B.base||'golden'];APP.tod=(B.night??base.night)>.5?'night':'golden';Object.assign(SKY,base,B);if(B.sunDir)SKY.sun=nrm(sunAt(...B.sunDir));SKY.draw=0;Object.assign(AIR,{fog:1,amb:1,key:1},B.air||{});
   APP.lights=!!B.lamps;WX.w=B.wx||0;WX.wet=B.wet||0;if(WX.w>.5||B.rain)rainInit();window.__rain=B.rain;Object.assign(LOOK,{sat:1,con:1,key:1,haze:1,hl:1,dust:1,rain:1,sun:1,moon:1,bloom:1,stars:1,beam:1},B.LOOK||{});R.probeFilled=0;K.L=B;};
 K.flash=0;K.expo=1;K.lampK=1;
+R.Q.fogSteps=56;R.Q.ssr=140;   /* light in the air and mirrors: fine steps, no dots */
 {const e0=envNow;envNow=function(){const E=e0(),f=K.flash||0;if(window.__rain!=null){E.rain=window.__rain;E.wet=Math.max(E.wet,Math.min(1,window.__rain*1.2));E.puddles=E.wet;}
   if(f){const c=[.72,.82,1];E.ambUp=E.ambUp.map((v,i)=>v+f*1.5*c[i]);E.skyZen=E.skyZen.map((v,i)=>v+f*.7*c[i]);E.skyHor=E.skyHor.map((v,i)=>v+f*1.2*c[i]);E.sunCol=E.sunCol.map((v,i)=>v+f*2.5*c[i]);}
   E.expoBias*=Math.max(.002,K.expo);if(K.env)K.env(E);return E;};}

@@ -13,7 +13,10 @@ exports.patched=()=>{const f=exports.findGame(),o=path.join(os.tmpdir(),'drive-s
   /* the full moon's seas, laid across its face (the game lays them flat along the ground, so a moon in the north came out striped), and a brighter moon */
   r("float maria=fbm(q.xz*2.+12.);","vec3 mx=normalize(cross(vec3(0.,1.,0.),uSunDir));vec2 mq=vec2(dot(q,mx),dot(q,cross(uSunDir,mx)));float maria=fbm(mq*1.55+vec2(12.3,7.1))*.8+fbm(mq*5.+3.)*.2;disc*=1.-.35*dot(mq,mq);");
   r("c+=uSunCol*disc*mix(40.,1.2,lunar)","c+=uSunCol*disc*mix(40.,3.,lunar)");
-  fs.writeFileSync(o+'.new',s);fs.renameSync(o+'.new',o);return o;};
+  /* reflections in finer steps than a game can afford: without this a mirrored truck is made of dots */
+  r("for(int i=0;i<56;i++){if(i>=uSteps)break;","for(int i=0;i<150;i++){if(i>=uSteps)break;");
+  r("dt=max(.2,t*(flat_?(uSteps>40?.13:.24):uSteps>40?.105:.16));","dt=max(.2,t*(uSteps>100?.045:flat_?(uSteps>40?.13:.24):uSteps>40?.105:.16));");
+  const n=o+'.'+process.pid;fs.writeFileSync(n,s);fs.renameSync(n,o);return o;};
 exports.open=async({W=1920,H=864,quality='high',log=()=>{}}={})=>{
   /* Mesa's software renderer is about five times faster than Chrome's own; without it, Chrome's */
   const mesa=['/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0','/usr/lib64/libEGL_mesa.so.0'].some(f=>fs.existsSync(f))&&!process.env.NO_MESA;

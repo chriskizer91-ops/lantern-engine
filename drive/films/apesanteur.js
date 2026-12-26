@@ -33,7 +33,7 @@ const pump=(hits,k=1)=>(s)=>{let a=0;for(const h of hits){const d=s-h;if(d>-.2&&
 const L=[];const shot=(id,a,b,o)=>{const S=Object.assign({id,a,b,key:a},o);L.push(S);return S;};
 const flight=(S,from,o={})=>Object.assign({a:K.clock(S,from),b:0},o);
 const landAll=(K,s,o)=>K.once('land',0.01,s,()=>{for(let i=0;i<=K.list.length;i++)K.land(K.car(i),o);});
-const strobe=(T,a,k=1)=>T<a?0:k*(exp(-(T-a)*16)+.7*(T>a+.12?exp(-(T-a-.12)*9):0));   /* lightning: two strokes, then gone */
+const strobe=(T,a,k=1)=>T<a?0:.62*k*(exp(-(T-a)*17)+.55*(T>a+.12?exp(-(T-a-.12)*10):0));   /* lightning: two strokes, then gone */
 const W=[0,-1800];   /* the salt */
 
 /* ==== 0:00 the wait ==== */
@@ -86,8 +86,8 @@ const braid=(u,v,yaw,V,A,P)=>[1,-1].map(k=>({path:go(u,v,yaw,V,s=>k*A*sin(2*PI*s
 shot('braid',t(20,3),t(22),{look:bl(-1.2,.11),trucks:()=>braid(-60,960,-PI/2,27,4.4,BAR),cam:(K,T,s,dt)=>{const p=[-60+noise2(T)*.2,0,960+27*s];p[1]=smoothY(K,p[0],p[2],dt);return {eye:[p[0]+2,p[1]+12.5,p[2]-17],at:[p[0],p[1]+.2,p[2]+3.5],fov:.62};}});
 const duo=(u,v,R,om,ph,sl)=>[0,PI].map(a=>({path:ring(u,v,R,om,ph+a),slip:-sl*Math.sign(om),spin:12}));
 shot('yin',t(22),t(23),{look:bl(.6,.16),trucks:()=>duo(300,-1700,7.6,1.85,.3,.78),cam:(K,T,s)=>({eye:[300,23-1.2*s,-1700],fwd:[0,-1,0],up:[cos(.4-s*.35),0,sin(.4-s*.35)],fov:.86,free:true})});
-const skipOn=[[0,1.5],[1.5,3],[3,4],[4,5.5]].map(([a,b])=>({a:a*BT+.10,b:b*BT,g:15,nose:.10}));
-shot('hops',t(23),t(24),{look:bl(PI/2,.05),trucks:()=>[{path:go(424,410,0,34),spin:8,air:[{a:-1.5*BT+.1,b:0,g:15,nose:.1},...skipOn]}],each:(K,s)=>{[0,1.5,3].forEach((b,i)=>K.once('h'+i,b*BT,s,()=>K.land(K.car(0),{n:200,speed:5,up:5})));},cam:K.track((T,s)=>[1.2-.6*s,12.5,.1],[.2,0,.1],.60,{k:3.2,thump:.1})});
+const skipOn=[[0,1.5],[1.5,3],[3,4],[4,5.5]].map(([a,b])=>({a:a*BT+.10,b:b*BT,g:18,nose:.10}));
+shot('hops',t(23),t(24),{look:bl(PI/2,.05),trucks:()=>[{path:go(431,410,0,34),spin:8,air:[{a:-1.5*BT+.1,b:0,g:15,nose:.1},...skipOn]}],each:(K,s)=>{[0,1.5,3].forEach((b,i)=>K.once('h'+i,b*BT,s,()=>K.land(K.car(0),{n:200,speed:5,up:5})));},cam:K.track((T,s)=>[1.2-.6*s,12.5,.1],[.2,0,.1],.60,{k:3.2,thump:.1})});
 const LK=(d,V,lat,back)=>go(140+cos(.42)*d,-102-sin(.42)*d,.42,V,lat,back);
 shot('lake',t(24),t(25),{look:bl(.42+PI-.2,.045),trucks:()=>[{path:LK(150,34),spin:9},{path:LK(150,34,s=>5.4-.8*s,4.5),spin:9}],each:(K,s)=>{K.once('a',0,s,()=>K.splash(K.car(0),1));K.once('b',.95,s,()=>K.splash(K.car(1),1));},cam:K.track((T,s)=>[13.5-1.3*s,-1.6,.05],[-2,2.7,.2],.66,{thump:.12})});
 const W2=[[t(25,.4),1],[t(25,1),.72],[t(25,3.2),.72],[t(26)-.1,1]],DN=(S,V,from,o={})=>{const w=-K.clock(S,from);return {path:go(708-V*w,1320,PI,s=>s<0?V*s:slow(V,V*.6,.5)(s),o.lat||0),spin:6,air:[flight(S,from,Object.assign({g:13},o))]};};
