@@ -78,7 +78,7 @@ In `blender/` (needs `pip install bpy pyoidn OpenEXR`): copy `sK.py`, build with
 
 Same listener, different painter: Christopher's driving game (the `Hollow-Creek-` repo, version 11) runs without a screen as a film set, and the trucks do exactly what the choreography says. First film: `films/apesanteur.js` ("Apesanteur", dark French rap, 95 bpm).
 
-Needs the `Hollow-Creek-` repo beside this one (or `HOLLOW_CREEK=` its folder), Playwright with Chromium, and `apt-get install -y libegl-mesa0 libgl1-mesa-dri` (Mesa draws about five times faster than Chrome's own software renderer). The game itself is never changed: a patched copy goes to the temp folder.
+Needs the `Hollow-Creek-` repo beside this one (or `HOLLOW_CREEK=` its folder), Playwright with Chromium, and `apt-get update; apt-get install -y libegl1 libgles2 libegl-mesa0 libgl1-mesa-dri` (Mesa draws about five times faster than Chrome's own software renderer; if one of the four is missing it is not used, and the log says "slow renderer"). The game itself is never changed: a patched copy goes to the temp folder.
 
 ```
 python3 lantern.py listen song.mp3
