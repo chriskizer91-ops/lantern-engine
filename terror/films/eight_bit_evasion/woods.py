@@ -3,7 +3,7 @@ import sys,os,time;HERE=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=
 from pine import *
 UNIT=.0075      # block sizes: 0 = 0.75 cm, 1 = 1.5, 2 = 3, 3 = 6, 4 = 12, 5 = 24, 6 = 48, 7 = 96
 # x and z of the box each size is cut in; how high it goes (bigger blocks need the treetops cut away, or it is night down there)
-BOX={1:[((-2.2,-.6,-2.0),(2.2,2.5,3.2),.4)],2:[((-3.8,-.7,-3.6),(3.8,3.0,4.6),.45)],3:[((-6.5,-.9,-7.),(6.5,3.8,6.5),.5)],4:[((-13,-1.2,-14),(13,5.,12),.5)],5:[((-22,-1.5,-24),(22,3.55,18),.42)],6:[((-24,-1.9,-26),(24,3.35,20),.36)],7:[((-24,-1.9,-26),(24,2.8,20),.30)]}
+BOX={1:[((-2.2,-.6,-2.0),(2.2,2.5,4.2),.4)],2:[((-3.8,-.7,-3.6),(3.8,3.0,4.6),.45)],3:[((-6.5,-.9,-7.),(6.5,3.8,6.5),.5)],4:[((-13,-1.2,-14),(13,5.,12),.5)],5:[((-22,-1.5,-24),(22,3.55,18),.42)],6:[((-24,-1.9,-26),(24,3.35,20),.36)],7:[((-24,-1.9,-26),(24,2.8,20),.30)]}
 REACH={0:.55,1:1.55,2:2.9,3:5.0,4:11.5}      # how far each size of block goes in a wide picture
 MOODS8={}       # (wood, name of the light): what it is. filled in by the film
 def light_up(w,name):

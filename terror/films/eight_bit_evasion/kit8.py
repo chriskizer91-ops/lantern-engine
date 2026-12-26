@@ -73,11 +73,11 @@ def keys(T,*K,ease='soft'):
             if isinstance(x,dict):return {n:(_num(x[n],y[n],k) if n in x and n in y else (x if n in x else y)[n]) for n in {**x,**y}}
             return _num(x,y,k)
     return K[-1][1]
-fall=lambda T,t,down=.12:math.exp(-(T-t)/down) if T>=t else 0.                 # 1 on the hit, then fades
+fall=lambda T,t,down=.12:ss(t-.050,t+.045,T)*math.exp(-max(T-t-.045,0.)/down)        # rises INTO the hit over three pictures, then fades (a jump in one picture looks like a glitch)
 swell=lambda T,t,up=.16:(max(0.,1+(T-t)/up)**2 if T<t else 0.)                  # grows before the hit, 1 when it comes
 def settle(T,t,amp=1.,f=4.2,down=.16):
     """a wobble after a hit: starts at once, dies away"""
-    return amp*math.exp(-(T-t)/down)*math.cos(2*math.pi*f*(T-t)) if T>=t else 0.
+    u=max(T-t,0.);return amp*ss(t-.050,t+.030,T)*math.exp(-u/down)*math.cos(2*math.pi*f*u)
 def last(T,L):
     k=[t for t in L if t<=T+1e-6];return (k[-1],T-k[-1]) if k else (None,99.)
 def tick(T,times,quick=.055):
@@ -148,10 +148,10 @@ def hanging(h,d=None,deep=.112,yaw=None,look=None,sway=0.,near=.050,turn=0.):
     d=d or HANG;y=math.atan2(h['z'][0],h['z'][2])+turn;k=deep-.150;k=k+.030;q=dict(d);hd=A(q['hands']).copy();hd[:,1]+=k;q['hands']=hd;f=A([math.sin(y),0,math.cos(y)]);q['tilt']=q['tilt']+sway;return posed(q,h['c']+f*near-A([0,1,0])*(deep+.022),y if yaw is None else yaw,look)
 def bumps(T,times,pts,up=.055,cat=.0):
     """from place to place, landing exactly on each time: a tumble down the stairs. pts: one more or as many as times (world places; the first is where he starts). gives place, which bump (index of the last landing), 0..1 on the way to the next, and how hard the last landing still squashes him"""
-    n=len(times);i=sum(t<=T+1e-6 for t in times)-1
-    if i<0:return A(pts[0],float),-1,0.,0.
-    if i>=n-1:return A(pts[-1],float),n-1,1.,fall(T,times[-1],.10)
-    u=(T-times[i])/(times[i+1]-times[i]);u=max(0,(u-cat)/(1-cat));q=mix(pts[i],pts[i+1],u);a,b=pts[i][1],pts[i+1][1];q[1]=a+(b-a)*u*u+up*4*u*(1-u)*.8;return q,i,u,fall(T,times[i],.07)
+    n=len(times);i=sum(t<=T+1e-6 for t in times)-1;hit=max(fall(T,t,.075) for t in times)
+    if i<0:return A(pts[0],float),-1,0.,hit
+    if i>=n-1:return A(pts[-1],float),n-1,1.,hit
+    u=(T-times[i])/(times[i+1]-times[i]);u=max(0,(u-cat)/(1-cat));q=mix(pts[i],pts[i+1],u);a,b=pts[i][1],pts[i+1][1];q[1]=a+(b-a)*u*u+up*4*u*(1-u)*.8;return q,i,u,hit
 def under(w,cut,k=1.,key=(.55,.40,.26),fill=(.10,.11,.16),at=(-.9,.05,1.25)):
     """light for the cut earth: a warm one from the upper left in front, a cool weak one from the right. gives lamps for show(more=)"""
     return [(cut.at(*at),.16,A(key)*k,0.),(cut.at(1.1,.7,1.3),.25,A(fill)*k,0.)]
