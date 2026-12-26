@@ -86,7 +86,7 @@ def pine(L='B',unit=.0075,leave=(),verbose=True,far=60.):
             if k in('col','em'):getattr(m,k)[:]=list(v)
             else:setattr(m,k,v)
     D.wood_mats(w.w,len(STUFF),M);cut=np.array([q['cut']>0 for q in STUFF]);o=np.argsort(cut[mt],kind='stable');ns=int((~cut[mt]).sum());I3=np.ascontiguousarray(I2[o],np.uint32);mm=np.ascontiguousarray(mt[o],np.uint16)
-    D.wood_scene(w.w,len(Q),p(f32(Q)),p(f32(NN)),p(f32(cc)),p(f32(uv)),len(I3),p(I3),p(mm),ns);w.commit();w.P=Q;w.J=J;w.dir=d;w.letter=L;w.count=len(I3);w.pieces=lst;w.raw=(P,N,C,U,R)
+    D.wood_scene(w.w,len(Q),p(f32(Q)),p(f32(NN)),p(f32(cc)),p(f32(uv)),len(I3),p(I3),p(mm),ns);w.commit();w.P=Q;w.J=J;w.dir=d;w.letter=L;w.count=len(I3);w.pieces=lst;w.raw=(P,N,C,U,R);w.facepiece=pc[o]
     if verbose:print(f'pine wood {L}: {len(I3):,} triangles, {len(Q):,} corners, {time.time()-t0:.1f}s',flush=True)
     return w
 def piece(w,name,k=0):
