@@ -162,7 +162,8 @@ shot('world',t(51,2),D5,{key:D5,warp:W5,look:da(SY+PI/2,.055,{sunSize:.05}),truc
 
 /* ==== 2:11 the last drop: morning ==== */
 shot('drop3',D5,t(52,3),{look:da(SY+PI-.5,.11),trucks:()=>[off({key:D5,warp:W5})],each:(K,s)=>landAll(K,s,{n:520,speed:9,up:9,size:.16}),cam:(K,T,s,dt)=>K.track([13.5,-4.5,-.9],[0,0,-.1],.62,{k:7,thump:.4})(K,T,s,dt)});
-shot('fall',t(52,3),t(54),{look:da(SY-.5,.07,{fogDen:.0006}),pre:3.5,trucks:()=>pack(SM[0]+cos(SY)*330,SM[1]-sin(SY)*330,SY,33,{w:1.3,d:.9,spin:12}),cam:K.track((T,s)=>[-27-2*s,3,9.5+1.6*s],[10,0,-3],.78,{thump:.12,k:4})});
+/* five comets down a mountain of sand: the sun just over its shoulder sets their dust on fire */
+shot('fall',t(52,3),t(54),{look:da(SY+PI/2+.5,.10,{fogDen:.0005}),pre:3.5,trucks:()=>pack(SM[0]+cos(SY)*330,SM[1]-sin(SY)*330,SY,33,{w:1.6,d:1.6,spin:12}),cam:K.track((T,s)=>[30-3*s,13,1.2],[-6,-2,1],.62,{k:4,thump:.12})});
 shot('gold',t(54),t(55),{look:da(.42+PI/2,.055),trucks:()=>[{path:LK(150,36),spin:9},{path:LK(150,36,-5.2,5),spin:9}],each:(K,s)=>{K.once('a',0,s,()=>K.splash(K.car(0),1.2));K.once('b',.95,s,()=>K.splash(K.car(1),1.1));},cam:K.track((T,s)=>[4-2.4*s,9.5,.1],[-.8,-1,.1],.66,{thump:.12})});
 shot('inside',t(55),t(56),{look:da(PI,.07),trucks:()=>flower(300,-1700,11.5,1.25,5,.78,.4),cam:(K,T,s)=>{const a=PI+.55-s*.42;return {eye:[300+noise2(T)*.05,.9,-1700],at:[300+cos(a)*10,1.35,-1700-sin(a)*10],fov:.88};}});
 const W6=[[t(56,.3),1],[t(56,1),.7],[t(56,3.1),.7],[t(57)-.1,1]];
