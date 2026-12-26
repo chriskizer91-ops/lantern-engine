@@ -12,7 +12,8 @@
    K.PAN.sticks(T,list,o) two mallets playing the list on the pan small(o) draws: pushes them, and answers with where they are. Call it before small
                           and give small the answer (sticks:...), so that the chrome mirrors them
    K.PAN.ground(on=true)  puts the valley's ground under the wheels: call it in the shot's trucks(), before they are put down. false takes it away
-   K.PAN.valley(o)        the one the size of a valley, middle at x 0, z -3400, radius 170: pushes it. o: glow, gain, lamps 2, lamp 1, sunShade true
+   K.PAN.valley(o)        the one the size of a valley, middle at x 0, z -3400, radius 170: pushes it. o: glow, gain, lamps 2, lamp 1, sunShade true,
+                          soft 0 (blurs what the steel mirrors, .02 a little, .1 much: for a camera that rises through 150..420 m, where a hollow mirror turns its picture over)
    K.PAN.valleyAt(i)      a note's middle on it {x,y,z,a,b,turn} (a,b half its size in metres; turn: the way outwards, as a yaw).  K.PAN.valleyY(x,z) its height
    K.PAN.move(x,z)        puts the valley's middle, and the far pans with it, somewhere else (once, before the shots)
    K.PAN.field(o)         49 more pans standing in the water out to 2.5 km: seconds, cellos, basses. o: list (the tune: it runs outward over the plain at speed 1500 m/s,
@@ -260,6 +261,7 @@ const M_VALLEY=()=>K.mat('pan valley',{vdecl:GL_NOTES,vert:`void vertex(inout ve
   if(dot(w,w)>Rm*Rm){float b=dot(q,d),e=dot(q,q)-Rm*Rm;w=q+d*(-b+sqrt(max(b*b-e,0.)));}
   p=vec3(w.x,panH(w/Rm)*Rm,w.y);n=vec3(0.,1.,0.);}`,
 decl:GL_HC+GL_NOTES+GL_BEAT+GL_SKY+GL_SEE()+SURF_COMMON+GL_UNDER+`vec3 gP=vec3(0.);
+uniform float uSoft;
 #define envAt(d,r) panSee(gP,d,r,mat3(1.))
 /* the sheets it is made of: x how far from the nearest seam (metres), y a number of its own, zw which way across the seam */
 vec4 sheet(vec2 m,float wd){float r=length(m),k=floor(r/wd),n=max(floor(6.2831853*(k+.5)*wd/(wd*1.25)),3.),a=atan(m.y,m.x)/6.2831853+.5,u=a*n+.5*mod(k,2.),i=floor(u),du=(fract(u)-.5),e1=(.5-abs(du))*6.2831853*r/n,f=r/wd-k-.5,e2=(.5-abs(f))*wd;vec2 er=m/max(r,1e-3),et=vec2(-er.y,er.x);return e1<e2?vec4(e1,h12(vec2(i,k)),et*sign(du)):vec4(e2,h12(vec2(i,k)),er*sign(f));}
@@ -287,7 +289,7 @@ vec4 sheet(vec2 m,float wd){float r=length(m),k=floor(r/wd),n=max(floor(6.283185
   vec3 pl=vec3(p.x,panHd(p,d,o),p.y);gP=pl;gSunK=panSun(pl,uSunDir);mirror=1.-.30*veil;
   em=(panLight(d,e,o.n,uGlowW,fw/uPanS.y*.8,pin)*(1.+.30*sin(d*19.-uTime*5.)*rip)+panHalo(p))*(.85+.30*vn(m*.9));
   /* what it mirrors is worked out here, pixel by pixel; the game's search of the screen only adds what stands on it (see below) */
-  {vec3 nx=dFdx(n),ny=dFdy(n);float a2=ro*ro,rw=sqrt(sqrt(clamp(a2*a2+min(.5*(dot(nx,nx)+dot(ny,ny)),.2),0.,1.)));vec3 rl=reflect(-s.V,n);em+=panSee(pl,rl,rw,mat3(1.))*envMix(F,max(dot(n,s.V),1e-3),rw)*mirror*s.ao*panUnder(s.P,rl);}
+  {vec3 nx=dFdx(n),ny=dFdy(n);float a2=ro*ro,rw=sqrt(sqrt(clamp(a2*a2+min(.5*(dot(nx,nx)+dot(ny,ny)),.2)+uSoft,0.,1.)));vec3 rl=reflect(-s.V,n);em+=panSee(pl,rl,rw,mat3(1.))*envMix(F,max(dot(n,s.V),1e-3),rw)*mirror*s.ao*panUnder(s.P,rl);}
 #ifdef PROBE
   mirror=0.;
 #endif
@@ -320,7 +322,7 @@ PAN.valleyY=(x,z)=>{const p=(x-BIG.x)/BIG.R,q=(z-BIG.z)/BIG.R;return p*p+q*q<1?B
 PAN.valleyAt=i=>{const n=N[i],x=BIG.x+n.x*BIG.R,z=BIG.z+n.z*BIG.R;return {x,y:PAN.valleyY(x,z),z,a:n.a*BIG.R,b:n.b*BIG.R,turn:Math.atan2(-n.sz,n.sx),ring:n.ring,midi:n.midi};};
 const PLACE={pan:1,in:(x,z)=>(x-BIG.x)**2+(z-BIG.z)**2<BIG.R*BIG.R,at:(x,z,o)=>{const p=(x-BIG.x)/BIG.R,q=(z-BIG.z)/BIG.R,e=.0012,h=height(p,q,BIG),gx=(height(p+e,q,BIG)-height(p-e,q,BIG))/(2*e),gz=(height(p,q+e,BIG)-height(p,q-e,BIG))/(2*e),l=Math.hypot(gx,1,gz);o.y=BIG.y+h*BIG.R;if(o.n){o.n[0]=-gx/l;o.n[1]=1/l;o.n[2]=-gz/l;}o.surf='concrete';}};
 PAN.ground=(on=true)=>{K.grounds=(K.grounds||[]).filter(g=>!g.pan);if(on)K.grounds.push(PLACE);};
-PAN.valley=(o={})=>{if(!K.grounds.includes(PLACE))PAN.ground();const g=o.gain??1,u=Object.assign(noteU(o.glow,BIG,o.warm),{uGlowA:TURQ.map(v=>v*g),uGlowB:CORAL.map(v=>v*g),uGlowW:.0016}),at=[BIG.x,BIG.y,BIG.z],M=K.M4(at),sky={uCumulus:R.seenRanges.uCumulus};
+PAN.valley=(o={})=>{if(!K.grounds.includes(PLACE))PAN.ground();const g=o.gain??1,u=Object.assign(noteU(o.glow,BIG,o.warm),{uGlowA:TURQ.map(v=>v*g),uGlowB:CORAL.map(v=>v*g),uGlowW:.0016,uSoft:o.soft||0}),at=[BIG.x,BIG.y,BIG.z],M=K.M4(at),sky={uCumulus:R.seenRanges.uCumulus};
   K.props.push({id:'valley',panV:[...at,BIG.R],mesh:mesh('grid',gridMesh),mat:M_VALLEY(),M,u,tex:sky,shadow:false});
   K.props.push({id:'valley hull',mesh:mesh('hull',()=>hullMesh(BIG)),mat:M_HULL(),M,u:{uHull:[BIG.R+1.55,1,20.6,2.1]},tex:sky,shadow:false});
   if(o.sunShade!==false)K.props.push({id:'valley shade',mesh:mesh('shade',()=>K.lathe([[BIG.R+.5,-1],[BIG.R+.5,26.4]],96)),mat:M_SHADE(),M,mirror:false});

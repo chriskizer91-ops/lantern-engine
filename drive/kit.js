@@ -69,7 +69,7 @@ class Stunt{
   /* the flight, once it has begun: where and how at s */
   begin(t,a){const e=this.at(a.b),n=[0,1,0];K.gy(e.x,e.z);const g=Go.y;n[0]=Go.n[0];n[1]=Go.n[1];n[2]=Go.n[2];
     const w=K.water(e.x,e.z),yl=Math.max(g,w>g?w-.25:-1e9)+t.c.hcg+(t.c.R>.44?.15:.12)+(a.dy||0),f=[Math.cos(e.yaw),0,-Math.sin(e.yaw)],F=nrm(sub(f,[n[0]*dot(f,n),n[1]*dot(f,n),n[2]*dot(f,n)])),
-      pitch=Math.asin(cl(F[1],-1,1))+(a.nose1??.05),Rr=[Math.sin(e.yaw),0,Math.cos(e.yaw)],roll=-Math.asin(cl(-(n[0]*Rr[0]+n[2]*Rr[2]),-1,1))*-1;
+      pitch=Math.asin(cl(F[1],-1,1))+(a.nose1??.05),Rr=[Math.sin(e.yaw),0,Math.cos(e.yaw)],roll=Math.asin(cl(n[0]*Rr[0]+n[2]*Rr[2],-1,1));
     return {a,y0:t.p[1],y1:yl,q0:[...t.q],yaw0:yawOf(t.M),yaw1:e.yaw,q1:qE(e.yaw,pitch,roll),T:a.b-a.a,g:a.g||9.81};}
   pose(s){const L=this.fl,a=L.a,u=cl((s-a.a)/L.T),h=s-a.a,P=this.path(s),y=L.y0+(L.y1-L.y0)*u+.5*L.g*h*(L.T-h),e=a.even?u:s5(u),t0=a.hold||0,r=a.even?u:s5(cl((u-t0)/(1-t0-(a.done||0))));
     let q=slerp(L.q0,L.q1,e);if(a.spin)q=qm(qa([0,1,0],TAU_*a.spin*r),q);if(a.flip||a.nose)q=qm(q,qa([0,0,1],TAU_*(a.flip||0)*r+(a.nose||0)*Math.sin(Math.PI*u)));if(a.roll||a.lean)q=qm(q,qa([1,0,0],TAU_*(a.roll||0)*r+(a.lean||0)*Math.sin(Math.PI*u)));

@@ -1,7 +1,7 @@
 """Pictures + song -> film.   python3 drive/finish.py out/apesanteur song.mp3 [--phone] [--part 0:20]
 Reads show.json (written by render.js from the film's own K.WORDS): the title, the credit, the silences.
 In a silence the black bars close in; on the drop they are open again."""
-import sys,os,json,subprocess,argparse
+import sys,os,json,subprocess,argparse,threading
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
@@ -52,6 +52,9 @@ def bars(T):
     return 0
 def one(i):
     T=i/FPS;a=np.asarray(Image.open(f"{G['d']}/{i:05d}.jpg").convert('RGB'),np.float32).copy();H,W=a.shape[:2]
+    for t0,l in G['show'].get('mix',[]):      # a soft cut: the last picture before it melts into the new shot
+        c=int(np.ceil(t0*FPS-1e-6))
+        if c<=i<c+l*FPS:k=(i-c+1)/(l*FPS+1);a=np.asarray(Image.open(f"{G['d']}/{c-1:05d}.jpg").convert('RGB'),np.float32)*(1-k)+a*k
     r=np.random.default_rng(i);y,x=r.integers(0,256,2);l=a@np.array([.3,.6,.1],np.float32);a+=(G['grain'][y:y+H,x:x+W]*(.6+1.0*np.clip(l/70,0,1)*(1-l/330)))[...,None]
     words(a,T);q=G['show'].get('fade')
     if q:a*=1-ss(q[0],q[1],T)
@@ -69,8 +72,11 @@ if __name__=='__main__':
     x=['-c:v','libx264','-preset','medium','-crf',str(A.crf),'-maxrate','14M','-bufsize','28M','-tune','film','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-g','60','-c:a','aac','-b:a','256k','-movflags','+faststart']
     f=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(n0/FPS),'-t',str((n1-n0)/FPS),'-i',wav,'-map','0:v','-map','1:a','-vf','scale=out_color_matrix=bt709:out_range=tv',*x,out+'.new.mp4'],stdin=subprocess.PIPE)
     with Pool(os.cpu_count(),setup,(d,show,W,H)) as p:
-        for k,b in enumerate(p.imap(one,range(n0,n1),4)):
-            f.stdin.write(b)
+        room=threading.Semaphore(48)      # pictures made but not yet taken by ffmpeg: 5 MB each, so never more than 48 of them wait
+        def feed():
+            for i in range(n0,n1):room.acquire();yield i
+        for k,b in enumerate(p.imap(one,feed())):
+            f.stdin.write(b);room.release()
             if k%300==0:print(f'{k}/{n1-n0}',flush=True)
     f.stdin.close()
     if f.wait():sys.exit('the film did not come together')
