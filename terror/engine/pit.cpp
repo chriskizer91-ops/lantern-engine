@@ -2,7 +2,7 @@
 #include <embree4/rtcore.h>
 static void attach8(RTCScene s,RTCGeometry G,unsigned id);          // blocks are cut by the holes too, so they ask us before they go in
 #define rtcAttachGeometryByID(s,G,id) attach8(s,G,id)
-#include "wood.cpp"
+#include "wood8.cpp"        // wood.cpp with one line changed, written by pit.py
 #undef rtcAttachGeometryByID
 struct Pit{float c[3];float x[3];float y[3];float z[3];float top;float s[2];};      // a box: middle of its mouth, three directions (each as long as half its size), how far above the mouth small things are cut
 static Pit PIT[8];static int NPIT=0;static vector<float>ROOT;                       // ROOT: where each face's plant or stone stands (x z), 1e9 for the ground itself

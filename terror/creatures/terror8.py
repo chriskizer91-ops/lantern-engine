@@ -5,7 +5,7 @@ from terror import _cones,_onto
 import terror as _T
 class Real8(_T.Real):
     def __init__(s,**k):
-        super().__init__(**k);s.V0=s.V.copy();n=len(s.V);s.cl=[]
+        super().__init__(**k);sk=(np.abs(s.V[:,6:9]-A([.024,.016,.022],np.float32)).max(1)<1e-4)&(s.V[:,11]==15);s.V[sk,9]=1.;s.V[sk,6:9]*=.55;s.V0=s.V.copy();n=len(s.V);s.cl=[]
         r0=limbs(s.P0);q=0
         for i,(p,_,w_,sd) in enumerate(r0):
             d=p[2]-p[1];d/=np.linalg.norm(d)+1e-9

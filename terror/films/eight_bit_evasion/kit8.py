@@ -203,7 +203,7 @@ def show(w,T,him=None,claws=None,long=1.,eyes=None,friend=None,things=(),far=(),
     if him is not None:
         g=glow if glow is not None else (.30 if night else .12);v,f=him_mesh(w,him,claws,long,g);w.thing(0,v,f);e=eyes if eyes is not None else (.016+.022*night);la+=[(a,b*him.size,A(c)*him.size**2,0.) for a,b,c,_ in lamps(him,e)]
     else:w.thing(0)
-    if key is not None:
+    if key is not None and (him is not None or isinstance(key,(tuple,list))):
         if isinstance(key,(tuple,list)):kp,ks=key
         else:c=him.out(him.body((0,.17,0)));kp,ks=c+A([-.55,.60,1.05])*max(him.size,1),key
         la.append((A(kp,float),.13,A(keyc)*(.10 if not night else .16)*ks,0.))

@@ -4,8 +4,14 @@ import sys,os,ctypes as ct;HERE=os.path.dirname(os.path.abspath(__file__));sys.p
 import numpy as np,math,subprocess
 from paths import BUILD
 SO=BUILD+'/pit.so'
+# a few lines of the painter are changed for this film, in a copy (wood8.cpp in the build folder). the painter's own file is not touched
+PATCH=[('float wt=1-ss(.02f,.10f,h.p.y+.02f*noise(h.p*23.f));','float wt=1-ss(.02f,.10f,h.p.y+.02f*noise(h.p*23.f));if(h.geom>=2&&fabsf(h.n.y)<.7f)wt=0;'),      # it makes everything low down wet: walls of earth stay dry
+       ('if(p.y<.02f)c=c*caustic(w,p)','if(p.y<.02f&&S.geo<2)c=c*caustic(w,p)'),('float rough,spec,trans;int kind;};','float rough,spec,trans;int kind;int geo=0;};'),('Surf S;S.em=V(0.f);S.trans=0;','Surf S;S.geo=h.geom;S.em=V(0.f);S.trans=0;')]                                                                                          # and it thinks everything lower than the brook is under water: a hole is not
 if not os.path.exists(SO) or os.path.getmtime(SO)<max(os.path.getmtime(HERE+'/'+f) for f in('pit.cpp','wood.cpp')):
-    e=os.path.dirname(BUILD)+'/build';subprocess.run(['g++','-O3','-march=native','-ffast-math','-fno-finite-math-only','-shared','-fPIC','-pthread','-w',f'-I{e}/embree/include',f'-I{e}/oidn/include','-o',SO+'.new',HERE+'/pit.cpp',f'-L{e}/embree/lib',f'-L{e}/oidn/lib','-lembree4','-lOpenImageDenoise','-Wl,-rpath,$ORIGIN/embree/lib:$ORIGIN/oidn/lib'],check=True);os.replace(SO+'.new',SO)
+    _s=open(HERE+'/wood.cpp').read()
+    for _a,_b in PATCH:assert _s.count(_a)==1,_a;_s=_s.replace(_a,_b)
+    open(BUILD+'/wood8.cpp','w').write(_s)
+    e=os.path.dirname(BUILD)+'/build';subprocess.run(['g++','-O3','-march=native','-ffast-math','-fno-finite-math-only','-shared','-fPIC','-pthread','-w',f'-I{BUILD}',f'-I{HERE}',f'-I{e}/embree/include',f'-I{e}/oidn/include','-o',SO+'.new',HERE+'/pit.cpp',f'-L{e}/embree/lib',f'-L{e}/oidn/lib','-lembree4','-lOpenImageDenoise','-Wl,-rpath,$ORIGIN/embree/lib:$ORIGIN/oidn/lib'],check=True);os.replace(SO+'.new',SO)
 import wood
 wood.D=D=ct.CDLL(SO);D.wood_new.restype=ct.c_void_p
 class Pit(ct.Structure):_fields_=[('c',ct.c_float*3),('x',ct.c_float*3),('y',ct.c_float*3),('z',ct.c_float*3),('top',ct.c_float),('s',ct.c_float*2)]
@@ -19,7 +25,7 @@ def beams(L):
     D.pit_beams(len(L),q)
 def ready(w,ground=('ground',),rooted=lambda q:True):
     """tell the painter where every plant and stone stands, so that what stands on the hole goes with it. big things (the log, trees, boulders) are only cut inside the hole"""
-    d=w.dir;big=('giant','pine','snag','boulder','brook','bridge','stump','mound','lean','poolstone');r=np.full((len(w.pieces),2),1e9,np.float32)
+    d=w.dir;big=('giant','pine','snag','boulder','brook','bridge','stump','mound','lean','poolstone','perch');r=np.full((len(w.pieces),2),1e9,np.float32)
     for i,q in enumerate(w.pieces):
         if 'x' not in q or q['piece'] in ground or any(b in q['piece'] for b in big) or not rooted(q):continue
         r[i]=q['x'],q['z']

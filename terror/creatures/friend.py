@@ -31,6 +31,7 @@ class Friend:
         elif not only:
             pit.holes(list(cut))
             if floor>.004:v,f=s.column(h,floor);add(v,f)
+        else:pit.holes(list(cut))
         if cubes and not only:L.append(s.cubes(h,floor,cubes))
         if blades:
             root=c+h['x']*at[0]+h['z']*at[1];root=A([root[0],(g(root[0],root[2])+extra+s.rim(h,root[0],root[2],lean,lp,.35 if op else 1.)) if floor<=.004 else c[1]+floor,root[2]])

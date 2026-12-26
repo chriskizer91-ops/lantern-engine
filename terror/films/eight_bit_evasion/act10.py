@@ -2,10 +2,14 @@
 from kit8 import *
 from kit8 import _h
 import act1
+from scipy.spatial.transform import Rotation,Slerp
 SY=act1.SY
-def on_head(w,P,T=0.,size=.66,lean=.62,at=(.060,.250,-.035)):
-    """the feather, stuck between his quills since the game of catch: it goes wherever he goes"""
-    o=P.out(P.body(at));q=lambda d:(lambda v:v/np.linalg.norm(v))(P.out(P.body(A(at)+A(d)*.01))-o);X,Y,Z=q((1,0,0)),q((0,1,0)),q((0,0,1));up=Y*math.cos(lean)+X*math.sin(lean)-Z*.12+X*.05*math.sin(T*2.3);up/=np.linalg.norm(up);f=Z-up*(Z@up);f/=np.linalg.norm(f);s=np.cross(f,up);return w.things.feather(o+up*.092*size,R=np.stack([s,f,up],1),size=size,T=T)
+def on_head(w,P,T=0.,size=.66,lean=.62,at=(.060,.250,-.035),fall=1.):
+    """the feather between his quills: it goes wherever he goes. fall 0..1: it is still on its way down (it has been in the air since the game of catch)"""
+    o=P.out(P.body(at));q=lambda d:(lambda v:v/np.linalg.norm(v))(P.out(P.body(A(at)+A(d)*.01))-o);X,Y,Z=q((1,0,0)),q((0,1,0)),q((0,0,1));up=Y*math.cos(lean)+X*math.sin(lean)-Z*.12+X*.05*math.sin(T*2.3);up/=np.linalg.norm(up);f=Z-up*(Z@up);f/=np.linalg.norm(f);s=np.cross(f,up);p,R=o+up*.092*size,np.stack([s,f,up],1)
+    if fall<1:
+        g=1-fall;a=2.6*fall*2*math.pi*.5;sw=min(g*2.2,1.);p=p+A([.44*g+.08*math.sin(a+.5)*sw,.17*g**1.3+.030*math.cos(2*a+1)*sw-.03*sw,.02*sw]);k=ss(.72,1.,fall);R=Slerp([0,1],Rotation.from_matrix([rot(.9+.8*fall,.22*math.cos(a),.42*math.cos(a+.5)),R]))(k).as_matrix()
+    w.feather_at=p;return w.things.feather(p,R=R,size=size,T=T)
 class Home(act1.C1):
     def setup(s):super().setup();s.h=dict(x=SEAT[0],z=SEAT[1],yaw=SY,at=act1.BLADES)
 class last(Home):
@@ -16,7 +20,8 @@ class last(Home):
         if T<160.40:P=posed(alive(keys(T,(159.95,{**STAND,'gaze':(0,-.2),'spike':1.05}),(160.06,{**STAND,'gaze':(-.95,-.1),'tilt':.05}),(160.19,{**STAND,'gaze':(-.95,-.1),'tilt':.05}),(160.27,{**STAND,'gaze':(.95,-.1),'tilt':-.05}),(160.36,{**STAND,'gaze':(.8,-.1),'tilt':-.03}),(160.44,{**CROUCH,'squash':.90})),T,.6),at,SY)
         else:P=dance(T,TUNE3,at,SY)
         if T>161.95:P.gaze=(0.,-.55*ss(161.95,162.12,T))
-        show(w,T,P,things=[on_head(w,P,T)],friend=dict(**s.h,floor=0.,wag=.10*math.sin(T*2.1),look=P.at+A([0,.1,0]) if T>161.85 else None),key=.35,**s.sunny);u=(T-159.95)/2.36;return cam(c+mix((-.56,.48,1.92),(-.38,.43,1.52),u),c+A([.03,.125,-.05]),33,T)
+        fe=[on_head(w,P,T,fall=min((T-160.30)/1.62,1.))] if T>160.30 else [];q=1-ss(161.7,162.2,T)
+        show(w,T,P,things=fe,more=[(w.feather_at+A([.05,.16,.22]),.05,A([.085,.070,.045])*q,0.)] if fe else [],friend=dict(**s.h,floor=0.,wag=.10*math.sin(T*2.1),look=P.at+A([0,.1,0]) if T>161.85 else None),key=.35,**s.sunny);u=(T-159.95)/2.36;return cam(c+mix((-.56,.48,1.92),(-.38,.43,1.52),u),c+A([.03,.125,-.05]),33,T)
 BATH=P_(squash=.93,pitch=-.30,hands=[(-.215,.172,.045),(.215,.172,.045)],feet=[(-.070,.030,.135),(.108,.082,.205)],open=1.,spike=.7,gaze=(0,.1))
 class home(Home):
     """the ground sinks a step. his eyes grow. one more step. the sun comes down into the hole with him. a place to sit. one toe taps, once"""

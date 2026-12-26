@@ -21,15 +21,18 @@ def desk():
             except OSError:f.close()
         time.sleep(.5)
 def picture(sh,T,size=SIZE,spp=None,tell=False):
+    w=sh.w;w.mood('morning',**w.q['sky']);w.S.void_=0.;w.fr=w.fr0;w.gaps(GAPS.get((w.letter,w.now),[]));w.S.time=T      # every picture starts from the same wood, whatever was drawn before
     cam_=sh.draw(T);w=sh.w;w.S.time=T;x=w.shot(cam_,*size,spp or sh.spp or SPP,seed=1,lit=LIT if size[0]>1000 else None if size[0]<=520 else (size[0]*5//8,size[1]*5//8));im=grade(x,w.q['ex']*sh.ex,grain=0.);return (im,seen(w,cam_)) if tell else im
 class Stages:
     def __init__(s,blocks=True):s.w={};s.blocks=blocks;s.sh={}
     def shot(s,S):
         if S.name in s.sh and s.sh[S.name].w.now==S.light:return s.sh[S.name]
         if S.wood not in s.w:s.w.clear();s.sh.clear();s.w[S.wood]=world(S.wood,S.light,s.blocks)
-        w=s.w[S.wood]
+        w=s.w[S.wood];w.fr0=getattr(w,'fr0',w.fr);w.fr=w.fr0
         if w.now!=S.light:relight(w,S.light)
-        if S.name not in s.sh:s.sh[S.name]=S(w)
+        if S.name not in s.sh:
+            for k in range(4):w.thing(k)                  # an empty stage while the shot gets ready: some shots feel for the ground
+            w.loose(None);w.crush([]);pit.holes([]);w.commit();s.sh[S.name]=S(w)
         return s.sh[S.name]
 def order(L):return sorted(L,key=lambda S:(S.wood,S.light,S.a))
 def go(names):
