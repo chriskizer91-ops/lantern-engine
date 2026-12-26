@@ -1,8 +1,8 @@
 """8-bit Evasion.   python3 film.py list · still name name:second,second … · go [names] · strip name [how many] · join out.mp4 · check
-   the shots are in act1.py … act9.py. pictures are drawn first (go), then the editing table puts in the punches (join)."""
+   the shots are in act1.py … act10.py. pictures are drawn first (go), then the editing table puts in the punches (join)."""
 import subprocess,importlib,fcntl,glob
 from kit8 import *
-ACTS=[f'act{k}' for k in range(1,10) if os.path.exists(f'{HERE}/act{k}.py')]
+ACTS=[f'act{k}' for k in range(1,12) if os.path.exists(f'{HERE}/act{k}.py')]
 def shots(names=()):
     o=[]
     for m in ACTS:

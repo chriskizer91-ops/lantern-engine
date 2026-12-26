@@ -10,6 +10,7 @@ from clock import *
 from terror8 import Real8,whole,Pose,rot,walk,gait,lamps,EYE
 from friend import Friend,grid,DICE,NEEDLE,EARTH,MOSSY
 from things8 import Things,join,moved,disc,ring
+from earth import Cut,stairs
 A=np.array;FPS=30;SIZE=tuple(int(v) for v in os.environ.get('FILM_SIZE','1920x1080').split('x'));LIT=(960,540);SPP=int(os.environ.get('SPP','3'));OUT=os.environ.get('OUT',ROOT+'/out/eight_bit');SONG=os.environ.get('SONG',ROOT+'/out/v2/song.wav');THREADS=int(os.environ.get('THREADS','1'))
 mix=lambda a,b,k:np.asarray(a,float)*(1-k)+np.asarray(b,float)*k
 # ---------------------------------------------------------------- places: (x, z) on the ground
@@ -26,11 +27,12 @@ def _bare(L):
         if L=='C':
             r=math.hypot(x-SEAT[0],z-SEAT[1])
             if r<.62:return True
+            if z>2.2 and abs(x)<1.25 and n in('tuft','heather','grass','seedling','rush','cone','sorrel'):return True     # the open needles in front, where the two of them walk
             if n in('moss','velvet','cone','twig','barkflake') :return r<.8
             if z>3.0 and r<2.6 and n not in('violet','strawberry'):return True          # between the seat and the camera
             if math.hypot(x+.15,z-1.75)<.75 and n in('sapling','seedling','heather','rosette','grass','tuft','rush','foxglove','bramble'):return True     # the way up the hill
             return False
-        if L=='A':return n=='kit' or (math.hypot(x-.05,z-1.75)<.75 and n not in('moss','velvet')) or (abs(x-.3)<1.5 and z>2.3 and z<5 and n in('seedling','tuft','grass','rush','sapling','bracken','fern','sprout','wintergreen'))
+        if L=='A':return n=='kit' or (-1.05<x<1.45 and z>.62 and n in('tuft','fern','rush','grass','seedling','sprout','cone')) or (math.hypot(x-.05,z-1.75)<.75 and n not in('moss','velvet')) or (abs(x-.3)<1.5 and z>2.3 and z<5 and n in('seedling','tuft','grass','rush','sapling','bracken','fern','sprout','wintergreen'))
         if L=='B':return n=='dipper' or (math.hypot(x-1.75,z-1.85)<.62 and n not in('moss','velvet','poolstone','boulder')) or (x>.4 and x<2.6 and z>2.3 and z<5 and n in('seedling','tuft','grass','rush','sapling','bracken','fern','sprout','wintergreen','watercress'))
     return out
 # the gaps in the leaves that belong to each light (they are there when its bounced light is worked out). a shot may set its own with w.gaps([...])
@@ -144,6 +146,15 @@ def down(h,m):return h['c']-h['up']*m
 def hanging(h,d=None,deep=.112,yaw=None,look=None,sway=0.,near=.050,turn=0.):
     """he hangs in the hole h (from w.fr.frame or w.fr.h): both hands on the front edge, eyes above it. deep .112 = eyes and quills show; .06 = down to the mouth; .22 = just the claws. h faces the way its yaw says"""
     d=d or HANG;y=math.atan2(h['z'][0],h['z'][2])+turn;k=deep-.150;k=k+.030;q=dict(d);hd=A(q['hands']).copy();hd[:,1]+=k;q['hands']=hd;f=A([math.sin(y),0,math.cos(y)]);q['tilt']=q['tilt']+sway;return posed(q,h['c']+f*near-A([0,1,0])*(deep+.022),y if yaw is None else yaw,look)
+def bumps(T,times,pts,up=.055,cat=.0):
+    """from place to place, landing exactly on each time: a tumble down the stairs. pts: one more or as many as times (world places; the first is where he starts). gives place, which bump (index of the last landing), 0..1 on the way to the next, and how hard the last landing still squashes him"""
+    n=len(times);i=sum(t<=T+1e-6 for t in times)-1
+    if i<0:return A(pts[0],float),-1,0.,0.
+    if i>=n-1:return A(pts[-1],float),n-1,1.,fall(T,times[-1],.10)
+    u=(T-times[i])/(times[i+1]-times[i]);u=max(0,(u-cat)/(1-cat));q=mix(pts[i],pts[i+1],u);a,b=pts[i][1],pts[i+1][1];q[1]=a+(b-a)*u*u+up*4*u*(1-u)*.8;return q,i,u,fall(T,times[i],.07)
+def under(w,cut,k=1.,key=(.55,.40,.26),fill=(.10,.11,.16),at=(-.9,.05,1.25)):
+    """light for the cut earth: a warm one from the upper left in front, a cool weak one from the right. gives lamps for show(more=)"""
+    return [(cut.at(*at),.16,A(key)*k,0.),(cut.at(1.1,.7,1.3),.25,A(fill)*k,0.)]
 # ---------------------------------------------------------------- blocks and crumbs
 def crushed(w,c,r,L,wide=None):
     """the wood is cut into blocks around c, out to r metres: size L (1 = 1.5 cm, 2 = 3, 3 = 6, 4 = 12, 5 = 24, 6 = 48). gives events for show(crush=)"""
@@ -178,12 +189,12 @@ def cam(eye,to,fov=40,T=0.,hand=1.,lens=.0022,near=.10,focus=None,roll=0.,**k):
     """a camera held by somebody who breathes. eye and to are places in the world. lens: how blurred things out of focus are; focus: how far away is sharp (default: what it looks at). near: things closer than this to the lens are not seen"""
     e=A(eye,float);t=A(to,float);d=np.linalg.norm(t-e);j=.0035*hand*d;e=e+A([math.sin(T*.9),.7*math.sin(T*1.23+1),0])*j;t=t+A([math.sin(T*.71+2),.6*math.sin(T*1.07),0])*j*.7;return look(e,t,fov,lens=lens,near=near,focus=focus,roll=roll,**k)
 # ---------------------------------------------------------------- putting it in the picture
-def show(w,T,him=None,claws=None,long=1.,eyes=None,friend=None,things=(),far=(),loose=(),crush=(),key=None,keyc=(1,1.05,1.2),more=(),glow=None,gaps=None):
-    """him: a Pose · claws: from tick() · friend: dict for Friend.pose (x,z,yaw,floor,...) or None · things: list of (v,f), near him · far: more (v,f) · loose: rows of blocks · crush: events · key: how strong the soft light on his face is, or (place, strength) · more: lamps [(place,size,colour,fog)] · gaps: own gaps in the leaves [((x,z),height above ground,radius,(raggedness, near))]"""
+def show(w,T,him=None,claws=None,long=1.,eyes=None,friend=None,things=(),far=(),loose=(),crush=(),cut=None,key=None,keyc=(1,1.05,1.2),more=(),glow=None,gaps=None):
+    """him: a Pose · claws: from tick() · friend: dict for Friend.pose (x,z,yaw,floor,...) or None · things: list of (v,f), near him · far: more (v,f) · loose: rows of blocks · crush: events · cut: a Cut (the earth sliced open; put its mesh in far=[cut.open(rooms)] and its lamps in more=under(w,cut)) · key: how strong the soft light on his face is, or (place, strength) · more: lamps [(place,size,colour,fog)] · gaps: own gaps in the leaves [((x,z),height above ground,radius,(raggedness, near))]"""
     q=w.q;name=w.now;night=dict(moon=1.,blue=1.,first=.8).get(name,0.);L=[l for l in loose if l is not None and len(l)]
     if gaps is not None:w.gaps(gaps)
-    if friend is not None:v,f,c=w.fr.pose(T=T,**friend);w.thing(1,v,f) if len(v) else w.thing(1);L+=[c] if len(c) else []
-    else:pit.holes([]);w.thing(1)
+    if friend is not None:v,f,c=w.fr.pose(T=T,**(friend if cut is None else {**friend,'cut':[*friend.get('cut',()),cut.hole]}));w.thing(1,v,f) if len(v) else w.thing(1);L+=[c] if len(c) else []
+    else:pit.holes([] if cut is None else [cut.hole]);w.thing(1)
     for k,X in((2,things),(3,far)):
         X=[x for x in X if x is not None and len(x[0])]
         if X:w.thing(k,*join(X))
