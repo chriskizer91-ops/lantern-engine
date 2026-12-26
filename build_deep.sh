@@ -7,3 +7,5 @@ cd "$(dirname "$0")"; mkdir -p build
 g++ -O3 -march=native -ffast-math -shared -fPIC -pthread -o build/sculpt.so.new engine/sculpt.cpp && mv -f build/sculpt.so.new build/sculpt.so
 g++ -O3 -march=native -ffast-math -fno-finite-math-only -shared -fPIC -pthread -Ibuild/embree/include -Ibuild/oidn/include -o build/deep.so.new engine/deep.cpp -Lbuild/embree/lib -Lbuild/oidn/lib -lembree4 -lOpenImageDenoise -Wl,-rpath,'$ORIGIN/embree/lib:$ORIGIN/oidn/lib' && mv -f build/deep.so.new build/deep.so
 echo "deep studio ready"
+g++ -O3 -march=native -ffast-math -fno-finite-math-only -shared -fPIC -pthread -Ibuild/embree/include -Ibuild/oidn/include -o build/wood.so.new engine/wood.cpp -Lbuild/embree/lib -Lbuild/oidn/lib -lembree4 -lOpenImageDenoise -Wl,-rpath,'$ORIGIN/embree/lib:$ORIGIN/oidn/lib' && mv -f build/wood.so.new build/wood.so
+echo "forest studio ready"

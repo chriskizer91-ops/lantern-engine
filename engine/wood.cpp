@@ -1,0 +1,254 @@
+// the forest camera: sunlight, sky light bounced off everything, haze, wet things, glass drops, crystals, and a world that can be crushed into blocks.
+// geometry through embree, grain removed by open image denoise. built for "Bitcrushed Terror".
+#include <embree4/rtcore.h>
+#include <OpenImageDenoise/oidn.h>
+#include <cmath>
+#include <immintrin.h>
+#include <vector>
+#include <cstring>
+#include <algorithm>
+#include <thread>
+#include <atomic>
+#include <cstdint>
+#include <cstdio>
+#include <functional>
+#include <unordered_map>
+using std::min;using std::max;using std::vector;
+struct V{float x,y,z;V(){}V(float a,float b,float c):x(a),y(b),z(c){}explicit V(float a):x(a),y(a),z(a){}explicit V(const float*p):x(p[0]),y(p[1]),z(p[2]){}};
+#define OP(o) static inline V operator o(V a,V b){return V(a.x o b.x,a.y o b.y,a.z o b.z);} static inline V operator o(V a,float k){return V(a.x o k,a.y o k,a.z o k);}
+OP(+)OP(-)OP(*)OP(/)
+static inline V&operator+=(V&a,V b){a=a+b;return a;}
+static inline V&operator*=(V&a,V b){a=a*b;return a;}
+static inline float dot(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+static inline V cross(V a,V b){return V(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);}
+static inline float len(V a){return sqrtf(dot(a,a));}
+static inline V unit(V a){return a*(1.f/(len(a)+1e-20f));}
+static inline V mix(V a,V b,float k){return a*(1-k)+b*k;}static inline float mix(float a,float b,float k){return a*(1-k)+b*k;}
+static inline float cl(float x){return min(max(x,0.f),1.f);}
+static inline float ss(float a,float b,float x){x=cl((x-a)/(b-a));return x*x*(3-2*x);}
+static inline V vexp(V a){return V(expf(a.x),expf(a.y),expf(a.z));}
+static inline float mx(V a){return max(a.x,max(a.y,a.z));}static inline float lum(V a){return .25f*a.x+.6f*a.y+.15f*a.z;}
+static inline V vmin(V a,float b){return V(min(a.x,b),min(a.y,b),min(a.z,b));}
+static inline uint32_t hs(int x,int y,int z){uint32_t h=x*374761393u+y*668265263u+z*2147483647u*3u;h=(h^(h>>13))*1274126177u;h^=h>>16;h*=0x7feb352du;return h^(h>>15);}
+static inline float gr(uint32_t h,float x,float y,float z){h&=15;float u=h<8?x:y,v=h<4?y:(h==12||h==14)?x:z;return((h&1)?-u:u)+((h&2)?-v:v);}
+static float noise(V p){int X=(int)floorf(p.x),Y=(int)floorf(p.y),Z=(int)floorf(p.z);float x=p.x-X,y=p.y-Y,z=p.z-Z,u=x*x*x*(x*(x*6-15)+10),v=y*y*y*(y*(y*6-15)+10),w=z*z*z*(z*(z*6-15)+10);
+    #define G(i,j,k) gr(hs(X+i,Y+j,Z+k),x-i,y-j,z-k)
+    float a=G(0,0,0)+(G(1,0,0)-G(0,0,0))*u,b=G(0,1,0)+(G(1,1,0)-G(0,1,0))*u,c=G(0,0,1)+(G(1,0,1)-G(0,0,1))*u,d=G(0,1,1)+(G(1,1,1)-G(0,1,1))*u;
+    #undef G
+    a+=(b-a)*v;c+=(d-c)*v;return a+(c-a)*w;}
+static float fbm(V p,int o){float s=0,a=.5f;for(int i=0;i<o;i++){s+=a*noise(p);p=p*2.03f+V(17.1f,3.7f,9.2f);a*=.5f;}return s;}
+static inline uint64_t mixs(uint64_t z){z=(z^(z>>30))*0xBF58476D1CE4E5B9ull;z=(z^(z>>27))*0x94D049BB133111EBull;return z^(z>>31);}
+struct Rng{uint64_t s;uint32_t n(){s=s*6364136223846793005ull+1442695040888963407ull;uint32_t x=((s>>18)^s)>>27,r=s>>59;return(x>>r)|(x<<((-r)&31));}float f(){return (n()>>8)*(1.f/16777216.f);}};
+static inline V onb(V n,float r1,float r2){float a=6.2831853f*r1,r=sqrtf(r2);V t=fabsf(n.x)>.5f?V(0,1,0):V(1,0,0);V u=unit(cross(t,n)),v=cross(n,u);return unit(u*(cosf(a)*r)+v*(sinf(a)*r)+n*sqrtf(max(0.f,1-r2)));}
+static inline float hg(float c,float g){float q=1+g*g-2*g*c;return (1-g*g)/(12.566f*q*sqrtf(q));}
+
+// ---------------------------------------------------------------- pictures on surfaces
+static float LIN[256];
+struct Tex{int w,h,n;bool flip;vector<vector<uint8_t>>m;
+    void make(int W,int H,const uint8_t*p){w=W;h=H;m.clear();m.emplace_back(p,p+(size_t)W*H*4);int a=W,b=H;while(a>4&&b>4){const vector<uint8_t>&s=m.back();int c=a/2,d=b/2;vector<uint8_t>o((size_t)c*d*4);for(int y=0;y<d;y++)for(int x=0;x<c;x++)for(int k=0;k<4;k++)o[(size_t)(y*c+x)*4+k]=(s[((size_t)(2*y)*a+2*x)*4+k]+s[((size_t)(2*y)*a+2*x+1)*4+k]+s[((size_t)(2*y+1)*a+2*x)*4+k]+s[((size_t)(2*y+1)*a+2*x+1)*4+k]+2)/4;m.push_back(std::move(o));a=c;b=d;}n=m.size();}
+    // linear light if lin, else plain numbers 0..1
+    void at(float u,float v,float lod,bool lin,float*o)const{int L=min(max((int)(lod+.5f),0),n-1);int W=w>>L,H=h>>L;if(flip)v=1-v;u=(u-floorf(u))*W-.5f;v=(v-floorf(v))*H-.5f;int x=(int)floorf(u),y=(int)floorf(v);float a=u-x,b=v-y;int x0=(x+W)%W,x1=(x+1)%W,y0=(y+H)%H,y1=(y+1)%H;const uint8_t*d=m[L].data();const uint8_t*p=d+4*((size_t)y0*W+x0),*q=d+4*((size_t)y0*W+x1),*r=d+4*((size_t)y1*W+x0),*s=d+4*((size_t)y1*W+x1);float A=(1-a)*(1-b),B=a*(1-b),C=(1-a)*b,D=a*b;if(lin)for(int k=0;k<3;k++)o[k]=LIN[p[k]]*A+LIN[q[k]]*B+LIN[r[k]]*C+LIN[s[k]]*D;else for(int k=0;k<3;k++)o[k]=(p[k]*A+q[k]*B+r[k]*C+s[k]*D)*(1/255.f);o[3]=(p[3]*A+q[3]*B+r[3]*C+s[3]*D)*(1/255.f);}
+    float alpha(float u,float v)const{if(flip)v=1-v;int x=(int)((u-floorf(u))*w),y=(int)((v-floorf(v))*h);x=min(x,w-1);y=min(y,h-1);return m[0][4*((size_t)y*w+x)+3]*(1/255.f);}};
+enum{PLAIN,LEAF,WATER,GEM,DROP,SOIL,BARK,ROCK,CAP,FLESH,SILK,GILL,VEIN,WING,CUBE,FUR,EYE};
+struct Mat{int kind,map,nrm,bump;float cut;float col[3];float em[3];float rough,spec,trans,bk;int grp;float shade;};   // shade: how many of its faces stop the light (leaves high up let most of it through)
+struct Ev{float c[3];float r,r0;int level;float rag;float spare;};
+struct Lamp{float p[3];float r;float c[3];float fog;};
+struct Set{float sun[3];float sunc[3];float sunr;float sky[3];float gnd[3];float fogc[3];float sig;float fogh;float g;float gain[8][3];float time;float clampv;float bounce;int nev;int nl;int gather;float cube_gloss;float skyglow;float wet;float void_;float vc[3];float vr;float spare[5];Ev ev[12];Lamp la[16];};
+struct Hit{float t;V p,n,ng;V col;float u,v,uvd;int mat;int geom;int prim;V E;float fu,fv;const float*cube;int cid;V T,B;float rough,emi;};
+struct Cubes{vector<uint32_t>face;vector<int>nb;uint64_t sig=0;bool on=false;float s;int n;vector<float>c;vector<float>E;vector<float>vb;vector<uint32_t>ib;RTCGeometry g;int id;};   // c: x y z r g b er eg eb rough (10)
+struct Dyn{vector<float>v;vector<uint32_t>f;int id;};                                                                 // v: p n colour rough emission kind (12)
+struct Loose{vector<float>c;vector<float>vb;vector<uint32_t>ib;int id=-1;};                                            // c: centre(3) half axis x(3) y(3) z(3) colour(3) emission(3) rough _ (20)
+struct World{RTCDevice dev;RTCScene top,stat;vector<float>P,N,C,U,Ed,Ei;vector<uint32_t>F;vector<uint16_t>fm;vector<uint8_t>fm8;vector<float>fuv;size_t nv=0,nf=0,nsolid=0;vector<Tex>tx;vector<Mat>mt;vector<Cubes*>cu;Dyn dy[4];Loose lo;Set s;int T;OIDNDevice od=0;float s0=.015f;vector<float>tb;vector<uint8_t>tc;bool real=true;};
+static World*WW=0;
+struct Ctx{RTCRayQueryContext c;int mode;};   // mode 0 look, 1 shadow (sees through water, drops and silk), 2 the real world only, 3 blocks of one size only
+static thread_local int MODE=0;
+
+// is this place crushed?  level: which block size owns it (-1 none).  p in world
+static inline bool claims(const Set&s,int L,int x,int y,int z,float h,bool real=false){V c((x+.5f)*h,(y+.5f)*h,(z+.5f)*h);float j=-1;for(int i=0;i<s.nev;i++){const Ev&e=s.ev[i];if(e.level!=L)continue;if(j<0)j=(hs(x+77*L,y,z)&1023)*(1/1023.f);float d=len(c-V(e.c))+j*e.rag;if(d<e.r+(real?e.spare:0.f)&&d>=e.r0)return true;}return false;}
+static inline int owner(const World*w,V p,int above){const Set&s=w->s;if(!s.nev)return -1;int seen=0;for(int i=0;i<s.nev;i++)seen|=1<<s.ev[i].level;for(int L=11;L>above;L--)if(seen>>L&1){float h=w->s0*(1<<L);if(claims(s,L,(int)floorf(p.x/h),(int)floorf(p.y/h),(int)floorf(p.z/h),h,above<0))return L;}return -1;}
+static void filt(const RTCFilterFunctionNArguments*a){if(!a->valid[0])return;World*w=(World*)a->geometryUserPtr;const RTCRay*r=(const RTCRay*)a->ray;const RTCHit*h=(const RTCHit*)a->hit;unsigned g=h->geomID,pr=h->primID;V p(r->org_x+r->dir_x*r->tfar,r->org_y+r->dir_y*r->tfar,r->org_z+r->dir_z*r->tfar);
+    if(g<2){size_t f=(g?w->nsolid:0)+pr;const Mat&m=w->mt[w->fm[f]];
+        if(MODE&&m.shade<1&&((hs(pr/2,7,3)&1023)>=m.shade*1024)){a->valid[0]=0;return;}
+        if(MODE==1&&(m.kind==WATER||m.kind==DROP||m.kind==SILK)){a->valid[0]=0;return;}
+        if(g==1&&m.cut>0&&m.map>=0){const uint32_t*q=&w->F[f*3];float u=h->u,v=h->v,k=1-u-v;const float*A=&w->U[q[0]*2],*B=&w->U[q[1]*2],*C=&w->U[q[2]*2];if(w->tx[m.map].alpha(A[0]*k+B[0]*u+C[0]*v,A[1]*k+B[1]*u+C[1]*v)<m.cut){a->valid[0]=0;return;}}
+        if(MODE!=2&&w->s.nev){int k=w->tc[f];if(k==1||(k==2&&owner(w,p,-1)>=0))a->valid[0]=0;}return;}
+}
+extern "C"{
+World*wood_new(){for(int i=0;i<256;i++){float x=i/255.f;LIN[i]=x<=.04045f?x/12.92f:powf((x+.055f)/1.055f,2.4f);}World*w=new World;w->dev=rtcNewDevice("threads=2");w->top=rtcNewScene(w->dev);rtcSetSceneFlags(w->top,RTC_SCENE_FLAG_FILTER_FUNCTION_IN_ARGUMENTS);rtcSetSceneFlags(w->top,RTC_SCENE_FLAG_DYNAMIC);w->T=max(1u,std::thread::hardware_concurrency());memset(&w->s,0,sizeof(Set));WW=w;return w;}
+void wood_threads(World*w,int t){w->T=t;}
+void wood_unit(World*w,float s0){w->s0=s0;}
+void wood_tex(World*w,int W,int H,const uint8_t*p,int flip){w->tx.emplace_back();w->tx.back().flip=flip;w->tx.back().make(W,H,p);}
+void wood_mats(World*w,int n,const Mat*m){w->mt.assign(m,m+n);}
+// the standing forest. faces 0..nsolid are solid, the rest have holes cut by their picture
+void wood_scene(World*w,int nv,const float*P,const float*N,const float*C,const float*U,int nf,const uint32_t*F,const uint16_t*fm,int nsolid){
+    w->nv=nv;w->nf=nf;w->nsolid=nsolid;w->P.assign(P,P+(size_t)nv*3);w->P.resize((size_t)nv*3+4);w->N.assign(N,N+(size_t)nv*3);w->C.assign(C,C+(size_t)nv*3);w->U.assign(U,U+(size_t)nv*2);w->F.assign(F,F+(size_t)nf*3);w->fm.assign(fm,fm+nf);
+    w->stat=rtcNewScene(w->dev);rtcSetSceneBuildQuality(w->stat,RTC_BUILD_QUALITY_HIGH);for(int g=0;g<2;g++){size_t a=g?nsolid:0,b=g?nf:nsolid;RTCGeometry G=rtcNewGeometry(w->dev,RTC_GEOMETRY_TYPE_TRIANGLE);rtcSetSharedGeometryBuffer(G,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT3,w->P.data(),0,12,nv);rtcSetSharedGeometryBuffer(G,RTC_BUFFER_TYPE_INDEX,0,RTC_FORMAT_UINT3,w->F.data(),a*12,12,b-a);rtcSetGeometryUserData(G,w);rtcSetGeometryIntersectFilterFunction(G,filt);rtcSetGeometryOccludedFilterFunction(G,filt);rtcSetGeometryBuildQuality(G,RTC_BUILD_QUALITY_MEDIUM);rtcCommitGeometry(G);rtcAttachGeometryByID(w->stat,G,g);rtcReleaseGeometry(G);}
+    rtcCommitScene(w->stat);{RTCGeometry G=rtcNewGeometry(w->dev,RTC_GEOMETRY_TYPE_INSTANCE);rtcSetGeometryInstancedScene(G,w->stat);rtcSetGeometryTimeStepCount(G,1);float I[12]={1,0,0,0,0,1,0,0,0,0,1,0};rtcSetGeometryTransform(G,0,RTC_FORMAT_FLOAT3X4_ROW_MAJOR,I);rtcCommitGeometry(G);rtcAttachGeometryByID(w->top,G,0);rtcReleaseGeometry(G);}
+    // how big the picture is on each face, so far things use a small copy of it
+    w->fuv.resize(nf);for(int i=0;i<nf;i++){const uint32_t*f=F+3*(size_t)i;V a(P+3*(size_t)f[0]),b(P+3*(size_t)f[1]),c(P+3*(size_t)f[2]);const float*x=U+2*(size_t)f[0],*y=U+2*(size_t)f[1],*z=U+2*(size_t)f[2];float A=len(cross(b-a,c-a)),B=fabsf((y[0]-x[0])*(z[1]-x[1])-(y[1]-x[1])*(z[0]-x[0]));w->fuv[i]=sqrtf(B/(A+1e-14f));V m=(a+b+c)*(1/3.f);float q=max(len(a-m),max(len(b-m),len(c-m)));w->tb.push_back(m.x);w->tb.push_back(m.y);w->tb.push_back(m.z);w->tb.push_back(q);}w->tc.assign(nf,0);
+    w->Ed.assign((size_t)nv*9,0);w->Ei.assign((size_t)nv*9,0);}
+// one size of blocks. c: n x (x y z r g b er eg eb rough)
+void wood_cubes(World*w,int level,int n,const float*c){
+    int id=8+level;for(size_t i=0;i<w->cu.size();i++)if(w->cu[i]->id==id){if(w->cu[i]->on)rtcDetachGeometry(w->top,id);delete w->cu[i];w->cu.erase(w->cu.begin()+i);break;}if(!n)return;
+    Cubes*q=new Cubes;q->id=id;q->n=n;q->s=w->s0*(1<<level);q->c.assign(c,c+(size_t)n*10);q->E.assign((size_t)n*54,0);q->vb.resize((size_t)n*24+4);float h=q->s*.4985f;
+    for(int i=0;i<n;i++)for(int k=0;k<8;k++){float*v=&q->vb[(size_t)i*24+k*3];v[0]=c[i*10]+((k&1)?h:-h);v[1]=c[i*10+1]+((k&2)?h:-h);v[2]=c[i*10+2]+((k&4)?h:-h);}
+    std::unordered_map<uint64_t,int>M;M.reserve(n*2);auto key=[](int x,int y,int z){return ((uint64_t)(x+100000)<<42)^((uint64_t)(y+100000)<<21)^(uint64_t)(z+100000);};for(int i=0;i<n;i++)M[key((int)floorf(c[i*10]/q->s),(int)floorf(c[i*10+1]/q->s),(int)floorf(c[i*10+2]/q->s))]=i;
+    static const int N6[6][3]={{-1,0,0},{1,0,0},{0,-1,0},{0,1,0},{0,0,-1},{0,0,1}};q->nb.resize((size_t)n*6);for(int i=0;i<n;i++)for(int f=0;f<6;f++){auto it=M.find(key((int)floorf(c[i*10]/q->s)+N6[f][0],(int)floorf(c[i*10+1]/q->s)+N6[f][1],(int)floorf(c[i*10+2]/q->s)+N6[f][2]));q->nb[(size_t)i*6+f]=it==M.end()?-1:it->second;}
+    w->cu.push_back(q);}
+// something that moves. v: place direction colour roughness emission kind (12)
+void wood_dyn(World*w,int k,int nv,const float*v,int nf,const uint32_t*f){int id=2+k;Dyn&d=w->dy[k];if(d.v.size())rtcDetachGeometry(w->top,id);d.v.clear();if(!nf)return;d.v.assign(v,v+(size_t)nv*12);d.v.resize((size_t)nv*12+4);d.f.assign(f,f+(size_t)nf*3);RTCGeometry G=rtcNewGeometry(w->dev,RTC_GEOMETRY_TYPE_TRIANGLE);rtcSetSharedGeometryBuffer(G,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT3,d.v.data(),0,48,nv);rtcSetSharedGeometryBuffer(G,RTC_BUFFER_TYPE_INDEX,0,RTC_FORMAT_UINT3,d.f.data(),0,12,nf);rtcSetGeometryBuildQuality(G,RTC_BUILD_QUALITY_LOW);rtcSetGeometryUserData(G,w);rtcCommitGeometry(G);rtcAttachGeometryByID(w->top,G,id);rtcReleaseGeometry(G);}
+// blocks that fly
+void wood_loose(World*w,int n,const float*c){Loose&q=w->lo;if(q.id>=0)rtcDetachGeometry(w->top,7);q.id=-1;if(!n)return;q.c.assign(c,c+(size_t)n*20);q.vb.resize((size_t)n*24+4);q.ib.resize((size_t)n*24);static const int Q[6][4]={{0,4,6,2},{1,3,7,5},{0,1,5,4},{2,6,7,3},{0,2,3,1},{4,5,7,6}};
+    for(int i=0;i<n;i++){const float*k=c+(size_t)i*20;for(int j=0;j<8;j++){V p=V(k)+V(k+3)*((j&1)?1.f:-1.f)+V(k+6)*((j&2)?1.f:-1.f)+V(k+9)*((j&4)?1.f:-1.f);float*v=&q.vb[(size_t)i*24+j*3];v[0]=p.x;v[1]=p.y;v[2]=p.z;}for(int f=0;f<6;f++)for(int j=0;j<4;j++)q.ib[(size_t)i*24+f*4+j]=i*8+Q[f][j];}
+    RTCGeometry G=rtcNewGeometry(w->dev,RTC_GEOMETRY_TYPE_QUAD);rtcSetSharedGeometryBuffer(G,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT3,q.vb.data(),0,12,(size_t)n*8);rtcSetSharedGeometryBuffer(G,RTC_BUFFER_TYPE_INDEX,0,RTC_FORMAT_UINT4,q.ib.data(),0,16,(size_t)n*6);rtcSetGeometryBuildQuality(G,RTC_BUILD_QUALITY_LOW);rtcSetGeometryUserData(G,w);rtcCommitGeometry(G);rtcAttachGeometryByID(w->top,G,7);rtcReleaseGeometry(G);q.id=7;}
+void wood_commit(World*w){rtcCommitScene(w->top);}
+void wood_set(World*w,const Set*s){w->s=*s;}
+int wood_setsize(){return sizeof(Set);}
+}
+// before a picture: which blocks are there now, and which parts of the real forest are gone
+static void prep(World*w){const Set&s=w->s;static const int Q[6][4]={{0,4,6,2},{1,3,7,5},{0,1,5,4},{2,6,7,3},{0,2,3,1},{4,5,7,6}};auto par=[&](size_t n,std::function<void(size_t,size_t)>f){vector<std::thread>th;for(int t=0;t<w->T;t++)th.emplace_back([&,t]{f(n*t/w->T,n*(t+1)/w->T);});for(auto&t:th)t.join();};
+    std::atomic<bool>any{s.nev==0};if(s.nev)par(w->nf,[&](size_t a,size_t b){bool z=false;for(size_t i=a;i<b;i++){const float*q=&w->tb[i*4];int k=0;for(int e=0;e<s.nev;e++){const Ev&E=s.ev[e];float g=w->s0*(1<<E.level)*.87f+q[3],d=len(V(q)-V(E.c)),rr=E.r+E.spare;if(d+g+E.rag<rr&&d-g>=E.r0){k=1;break;}if(d-g<rr&&d+g+E.rag>=E.r0)k=2;}w->tc[i]=k;if(!k)z=true;}if(z)any=true;});
+    bool full=false;for(int e=0;e<s.nev;e++)if(s.ev[e].r>=80)full=true;bool real=s.nev==0||any||!full;if(real!=w->real){{RTCGeometry G=rtcGetGeometry(w->top,0);if(real)rtcEnableGeometry(G);else rtcDisableGeometry(G);rtcCommitGeometry(G);}w->real=real;}
+    for(Cubes*c:w->cu){int L=c->id-8;bool use=false;for(int e=0;e<s.nev;e++)if(s.ev[e].level==L)use=true;if(!use){if(c->on){rtcDetachGeometry(w->top,c->id);c->on=false;c->sig=0;}continue;}
+        vector<uint8_t>v(c->n);par(c->n,[&](size_t a,size_t b){for(size_t i=a;i<b;i++){V m(&c->c[i*10]);float h=c->s;v[i]=claims(s,L,(int)floorf(m.x/h),(int)floorf(m.y/h),(int)floorf(m.z/h),h)&&owner(w,m,L)<0;}});
+        uint64_t sig=1469598103934665603ull;for(int i=0;i<c->n;i++)if(v[i])sig=(sig^i)*1099511628211ull;if(sig==c->sig&&c->on)continue;c->sig=sig;if(c->on)rtcDetachGeometry(w->top,c->id);c->on=false;
+        c->face.clear();c->ib.clear();for(int i=0;i<c->n;i++)if(v[i])for(int f=0;f<6;f++){int o=c->nb[(size_t)i*6+f];if(o>=0&&v[o])continue;c->face.push_back(i*6+f);for(int k=0;k<4;k++)c->ib.push_back(i*8+Q[f][k]);}
+        if(c->face.empty())continue;RTCGeometry G=rtcNewGeometry(w->dev,RTC_GEOMETRY_TYPE_QUAD);rtcSetSharedGeometryBuffer(G,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT3,c->vb.data(),0,12,(size_t)c->n*8);rtcSetSharedGeometryBuffer(G,RTC_BUFFER_TYPE_INDEX,0,RTC_FORMAT_UINT4,c->ib.data(),0,16,c->face.size());rtcSetGeometryBuildQuality(G,RTC_BUILD_QUALITY_MEDIUM);rtcCommitGeometry(G);rtcAttachGeometryByID(w->top,G,c->id);rtcReleaseGeometry(G);c->on=true;}
+    rtcCommitScene(w->top);}
+static inline void ray(RTCRayHit&r,V o,V d,float tn,float tf){r.ray.org_x=o.x;r.ray.org_y=o.y;r.ray.org_z=o.z;r.ray.dir_x=d.x;r.ray.dir_y=d.y;r.ray.dir_z=d.z;r.ray.tnear=tn;r.ray.tfar=tf;r.ray.mask=-1;r.ray.flags=0;r.ray.time=0;r.ray.id=0;r.hit.geomID=RTC_INVALID_GEOMETRY_ID;r.hit.instID[0]=RTC_INVALID_GEOMETRY_ID;}
+static inline void bary(const float*A,int st,const uint32_t*f,float u,float v,int n,float*o){const float*a=A+(size_t)f[0]*st,*b=A+(size_t)f[1]*st,*c=A+(size_t)f[2]*st;float k=1-u-v;for(int i=0;i<n;i++)o[i]=a[i]*k+b[i]*u+c[i]*v;}
+static bool trace(const World*w,V o,V d,float tn,float tf,Hit&h,bool light=false){
+    RTCRayHit r;ray(r,o,d,tn,tf);rtcIntersect1(w->top,&r);if(r.hit.geomID==RTC_INVALID_GEOMETRY_ID)return false;
+    h.t=r.ray.tfar;h.p=o+d*h.t;h.geom=r.hit.geomID;if(r.hit.instID[0]!=RTC_INVALID_GEOMETRY_ID)h.geom=r.hit.geomID&1;h.prim=r.hit.primID;h.ng=unit(V(r.hit.Ng_x,r.hit.Ng_y,r.hit.Ng_z));h.E=V(0.f);h.cube=0;h.emi=0;float u=r.hit.u,v=r.hit.v;h.fu=u;h.fv=v;const Set&s=w->s;
+    if(h.geom<2){size_t f=(h.geom?w->nsolid:0)+h.prim;const uint32_t*F=&w->F[f*3];float q[9];bary(w->N.data(),3,F,u,v,3,q);h.n=unit(V(q));bary(w->C.data(),3,F,u,v,3,q);h.col=V(q);bary(w->U.data(),2,F,u,v,2,q);h.u=q[0];h.v=q[1];h.mat=w->fm[f];h.uvd=w->fuv[f];h.rough=w->mt[h.mat].rough;
+        if(light){bary(w->Ed.data(),9,F,u,v,9,q);h.E=V(q)*V(s.gain[0])+V(q+3)*V(s.gain[1])+V(q+6)*V(s.gain[2]);}
+        else{V a(&w->P[(size_t)F[0]*3]),b(&w->P[(size_t)F[1]*3]),c(&w->P[(size_t)F[2]*3]);const float*x=&w->U[(size_t)F[0]*2],*y=&w->U[(size_t)F[1]*2],*z=&w->U[(size_t)F[2]*2];float a1=y[0]-x[0],b1=y[1]-x[1],a2=z[0]-x[0],b2=z[1]-x[1],D=a1*b2-a2*b1;V e1=b-a,e2=c-a;float k=fabsf(D)>1e-14f?1/D:0.f;h.T=(e1*b2-e2*b1)*k;h.B=(e2*a1-e1*a2)*k;}}
+    else if(h.geom<7){const Dyn&D=w->dy[h.geom-2];float q[12];bary(D.v.data(),12,&D.f[(size_t)h.prim*3],u,v,12,q);h.n=unit(V(q+3));h.col=V(q+6);h.rough=q[9];h.emi=q[10];const float*z=&D.v[(size_t)D.f[(size_t)h.prim*3]*12];h.mat=-1-(int)z[11];}
+    else{ // a block: soft bright edges like a real object
+        V c,X,Y,Z;const float*k;if(h.geom==7){k=&w->lo.c[(size_t)(h.prim/6)*20];c=V(k);X=V(k+3);Y=V(k+6);Z=V(k+9);h.col=V(k+12);h.E=V(k+15);h.rough=k[18];h.emi=1;}else{const Cubes*C=0;for(const Cubes*q:w->cu)if(q->id==h.geom)C=q;h.prim=C->face[h.prim];k=&C->c[(size_t)(h.prim/6)*10];c=V(k);float hh=C->s*.4985f;X=V(hh,0,0);Y=V(0,hh,0);Z=V(0,0,hh);h.col=V(k+3);h.E=V(k+6);h.rough=k[9];h.emi=1;}
+        h.cid=h.prim/6;V q=h.p-c;float Lx=dot(X,X),Ly=dot(Y,Y),Lz=dot(Z,Z);float a=dot(q,X)/Lx,b=dot(q,Y)/Ly,e=dot(q,Z)/Lz;int fc=h.prim%6;V fn=fc<2?X:fc<4?Y:Z;if(!(fc&1))fn=fn*-1.f;fn=unit(fn);h.ng=fn;float ed=.86f,bA=0,bB=0,bC=0;auto e_=[&](float t){float m=fabsf(t);return m>ed?(t>0?1:-1)*(m-ed)/(1-ed)*.95f:0.f;};if(fc>1)bA=e_(a);if(fc<2||fc>3)bB=e_(b);if(fc<4)bC=e_(e);h.n=unit(fn+unit(X)*bA+unit(Y)*bB+unit(Z)*bC);h.fu=max(fc>1?fabsf(a):0.f,max((fc<2||fc>3)?fabsf(b):0.f,fc<4?fabsf(e):0.f));h.mat=-1-CUBE;h.cube=k;
+        if(light){V em=h.E;h.E=V(0.f);if(h.geom!=7){const Cubes*C=0;for(const Cubes*q2:w->cu)if(q2->id==h.geom)C=q2;const float*z=&C->E[(size_t)h.cid*54+fc*9];h.E=V(z)*V(s.gain[0])+V(z+3)*V(s.gain[1])+V(z+6)*V(s.gain[2]);}else h.E=V(s.sky)*2.f*V(s.gain[1]);h.col=h.col;h.T=em;}}
+    return true;}
+static inline bool blocked(const World*w,V o,V d,float tn,float tf){int m=MODE;if(m==0)MODE=1;RTCRay r;r.org_x=o.x;r.org_y=o.y;r.org_z=o.z;r.dir_x=d.x;r.dir_y=d.y;r.dir_z=d.z;r.tnear=tn;r.tfar=tf;r.mask=-1;r.flags=0;r.time=0;r.id=0;rtcOccluded1(w->top,&r);MODE=m;return r.tfar<0;}
+// ---------------------------------------------------------------- light from the sky and the air
+static V skyc(const Set&s,V d){V S(s.sun);float up=d.y;V c=mix(V(s.gnd),V(s.sky),ss(-.25f,.55f,up));float k=max(dot(d,S),0.f);c+=V(s.sunc)*(s.skyglow*(.10f*k*k*k*k+.35f*powf(k,24)));return c*V(s.gain[1]);}
+struct Surf{V alb,n,em;float rough,spec,trans;int kind;};
+static float LODK=0;   // how wide one dot is, per metre
+static Surf stuff(const World*w,const Hit&h,V wo){
+    const Set&s=w->s;Surf S;S.em=V(0.f);S.trans=0;S.spec=.04f;S.alb=h.col;S.n=h.n;S.rough=h.rough;V ng=h.ng;if(dot(ng,wo)<0)ng=ng*-1.f;if(dot(S.n,ng)<0)S.n=S.n*-1.f;
+    if(h.mat<0){S.kind=-1-h.mat;if(S.kind==CUBE){S.em=h.E*V(s.gain[3]);float e=ss(.90f,.99f,h.fu);S.alb=S.alb*(1-.35f*ss(.975f,1.f,h.fu))+V(.05f)*e;S.spec=.05f;S.rough=h.rough;}else{S.em=S.alb*h.emi*V(s.gain[4]);if(S.kind==FUR)S.trans=.25f;}return S;}
+    const Mat&m=w->mt[h.mat];S.kind=m.kind;S.alb=S.alb*V(m.col);S.spec=m.spec;S.trans=m.trans;float lod=0,near=h.t;if(m.map>=0||m.nrm>=0){int k=m.map>=0?m.map:m.nrm;lod=log2f(max(h.t*LODK*h.uvd*w->tx[k].w,1e-6f)/max(fabsf(dot(ng,wo)),.25f));}
+    float q[4]={1,1,1,1},r[4],b[4];if(m.map>=0){w->tx[m.map].at(h.u,h.v,lod,true,q);S.alb=S.alb*V(q);}
+    V nx(0.f);float T1=1/(len(h.T)+1e-9f),B1=1/(len(h.B)+1e-9f);
+    if(m.nrm>=0){w->tx[m.nrm].at(h.u,h.v,lod,false,b);nx+=h.T*(T1*(b[0]-.5f)*2.2f)+h.B*(B1*(b[1]-.5f)*2.2f);}
+    if(m.kind==SOIL||m.kind==BARK||m.kind==ROCK){ // finer grain from the same pictures, laid again smaller
+        float k=m.kind==BARK?5.f:4.3f,nr=1-ss(.5f,3.5f,near);if(nr>0){w->tx[m.map].at(h.u*k+.31f,h.v*k,lod+log2f(k),true,r);w->tx[m.nrm].at(h.u*k+.31f,h.v*k,lod+log2f(k),false,b);float f=lum(V(r))/.11f;if(m.kind==ROCK)f=lum(V(r))/.16f;S.alb=S.alb*mix(1.f,min(max(.45f+.55f*f,.35f),1.8f),nr);nx+=(h.T*(T1*(b[0]-.5f))+h.B*(B1*(b[1]-.5f)))*(1.6f*nr);}
+        float green=cl((q[1]-q[0])/(q[0]+.02f)*2.2f);if(m.kind==ROCK)green*=.8f;S.rough=mix(.80f,.95f,green);S.spec=mix(.035f,.015f,green);
+        float wt=1-ss(.02f,.10f,h.p.y+.02f*noise(h.p*23.f));if(m.kind!=BARK){S.alb=S.alb*(1-.45f*wt);S.rough=mix(S.rough,.22f,wt*.9f);}
+        S.rough=mix(S.rough,.35f,s.wet*(1-green)*ss(-.1f,.25f,noise(h.p*9.f)));S.alb=S.alb*(1-.25f*s.wet);
+        if(green>.1f){float f=noise(h.p*620.f);nx+=(h.T*T1*f+h.B*B1*noise(h.p*620.f+V(9.f)))*(1.3f*green*nr);S.alb=S.alb*(1+.5f*f*green*nr);S.trans=0;}}
+    else if(m.bump>=0){float e=1.5f/w->tx[m.bump].w*powf(2,max(lod,0.f));w->tx[m.bump].at(h.u+e,h.v,lod,true,r);w->tx[m.bump].at(h.u,h.v+e,lod,true,b);float a0=q[1];nx+=(h.T*(T1*(a0-r[1]))+h.B*(B1*(a0-b[1])))*m.bk;}
+    if(m.kind==CAP){float rad=sqrtf(h.u*h.u+h.v*h.v),ph=atan2f(h.u,h.v);float c=noise(h.p*V(38.f))+.5f*noise(h.p*V(90.f));float pl=powf(.5f+.5f*cosf(ph*183+4*sinf(ph*15+2*rad)),3)*ss(.58f,.99f,rad)*(1-ss(.6f,2.6f,near));S.alb=S.alb*(1+.22f*c-.25f*pl);S.rough=.20f+.12f*c+.2f*pl;S.spec=.045f;nx+=(h.T*T1*noise(h.p*260.f)+h.B*B1*noise(h.p*260.f+V(5.f)))*.12f;}
+    if(m.kind==FLESH){float c=noise(h.p*V(60.f,12.f,60.f))+.5f*noise(h.p*V(220.f,30.f,220.f));S.alb=S.alb*(1+.3f*c);nx+=h.T*T1*(.35f*c);}
+    if(m.grp>=0){V e(m.em);if(m.kind==GILL)e=e*(.43f+h.u*.87f);S.em=e*S.alb*V(s.gain[m.grp]);if(m.kind==VEIN)S.em=e*V(s.gain[m.grp]);}
+    S.n=unit(S.n+nx);float c=dot(S.n,wo);if(c<.04f)S.n=unit(S.n+wo*(.05f-c));S.rough=min(max(S.rough,.06f),1.f);S.alb=V(cl(S.alb.x),cl(S.alb.y),cl(S.alb.z));return S;}
+// what a second look sees: colour times the light already worked out there
+static V second(const World*w,const Hit&h,V wo){
+    const Set&s=w->s;if(h.mat<0){int k=-1-h.mat;if(k==CUBE)return h.col*h.E*.3183f+h.T*V(s.gain[3]);return h.col*(V(s.sky)*V(s.gain[1])*.5f)+h.col*h.emi*V(s.gain[4]);}
+    const Mat&m=w->mt[h.mat];V a=h.col*V(m.col);if(m.map>=0){float q[4];w->tx[m.map].at(h.u,h.v,3,true,q);a=a*V(q);}if(m.kind==WATER)return V(.05f,.10f,.10f)*V(s.gain[1])*V(s.sky)*2.f+h.E*V(.02f,.04f,.035f);if(m.kind==DROP||m.kind==SILK)return h.E*.2f;V o=a*h.E*.3183f;if(m.grp>=0){V e(m.em);o+=(m.kind==VEIN||m.kind==GEM?e:e*a)*V(s.gain[m.grp]);}return o;}
+static inline float ggx(float nh,float al){float q=nh*nh*(al*al-1)+1;return al*al/(3.1416f*q*q);}
+static V lobe(const Surf&S,V wo,V wi){float nl=dot(S.n,wi);V d=S.alb*(max(nl,0.f)*.3183f);if(nl>0){V H=unit(wi+wo);float nh=cl(dot(S.n,H)),vh=cl(dot(wo,H)),nv=max(dot(S.n,wo),.05f),al=S.rough*S.rough,F=S.spec+(1-S.spec)*powf(1-vh,5),kk=(S.rough+1)*(S.rough+1)/8,G=1/((nv*(1-kk)+kk)*(nl*(1-kk)+kk)*4);d+=V(min(ggx(nh,al)*F*G,60.f)*nl);}return d;}
+static float caustic(const World*w,V p){float t=w->s.time;float q[4];const Tex&x=w->tx[1];x.at(p.x*1.1f+.03f*t,p.z*1.1f-.09f*t,2,false,q);float a=q[0]-.5f;x.at(p.x*2.3f-.06f*t,p.z*2.3f-.13f*t,2,false,q);float b=q[1]-.5f;float c=1-fabsf(a+b)*5.5f;return .55f+1.9f*max(c,0.f)*max(c,0.f);}
+static V direct(const World*w,const Surf&S,V p,V ng,V wo,Rng&R,float u1,float u2){
+    const Set&s=w->s;V out(0.f);V L0(s.sun);if(dot(ng,wo)<0)ng=ng*-1.f;
+    if(s.sunc[0]+s.sunc[1]+s.sunc[2]>0){float a=6.2831853f*u1,r=sqrtf(u2)*s.sunr;V t=unit(cross(L0,V(.3f,.2f,1))),b=cross(L0,t);V L=unit(L0+t*(cosf(a)*r)+b*(sinf(a)*r));float g=dot(ng,L);bool back=g<0;
+        if(!back||S.trans>0){if(!blocked(w,p+ng*(back?-4e-4f:4e-4f),L,2e-4f,60.f)){V c=V(s.sunc)*V(s.gain[0]);if(p.y<.02f)c=c*caustic(w,p)*V(.62f,.85f,.80f);if(!back)out+=c*lobe(S,wo,L);if(S.trans>0){float k=back?1.f:0.f;V tc=S.alb*V(1.25f,1.35f,.75f);out+=c*tc*(k*S.trans*fabsf(dot(S.n,L))*.3183f*1.6f);}}}}
+    if(s.nl){float cdf[16],tot=0;for(int i=0;i<s.nl;i++){V l=V(s.la[i].p)-p;float d2=dot(l,l)+s.la[i].r*s.la[i].r;float nl=dot(S.n,l)/sqrtf(d2);tot+=lum(V(s.la[i].c))/d2*(max(nl,0.f)+.05f+S.trans*.2f);cdf[i]=tot;}if(tot>0){float u=R.f()*tot;int k=0;while(k<s.nl-1&&cdf[k]<u)k++;float pr=(cdf[k]-(k?cdf[k-1]:0))/tot;const Lamp&q=s.la[k];V j=unit(V(R.f()-.5f,R.f()-.5f,R.f()-.5f));V l=V(q.p)+j*q.r-p;float d=len(l);l=l/d;float g=dot(ng,l);if(g>0||S.trans>0)if(!blocked(w,p+ng*(g>0?4e-4f:-4e-4f),l,2e-4f,d-q.r*1.05f)){V c=V(q.c)*(1/(pr*max(d*d,q.r*q.r)));out+=g>0?c*lobe(S,wo,l):c*S.alb*(S.trans*fabsf(dot(S.n,l))*.4f);}}}
+    return out;}
+static V gather(const World*w,const Surf&S,V p,V ng,V wo,float u1,float u2){
+    const Set&s=w->s;if(dot(ng,wo)<0)ng=ng*-1.f;V n=S.n;V o=ng;float pick=1;if(S.trans>0){float a=S.trans*.45f;if(u1<a){u1/=a;n=n*-1.f;o=o*-1.f;}else u1=(u1-a)/(1-a);}V d=onb(n,u1,u2);if(dot(d,o)<=0)d=d-o*(2*dot(d,o));Hit h;MODE=4;V L;bool ok=trace(w,p+o*4e-4f,d,2e-4f,60.f,h,true);MODE=0;if(ok){L=second(w,h,d*-1.f);float f=expf(-s.sig*h.t);L=L*f+V(s.fogc)*V(s.gain[1])*(1-f);}else L=skyc(s,d);float m=mx(L);if(m>s.clampv)L=L*(s.clampv/m);return L*S.alb*(pick*s.bounce);}
+static inline V refl(V d,V n){return d-n*(2*dot(d,n));}
+static bool refr(V d,V n,float eta,V&o){float c=-dot(d,n),k=1-eta*eta*(1-c*c);if(k<0)return false;o=unit(d*eta+n*(eta*c-sqrtf(k)));return true;}
+static inline float fres(float c,float f0){return f0+(1-f0)*powf(1-cl(c),5);}
+// what is over there, for mirrors and glass
+static V view(const World*w,V o,V d,float tn,Rng&R){const Set&s=w->s;Hit h;if(!trace(w,o,d,tn,80.f,h,true))return skyc(s,d);V c=second(w,h,d*-1.f);float f=expf(-s.sig*h.t);return c*f+V(s.fogc)*V(s.gain[1])*(1-f);}
+static V path(const World*w,V o,V d,Rng&R,float*aux,float u1,float u2,float u3,float u4,float clipn){
+    const Set&s=w->s;V out(0.f),T(1.f);float tn=clipn;V o0=o,d0=d;float t0=-1;
+    for(int b=0;b<7;b++){Hit h;MODE=0;bool ok=trace(w,o,d,tn,120.f,h);if(b==0){t0=ok?h.t:60.f;if(aux)aux[6]=ok?h.t:1e4f;}
+        if(!ok){out+=T*skyc(s,d)*(b==0&&d.y<0?max(0.f,1+d.y*30.f)*.9f+.02f:1.f);if(b==0&&d.y<-.03f)t0=1.5f;if(b==0&&aux){aux[0]=aux[1]=aux[2]=1;}break;}
+        V wo=d*-1.f;int kind=h.mat<0?-1-h.mat:w->mt[h.mat].kind;
+        if(kind==WATER){V n;float q[4],q2[4];float t=s.time;const Tex&x=w->tx[1];float fx=h.p.x-.46f*sinf(h.p.z*.8f-.9f);x.at(fx*.53f,h.p.z*.76f+.081f*t,1,false,q);x.at(fx*1.4f-.074f*t,h.p.z*2.9f+.137f*t,1,false,q2);float k=1/(1+h.t*.10f);n=unit(V(((q[0]-.5f)*.26f+(q2[0]-.5f)*.17f)*k,1,((q[1]-.5f)*.26f+(q2[1]-.5f)*.17f)*k));if(dot(n,wo)<0)n=n*-1.f;if(dot(n,wo)<.03f)n=unit(n+wo*.05f);float F=fres(dot(n,wo),.021f);
+            if(b==0&&aux){aux[0]=.5f;aux[1]=.6f;aux[2]=.6f;aux[3]=n.x;aux[4]=n.y;aux[5]=n.z;}
+            V r=refl(d,n);if(r.y<.01f)r.y=.01f;V L=view(w,h.p+V(0,3e-3f,0),unit(r),1e-3f,R);{V H=unit(V(s.sun)+wo);float nh=cl(dot(n,H));if(s.sunc[0]>0&&!blocked(w,h.p+V(0,3e-3f,0),V(s.sun),1e-3f,60.f))L+=V(s.sunc)*V(s.gain[0])*min(ggx(nh,.035f)*.25f,14.f);}out+=T*L*F;T=T*(1-F);V e;if(!refr(d,n,.752f,e))break;d=e;o=h.p-V(0,2e-3f,0);tn=1e-3f;Hit g;continue;}
+        if(kind==DROP){V n=h.n;bool in=dot(h.ng,d)>0;if(in)n=n*-1.f;if(dot(n,wo)<.02f)n=unit(n+wo*(.03f-dot(n,wo)));float F=fres(dot(n,wo),.022f);if(b==0&&aux){aux[0]=aux[1]=aux[2]=.8f;aux[3]=n.x;aux[4]=n.y;aux[5]=n.z;}
+            if(!in){V L=view(w,h.p+n*3e-4f,refl(d,n),2e-4f,R);V H=unit(V(s.sun)+wo);if(!blocked(w,h.p+n*3e-4f,V(s.sun),2e-4f,60.f))L+=V(s.sunc)*V(s.gain[0])*min(ggx(cl(dot(n,H)),.05f)*.25f,40.f);out+=T*L*F;for(int i=0;i<s.nl;i++){V l=V(s.la[i].p)-h.p;float D=len(l);V H2=unit(l/D+wo);out+=T*V(s.la[i].c)*(min(ggx(cl(dot(n,H2)),.06f),60.f)*.02f/max(D*D,1e-4f));}T=T*(1-F);}V e;if(!refr(d,n,in?1.33f:.752f,e))e=refl(d,n);d=e;o=h.p+d*2e-4f;tn=1e-4f;continue;}
+        if(kind==SILK){out+=T*(h.col*V(.8f)*(V(s.sky)*V(s.gain[1])+V(s.sunc)*V(s.gain[0])*.25f)*.25f);T=T*.72f;o=h.p+d*4e-4f;tn=2e-4f;if(b==0&&aux){aux[0]=aux[1]=aux[2]=.6f;aux[3]=h.n.x;aux[4]=h.n.y;aux[5]=h.n.z;}continue;}
+        if(kind==GEM){ // a coloured stone: a skin that mirrors, clouds and cracks inside, and whatever is behind it, bent
+            const Mat&m=w->mt[h.mat];V n=h.ng;bool in=dot(n,d)>0;if(in)n=n*-1.f;V p=h.p;float q[4];w->tx[10].at(p.x*1.7f+p.y*.7f,p.z*1.7f+p.y*.55f,2,false,q);n=unit(n+V(q[0]-.5f,(q[1]-.5f)*.5f,q[1]-.5f)*.10f);if(dot(n,wo)<.02f)n=unit(n+wo*(.03f-dot(n,wo)));if(b==0&&aux){aux[0]=.6f;aux[1]=.35f;aux[2]=.8f;aux[3]=n.x;aux[4]=n.y;aux[5]=n.z;}
+            float F=fres(dot(n,wo),.055f);V L=view(w,p+n*1e-3f,refl(d,n),5e-4f,R);V H=unit(V(s.sun)+wo);bool lit=dot(n,V(s.sun))>0&&!blocked(w,p+n*1e-3f,V(s.sun),5e-4f,60.f);if(lit)L+=V(s.sunc)*V(s.gain[0])*min(ggx(cl(dot(n,H)),.03f)*.25f,20.f);out+=T*L*F;T=T*(1-F);
+            V e;if(!refr(d,n,.65f,e))e=d;Hit g;float tm=.12f;bool x=trace(w,p-n*1e-3f,e,5e-4f,1.2f,g);if(x)tm=g.t;V glow(0.f);float ab=0;for(int k=0;k<4;k++){float tt=tm*(k+u1)/4;V z=p+e*tt;float c1=fbm(z*V(14.f,5.f,14.f),3),pl=1-min(fabsf(noise(z*V(9.f,17.f,9.f)+V(c1))*7.f),1.f);float sun=ss(-.2f,.5f,c1);glow+=(mix(V(.07f,.012f,.17f),V(.62f,.22f,.80f),sun)*(.55f+1.6f*pl*pl*pl))*expf(-3.f*tt);}glow=glow*.25f;
+            V am=skyc(s,V(0,1,0))*.55f+h.E;float bt=.35f+.65f*cl(.5f+.5f*dot(e,V(s.sun)));V sl=V(s.sunc)*V(s.gain[0])*(lit?.10f:.035f)*bt;out+=T*glow*(am+sl+V(m.em)*V(s.gain[2])*7.f)*1.5f;
+            T=T*V(expf(-1.6f*tm*3),expf(-4.6f*tm*3),expf(-1.1f*tm*3))*.8f;if(x&&g.mat>=0&&w->mt[g.mat].kind==GEM){o=g.p+e*1e-3f;d=e;tn=5e-4f;b+=1;continue;}o=p-n*1e-3f;d=e;tn=5e-4f;continue;}
+        if(h.mat==-1-EYE&&0){}
+        Surf S=stuff(w,h,wo);if(aux&&(b==0||aux[0]==.5f||aux[0]==.8f)){if(b){aux[0]=S.alb.x;aux[1]=S.alb.y;aux[2]=S.alb.z;}else{aux[0]=S.alb.x;aux[1]=S.alb.y;aux[2]=S.alb.z;aux[3]=S.n.x;aux[4]=S.n.y;aux[5]=S.n.z;}}
+        if(b&&kind!=GEM&&h.p.y<.02f&&d0.y<0){float th=h.t;T=T*vexp(V(-1.9f,-.55f,-.62f)*min(th,1.5f));}
+        V c=direct(w,S,h.p,h.ng,wo,R,u1,u2)+gather(w,S,h.p,h.ng,wo,u3,u4)+S.em;
+        // shine from everything around, for smooth things
+        if(S.rough<(kind==CUBE?.32f:.42f)){float F=fres(dot(S.n,wo),S.spec)*(1-S.rough*1.3f);if(F>.01f){V n2=unit(S.n+onb(S.n,u4,u3)*(S.rough*S.rough*.8f));V r=refl(d,n2);V g=dot(h.ng,wo)<0?h.ng*-1.f:h.ng;if(dot(r,g)<=0)r=r-g*(2*dot(r,g));c+=vmin(view(w,h.p+g*4e-4f,r,2e-4f,R),s.clampv)*F;}}
+        c=T*c;float m=mx(c),lim=s.clampv*3;if(m>lim)c=c*(lim/m);out+=c;break;}
+    // the haze between here and there, with the sun falling through the gaps
+    if(s.sig>0){float tm=min(t0,45.f);auto dens=[&](float y){return expf(-max(y,0.f)*s.fogh);};float od=0;{int n=6;for(int i=0;i<n;i++){float t=tm*(i+.5f)/n;od+=dens(o0.y+d0.y*t);}od*=s.sig*tm/n;}float Tr=expf(-od);V L=V(s.fogc)*V(s.gain[1]);
+        out=out*Tr+L*(1-Tr);
+        if(s.sunc[0]>0){float x=R.f();float nm=1-expf(-s.sig*tm),t=-logf(1-x*nm)/s.sig;V p=o0+d0*t;MODE=0;if(!blocked(w,p,V(s.sun),0.f,60.f))out+=V(s.sunc)*V(s.gain[0])*(nm*dens(p.y)*hg(dot(d0,V(s.sun)),s.g));}
+        for(int i=0;i<s.nl;i++){const Lamp&q=s.la[i];if(q.fog<=0)continue;V r=o0-V(q.p);float tc=-dot(r,d0),D=max(len(r+d0*tc),q.r);float a0=atanf(-tc/D),a1=atanf((tm-tc)/D);float I=(a1-a0)/D;out+=V(q.c)*(q.fog*I*.08f);}}
+    if(s.void_>0){float t=t0;V p=o0+d0*t;float k=ss(s.vr,s.vr*1.6f,len(p-V(s.vc)));out=out*(1-k*s.void_);}
+    return out;}
+struct Cam{float p[3],R[9];float tw;float lens,focus;float clipn;float ox,oy;};
+static void par(World*w,int n,std::function<void(int)>f){std::atomic<int>c{0};vector<std::thread>th;for(int t=0;t<w->T;t++)th.emplace_back([&]{_mm_setcsr(_mm_getcsr()|0x8040);for(int i;(i=c++)<n;)f(i);});for(auto&t:th)t.join();}
+extern "C"{
+// work out how much light reaches every corner of the forest: sun, sky, and glowing things, after bouncing around
+void wood_bake(World*w,int rays,int rounds){
+    Set&s=w->s;int nev=s.nev;s.nev=0;prep(w);int nl=s.nl;s.nl=0;size_t n=w->nv;vector<uint8_t>two(n,0);vector<uint8_t>em(n,255);for(size_t f=0;f<w->nf;f++){const Mat&m=w->mt[w->fm[f]];for(int k=0;k<3;k++)if(m.trans>0||m.cut>0)two[w->F[f*3+k]]=1;}
+    float gs[8][3];memcpy(gs,s.gain,sizeof gs);vector<float>D(n*3,0),A(n*9,0),B(n*9,0);V L(s.sun);V t=unit(cross(L,V(.3f,.2f,1))),b=cross(L,t);
+    par(w,n/2048+1,[&](int c){MODE=1;for(size_t i=(size_t)c*2048;i<min(n,(size_t)(c+1)*2048);i++){V p(&w->P[i*3]),N(&w->N[i*3]);float q=0;Rng R;R.s=mixs(i*0x9E3779B97F4A7C15ull);R.n();float nl=dot(N,L);if(two[i])nl=fabsf(nl)*.8f+.1f;if(nl<=0)continue;V o=p+(dot(N,L)>0?N:N*-1.f)*1.5e-3f;for(int k=0;k<4;k++){float a=6.2831853f*R.f(),r=sqrtf(R.f())*.02f;MODE=2;if(!blocked(w,o,unit(L+t*(cosf(a)*r)+b*(sinf(a)*r)),1e-3f,60.f))q+=.25f;}V e=V(s.sunc)*(q*nl);memcpy(&D[i*3],&e,12);}MODE=0;});
+    for(int it=0;it<rounds;it++){w->Ed.assign(n*9,0);for(size_t i=0;i<n;i++)for(int k=0;k<9;k++)w->Ed[i*9+k]=A[i*9+k]+(k<3?D[i*3+k]:0);
+        par(w,n/1024+1,[&](int c){MODE=2;for(size_t i=(size_t)c*1024;i<min(n,(size_t)(c+1)*1024);i++){V p(&w->P[i*3]),N(&w->N[i*3]);Rng R;R.s=mixs((i+it*n)*0x9E3779B97F4A7C15ull+5);R.n();float j=R.f(),j2=R.f();V S(0.f),K(0.f),G(0.f);
+            for(int k=0;k<rays;k++){float a=j+k*.754877f,b2=j2+k*.569840f;a-=floorf(a);b2-=floorf(b2);V N2=N;if(two[i]&&(k&1))N2=N*-1.f;V d=onb(N2,a,b2);Hit h;MODE=2;RTCRayHit r;ray(r,p+N2*1.5e-3f,d,1e-3f,60.f);rtcIntersect1(w->top,&r);if(r.hit.geomID==RTC_INVALID_GEOMETRY_ID){float gg[3]={s.gain[1][0],s.gain[1][1],s.gain[1][2]};V z=skyc(s,d);K+=V(z.x/max(gg[0],1e-6f),z.y/max(gg[1],1e-6f),z.z/max(gg[2],1e-6f));continue;}
+                size_t f=(r.hit.geomID?w->nsolid:0)+r.hit.primID;const uint32_t*F=&w->F[f*3];const Mat&m=w->mt[w->fm[f]];float e[9],cc[3],uu[2];bary(w->Ed.data(),9,F,r.hit.u,r.hit.v,9,e);bary(w->C.data(),3,F,r.hit.u,r.hit.v,3,cc);bary(w->U.data(),2,F,r.hit.u,r.hit.v,2,uu);V al=V(cc)*V(m.col);if(m.map>=0){float q[4];w->tx[m.map].at(uu[0],uu[1],3,true,q);al=al*V(q);}if(m.kind==WATER||m.kind==DROP)al=V(.05f,.08f,.08f);S+=al*V(e);K+=al*V(e+3)*1.f;G+=al*V(e+6);if(m.grp>=0){V E(m.em);G+=(m.kind==VEIN||m.kind==GEM?E:E*al)*3.1416f;}}
+            float q=1.f/rays;float*o=&B[i*9];V x=S*q,y=K*q,z=G*q;(void)0;memcpy(o,&x,12);y=y;memcpy(o+3,&y,12);memcpy(o+6,&z,12);}MODE=0;});
+        // S and G are already irradiance (albedo x E / pi x pi); the sky part needs its pi
+        for(size_t i=0;i<n*9;i++)A[i]=B[i];}
+    for(size_t i=0;i<n;i++)for(int k=0;k<9;k++){w->Ei[i*9+k]=A[i*9+k];w->Ed[i*9+k]=A[i*9+k]+(k<3?D[i*3+k]:0);}
+    s.nev=nev;s.nl=nl;memcpy(s.gain,gs,sizeof gs);}
+void wood_getE(World*w,float*o){memcpy(o,w->Ed.data(),w->Ed.size()*4);}void wood_putE(World*w,const float*o){memcpy(w->Ed.data(),o,w->Ed.size()*4);}
+// the same for one size of blocks, in a world made only of them
+void wood_bakecubes(World*w,int level,int rays,int rounds){
+    Cubes*C=0;for(Cubes*q:w->cu)if(q->id==8+level)C=q;if(!C)return;Set&s=w->s;Set keep=s;int nl=s.nl;s.nl=0;s.nev=1;s.ev[0]=Ev{{0,0,0},1e6f,0,level,0,0};prep(w);size_t n=C->n;vector<float>D(n*18,0),A(n*54,0),B(n*54,0);V L(s.sun);V t=unit(cross(L,V(.3f,.2f,1))),b=cross(L,t);static const V NN[6]={V(-1,0,0),V(1,0,0),V(0,-1,0),V(0,1,0),V(0,0,-1),V(0,0,1)};float h=C->s*.5f;
+    par(w,n/512+1,[&](int c){MODE=0;for(size_t i=(size_t)c*512;i<min(n,(size_t)(c+1)*512);i++)for(int f=0;f<6;f++){V N=NN[f];float nl=dot(N,L);if(nl<=0)continue;V p=V(&C->c[i*10])+N*(h*1.004f);V u=fabsf(N.y)>.5f?V(1,0,0):V(0,1,0),v=cross(N,u);Rng R;R.s=mixs((i*6+f)*0x9E3779B97F4A7C15ull);R.n();float q=0;for(int k=0;k<4;k++){V o=p+u*((k&1?.5f:-.5f)*h)+v*((k&2?.5f:-.5f)*h);MODE=0;if(!blocked(w,o,L,1e-4f,60.f))q+=.25f;}V e=V(s.sunc)*(q*nl);memcpy(&D[i*18+f*3],&e,12);}MODE=0;});
+    for(int it=0;it<rounds;it++){for(size_t i=0;i<n*6;i++)for(int k=0;k<9;k++)C->E[i*9+k]=A[i*9+k]+(k<3?D[i*3+k]:0);
+        par(w,n/256+1,[&](int c){MODE=0;for(size_t i=(size_t)c*256;i<min(n,(size_t)(c+1)*256);i++)for(int f=0;f<6;f++){V N=NN[f];V u=fabsf(N.y)>.5f?V(1,0,0):V(0,1,0),v=cross(N,u);Rng R;R.s=mixs((i*6+f+it*n*6)*0x9E3779B97F4A7C15ull+7);R.n();V S(0.f),K(0.f),G(0.f);float j=R.f(),j2=R.f();for(int k=0;k<rays;k++){float a=j+k*.754877f,b2=j2+k*.569840f;a-=floorf(a);b2-=floorf(b2);V o=V(&C->c[i*10])+N*(h*1.004f)+u*((R.f()*2-1)*h*.95f)+v*((R.f()*2-1)*h*.95f);V d=onb(N,a,b2);MODE=0;RTCRayHit r;ray(r,o,d,1e-4f,60.f);rtcIntersect1(w->top,&r);if(r.hit.geomID==RTC_INVALID_GEOMETRY_ID){float g0[3]={max(s.gain[1][0],1e-6f),max(s.gain[1][1],1e-6f),max(s.gain[1][2],1e-6f)};V z=skyc(s,d);K+=z/V(g0);continue;}if(r.hit.geomID<8){continue;}size_t q=C->face[r.hit.primID]/6;int g=C->face[r.hit.primID]%6;const float*e=&C->E[q*54+g*9];V al(&C->c[q*10+3]);S+=al*V(e);K+=al*V(e+3);G+=al*V(e+6)+V(&C->c[q*10+6])*3.1416f;}
+            float q=1.f/rays;float*o=&B[i*54+f*9];S=S*q;K=K*q;G=G*q;memcpy(o,&S,12);memcpy(o+3,&K,12);memcpy(o+6,&G,12);}MODE=0;});A=B;}
+    for(size_t i=0;i<n*6;i++)for(int k=0;k<9;k++)C->E[i*9+k]=A[i*9+k]+(k<3?D[i*3+k]:0);s=keep;}
+void wood_getcE(World*w,int L,float*o){for(Cubes*q:w->cu)if(q->id==8+L)memcpy(o,q->E.data(),q->E.size()*4);}void wood_putcE(World*w,int L,const float*o){for(Cubes*q:w->cu)if(q->id==8+L)memcpy(q->E.data(),o,q->E.size()*4);}
+// col: h*w*3, aux: h*w*7 (colour, direction, distance)
+void wood_render(World*w,const float*cam,int W,int H,int spp,uint32_t seed,float*col,float*aux){
+    const Cam&c=*(const Cam*)cam;V o(c.p),X(c.R),Y(c.R+3),Z(c.R+6);LODK=2*c.tw/W;prep(w);
+    par(w,H,[&](int y){for(int x=0;x<W;x++){Rng R;R.s=mixs((uint64_t)(y*W+x)*0x9E3779B97F4A7C15ull+seed*0xD1B54A32D192ED03ull);R.n();R.n();V s(0.f);float A[7]={0,0,0,0,0,0,0},dm=1e9;float b[8];for(float&q:b)q=R.f();
+        for(int k=0;k<spp;k++){auto j=[&](int i,float a){float v=b[i]+k*a;return v-floorf(v);};float px=(2*(x+j(0,.754877f))/W-1)*c.tw+c.ox,py=(1-2*(y+j(1,.569840f))/H)*c.tw*H/W+c.oy;V d=Z+X*px+Y*py;V oo=o;if(c.lens>0){float a=6.2831853f*j(2,.618034f),r=sqrtf(j(3,.414214f))*c.lens;V f=o+d*c.focus;oo=o+X*(cosf(a)*r)+Y*(sinf(a)*r);d=f-oo;}d=unit(d);float q[7]={0,0,0,0,0,0,1e4f};V g=path(w,oo,d,R,q,j(4,.754877f),j(5,.569840f),j(6,.754877f),j(7,.569840f),c.clipn);if(g.x==g.x&&g.y==g.y&&g.z==g.z)s+=g;for(int i=0;i<6;i++)A[i]+=q[i];dm=min(dm,q[6]);}
+        float*C=col+3*((size_t)y*W+x),*B=aux+7*((size_t)y*W+x);float k=1.f/spp;C[0]=s.x*k;C[1]=s.y*k;C[2]=s.z*k;for(int i=0;i<6;i++)B[i]=A[i]*k;B[6]=dm;}});}
+void wood_clean(World*w,int W,int H,float*col,float*aux,int quality){
+    if(!w->od){w->od=oidnNewDevice(OIDN_DEVICE_TYPE_CPU);oidnSetDeviceInt(w->od,"numThreads",w->T);oidnSetDeviceBool(w->od,"setAffinity",false);oidnCommitDevice(w->od);}
+    OIDNFilter f=oidnNewFilter(w->od,"RT");size_t n=(size_t)W*H;OIDNBuffer c=oidnNewBuffer(w->od,n*12),a=oidnNewBuffer(w->od,n*28);memcpy(oidnGetBufferData(c),col,n*12);memcpy(oidnGetBufferData(a),aux,n*28);oidnSetFilterImage(f,"color",c,OIDN_FORMAT_FLOAT3,W,H,0,0,0);oidnSetFilterImage(f,"albedo",a,OIDN_FORMAT_FLOAT3,W,H,0,28,0);oidnSetFilterImage(f,"normal",a,OIDN_FORMAT_FLOAT3,W,H,12,28,0);oidnSetFilterImage(f,"output",c,OIDN_FORMAT_FLOAT3,W,H,0,0,0);oidnSetFilterBool(f,"hdr",true);oidnSetFilterInt(f,"quality",quality==2?OIDN_QUALITY_HIGH:quality==1?OIDN_QUALITY_BALANCED:OIDN_QUALITY_FAST);oidnCommitFilter(f);oidnExecuteFilter(f);const char*e;if(oidnGetDeviceError(w->od,&e)!=OIDN_ERROR_NONE)fprintf(stderr,"cleaner: %s\n",e);memcpy(col,oidnGetBufferData(c),n*12);oidnReleaseBuffer(c);oidnReleaseBuffer(a);oidnReleaseFilter(f);}
+// can these two points see each other in the world as it is crushed now?  q: from, to.  out: how far the look gets, 0..1
+void wood_sees(World*w,int n,const float*q,float*out){prep(w);for(int i=0;i<n;i++){V a(q+6*i),b(q+6*i+3);float L=len(b-a);Hit h;MODE=0;out[i]=trace(w,a,(b-a)/L,0,L*.985f,h)?h.t/L:1.f;}}
+// feel for the surface: from o along d.  out: place, direction, distance (or -1), material
+void wood_probe(World*w,int n,const float*q,float*out){int k=w->s.nev;w->s.nev=0;if(!w->real)prep(w);MODE=2;for(int i=0;i<n;i++){Hit h;const float*r=q+6*i;float*o=out+8*i;MODE=2;if(trace(w,V(r),unit(V(r+3)),0,1e3f,h)){o[0]=h.p.x;o[1]=h.p.y;o[2]=h.p.z;V m=h.n;if(dot(m,V(r+3))>0)m=m*-1.f;o[3]=m.x;o[4]=m.y;o[5]=m.z;o[6]=h.t;o[7]=h.mat;}else o[6]=-1;}MODE=0;w->s.nev=k;}
+// cut the forest into blocks of size h inside a box. returns how many; ask again with out!=0 to get them (x y z r g b er eg eb rough)
+int wood_voxels(World*w,float h,const float*lo,const float*hi,float keep,float*out,int cap){
+    struct Cell{float a,r,g,b,e[3],ro;};int nx=(int)ceilf((hi[0]-lo[0])/h)+1,ny=(int)ceilf((hi[1]-lo[1])/h)+1,nz=(int)ceilf((hi[2]-lo[2])/h)+1;int ox=(int)floorf(lo[0]/h),oy=(int)floorf(lo[1]/h),oz=(int)floorf(lo[2]/h);vector<int>ix((size_t)nx*ny*nz,-1);vector<Cell>ce;Rng R;R.s=99;R.n();
+    for(size_t f=0;f<w->nf;f++){const uint32_t*F=&w->F[f*3];const Mat&m=w->mt[w->fm[f]];if(m.kind==DROP||m.kind==SILK)continue;V a(&w->P[(size_t)F[0]*3]),b(&w->P[(size_t)F[1]*3]),c(&w->P[(size_t)F[2]*3]);if(max(a.x,max(b.x,c.x))<lo[0]||min(a.x,min(b.x,c.x))>hi[0]||max(a.z,max(b.z,c.z))<lo[2]||min(a.z,min(b.z,c.z))>hi[2]||min(a.y,min(b.y,c.y))>hi[1]||max(a.y,max(b.y,c.y))<lo[1])continue;float A=.5f*len(cross(b-a,c-a));int n=min(max(1,(int)(A/(h*h)*7+R.f())),60000);
+        for(int k=0;k<n;k++){float u=R.f(),v=R.f();if(u+v>1){u=1-u;v=1-v;}V p=a*(1-u-v)+b*u+c*v;int i=(int)floorf(p.x/h)-ox,j=(int)floorf(p.y/h)-oy,l=(int)floorf(p.z/h)-oz;if(i<0||j<0||l<0||i>=nx||j>=ny||l>=nz)continue;float uv[2],cc[3];bary(w->U.data(),2,F,u,v,2,uv);bary(w->C.data(),3,F,u,v,3,cc);V al=V(cc)*V(m.col);if(m.map>=0){if(m.cut>0&&w->tx[m.map].alpha(uv[0],uv[1])<m.cut)continue;float q[4];w->tx[m.map].at(uv[0],uv[1],2,true,q);al=al*V(q);}V e(0.f);float ro=.55f;if(m.kind==GEM){al=V(.42f,.17f,.62f)*(.7f+.6f*cc[0]);e=V(m.em)*1.1f;ro=.12f;}if(m.kind==WATER){al=V(.05f,.20f,.22f);ro=.10f;}if(m.kind==VEIN)e=V(m.em)*.7f;if(m.kind==GILL)e=V(m.em)*al*.5f;if(m.kind==CAP)ro=.2f;
+            size_t q=((size_t)j*nz+l)*nx+i;if(ix[q]<0){ix[q]=ce.size();ce.push_back({0,0,0,0,{0,0,0},0});}Cell&C=ce[ix[q]];float ar=A/n*(m.kind==VEIN||m.kind==CAP?3.f:m.kind==GILL?.35f:1.f);if(m.kind==WATER)ar*=4;C.a+=ar;C.r+=al.x*ar;C.g+=al.y*ar;C.b+=al.z*ar;C.e[0]+=e.x*ar;C.e[1]+=e.y*ar;C.e[2]+=e.z*ar;C.ro+=ro*ar;}}
+    int n=0;for(int j=0;j<ny;j++)for(int l=0;l<nz;l++)for(int i=0;i<nx;i++){int q=ix[((size_t)j*nz+l)*nx+i];if(q<0)continue;const Cell&C=ce[q];if(C.a<keep*h*h)continue;if(out&&n<cap){float*o=out+(size_t)n*10,k=1/C.a;o[0]=(i+ox+.5f)*h;o[1]=(j+oy+.5f)*h;o[2]=(l+oz+.5f)*h;o[3]=C.r*k;o[4]=C.g*k;o[5]=C.b*k;o[6]=C.e[0]*k;o[7]=C.e[1]*k;o[8]=C.e[2]*k;o[9]=C.ro*k;}n++;}
+    return n;}
+}
