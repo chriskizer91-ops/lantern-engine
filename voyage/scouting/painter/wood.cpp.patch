@@ -1,0 +1,47 @@
+--- terror/engine/wood.cpp	2026-12-26 16:24:36.949292932 +0000
++++ /tmp/claude-0/s/342291951561/scratchpad/painter/terror/engine/wood.cpp	2026-12-26 17:33:10.940909498 +0000
+@@ -71,8 +71,10 @@
+     if(g<2){size_t f=(g?w->nsolid:0)+pr;const Mat&m=w->mt[w->fm[f]];
+         if(MODE&&m.shade<1&&((hs(pr/2,7,3)&1023)>=m.shade*1024)){a->valid[0]=0;return;}
+         if(MODE==1&&(m.kind==WATER||m.kind==DROP||m.kind==SILK)){a->valid[0]=0;return;}
+-        if(g==1&&m.cut>0&&m.map>=0){const uint32_t*q=&w->F[f*3];float u=h->u,v=h->v,k=1-u-v;const float*A=&w->U[q[0]*2],*B=&w->U[q[1]*2],*C=&w->U[q[2]*2];if(w->tx[m.map].alpha(A[0]*k+B[0]*u+C[0]*v,A[1]*k+B[1]*u+C[1]*v)<m.cut){a->valid[0]=0;return;}}
++        if(g==1&&m.cut>0&&m.map>=0){const uint32_t*q=&w->F[f*3];float u=h->u,v=h->v,k=1-u-v;const float*A=&w->U[q[0]*2],*B=&w->U[q[1]*2],*C=&w->U[q[2]*2];float al=w->tx[m.map].alpha(A[0]*k+B[0]*u+C[0]*v,A[1]*k+B[1]*u+C[1]*v),ct=m.cut;if(ct>1){int z[3];memcpy(z,&p,12);ct=((hs(z[0],z[1],z[2])&1023)+.5f)/1024;}/* cut 2: half see-through things (spray, thin water) let that share of the light by */if(al<ct){a->valid[0]=0;return;}}
+         if(MODE!=2&&w->s.nev){int k=w->tc[f];if(k==1||(k==2&&owner(w,p,-1)>=0))a->valid[0]=0;}return;}
++    // a moving thing that wears a picture with holes in it (lace, feathers, rigging nets, hair)
++    if(g<7&&w->dy[g-2].v.size()){const Dyn&D=w->dy[g-2];const uint32_t*F=&D.f[(size_t)pr*3];const float*A=&D.v[(size_t)F[0]*12];if(A[11]>=100){const Mat&m=w->mt[(int)A[11]-100];if(m.cut>0&&m.map>=0){const float*B=&D.v[(size_t)F[1]*12],*C=&D.v[(size_t)F[2]*12];float u=h->u,v=h->v,k=1-u-v;if(w->tx[m.map].alpha(A[9]*k+B[9]*u+C[9]*v,A[10]*k+B[10]*u+C[10]*v)<m.cut)a->valid[0]=0;}}}
+ }
+ extern "C"{
+ World*wood_new(){for(int i=0;i<256;i++){float x=i/255.f;LIN[i]=x<=.04045f?x/12.92f:powf((x+.055f)/1.055f,2.4f);}World*w=new World;w->dev=rtcNewDevice("threads=2");w->top=rtcNewScene(w->dev);rtcSetSceneFlags(w->top,RTC_SCENE_FLAG_FILTER_FUNCTION_IN_ARGUMENTS);rtcSetSceneFlags(w->top,RTC_SCENE_FLAG_DYNAMIC);w->T=max(1u,std::thread::hardware_concurrency());memset(&w->s,0,sizeof(Set));WW=w;return w;}
+@@ -80,6 +82,14 @@
+ void wood_unit(World*w,float s0){w->s0=s0;}
+ void wood_far(World*w,float f){w->far_=f;}
+ void wood_tex(World*w,int W,int H,const uint8_t*p,int flip){w->tx.emplace_back();w->tx.back().flip=flip;w->tx.back().make(W,H,p);}
++// a picture made of little cells, one for each triangle: no smaller copies (cells would run into each other). uv: 6 numbers a triangle, in dots
++void wood_tex_cells(World*w,int W,int H,uint8_t*p,int n,const float*uv,const uint16_t*pg,int page){
++    for(int i=0;i<n;i++)if(pg[i]==page){const float*q=uv+6*(size_t)i;float dx=q[2]-q[0];int sg=dx<0?-1:1,L=(int)(fabsf(dx)+.5f),x0=(int)floorf(q[0]),y0=(int)floorf(q[1]);
++        auto at=[&](int x,int y){return p+4*((size_t)(y0+sg*y)*W+(x0+sg*x));};int e=1;
++        for(int y=-1;y<=L+1;y++)for(int x=-1;x<=L+1-max(y,0)+1;x++){bool in=x>=0&&y>=0&&x+y<=L;if(in)continue;if(x+y>L+2)continue;int X=x0+sg*x,Y=y0+sg*y;if(X<0||Y<0||X>=W||Y>=H)continue;int a=max(x,0),b=max(y,0);int o=a+b-L;if(o>0){int h=(o+1)/2;a-=h;b-=o-h;if(a<0){b+=a;a=0;}if(b<0){a+=b;b=0;}}
++            // stay inside this triangle's own half of its cell
++            int s=L+3;if(x<0&&(sg>0?(x0%s==0):((x0+1)%s==0)))continue;if(y<0&&(sg>0?(y0%s==0):((y0+1)%s==0)))continue;memcpy(at(x,y),at(a,b),4);}(void)e;}
++    w->tx.emplace_back();Tex&t=w->tx.back();t.flip=false;t.w=W;t.h=H;t.m.clear();t.m.emplace_back(p,p+(size_t)W*H*4);t.n=1;}
+ void wood_mats(World*w,int n,const Mat*m){w->mt.assign(m,m+n);}
+ // the standing forest. faces 0..nsolid are solid, the rest have holes cut by their picture
+ void wood_scene(World*w,int nv,const float*P,const float*N,const float*C,const float*U,int nf,const uint32_t*F,const uint16_t*fm,int nsolid){
+@@ -98,7 +108,7 @@
+     static const int N6[6][3]={{-1,0,0},{1,0,0},{0,-1,0},{0,1,0},{0,0,-1},{0,0,1}};q->nb.resize((size_t)n*6);for(int i=0;i<n;i++)for(int f=0;f<6;f++){auto it=M.find(key((int)floorf(c[i*10]/q->s)+N6[f][0],(int)floorf(c[i*10+1]/q->s)+N6[f][1],(int)floorf(c[i*10+2]/q->s)+N6[f][2]));q->nb[(size_t)i*6+f]=it==M.end()?-1:it->second;}
+     w->cu.push_back(q);}
+ // something that moves. v: place direction colour roughness emission kind (12)
+-void wood_dyn(World*w,int k,int nv,const float*v,int nf,const uint32_t*f){int id=2+k;Dyn&d=w->dy[k];if(d.v.size())rtcDetachGeometry(w->top,id);d.v.clear();if(!nf)return;d.v.assign(v,v+(size_t)nv*12);d.v.resize((size_t)nv*12+4);d.f.assign(f,f+(size_t)nf*3);RTCGeometry G=rtcNewGeometry(w->dev,RTC_GEOMETRY_TYPE_TRIANGLE);rtcSetSharedGeometryBuffer(G,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT3,d.v.data(),0,48,nv);rtcSetSharedGeometryBuffer(G,RTC_BUFFER_TYPE_INDEX,0,RTC_FORMAT_UINT3,d.f.data(),0,12,nf);rtcSetGeometryBuildQuality(G,RTC_BUILD_QUALITY_LOW);rtcSetGeometryUserData(G,w);rtcCommitGeometry(G);rtcAttachGeometryByID(w->top,G,id);rtcReleaseGeometry(G);}
++void wood_dyn(World*w,int k,int nv,const float*v,int nf,const uint32_t*f){int id=2+k;Dyn&d=w->dy[k];if(d.v.size())rtcDetachGeometry(w->top,id);d.v.clear();if(!nf)return;d.v.assign(v,v+(size_t)nv*12);d.v.resize((size_t)nv*12+4);d.f.assign(f,f+(size_t)nf*3);RTCGeometry G=rtcNewGeometry(w->dev,RTC_GEOMETRY_TYPE_TRIANGLE);rtcSetSharedGeometryBuffer(G,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT3,d.v.data(),0,48,nv);rtcSetSharedGeometryBuffer(G,RTC_BUFFER_TYPE_INDEX,0,RTC_FORMAT_UINT3,d.f.data(),0,12,nf);rtcSetGeometryBuildQuality(G,RTC_BUILD_QUALITY_LOW);rtcSetGeometryUserData(G,w);rtcSetGeometryIntersectFilterFunction(G,filt);rtcSetGeometryOccludedFilterFunction(G,filt);rtcCommitGeometry(G);rtcAttachGeometryByID(w->top,G,id);rtcReleaseGeometry(G);}
+ // blocks that fly
+ void wood_loose(World*w,int n,const float*c){Loose&q=w->lo;if(q.id>=0)rtcDetachGeometry(w->top,7);q.id=-1;if(!n)return;q.c.assign(c,c+(size_t)n*20);q.vb.resize((size_t)n*24+4);q.ib.resize((size_t)n*24);static const int Q[6][4]={{0,4,6,2},{1,3,7,5},{0,1,5,4},{2,6,7,3},{0,2,3,1},{4,5,7,6}};
+     for(int i=0;i<n;i++){const float*k=c+(size_t)i*20;for(int j=0;j<8;j++){V p=V(k)+V(k+3)*((j&1)?1.f:-1.f)+V(k+6)*((j&2)?1.f:-1.f)+V(k+9)*((j&4)?1.f:-1.f);float*v=&q.vb[(size_t)i*24+j*3];v[0]=p.x;v[1]=p.y;v[2]=p.z;}for(int f=0;f<6;f++)for(int j=0;j<4;j++)q.ib[(size_t)i*24+f*4+j]=i*8+Q[f][j];}
+@@ -187,7 +197,7 @@
+         V wo=d*-1.f;int kind=h.mat<0?-1-h.mat:w->mt[h.mat].kind;
+         if(kind==WATER){V n;float q[4],q2[4];float t=s.time;const Tex&x=w->tx[1];float fx=h.p.x-.46f*sinf(h.p.z*.8f-.9f);x.at(fx*.53f,h.p.z*.76f+.081f*t,1,false,q);x.at(fx*1.4f-.074f*t,h.p.z*2.9f+.137f*t,1,false,q2);float k=1/(1+h.t*.10f);n=unit(V(((q[0]-.5f)*.26f+(q2[0]-.5f)*.17f)*k,1,((q[1]-.5f)*.26f+(q2[1]-.5f)*.17f)*k));if(dot(n,wo)<0)n=n*-1.f;if(dot(n,wo)<.03f)n=unit(n+wo*.05f);float F=fres(dot(n,wo),.021f);
+             if(b==0&&aux){aux[0]=.5f;aux[1]=.6f;aux[2]=.6f;aux[3]=n.x;aux[4]=n.y;aux[5]=n.z;}
+-            V r=refl(d,n);if(r.y<.01f)r.y=.01f;V L=view(w,h.p+V(0,3e-3f,0),unit(r),1e-3f,R);{V H=unit(V(s.sun)+wo);float nh=cl(dot(n,H));if(s.sunc[0]>0&&!blocked(w,h.p+V(0,3e-3f,0),V(s.sun),1e-3f,w->far_))L+=V(s.sunc)*V(s.gain[0])*min(ggx(nh,.035f)*.25f,14.f);}out+=T*L*F;T=T*(1-F);V e;if(!refr(d,n,.752f,e))break;d=e;o=h.p-V(0,2e-3f,0);tn=1e-3f;Hit g;continue;}
++            V r=refl(d,n);if(r.y<.01f)r.y=.01f;V L=view(w,h.p+V(0,3e-3f,0),unit(r),1e-3f,R);{V H=unit(V(s.sun)+wo);float nh=cl(dot(n,H));if(s.sunc[0]>0&&!blocked(w,h.p+V(0,3e-3f,0),V(s.sun),1e-3f,w->far_))L+=V(s.sunc)*V(s.gain[0])*min(ggx(nh,.035f)*.25f,14.f);}out+=T*L*F;T=T*(1-F);if(h.mat>=0&&w->mt[h.mat].trans>0){/* wide water: its own colour and foam, lit, over the bed */const Mat&m=w->mt[h.mat];V al=V(m.col);if(m.map>=0){float q[4];w->tx[m.map].at(h.u,h.v,3,true,q);al=al*V(q);}V li=V(s.sky)*V(s.gain[1]);if(!blocked(w,h.p+V(0,3e-3f,0),V(s.sun),1e-3f,w->far_))li+=V(s.sunc)*V(s.gain[0])*(cl(s.sun[1])*.3183f);out+=T*al*li*m.trans;T=T*(1-m.trans);}V e;if(!refr(d,n,.752f,e))break;d=e;o=h.p-V(0,2e-3f,0);tn=1e-3f;Hit g;continue;}
+         if(kind==DROP){V n=h.n;bool in=dot(h.ng,d)>0;if(in)n=n*-1.f;if(dot(n,wo)<.02f)n=unit(n+wo*(.03f-dot(n,wo)));float F=fres(dot(n,wo),.022f);if(b==0&&aux){aux[0]=aux[1]=aux[2]=.8f;aux[3]=n.x;aux[4]=n.y;aux[5]=n.z;}
+             if(!in){V L=view(w,h.p+n*3e-4f,refl(d,n),2e-4f,R);V H=unit(V(s.sun)+wo);if(!blocked(w,h.p+n*3e-4f,V(s.sun),2e-4f,w->far_))L+=V(s.sunc)*V(s.gain[0])*min(ggx(cl(dot(n,H)),.05f)*.25f,40.f);out+=T*L*F;for(int i=0;i<s.nl;i++){V l=V(s.la[i].p)-h.p;float D=len(l);V H2=unit(l/D+wo);out+=T*V(s.la[i].c)*(min(ggx(cl(dot(n,H2)),.06f),w->far_)*.02f/max(D*D,1e-4f));}T=T*(1-F);}V e;if(!refr(d,n,in?1.33f:.752f,e))e=refl(d,n);d=e;o=h.p+d*2e-4f;tn=1e-4f;continue;}
+         if(kind==SILK){out+=T*(h.col*V(.8f)*(V(s.sky)*V(s.gain[1])+V(s.sunc)*V(s.gain[0])*.25f)*.25f);T=T*.72f;o=h.p+d*4e-4f;tn=2e-4f;if(b==0&&aux){aux[0]=aux[1]=aux[2]=.6f;aux[3]=h.n.x;aux[4]=h.n.y;aux[5]=h.n.z;}continue;}

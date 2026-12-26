@@ -1,0 +1,1 @@
+[{"n": "desertgiant", "draws": 1, "js": "const s=AETHER.gardens.find('desert',34260,22580);if(!s)return 'none';const c=Math.cos(s.turn),d=Math.sin(s.turn);AETHER.view(s.x+5.6*d,s.z+5.6*c,1.6,-.01,s.turn);AETHER.fieldOfView(56);return [s.x,s.z,s.scene]"}]

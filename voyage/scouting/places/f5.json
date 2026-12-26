@@ -1,0 +1,1 @@
+[{"n": "fenheron", "draws": 1, "js": "const s=AETHER.gardens.find('fen',18000,23850,\"The heron's stage\");if(!s)return 'none';const c=Math.cos(s.turn),d=Math.sin(s.turn);AETHER.view(s.x+4.9*d,s.z+4.9*c,1.6,-.015,s.turn);AETHER.fieldOfView(56);return [s.x,s.z,s.scene]"}]

@@ -1,0 +1,3 @@
+[{"n":"blossomarch","draws":1,"js":"const s=AETHER.gardens.find('leafy',14420,9940,'The blossom arch');const c=Math.cos(s.turn),d=Math.sin(s.turn);AETHER.view(s.x+5.35*d,s.z+5.35*c,1.6,-.03,s.turn);AETHER.fieldOfView(56)"},
+{"n":"fenheron","draws":1,"js":"const s=AETHER.gardens.find('fen',18000,23850,\"The heron's stage\");if(!s)return 'none';const c=Math.cos(s.turn),d=Math.sin(s.turn);AETHER.view(s.x+4.9*d,s.z+4.9*c,1.6,-.015,s.turn);AETHER.fieldOfView(56);return [s.x,s.z,s.scene]"},
+{"n":"desertgiant","draws":1,"js":"const s=AETHER.gardens.find('desert',34260,22580);if(!s)return 'none';const c=Math.cos(s.turn),d=Math.sin(s.turn);AETHER.view(s.x+5.6*d,s.z+5.6*c,1.6,-.01,s.turn);AETHER.fieldOfView(56);return [s.x,s.z,s.scene]"}]

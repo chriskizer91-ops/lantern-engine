@@ -1,0 +1,5 @@
+[{"n":"blossomarch","js":"const s=AETHER.gardens.find('leafy',14420,9940,'The blossom arch');const c=Math.cos(s.turn),d=Math.sin(s.turn);AETHER.view(s.x+5.35*d,s.z+5.35*c,1.6,-.09,s.turn);AETHER.fieldOfView(60);return [s.x,s.z]"},
+{"n":"larksbowl","js":"const s=AETHER.gardens.find('meadow',15500,19300,\"The lone thorn\");const c=Math.cos(s.turn),d=Math.sin(s.turn);AETHER.view(s.x+5.2*d,s.z+5.2*c,1.6,-.09,s.turn);AETHER.fieldOfView(60);return [s.x,s.z]"},
+{"n":"desertgiant","js":"const s=AETHER.gardens.find('desert',34260,22580,\"The flowering giant\");if(!s)return 'none';const c=Math.cos(s.turn),d=Math.sin(s.turn);AETHER.view(s.x+5.6*d,s.z+5.6*c,1.6,-.01,s.turn);AETHER.fieldOfView(60);return [s.x,s.z]"},
+{"n":"fenalder","js":"const s=AETHER.gardens.find('fen',18000,23850);if(!s)return 'none';const c=Math.cos(s.turn),d=Math.sin(s.turn);AETHER.view(s.x+5*d,s.z+5*c,1.6,-.03,s.turn);AETHER.fieldOfView(60);return [s.x,s.z,s.scene]"},
+{"n":"cragledge","js":"const s=AETHER.gardens.find('crag',37580,8500);if(!s)return 'none';const c=Math.cos(s.turn),d=Math.sin(s.turn);AETHER.view(s.x+5.3*d,s.z+5.3*c,1.6,-.1,s.turn);AETHER.fieldOfView(60);return [s.x,s.z,s.scene]"}]

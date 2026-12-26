@@ -1,0 +1,3 @@
+[{"n":"far","js":"const r=await placeTower(16620,11420);const A=AETHER;const g=A.groundY(16620,11420);A.view(16620-700,11420+900,Math.max(60,g+190-A.groundY(16620-700,11420+900)),-.08,-.66);A.fieldOfView(50);return r","max":26000},
+{"n":"air","js":"const A=AETHER;const g=A.groundY(16620,11420);A.view(16620-190,11420+330,Math.max(40,g+150-A.groundY(16620-190,11420+330)),-.05,-.52);A.fieldOfView(55)","max":20000},
+{"n":"foot","js":"const A=AETHER;A.view(16620-20,11420+125,2.2,.42,-.16);A.fieldOfView(62)","max":20000}]

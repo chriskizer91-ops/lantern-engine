@@ -1,0 +1,12 @@
+// Coven of the Moon Faire zone page as a film set. node cv.js zone-1 W H [names]
+const {open}=require('/tmp/claude-0/s/342291951561/scratchpad/bin/open.js');const fs=require('fs');
+(async()=>{const z=process.argv[2],W=+process.argv[3]||960,H=+process.argv[4]||408,only=(process.argv[5]||'').split(',').filter(Boolean),t0=Date.now();
+const {b,p}=await open({W,H});try{
+await p.goto('file:///tmp/claude-0/s/342291951561/scratchpad/lands/coven/builds/'+z+'.html?test');
+await p.waitForFunction('window.__ready||window.__err',null,{timeout:200000,polling:300});console.log('load',(Date.now()-t0)/1000,await p.evaluate('window.__err||null'));
+console.log(await p.evaluate(()=>JSON.stringify({places:__land.mapData().places.map(p=>[p.name,+((p.x0+p.x1)/2).toFixed(0),+((p.z0+p.z1)/2).toFixed(0),+(p.x1-p.x0).toFixed(0),+(p.z1-p.z0).toFixed(0)]),b:__land.bounds,at:[__w3d.io.px,__w3d.io.py]})));
+await p.evaluate(()=>{window.CV={shot(o){const w=__w3d,h=(x,z)=>__land.height(x,z);if(o.place){const p=__land.mapData().places.find(p=>p.name.toLowerCase().includes(o.place));o.tx=(p.x0+p.x1)/2+(o.dx||0);o.tz=(p.z0+p.z1)/2+(o.dz||0)}const px=o.tx/.04+768,py=o.tz/.05+512;w.setIo(px,py,0);w.step(.3,30,false);for(let i=0;i<60&&__land.pending();i++)w.step(.1,30,false);w.step(.05,30);
+ const y=h(o.tx,o.tz)||0,X=o.tx+Math.sin(o.a)*o.d,Z=o.tz+Math.cos(o.a)*o.d;w.A.root.visible=!!o.io;const c=w.cam;c.fov=o.fov||40;c.aspect=innerWidth/innerHeight;c.near=.1;c.far=Math.max(c.far,900);c.updateProjectionMatrix();c.position.set(X,Math.max(y+o.h,(h(X,Z)||0)+1),Z);c.lookAt(o.tx,y+(o.lh||0),o.tz);c.updateMatrixWorld();
+ {const H=w.P.scene.getObjectByName('land-hills');if(H)H.visible=!o.nohills;const U=w.P.U;window.__f0=U.uFogNear?[U.uFogNear.value,U.uFogFar.value]:null;if(o.fog&&U.uFogNear){U.uFogNear.value=o.fog[0];U.uFogFar.value=o.fog[1]}}w.renderer.info.reset();w.renderer.render(w.P.scene,c);w.renderer.getContext().finish();return {fog0:window.__f0,t:w.renderer.info.render.triangles,c:w.renderer.info.render.calls,y:+y.toFixed(1),url:w.renderer.domElement.toDataURL('image/jpeg',.95)}}}});
+for(const s of JSON.parse(fs.readFileSync(process.env.SHOTS||z+'.cv.json'))){if(only.length&&!only.includes(s.name))continue;const t=Date.now();try{const r=await p.evaluate(s=>CV.shot(s),s);fs.writeFileSync((process.env.OUT||'pics')+'/'+s.name+'.jpg',Buffer.from(r.url.split(',')[1],'base64'));delete r.url;console.log(s.name,Date.now()-t,JSON.stringify(r))}catch(e){console.log(s.name,'ERR',String(e).slice(0,400))}}
+console.log(p.errs.slice(0,4))}finally{await b.close()}})();

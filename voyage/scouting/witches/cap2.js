@@ -1,0 +1,10 @@
+// saves Io's posed triangles for another painter: one static file (uv, index, colours, pictures) and one frame file
+const r=await p.evaluate(async()=>{const S=STAGE,{T,P}=S;const b64=(a)=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.slice(f.result.indexOf(',')+1));f.readAsDataURL(new Blob([a]));});
+ const R={};for(const k of ['io','kore']){S.only(k);S.ship.visible=false;S.meadow.visible=false;S.put(T[k],0,0,0,0);S.hold(k,P.leapBack,[0,13,-1],30);S.look(0,1,5,0,1,0,30);const c=S.captureWitch(T[k]);
+  const meta=[],bufs=[],stat=[];const pics={};for(const q of c.parts){const m=[].concat(q.mesh.material)[0];const pic=(t)=>{if(!t||!t.image)return null;const id='t'+t.id;if(!pics[id]){const im=t.image,c=document.createElement('canvas');c.width=im.width;c.height=im.height;try{c.getContext('2d').drawImage(im,0,0);pics[id]=c.toDataURL('image/png');}catch(e){return null;}}return id;};
+   const idx=q.index?new Uint32Array(q.index):null;meta.push({name:q.name||q.mesh.parent.name,v:q.data.length/6,i:idx?idx.length:0,map:pic(m.map),alpha:pic(m.alphaMap),color:m.color.toArray(),rough:m.roughness,metal:m.metalness,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity,rep:m.map?[m.map.repeat.x,m.map.repeat.y,m.map.wrapS,m.map.flipY]:null,side:m.side,hidden:!q.mesh.visible});bufs.push(q.data);if(idx)stat.push(idx);stat.push(q.uv?new Float32Array(q.uv):new Float32Array(q.data.length/3));}
+  const cat=(L)=>{let n=0;for(const a of L)n+=a.byteLength;const o=new Uint8Array(n);let i=0;for(const a of L){o.set(new Uint8Array(a.buffer,a.byteOffset,a.byteLength),i);i+=a.byteLength;}return o;};
+  R[k]={meta,pics,frame:await b64(cat(bufs)),stat:await b64(cat(stat)),ms:c.ms};}
+ return R;});
+const o={};for(const k in r){fs.writeFileSync('export/'+k+'_meta.json',JSON.stringify(r[k].meta));fs.writeFileSync('export/'+k+'_pics.json',JSON.stringify(r[k].pics));fs.writeFileSync('export/'+k+'_frame.bin',Buffer.from(r[k].frame,'base64'));fs.writeFileSync('export/'+k+'_static.bin',Buffer.from(r[k].stat,'base64'));o[k]=[r[k].meta.length,Object.keys(r[k].pics).length,r[k].ms];}
+return o;

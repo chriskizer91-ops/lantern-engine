@@ -1,0 +1,3 @@
+[{"n":"cragledge","draws":1,"js":"let s=null;for(const [x,z] of [[37580,8500],[37200,8900],[36600,7900],[34420,7380],[35100,7600],[33600,9900]]){s=AETHER.gardens.find('crag',x,z);if(s)break}if(!s)return 'none';const c=Math.cos(s.turn),d=Math.sin(s.turn);AETHER.view(s.x+5.3*d,s.z+5.3*c,1.6,-.1,s.turn);AETHER.fieldOfView(56);return [s.x,s.z,s.scene]"},
+{"n":"pinegiant","draws":1,"js":"let s=AETHER.gardens.find('pine-giant',15020,7780);if(!s)return 'none';const c=Math.cos(s.turn),d=Math.sin(s.turn);AETHER.view(s.x+5.2*d-.9*c,s.z+5.2*c+.9*d,1.5,-.12,s.turn);AETHER.fieldOfView(56);return [s.x,s.z]"},
+{"n":"honeysuckle","draws":1,"js":"AETHER.view(14407.4,9939.6,1.9,.22,.35);AETHER.fieldOfView(58)"}]

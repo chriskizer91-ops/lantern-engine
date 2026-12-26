@@ -1,0 +1,6 @@
+[{"n":"approach-flat","light":0,"eye":[-330,175,430],"at":[0,120,0],"fov":42,"fog":0.6},
+{"n":"approach-shadow","light":0,"eye":[-330,175,430],"at":[0,120,0],"fov":42,"fog":0.6,"shadow":4096,"half":190},
+{"n":"gate-dusk-shadow","light":1,"view":"gate","fog":0.7},
+{"n":"grove-shadow","light":0,"view":"grove"},
+{"n":"night","light":2,"eye":[-60,40,190],"at":[0,95,0],"fov":60,"fog":0.6},
+{"n":"hall0","light":1,"view":"r0"}]
