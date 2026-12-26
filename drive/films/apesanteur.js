@@ -129,7 +129,7 @@ shot('cliff',t(38),t(39),{look:st(PI-.5,{rain:.5}),clear:[[2140,1568,14]],trucks
 shot('ramp',t(39),Q3,{key:Q3,look:st(PI-.2),trucks:()=>[{path:go(708,1320,PI,27),spin:11},{path:go(708,1327,PI,27,s=>0,3),spin:11},{path:go(708,1313,PI,27,s=>0,3),spin:11}],each:(K,s,T)=>{K.flash=strobe(T,t(39),.5);},cam:K.track([-7.6,1.4,.35],[4,0,.4],.80,{thump:.12})});
 /* silence three: five at once, climbing the cliff side of the dune */
 const five=(S)=>[0,7.5,-7.5,15,-15].map((l,i)=>{const V=25,w=-K.clock(S,Q3)-.10*Math.abs(l/7.5);return {path:go(708-V*w*1,1320+l,PI,s=>s<0?V*s:slow(V,V*.75,.6)(s)),spin:7,air:[{a:-w,b:0,g:36-3.5*Math.abs(l/7.5),nose:.12+.03*i,lean:(i%2?1:-1)*.06*i,nose1:.05}]};});
-shot('five',Q3,D3,{clear:[[678,1321,11]],key:D3,warp:.86,look:st(0),trucks:(K,S)=>five(S),each:(K,s,T)=>{K.flash=strobe(T,Q3+.42,1.3);},cam:(K,T,s)=>({eye:[674.5,K.gy(674.5,1321)+.5,1321],at:[695-3*(s+1),13.6,1320],fov:.95})});
+shot('five',Q3,D3,{clear:[[678,1321,11]],key:D3,warp:.86,look:st(0),trucks:(K,S)=>five(S),each:(K,s,T)=>{K.flash=strobe(T,Q3+.42,.95);},cam:(K,T,s)=>({eye:[674.5,K.gy(674.5,1321)+.5,1321],at:[695-3*(s+1),13.6,1320],fov:.95})});
 shot('land5',D3,t(40,1.5),{look:st(PI/2+.3),trucks:()=>five({key:D3,warp:.86}),each:(K,s)=>landAll(K,s,{n:200,speed:7,up:6}),cam:(K,T,s,dt)=>K.track([9.5,-3,.3],[-1,1.5,-.2],.72,{thump:.4,k:6})(K,T,s,dt)});
 shot('long',t(40,1.5),t(41),{look:st(PI/2,{fogDen:.0009}),trucks:()=>pack(0,-1500,-PI/2,30,{d:.8,w:.75}),each:(K,s,T)=>{K.lampK=.4;K.flash=strobe(T,t(40,3),.7);},cam:(K,T,s)=>({eye:[1.6,1.0,-1500+95],at:[0,1.6,-1500+30*s],fov:.17+.03*s})});
 shot('mud',t(41),t(41,1.5),{look:st(.3),near:.06,dirt:[[.9,1,.7,0],1,1],trucks:()=>[{path:go(-280,640,PI,13),spin:15}],cam:K.bolt([-3.2,-.15,-2.0],[-1.1,-.5,-.95],.84)});
@@ -140,7 +140,7 @@ shot('red',t(42,2),Q4,{key:Q4,look:st(0,{fogDen:.0003}),each:(K,s)=>{const q=K.c
 /* silence four: one over the other */
 const W4=[[Q4,1],[Q4+.4,.66],[D4-.6,.66],[D4-.1,1]],cross=(S)=>{const w=-K.clock(S,Q4),V=16.5,x=-445;return [{path:go(x+V*w/2,-332.6,0,s=>s<0?V*s:slow(V,V*.6,.5)(s)),spin:4,air:[flight(S,Q4,{g:21,roll:-1,hold:.10,done:.10,nose:.06})]},{path:go(x-V*w/2,-331.4,PI,s=>s<0?V*s:slow(V,V*.6,.5)(s)),spin:4,air:[flight(S,Q4,{g:7,nose:.16,lean:.18})]}];};
 shot('rise',Q4,t(43,1),{key:D4,warp:W4,look:st(PI-.3),trucks:(K,S)=>cross(S),each:(K,s,T)=>{},cam:K.track((T,s)=>[8.4,-3.6,-2.0],[0,0,.1],.66,{k:12,hand:.02})});
-shot('cross',t(43,1),D4,{key:D4,warp:W4,look:st(PI/2),trucks:(K,S)=>cross(S),each:(K,s,T)=>{K.flash=strobe(T,(Q4+D4)/2+.03,1.6);},cam:(K,T,s)=>({eye:[-445+.8*s,1.36+.75,-332+25],at:[-445,5.0+.4*s,-332],fov:.64})});
+shot('cross',t(43,1),D4,{key:D4,warp:W4,look:st(PI/2),trucks:(K,S)=>cross(S),each:(K,s,T)=>{K.flash=strobe(T,(Q4+D4)/2+.03,.95);},cam:(K,T,s)=>({eye:[-445+.8*s,1.36+.75,-332+25],at:[-445,5.0+.4*s,-332],fov:.64})});
 
 /* ==== 1:51 the second drop: everything, in the rain ==== */
 shot('drop2',D4,t(44,1.5),{look:st(PI-.4,{fogDen:.0004}),trucks:()=>cross({key:D4,warp:W4}),each:(K,s,T)=>{K.once('sp',0,s,()=>{K.splash(K.car(0),1.3);K.splash(K.car(1),1.3);});K.flash=strobe(T,D4,.8);K.lampK=.6;},cam:(K,T,s,dt)=>K.track([10.5,-3.8,-.25],[0,0,-.05],.62,{k:7,thump:.4})(K,T,s,dt)});
