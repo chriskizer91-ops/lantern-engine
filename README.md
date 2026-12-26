@@ -34,6 +34,12 @@ It picks fireworks or storm by listening, or you can say which you want. The thi
 
 - **The angel and the Maw.** Cosmic horror, for heavy songs with long silences. A wheel of blades and eyes fills the sky, and the whole lake turns out to be rings of teeth. The quiet belongs to the sky, the heavy belongs to the lake, and at the end you find out what they really are. Say "use the duel look".
 
+## The Terror
+
+A little scribbled monster who turns whatever he touches into blocks and only wants to hold a flower. He lives in the `terror` folder with his own world, his story so far and pictures of him. Attach a song and say something like:
+
+> Work in the `terror` folder. Make the next episode, to this song.
+
 ## Driving films
 
 It can also film stunts: trucks that jump, roll and drift inside the driving game Hollow Creek, with every landing on a drum. Attach both repos and a song, and say something like:

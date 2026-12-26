@@ -74,6 +74,10 @@ Copy `films/midnight_on_the_ice`. `cues.py` is the fireworks and the clock, `fil
 
 In `blender/` (needs `pip install bpy pyoidn OpenEXR`): copy `sK.py`, build with `Stage` (`stage.py`) and `assets.py`, put lamps in groups, then `python3 sX.py 2560 1440 160`. At that size render in two halves (`HALF=0/2`, `HALF=1/2`, then `python3 join.py X 2560 2`) to stay inside 8 GB. `python3 bake.py X`, `python3 ../engine/places.py pack X`. If fireworks should show there, give it an entry in `Show.AIM` in `fireworks.py`.
 
+## The Terror (`terror/`)
+
+The little scribbled monster who turns what he touches into blocks, in Honeysuckle Hollow and at the Honeysuckle Tower. A series. His folder stands on its own and has its own guide: read `terror/STORY.md` (who he is, what is Christopher's to decide), then `terror/CLAUDE.md`. First film: *Bitcrushed Terror*.
+
 ## Driving films (`drive/`)
 
 Same listener, different painter: Christopher's driving game (the `Hollow-Creek-` repo, version 11) runs without a screen as a film set, and the trucks do exactly what the choreography says. First film: `films/apesanteur.js` ("Apesanteur", dark French rap, 95 bpm).

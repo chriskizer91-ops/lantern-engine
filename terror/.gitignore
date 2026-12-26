@@ -1,0 +1,4 @@
+build/
+out/
+places/ready/
+__pycache__/
