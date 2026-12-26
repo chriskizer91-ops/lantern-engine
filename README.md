@@ -34,6 +34,14 @@ It picks fireworks or storm by listening, or you can say which you want. The thi
 
 - **The angel and the Maw.** Cosmic horror, for heavy songs with long silences. A wheel of blades and eyes fills the sky, and the whole lake turns out to be rings of teeth. The quiet belongs to the sky, the heavy belongs to the lake, and at the end you find out what they really are. Say "use the duel look".
 
+## Driving films
+
+It can also film stunts: trucks that jump, roll and drift inside the driving game Hollow Creek, with every landing on a drum. Attach both repos and a song, and say something like:
+
+> Make a driving film to this song.
+
+Each driving film is choreographed for its own song, so it takes longer than a winter film.
+
 ## What it hears (fireworks look)
 
 | In the song | On the lake |
@@ -69,6 +77,7 @@ About one second of work per picture, 30 pictures per second of film, shared bet
 | `engine/` | The listener, the two choreographers, the painter, the fireworks, the storm, the music maker |
 | `places/packed/` | Nine finished places, every lamp stored as its own layer of light |
 | `films/` | Two films made by hand: *The Light Comes Back* and *Midnight on the Ice* |
+| `drive/` | Driving films: stunts cut to a song, filmed inside the driving game Hollow Creek |
 | `blender/` | How the places, trees, houses and people were modelled |
 | `data/` | The people, the elk, the lettering |
 

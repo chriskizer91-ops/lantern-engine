@@ -72,6 +72,38 @@ Copy `films/midnight_on_the_ice`. `cues.py` is the fireworks and the clock, `fil
 
 In `blender/` (needs `pip install bpy pyoidn OpenEXR`): copy `sK.py`, build with `Stage` (`stage.py`) and `assets.py`, put lamps in groups, then `python3 sX.py 2560 1440 160`. At that size render in two halves (`HALF=0/2`, `HALF=1/2`, then `python3 join.py X 2560 2`) to stay inside 8 GB. `python3 bake.py X`, `python3 ../engine/places.py pack X`. If fireworks should show there, give it an entry in `Show.AIM` in `fireworks.py`.
 
+## Driving films (`drive/`)
+
+Same listener, different painter: Christopher's driving game (the `Hollow-Creek-` repo, version 11) runs without a screen as a film set, and the trucks do exactly what the choreography says. First film: `films/apesanteur.js` ("Apesanteur", dark French rap, 95 bpm).
+
+Needs the `Hollow-Creek-` repo beside this one (or `HOLLOW_CREEK=` its folder), Playwright with Chromium, and `apt-get install -y libegl-mesa0 libgl1-mesa-dri` (Mesa draws about five times faster than Chrome's own software renderer). The game itself is never changed: a patched copy goes to the temp folder.
+
+```
+python3 lantern.py listen song.mp3
+node drive/render.js apesanteur out/song/song.json out/apesanteur --workers 3     # pictures, 1920x864, 30 a second; carries on where it stopped
+python3 drive/finish.py out/apesanteur song.mp3 --phone                           # title, bars, sound, film.mp4 and a phone copy
+```
+
+`--shots drop2,moon` draws only those. To redo a shot after changing it, delete its pictures (`show.json` lists the times). `--part 48:53` on `finish.py` makes a short piece.
+
+| File | What it does |
+|---|---|
+| `kit.js` | Everything a film needs inside the game, as `K`. `Stunt` puts a truck on `path(s)` to the centimetre, and the game's own springs, dirt and leaning do the rest. `air:[{a,b,g,flip,roll,spin,nose}]` is a flight that touches down exactly at `b`. Cameras: `track` (rides beside), `stand` (on the ground, turning), `bolt` (screwed to the truck). `land`, `splash`, `burst`, `flame`, `dust`; `once(id,at,s,fn)`; `thump(T)` follows the low drums; `flash`, `expo`, `lampK` |
+| `studio.js` | Opens the game, patches it, loads the kit |
+| `films/*.js` | A film: `K.LOOKS` (light), then `shot(id, from, to, {look, trucks, each, cam, key, warp})`. `s` is the stunt clock, 0 at `key`; `warp` slows time down without moving the landing |
+| `render.js`, `finish.py` | Pictures, then the film |
+| `set.js` | Keeps a set open on a port, for trying things: opening takes a minute, a picture less than a second |
+
+Learned the hard way:
+
+- `K.rehearse(shot)` drives a shot without painting and reports crashes, trucks through the ground, a hidden or tiny truck. All 75 shots take 11 seconds. Always do it first.
+- The game's eye adapts to brightness. The picture maker starts it fresh at every cut. A lone still drawn on an open set carries over the brightness of the picture before, and lies.
+- Put landings on real drums: compare them with `hits` in `song.json`, not only with the beat grid.
+- Trucks coming at the lens need thin air (`fogDen` about .0004), or their own headlights turn the fog into a pale film over them.
+- At night keep `LOOK.con` under 1.05, or the shadows go black.
+- `clear:[[x,z,r]]` keeps plants out from in front of the lens.
+- After big landings trucks hug the ground (`hug:0` turns that off).
+
 ## Tests
 
 `python3 tests/listener.py` makes songs whose beats are known exactly and grades the listener. Run it after touching `song.py` or `listen.c`. Expect 97% or better on every song.
