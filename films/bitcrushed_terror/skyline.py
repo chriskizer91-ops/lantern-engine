@@ -39,8 +39,9 @@ class Skull(T_):
     def draw(s,T):
         w=s.w;s.quiet();t,u,n=last(T,s.HITS);n=max(n,1);r=float(mix(s.R[n-1],s.R[n],1-math.exp(-u/.14)));c=np.array([0,150.,20.]);E=layers(C0,2);w.crush(E+[healed(c,r,2.)]);o=lifting(w,E,c,r,14.,46.,.10);w.loose(o if len(o) else None);w.gain(2,.5+1.1*math.exp(-u/.15));w.commit();k=ss(106.2,108.8,T);a=mix(-.35,.12,k);d=mix(165,140,k);return look((math.sin(a)*d,mix(178,206,k),math.cos(a)*d),(0,mix(186,198,k),0),66)
 class Sunrise(T_):
-    """morning"""
+    """morning. the last blocks go up past the horns like sparks"""
     name='sunrise';a,b=113.36,116.64
+    def setup(s):r=np.random.default_rng(9);n=900;s.p=r.uniform([-190,0,-60],[190,280,330],(n,3));s.q=r.random((n,8)).astype(np.float32)
     def draw(s,T):
-        w=s.w;s.quiet();k=ss(112.8,117.2,T);w.gain(0,(1.10,1.0,.92));w.commit();return look((mix(52,20,k),mix(78,108,k),mix(395,360,k)),(0,mix(118,130,k),0),60)
+        w=s.w;s.quiet();k=ss(112.6,117.4,T);w.gain(0,(1.22,1.02,.84));n=len(s.p);C=np.zeros((n,10),np.float32);C[:,:3]=s.p;C[:,1]=(s.p[:,1]+(16+22*s.q[:,0])*(T-110))%290;C[:,0]+=5*np.sin(T*.8+s.q[:,1]*6);c=np.array([[1.,.55,.16],[1.,.78,.38],[.55,.20,.95],[.15,.85,.75]])[(s.q[:,3]*3.99).astype(int)];C[:,3:6]=c;C[:,9]=.4;x=tumble(C,np.full(n,.6),s.q,1.1,0.,0.);x[:,15:18]=c*1.6;cam=look((mix(74,8,k),mix(48,132,k),mix(410,345,k)),(0,mix(104,150,k),0),mix(62,58,k));w.loose(x[np.linalg.norm(x[:,:3]-cam[:3],axis=1)>45]);w.commit();return cam
 TOWER=[Kaiju,Slam,Line,Climb,Skull,Sunrise]

@@ -128,11 +128,20 @@ Honeysuckle Hollow (10 x 10 m, 2.4 million triangles) from Christopher's page "H
 |---|---|
 | `engine/wood.cpp`, `wood.py` | `Wood`: `mood`, `gain(group, how bright)`, `lamps`, `crush`, `thing(k,v,f)` (anything that moves), `loose(rows)` (flying blocks), `shot(cam,W,H,spp)`, `probe`, `sees(a,b)` (is anything in the way?). Light groups: 0 sun, 1 sky, 2 glowing things (crystals, gills, veins), 3 glow of blocks, 4 glow of moving things |
 | `engine/hollow.py` | packs and unpacks the Hollow. `tools/hollow_from_page.mjs` takes a place out of one of his pages |
-| `creatures/terror.py` | the monster. `Pose(...)`, `blocks(P,u)` in cubes of size `u`, `real(P)` with 26,000 bristles, quills, claws, wet eyes |
-| `films/bitcrushed_terror/place.py` | the stage: light, the second honeysuckle, and the same place cut into blocks of eight sizes (0.75 cm to 96 cm), each with its own bounced light. Kept beside the Hollow, about 3 minutes the first time |
-| `films/bitcrushed_terror/film.py` | the film. `list` · `still name:second …` · `go [names]` · `join out.mp4` |
+| `creatures/terror.py` | the monster. `Pose(at,yaw,squash,lean,tilt,hands,feet,open,gaze,smile,jaw,spike,size)`, `walk hop sit` give moving poses, `blocks(P,u)` in cubes of size `u`, `Real()` with 30,000 bristles, quills, claws, wet eyes: `.pose(P,keep=)` moves every hair in 0.2 s and can be real in one spot and blocks elsewhere |
+| `creatures/moth.py`, `vine.py` | `Moth(DATA)`: `.real(at,fw,up,flap,size)`, `.blocks(…)`. `Vine(DATA)`: `.grow(points,open,face)` a honeysuckle growing along any line, `open` 0 bud … 1 flower |
+| `films/bitcrushed_terror/place.py`, `tower.py` | the two stages: the Hollow, and the Tower (1 km, 245 m tall, from his page "Honeysuckle Tower"). The first start works the light out (3 and 5 minutes) and keeps it. The Tower's own data (120 MB) is not in the repo: make it with `node tools/hollow_from_page.mjs PAGE.html places/ready/tower` |
+| `films/bitcrushed_terror/kit.py` | what shots share: `layers hopping lifting healed` (blocks), `strong(a,b)` (the hits of the song), `Way tell` (paths, footprints), `gazeto`, `flutter flap`, `show` (puts the monster and flying blocks in the picture, keeps them off the lens) |
+| `films/bitcrushed_terror/part1.py`, `scenes.py`, `skyline.py` | the 58 shots, one small class each: `a,b` start and end second, `draw(T)` sets the scene and returns the camera |
+| `films/bitcrushed_terror/film.py` | the film. `list` · `still name:second,second …` (six tiles take 20 s) · `go [names, hollow, tower]` · `join out.mp4`. Rough draft first: `FILM_SIZE=480x270 SPP=1 EVERY=2 OUT=rough python3 film.py go` draws the whole song in 35 minutes. `BLOW` and `RING` are the editing table: changing them draws nothing again |
 
 How crushing works: `w.crush([(centre, outer radius, inner radius, block size number, raggedness, how much further out the real thing is already gone)])`. Bigger blocks win over smaller ones. `layers()` in `film.py` makes blocks bigger with distance, so they look alike to the eye. `hopping()` gives the blocks in the air where the wave is passing.
+
+Healing: `healed(centre, radius)` in the same list wins over every crush, so half a world can be real and half blocks (`half(x)`), and `lifting()` gives the blocks that let go and fly up where it passes.
+
+Speed: `shot(…,lit=(960,540))` works the light out small and puts it on any size with sharp edges: Full HD in about 6 s in the real Hollow, 2 s in blocks, 4 s at the Tower.
+
+Learned here: look for camera places with `w.sees` before drawing; use `look(…,near=.2)` when grass stands right at the lens; a flower or a moth must never cover his eyes; light him from the front once he is fur, or he is a black hole; a page's sky is often a painted ball, leave it out (`skip`).
 
 Learned: a world of blocks draws in 1-2 s, the real one takes 8 s (1280x720, 3 samples). Use the same `seed` for every picture, or the light boils. Leaves high up let most of the sun through (`shade`), or it is night down here. The biggest blocks need the treetops cut away for the same reason. Before drawing, search for camera places with `w.sees`: boulders and grass are everywhere. Keep flying blocks off the lens (`clear`).
 
