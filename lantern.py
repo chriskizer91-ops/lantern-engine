@@ -50,5 +50,5 @@ def main():
         c=3;h_=round(640*P[0].shape[0]/P[0].shape[1]);I=[cv2.resize(P[k],(640,h_),interpolation=3) for k in range(len(T))];I+=[np.zeros_like(I[0])]*(-len(I)%c);f=o+'/stills.jpg';cv2.imwrite(f,np.vstack([np.hstack(I[k:k+c]) for k in range(0,len(I),c)]),[1,88]);print('see',f);return
     lo,hi=getattr(a,'from'),a.to;span=None
     if lo is not None or hi is not None:F=render.open_film(plan);S,fps=render.shots(F);span=(lo or 0.,min(hi or 1e9,S[-1][1]/fps))
-    f=render.film(plan,o,size,a.crf if not a.draft else 23,snd,span,a.workers,n+(' draft' if a.draft else '')+(' part' if span else ''));a.phone and render.phone(f)
+    w_,h_=(int(v) for v in size.split('x'));f=render.film(plan,o,size,a.crf if not a.draft else 23,snd,span,a.workers,n+('' if w_>h_ else ' tall' if h_>w_ else ' square')+(' draft' if a.draft else '')+(' part' if span else ''));a.phone and render.phone(f)
 if __name__=='__main__':main()

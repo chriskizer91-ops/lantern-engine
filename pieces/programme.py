@@ -12,12 +12,15 @@ for both:  --shape tall     wide (film), square, or tall (phone)          --draf
            --set name=value a wish for the piece (see the top of its file; may be given more than once)
            --seed 3         another version           --bpm 92 --meter 3   if it hears the wrong speed
            --notes song.mid the notes as written, if there is a MIDI file (song.mid beside song.mp3 is found by itself; --late 0.2 shifts it)
-           --join melt      how one piece becomes the next: melt dark iris dust sweep bright cut"""
+           --join melt      how one piece becomes the next: melt late dark iris dust sweep bright cut"""
 import sys,os,json,hashlib,argparse,multiprocessing as mp
 from kit import *
 SIZE=dict(wide=(1920,1080),square=(1080,1080),tall=(1080,1920));DRAFT=dict(wide=(960,540),square=(720,720),tall=(540,960))
 # ── from one piece to the next.  A and B are light, u goes 0..1
 def melt(A,B,u,**_):u=ss(0,1,u);return A*(1-u)+B*u
+def late(A,B,u,**_):
+    """A opens by itself, and shows what B is; B takes over only at the end"""
+    m=ss(.52,1,u);return A*(1-m)+B*m
 def dark(A,B,u,**_):return A*(1-ss(0,.48,u))**2 if u<.5 else B*ss(.52,1,u)**2
 def bright(A,B,u,**_):
     """A drowns in its own light, whitest exactly on the change, and B comes out of it.  slow, so it is a sunrise and not a flash"""
@@ -34,7 +37,7 @@ def dust(A,B,u,col=(1.,.42,.10),seed=1,**_):
     H,W=A.shape[:2];w=min(W,960);n=clouds(w,round(w*H/W),2.6,at=(seed*7.3,seed*3.1),octaves=6,gain=.52);n=cv2.resize(n,(W,H),interpolation=cv2.INTER_CUBIC);d=n-(-1.45+2.9*ss(0,1,u));k=math.sin(math.pi*min(max(u,0),1));e=lambda a,b:np.clip((d-a)/(b-a),0,1)[...,None]
     m=1-e(-.012,.012);char=.25+.75*e(.02,.30);return A*(1-m)*char+B*m+(np.exp(-(d/.022)**2)[...,None]*2.2+np.exp(-np.abs(d)/.07)[...,None]*.22)*np.array(col,np.float32)*min(k*2.5,1)
 def cut(A,B,u,**_):return A if u<.5 else B
-JOINS=dict(melt=melt,dark=dark,bright=bright,iris=iris,sweep=sweep,dust=dust,cut=cut)
+JOINS=dict(melt=melt,late=late,dark=dark,bright=bright,iris=iris,sweep=sweep,dust=dust,cut=cut)
 EYE=dict(ex=1.,bloom=.10,sat=1.,toe=.012,grain=.010,vig=.18)
 class Programme:
     """acts: [dict(piece='sand', a=0, b=30, join='melt', over=1.5, title='…', how={…})].  to the renderer this is a film like any other.

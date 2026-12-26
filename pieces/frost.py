@@ -19,6 +19,7 @@ wishes: place='E'      which village: E the valley, H the square, K the lake, 'n
         peak=0         the second when the pane is full; 0 = the biggest moment of the song
         breath=1       0 = no breath at the end, the pane stays frozen
         hole=.46       how big the breath is (1 = half the shorter side)
+        away=[a,b]     from second a to second b the hole goes on melting until the whole pane is clear.  with join='late' the next picture can then simply be what is behind it
         near=1.0       how near the eye has come, by the end, to the place where the breath will be: 1.1 a tenth nearer
         fine=1         the ferns: 1.4 coarse and bold, .8 like lace
         moon='#a9c8ff' the colour of the cold light"""
@@ -193,7 +194,9 @@ class Frost(Piece):
         H=s.H;N=s.night(s.which(T));u=s.mu;fire=s.fire(T)
         # the breath
         t=(T-N['m0'])/N['m'];hole=float(s.how.get('hole',.46))
-        if N['last']:Rr=hole*(1-(1-min(max(t/.62,0),1))**2.4)+.03*max(t-.62,0) if t>0 else -1.;foc=ss(.10,.60,t)
+        if N['last']:
+            Rr=hole*(1-(1-min(max(t/.62,0),1))**2.4)+.03*max(t-.62,0) if t>0 else -1.;foc=ss(.10,.60,t);aw=s.how.get('away')
+            if aw and T>aw[0]:u_=min((T-aw[0])/(aw[1]-aw[0]),1);Rr+=(math.hypot(s.ax,s.ay)*1.5+.4-hole)*(.35*u_*u_+.65*u_**3.2)
         else:Rr=(math.hypot(s.ax,s.ay)*1.45)*max(t,0)**1.5 if t>0 else -1.;foc=0.
         lo=lambda T,f:sum(H.low(T-d,f) for d in(0,.033,.067,.1))/4;low=lo(T,.55);w=[.26+.45*fire+.40*foc,.34+.50*low+1.0*fire+.4*foc,.34+.36*lo(T-.03,.9)+1.0*fire+.4*foc,.15+.12*H.any(T,.5)+.5*fire+.55*foc]
         B,Bw=s.behind(w,1-foc,(.10+.12*low+.30*fire)*(1-.6*foc))

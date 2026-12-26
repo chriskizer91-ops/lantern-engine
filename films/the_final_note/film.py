@@ -45,14 +45,14 @@ def show():
     rainbow=side(['red','orange','gold','lime','green','teal','blue','violet','rose'],['orange','orange','red','gold','green','blue','violet','rose','rose']);fount=lambda t,d,c,r:[dict(t=t,w='rack',kind='fount',i=i,c=c[i%len(c)],c2=c[i%len(c)],r=r,tilt=0.,dur=d) for i in range(9)]
     return o+fount(MID+.3,bar(87)-MID-.9,rainbow,1.25)+fount(bar(91),bar(97)-bar(91)-.3,['gold','ice','gold'],1.35)
 # where the eye goes.  the first and the last camera are measured, so that what is seen through the breath, and the clock over the tree, stay exactly where they are while the picture around them changes
-LAKE=side([[bar(36)+.3,0,0,.821],[bar(46)+1,0,.17,.72]],[[bar(36)+.3,0,0,.861],[bar(46)+1,0,.10,.80]])
-TREE=[[bar(62)-.7,0,-.05,.70],[bar(70)+1,0,side(.22,.016),.98]]
-LAST=side([[bar(70)-1,0,.182,.627],[bar(75)+1,0,0,.95],[VOID,0,.15,.79],[MID,0,.15,.79],[MID+3.4,0,0,.95],[bar(97),0,0,.985],[END,0,.07,.88]],
-          [[bar(70)-1,0,.068,.786],[bar(75)+1,0,0,.95],[VOID,0,.11,.82],[MID,0,.11,.82],[MID+3.4,0,0,.96],[bar(97),0,0,.985],[END,0,.02,.95]])
+LAKE=side([[bar(36)+1.,-.005,0,.864],[bar(46)+1,0,.17,.72]],[[bar(36)+1.,-.005,0,.823],[bar(46)+1,0,.10,.80]])
+TREE=[[bar(62)-.7,0,-.05,.70],[bar(70)+.4,0,side(.22,.016),.98]]
+LAST=side([[bar(70)+.4,-.0108,.1794,.6255],[bar(75)+1,0,0,.95],[VOID,0,.15,.79],[MID,0,.15,.79],[MID+3.4,0,0,.95],[bar(97),0,0,.985],[END,0,.07,.88]],
+          [[bar(70)+.4,-.0113,.068,.7833],[bar(75)+1,0,0,.95],[VOID,0,.11,.82],[MID,0,.11,.82],[MID+3.4,0,0,.96],[bar(97),0,0,.985],[END,0,.02,.95]])
 ACTS=[
  dict(piece='clock',a=0.,b=bar(16),stage=[0.,92.],how=dict(midnight=90.,warm=1.6,moonlight=1.9),title='The Final Note',y=side(.80,.71),letters=side(86,122)),
- dict(piece='frost',a=bar(16),b=bar(36),join='melt',over=1.6,how=dict(place='K',near=1.08,peak=float(H.hits['low'][np.argmin(np.abs(H.hits['low'][:,0]-51.88)),0]))),
- dict(piece='night',a=bar(36),b=bar(46),join='iris',over=2.6,stage=[bar(36)-2,bar(46)+1],how=dict(what=[dict(piece='clock',stage=[bar(36)-3,END],how=CLOCK,gain=1.5)],where='K',canvas='square',rise=1.,high=.84,view=LAKE)),
+ dict(piece='frost',a=bar(16),b=bar(36),join='melt',over=1.6,how=dict(place='K',near=1.08,away=[bar(36)-1.3,bar(36)+.85],peak=float(H.hits['low'][np.argmin(np.abs(H.hits['low'][:,0]-51.88)),0]))),
+ dict(piece='night',a=bar(36),b=bar(46),join='late',over=2.6,stage=[bar(36)-2,bar(46)+1],how=dict(what=[dict(piece='clock',stage=[bar(36)-3,END],how=CLOCK,gain=1.5)],where='K',canvas='square',rise=1.,high=.84,view=LAKE)),
  dict(piece='clock',a=bar(46),b=bar(62)+.2,join='bright',over=.8,open=1.8,stage=[bar(43),END],how=dict(midnight=MID,deep=2.4,warm=2.2,moonlight=1.8,moon=bar(34))),
  dict(piece='night',a=bar(62)+.2,b=bar(70),join='dark',over=1.1,how=dict(what=[dict(piece='clock',stage=[bar(60),END],how=CLOCK,gain=1.5)],where='H',canvas='square',high=.86,view=TREE)),
  dict(piece='night',a=bar(70),b=END,join='melt',over=1.6,how=dict(where='K',high=side(1.,.94),fireworks=show(),hush=[VOID,MID],gather=[bar(76),VOID],view=LAST,
