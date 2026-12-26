@@ -41,8 +41,9 @@ K.FLOOD={on:1,
 K.flood=K.flood??null;K.hitsOnWater=[];
 const par=()=>{const a=K.flood,b=K.L&&K.L.flood,q=a??b;if(!q)return null;const o=Object.assign({},K.FLOOD,typeof b==='object'?b:{},typeof a==='object'&&a?a:{});o.on=typeof q==='number'?q:(q.on??1);if(!(o.on>.001))return null;o.lev=o.y+o.depth*o.on;return o;};
 let P0=null;                                        /* this picture's numbers, null when the flood is off */
-const inBox=(x,z,p=P0||par())=>!!p&&x>p.box[0]&&x<p.box[1]&&z>p.box[2]&&z<p.box[3];
+const inBox=(x,z,p=P0||par())=>!!p&&x>p.box[0]&&x<p.box[1]&&z>p.box[2]&&z<p.box[3]&&!(K.grounds||[]).some(g=>g.in(x,z)); /* what stands on the plain is dry: a ramp, the steel valley */
 K.flooded=(x,z)=>inBox(x,z,par());
+const island=(x,z)=>!!par()&&(K.grounds||[]).some(g=>g.in(x,z));   /* steel standing in the water: no spray there, and no desert dust either */
 for(const n of ['sea','deep'])if(K.LOOKS[n]&&K.LOOKS[n].flood===undefined)K.LOOKS[n].flood=1;
 
 /* ---------- things made once: the crust, the waves of a wheel, the noise the spray tears along ---------- */
@@ -440,11 +441,11 @@ W.spray=(U,texs,fb,inMir)=>{const p=P0,nc=W.nc;if(!W.drops||!(W.drops.n||W.mist.
   if(W.drops.n){const P=go(W.drP);G.uni(P,'uVcam',inMir?[W.vc[0],-W.vc[1],W.vc[2]]:W.vc);G.uni(P,'uDt',W.dt);G.uni(P,'uPix',[w,h]);W.drops.draw();}};
 /* the game's own dust and spray stay away from the flood, and what a film throws by hand becomes water there */
 if(!W.o)W.o={hcsAdd,hcsEmit,fxEmit,fxAdd};
-hcsAdd=function(x,y,z,vx,vy,vz,life,s,gr,al,kind,c,drag,g){if(!inBox(x,z,par()))return W.o.hcsAdd(x,y,z,vx,vy,vz,life,s,gr,al,kind,c,drag,g);if(W.ext.length>14000)return;const r=Math.random();W.ext.push({p:[x,Math.max(y,K.FLOOD.y+.03),z],v:[vx,vy,vz],at:K.s,life:Math.min(life*1.3,1.8),size:.0012+.005*r*r*r,k:1.2+1.6*(1-r),a:.95});
+hcsAdd=function(x,y,z,vx,vy,vz,life,s,gr,al,kind,c,drag,g){if(island(x,z))return;if(!inBox(x,z,par()))return W.o.hcsAdd(x,y,z,vx,vy,vz,life,s,gr,al,kind,c,drag,g);if(W.ext.length>14000)return;const r=Math.random();W.ext.push({p:[x,Math.max(y,K.FLOOD.y+.03),z],v:[vx,vy,vz],at:K.s,life:Math.min(life*1.3,1.8),size:.0012+.005*r*r*r,k:1.2+1.6*(1-r),a:.95});
   if(r<.012&&W.extM.length<200)W.extM.push({p:[x,y+.1,z],v:[vx*.8,vy*.6,vz*.8],at:K.s,life:1.6,size:.35,r:r*80});};
-hcsEmit=function(dt,t){if(t&&t.p&&inBox(t.p[0],t.p[2],par()))return;return W.o.hcsEmit(dt,t);};
-fxEmit=function(dt,t){if(t&&t.p&&inBox(t.p[0],t.p[2],par()))return;return W.o.fxEmit(dt,t);};
-fxAdd=function(kind,p,v,size,life,col){if(!inBox(p[0],p[2],par()))return W.o.fxAdd(kind,p,v,size,life,col);if(W.extM.length<240)W.extM.push({p:[...p],v:[...v],at:K.s,life,size:size*.8,r:Math.random()});};
+hcsEmit=function(dt,t){if(t&&t.p&&(inBox(t.p[0],t.p[2],par())||island(t.p[0],t.p[2])))return;return W.o.hcsEmit(dt,t);};
+fxEmit=function(dt,t){if(t&&t.p&&(inBox(t.p[0],t.p[2],par())||island(t.p[0],t.p[2])))return;return W.o.fxEmit(dt,t);};
+fxAdd=function(kind,p,v,size,life,col){if(island(p[0],p[2]))return;if(!inBox(p[0],p[2],par()))return W.o.fxAdd(kind,p,v,size,life,col);if(W.extM.length<240)W.extM.push({p:[...p],v:[...v],at:K.s,life,size:size*.8,r:Math.random()});};
 /*END*/
 const defs={NOTOWN:1};
 const programs=()=>{const f=SF(),key=f+SFV;if(W.sKey===key)return;W.sKey=key;W.sf=G.program('salt water',SFV,f,defs);G.finish(W.sf);W.sfp=G.program('salt water probe',SFV,f,Object.assign({PROBE:1},defs));G.finish(W.sfp);};

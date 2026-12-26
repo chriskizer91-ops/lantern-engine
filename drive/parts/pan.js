@@ -14,6 +14,7 @@
    K.PAN.ground(on=true)  puts the valley's ground under the wheels: call it in the shot's trucks(), before they are put down. false takes it away
    K.PAN.valley(o)        the one the size of a valley, middle at x 0, z -3400, radius 170: pushes it. o: glow, gain, lamps 2, lamp 1, sunShade true
    K.PAN.valleyAt(i)      a note's middle on it {x,y,z,a,b,turn} (a,b half its size in metres; turn: the way outwards, as a yaw).  K.PAN.valleyY(x,z) its height
+   K.PAN.move(x,z)        puts the valley's middle, and the far pans with it, somewhere else (once, before the shots)
    K.PAN.field(o)         49 more pans standing in the water out to 2.5 km: seconds, cellos, basses. o: list (the tune: it runs outward over the plain at speed 1500 m/s,
                           each pan taking the notes that are its own) or glow(k,i,T), T, gain, only [numbers]. K.PAN.far is where they stand {x,z,kind}
    Good to know: shots of the small pan want near:.012 in the shot. gain that looks right: 1.5..2 at dusk (field 3), .4 in the blue hour, .12 at night.
@@ -314,6 +315,7 @@ const M_SHADE=()=>K.mat('pan shade',{two:true,vert:`void vertex(inout vec3 p,ino
 p=vec3(0.);
 #endif
 }`,surf:`void surface(inout Surf s,inout vec3 em,inout float mirror){discard;}`});
+PAN.move=(x,z)=>{const a=x-BIG.x,b=z-BIG.z;BIG.x=x;BIG.z=z;for(const f of PAN.far||[]){f.x+=a;f.z+=b;}};   /* the valley, and the orchestra with it, stand somewhere else */
 PAN.valleyY=(x,z)=>{const p=(x-BIG.x)/BIG.R,q=(z-BIG.z)/BIG.R;return p*p+q*q<1?BIG.y+height(p,q,BIG)*BIG.R:K.gy(x,z);};
 PAN.valleyAt=i=>{const n=N[i],x=BIG.x+n.x*BIG.R,z=BIG.z+n.z*BIG.R;return {x,y:PAN.valleyY(x,z),z,a:n.a*BIG.R,b:n.b*BIG.R,turn:Math.atan2(-n.sz,n.sx),ring:n.ring,midi:n.midi};};
 const PLACE={pan:1,in:(x,z)=>(x-BIG.x)**2+(z-BIG.z)**2<BIG.R*BIG.R,at:(x,z,o)=>{const p=(x-BIG.x)/BIG.R,q=(z-BIG.z)/BIG.R,e=.0012,h=height(p,q,BIG),gx=(height(p+e,q,BIG)-height(p-e,q,BIG))/(2*e),gz=(height(p,q+e,BIG)-height(p,q-e,BIG))/(2*e),l=Math.hypot(gx,1,gz);o.y=BIG.y+h*BIG.R;if(o.n){o.n[0]=-gx/l;o.n[1]=1/l;o.n[2]=-gz/l;}o.surf='concrete';}};
