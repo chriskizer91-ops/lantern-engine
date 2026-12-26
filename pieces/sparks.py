@@ -6,8 +6,11 @@ wishes (--set name=value):
    lyrics=song.lrc           a lyrics file with times ([01:12.30]the words): every line arrives when it is sung.  song.lrc beside the song is NOT taken by itself
    photo=me.jpg              a photo or logo (bright things on dark work best).  several: a.jpg|b.jpg.  shown after the words, or alone
    count=10 at=60 then=2027  a countdown that reaches zero at second 60, bursts, and becomes the last word.  without at: the biggest moment of the song
-   shapes="rings,knot"       only these patterns: rings knot spiral waves ball ribbon
+   shapes="rings,knot"       only these patterns: rings knot spiral waves ball ribbon (and stars: scattered over the whole sky)
+   cues=[[t,"word","10"],…]   everything by hand: the second it is complete, what (word shape photo burst), which
+   every=1.0                 seconds between the numbers (else the beats that come nearest to a second)
    colour="#ffd9a0"          one colour for the words (else warm white)
+   gold=1                    the patterns in gold and ice instead of the colours of the notes
    n=60000                   how many sparks"""
 from kit import *
 import re
@@ -28,8 +31,9 @@ def ball(n,R,ax,ay):
 def ribbon(n,R,ax,ay):
     u=np.arange(n)/n;k=np.arange(n)%9;a=u*TAU*2.0;x=(u*2-1)*ax*1.1;w=(k-4)*.045;return np.stack([x,.42*np.sin(a)+w*np.cos(a*1.5),.5*np.cos(a)+w*np.sin(a*1.5)],1)+R.normal(0,.0035,(n,3)),u
 # how each turns: flat ones spin like a record and are seen from the side a little; the others swing
-TURN=dict(rings=('spin',.62,32),spiral=('spin',.95,40),knot=('swing',.75,24),waves=('swing',.22,30),ball=('turn',.30,48),ribbon=('swing',.38,28),flat=('sway',0,0))
-SHAPES=dict(rings=rings,knot=knot,spiral=spiral,waves=waves,ball=ball,ribbon=ribbon)
+TURN=dict(rings=('spin',.62,32),spiral=('spin',.95,40),knot=('swing',.75,24),waves=('swing',.22,30),ball=('turn',.30,48),ribbon=('swing',.38,28),stars=('sway',0,0),flat=('sway',0,0))
+def stars(n,R,ax,ay):return np.stack([R.uniform(-1.6,1.6,n)*ax,R.uniform(-1.5,1.5,n)*ay,R.uniform(-.9,1.6,n)],1),R.random(n)*.999
+SHAPES=dict(stars=stars,rings=rings,knot=knot,spiral=spiral,waves=waves,ball=ball,ribbon=ribbon)
 def lettering(text,W,H,wide=.80,high=.56,font='cg600'):
     """one line or several, whatever makes the words largest.  a sheet 0..1"""
     from PIL import Image,ImageDraw,ImageFont,features
@@ -71,7 +75,9 @@ class Sparks(Piece):
         s.white=rgb(h['colour']) if h.get('colour') else rgb('#ffe2b0');s.cues=s.plan()
     # ── what is shown when: rows of t (the second it is complete), kind, what
     def plan(s):
-        h=s.how;H=s.H;a,b=s.a,s.b;order=[q for q in str(h.get('shapes','rings,knot,spiral,waves,ball,ribbon')).split(',') if q in SHAPES] or list(SHAPES);o=[];k=s.seed%len(order) if 'shapes' not in h else 0
+        h=s.how;H=s.H;a,b=s.a,s.b
+        if h.get('cues'):o=sorted([(float(q[0]),str(q[1]),str(q[2])) for q in h['cues']],key=lambda q:q[0]);return o if o[0][0]<=a+.01 else [(a,*o[0][1:])]+o[1:]
+        order=[q for q in str(h.get('shapes','rings,knot,spiral,waves,ball,ribbon')).split(',') if q in SHAPES] or list(SHAPES);o=[];k=s.seed%len(order) if 'shapes' not in h else 0
         def shape():nonlocal k;k+=1;return ('shape',order[(k-1)%len(order)])
         bars=[t for t in H.bars if a+1.2<t<b-1.];near=lambda t,r:min([x for x in bars if abs(x-t)<=r],key=lambda x:abs(x-t),default=t)
         def fill(t0,t1,step=8.):
@@ -90,7 +96,11 @@ class Sparks(Piece):
                 o.append((t+.10,*(('word',x) if x!='*' else shape())));e=L[i+1][0] if i+1<len(L) else b
                 if e-t>9 and x!='*':o+=fill(t+6.5,e-1.)
         elif h.get('count') is not None:
-            n=max(int(h['count']),1);t=float(h['at']) if h.get('at') is not None else H.biggest();st=float(h.get('every',1.));t=max(t,a+1.2);n=min(n,int((t-a-.6)/st));f=t-n*st
+            n=max(int(h['count']),1);t=float(h['at']) if h.get('at') is not None else H.biggest();st=float(h.get('every',1.));t=max(t,a+1.2);B=np.array(H.beats);k=max(round(1/H.one),1)
+            if h.get('every') is None and len(B)>4:                                  # a number is about a second.  if that is a whole number of beats, the numbers land on the beats
+                i=int(np.argmin(np.abs(B-t)))
+                if .72<k*H.one<1.38 and abs(B[i]-t)<.15 and i>=k*n and np.abs(np.diff(B[i-k*n:i+1])-H.one).max()<.25*H.one:st=(t-float(B[i-k*n]))/n
+            n=min(n,int((t-a-.6)/st));f=t-n*st
             if f>a+3:o+=fill(a,f-1.6)
             o+=[(f+i*st,'word',str(n-i)) for i in range(n)];last=str(h.get('then','')).split('|');o.append((t,'burst',last[0] or '*'));e=max((b-t)/max(len(last),1),4.)
             for i,x in enumerate(last[1:],1):o.append((t+i*e+.8,'word',x))
@@ -115,7 +125,8 @@ class Sparks(Piece):
             X,p=SHAPES[v](n,R,s.ax,s.ay);X=X.astype(np.float32)
             if v=='rings':c=NOTE[(np.round(p*12).astype(int)*7)%12]*.8;key=-1-(np.round(p*12).astype(int)*7)%12         # rings listen to a note in every octave
             else:key=(33+p*60).astype(int);c=through(ramp([(0,'#ff7a30'),(.28,'#ffd27a'),(.55,'#cfe6ff'),(.8,'#5aa8ff'),(1,'#a070ff')]),p)*.75
-            area=.95;turn=v
+            if s.how.get('gold'):c=through(ramp([(0,'#ffb04a'),(.45,'#ffe0a8'),(1,'#9fc6ff')]),p)*.85
+            area=.95 if v!='stars' else .30;turn=v
         else:
             hw=960;w,h=(round(s.W*hw/max(s.W,s.H_)),round(s.H_*hw/max(s.W,s.H_)));k=min(w,h)/2;I=None
             if kind=='word':M=lettering(v,w,h);area=float(M.sum())/k**2
@@ -156,7 +167,7 @@ class Sparks(Piece):
         if j>i:
             t1,kind,_=s.cues[j]
             if kind!='burst':
-                gap=t1-s.cues[i][0];d=min(2.6,.72*gap);q=r[:,:1];s0=t1-d*(.98-.42*q);e=smooth((T-s0)/(d*(.50+.06*r[:,1:2])))
+                gap=t1-s.cues[i][0];d=min(2.6,(.72 if gap>1.6 else .52)*gap);q=r[:,:1];s0=t1-d*(.98-.42*q);e=smooth((T-s0)/(d*(.50+.06*r[:,1:2])))
                 if e.max()>0:
                     Y,c1,key1,ar1,tn1=s.target(j);B=s.pose(Y,tn1,T);m=np.sin(math.pi*e);z=(A+B)*.5;f=np.stack([np.sin(z[:,1]*3.1+T*.7+j)+np.cos(z[:,2]*2.3+z[:,1]*5.2),np.sin(z[:,0]*2.9-T*.6+j*2)+np.cos(z[:,2]*2.7-z[:,0]*4.7),np.sin(z[:,0]*2.1+z[:,1]*2.6+j)],1);k=min(gap/2.5,1.)*.30
                     q=A*(1-e)+B*e+(f*k+s.out*.16*k/.3)*m;ec=e;return q,kA*(1-ec)+ar1*c1*ec,v*(1-e[:,0])+D[key1]*e[:,0],float(m.mean())

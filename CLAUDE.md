@@ -72,6 +72,27 @@ Copy `films/midnight_on_the_ice`. `cues.py` is the fireworks and the clock, `fil
 
 In `blender/` (needs `pip install bpy pyoidn OpenEXR`): copy `sK.py`, build with `Stage` (`stage.py`) and `assets.py`, put lamps in groups, then `python3 sX.py 2560 1440 160`. At that size render in two halves (`HALF=0/2`, `HALF=1/2`, then `python3 join.py X 2560 2`) to stay inside 8 GB. `python3 bake.py X`, `python3 ../engine/places.py pack X`. If fireworks should show there, give it an entry in `Show.AIM` in `fireworks.py`.
 
+## Pieces: any song, any shape
+
+`pieces/` is a second, freer way to make pictures: each piece is one way of seeing music, in one file, with no village needed (only `night` uses the places). `PARTS.md` lists every part in the engine and what is weak.
+
+```
+python3 lantern.py pieces                                      what there is
+python3 lantern.py piece sand song.mp3 --stills 12             look first (--shape tall|square, --set wish=value)
+python3 lantern.py piece sand song.mp3 --draft --from 30 --to 45
+python3 lantern.py programme song.mp3 --pieces ink,flock,clock  changes on a new part of the song; --join melt dark iris dust sweep bright cut
+python3 lantern.py loop sand song.mp3 --bars 4 --shape tall    seamless, no sound
+python3 lantern.py cover window song.mp3 --title "…"           3000 x 3000 still
+python3 lantern.py piece night song.mp3 --set what=sparks --set count=10 --set at=60 --set then=2027
+```
+
+- Wishes for a piece are at the top of its file. In a programme they go to every piece; for different wishes per act write the acts in a file (`--acts`, a list of `piece a b join over title how`).
+- `Score` (`pieces/notes.py`) is what pieces ask: `keys(T)` all 128 keys, `between(t0,t1)` notes that begin, `tune(T)`, `swell(kind,T)` for solid things, `clock(T)` for turning things, `power(T)`, `far(T)`, `biggest()`. From sound alone it finds about 80 to 99% of the notes of one or two instruments, about 60% of a full orchestra. **Ask him for the MIDI**: `song.mid` beside `song.mp3` is found by itself.
+- A new piece: copy the shape of `sparks.py` (no memory) or `ink.py` (has memory: class `Remembers`). Return light, never finished pictures; measure everything in `s.u`; the same `T` must always give the same picture. Then `python3 tests/pieces.py name`.
+- Pieces with memory are rehearsed once before drawing; snapshots are kept in `out/rehearsed`. A changed song, size or file rehearses again by itself.
+
 ## Tests
 
 `python3 tests/listener.py` makes songs whose beats are known exactly and grades the listener. Run it after touching `song.py` or `listen.c`. Expect 97% or better on every song.
+
+`python3 tests/hears_notes.py` grades the note listener (run it after touching `pieces/notes.py`). `python3 tests/pieces.py` checks that every piece keeps its promises: any shape, any order, silence, no broken numbers.

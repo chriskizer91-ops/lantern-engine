@@ -6,6 +6,12 @@
   python3 lantern.py film    midnight_on_the_ice          draw one of the films in films/
   python3 lantern.py films                                what is in films/
 
+  python3 lantern.py pieces                               ways of seeing music that work with any song and any shape
+  python3 lantern.py piece sand song.mp3 --shape tall     one of them for a whole song   (say  piece  alone for all its choices)
+  python3 lantern.py programme song.mp3 --pieces ink,flock,clock
+  python3 lantern.py loop sand song.mp3 --bars 4          a few bars that play for ever
+  python3 lantern.py cover window song.mp3 --title "…"    one large still
+
 for song and film:   --draft        small and quick, to look at first
                      --stills 12    only pictures, one contact sheet
                      --from 30 --to 45      only a part (seconds)

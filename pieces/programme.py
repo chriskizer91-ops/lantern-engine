@@ -37,7 +37,8 @@ def cut(A,B,u,**_):return A if u<.5 else B
 JOINS=dict(melt=melt,dark=dark,bright=bright,iris=iris,sweep=sweep,dust=dust,cut=cut)
 EYE=dict(ex=1.,bloom=.10,sat=1.,toe=.012,grain=.010,vig=.18)
 class Programme:
-    """acts: [dict(piece='sand', a=0, b=30, join='melt', over=1.5, title='…', how={…})].  to the renderer this is a film like any other"""
+    """acts: [dict(piece='sand', a=0, b=30, join='melt', over=1.5, title='…', how={…})].  to the renderer this is a film like any other.
+    stage=[0,200]: the piece believes it is on stage for that long, though only a..b is shown; so it can leave and come back further on in its own story"""
     def __init__(s,H,acts,W=OW,H_=OH,seed=7,fps=FPS,fade=(.6,1.6)):
         s.H=H;s.W,s.H_=W,H_;s.fps=fps;s.seed=seed;s.fade=fade;s.acts=[dict(q) for q in sorted(acts,key=lambda q:q['a'])];s.first=s.acts[0]['a'];s.total=s.acts[-1]['b'];s.live={}
         for i,q in enumerate(s.acts):q.setdefault('join','melt');q.setdefault('over',1.4 if i else 0.);q.setdefault('how',{});q['over']=0. if i==0 else min(q['over'],.8*(q['b']-q['a']),.8*(s.acts[i-1]['b']-s.acts[i-1]['a']))
@@ -47,7 +48,7 @@ class Programme:
         """the piece of act i, built when it is first needed.  only two are kept, so a long programme does not fill the memory"""
         if i not in s.live:
             for k in [k for k in s.live if isinstance(k,int) and abs(k-i)>1]:del s.live[k]
-            q=s.acts[i];s.live[i]=make(q['piece'],s.H,s.W,s.H_,q['on'],q['off'],q.get('seed',s.seed),**q['how'])
+            q=s.acts[i];s.live[i]=make(q['piece'],s.H,s.W,s.H_,*(q.get('stage') or (q['on'],q['off'])),q.get('seed',s.seed),**q['how'])
         return s.live[i]
     def light(s,T):
         """(light, how to look at it) at second T, joins and words included"""
@@ -78,7 +79,7 @@ class Programme:
     how_heard={}
 def _quiet(n):os.environ['LANTERN_THREADS']=str(n);threads(n)
 def _rehearse(a):
-    path,hear,q,W,H_,seed=a;make(q['piece'],Score.open(path,**hear),W,H_,q['on'],q['off'],q.get('seed',seed),**q['how']).rehearse(say=True)
+    path,hear,q,W,H_,seed=a;make(q['piece'],Score.open(path,**hear),W,H_,*(q.get('stage') or (q['on'],q['off'])),q.get('seed',seed),**q['how']).rehearse(say=True)
 def split(H,names,a=0.,b=None,join='melt'):
     """share a song out between pieces: about as long each, but always changing on a bar, and on a new part of the song if one is near"""
     b=b if b is not None else H.seconds;n=len(names);C=[a];parts=[q['start'] for q in H.M['sections']];bars=list(H.bars)

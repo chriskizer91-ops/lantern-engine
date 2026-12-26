@@ -25,7 +25,7 @@ Things you can ask for:
 - a small, quick draft first, to see if you like it
 - only a part of the song
 
-## Three looks
+## Three looks for a whole film
 
 It picks fireworks or storm by listening, or you can say which you want. The third one you have to ask for.
 
@@ -49,6 +49,35 @@ It picks fireworks or storm by listening, or you can say which you want. The thi
 
 The great tree breathes with every beat, and the camera only cuts on the first beat of a bar.
 
+## Pieces: ways of seeing music
+
+The three looks above are whole films in one winter world. **Pieces** are smaller and freer: each one is a way of seeing music that works with *any* song, in *any* shape (wide for a film, square, or tall for a phone), and they can be mixed. They hear every single note, not only the beat. If you have the MIDI file of the song (your music program can export it), put it beside the song with the same name and they know every note exactly.
+
+| | Piece | What the music does |
+|---|---|---|
+| <img src="docs/pieces/window.jpg" width="220"> | **window** | A cathedral rose window that is secretly a keyboard. The sun finds one pane for every note |
+| <img src="docs/pieces/sand.jpg" width="220"> | **sand** | Sand on a singing metal plate. Every note draws its own figure, drums throw the sand up |
+| <img src="docs/pieces/water.jpg" width="220"> | **water** | Black water at night. Every note is a drop, and the rings break the moon into light |
+| <img src="docs/pieces/ink.jpg" width="220"> | **ink** | Coloured inks fall into clear water, a drop for every note, and the water remembers them all |
+| <img src="docs/pieces/land.jpg" width="220"> | **land** | The song is a country. You fly over its mountains and see what is coming |
+| <img src="docs/pieces/frost.jpg" width="220"> | **frost** | Ice ferns grow on a night window, one for every note |
+| <img src="docs/pieces/flock.jpg" width="220"> | **flock** | Ten thousand starlings at dusk fly as one thing. The tune lifts them, strong beats run through them |
+| <img src="docs/pieces/clock.jpg" width="220"> | **clock** | Inside an astronomical clock far too big to understand. At midnight everything lines up |
+| <img src="docs/pieces/sparks.jpg" width="220"> | **sparks** | Sixty thousand sparks that gather into words, a countdown, a photo, a logo or the lyrics |
+| <img src="docs/pieces/night.jpg" width="220"> | **night** | Any other piece, hung in the sky over the frozen lake and mirrored in the ice |
+
+Things you can ask Claude for:
+
+- *"Make a programme of my song with ink, then flock, then clock."* One piece after another; they change when the song does.
+- *"Make a tall version for my phone."*
+- *"Make a loop of sand from the chorus, four bars."* It plays for ever without a seam. Good behind a stage, on a screen at a party, or on a song page.
+- *"Make a cover picture from window, with the title."*
+- *"Count down from ten over the lake and write 2027 at midnight."*
+- *"Show the lyrics in sparks."* Send the lyrics with times (an `.lrc` file).
+- *"Write our names in sparks, then turn into this photo."*
+
+`PARTS.md` lists every other part in the box.
+
 ## How long it takes
 
 About one second of work per picture, 30 pictures per second of film, shared between the processors. On a small two-processor cloud machine a 3½-minute song takes about an hour. A draft takes about a third of that.
@@ -68,7 +97,8 @@ About one second of work per picture, 30 pictures per second of film, shared bet
 | `lantern.py` | The one command that does everything |
 | `engine/` | The listener, the two choreographers, the painter, the fireworks, the storm, the music maker |
 | `places/packed/` | Nine finished places, every lamp stored as its own layer of light |
-| `films/` | Two films made by hand: *The Light Comes Back* and *Midnight on the Ice* |
+| `pieces/` | The pieces: ways of seeing music that work with any song and any shape |
+| `films/` | Films made by hand: *The Light Comes Back*, *Midnight on the Ice*, and *Eight Pieces*, which shows the pieces |
 | `blender/` | How the places, trees, houses and people were modelled |
 | `data/` | The people, the elk, the lettering |
 
@@ -78,6 +108,9 @@ About one second of work per picture, 30 pictures per second of film, shared bet
 sh setup.sh
 python3 lantern.py song mysong.mp3 --title "My Song" --draft
 python3 lantern.py song mysong.mp3 --title "My Song"
+python3 lantern.py pieces
+python3 lantern.py piece sand mysong.mp3 --shape tall
+python3 lantern.py programme mysong.mp3 --pieces ink,flock,clock
 python3 lantern.py help
 ```
 
