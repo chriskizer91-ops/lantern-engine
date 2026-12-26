@@ -182,8 +182,10 @@ class Real:
         gz=P.gaze if gaze is None else gaze;op=P.open if lid is None else lid
         for j,E in enumerate(EYE):
             o,f=_ball(P.body(E),ER*.985,_paint(j),.075,16,64,(1,1,1),P.B@rot(gz[0]*.45,-gz[1]*.40));add(o,f)
+            # a soft rim where the eye meets the skin
+            A_,B_=np.meshgrid(np.linspace(0,2*np.pi,72,endpoint=False),np.linspace(0,2*np.pi,14,endpoint=False),indexing='ij');wob=1+.05*np.sin(A_*3+j);Rr,rr_=.0305,.0040;pr=np.stack([(Rr+rr_*wob*np.cos(B_))*np.cos(A_),(Rr+rr_*wob*np.cos(B_))*np.sin(A_),.0165+rr_*np.sin(B_)],-1).reshape(-1,3);nr_=np.stack([np.cos(B_)*np.cos(A_),np.cos(B_)*np.sin(A_),np.sin(B_)],-1).reshape(-1,3);o=np.zeros((len(pr),12),np.float32);o[:,:3]=pr@P.B.T+P.body(E);o[:,3:6]=nr_@P.B.T;o[:,6:9]=[.034,.022,.029];o[:,9]=.34;o[:,11]=15;i=(np.arange(72)[:,None]*14+np.arange(14)[None]).ravel();i1=(np.arange(72)[:,None]*14+(np.arange(14)[None]+1)%14).ravel();k_=(i+14)%(72*14);k1=(i1+14)%(72*14);add(o,np.concatenate([np.stack([i,k_,i1],1),np.stack([i1,k_,k1],1)]))
             if op<.97:   # two soft lids
-                for up,a in((1,1.32),(-1,.66)):
+                for up,a in((1,1.37),(-1,.70)):
                     sh=(1-op)*a;t0=np.linspace(-.35,1.,14)*np.pi*.5;ang=np.linspace(-np.pi/2,np.pi/2,26);lim=np.pi*.5-sh*np.pi*.5;th=lim+(np.pi*.62-lim)*np.linspace(0,1,12);A_,B_=np.meshgrid(th,ang,indexing='ij');p=np.stack([np.cos(A_)*0+np.sin(B_),up*np.sin(A_)*np.cos(B_),np.cos(A_)*np.cos(B_)],-1).reshape(-1,3);o=np.zeros((len(p),12),np.float32);o[:,:3]=p@P.B.T*ER*1.045+P.body(E);o[:,3:6]=p@P.B.T;o[:,6:9]=[.030,.019,.026];o[:,9]=.36;o[:,11]=15;w=26;i=np.arange(11*w).reshape(11,w)[:,:-1].ravel();add(o,np.concatenate([np.stack([i,i+1,i+w],1),np.stack([i+1,i+w+1,i+w],1)]))
         # the zigzag
         x_=np.linspace(-.056,.056,140);zz=np.abs(((x_+.056)/.0187)%2-1)*2-1;y=.132+zz*.0098-P.smile*(.0125 if P.smile>0 else .0085)*(np.cos(x_*40)-.2);key=round(P.smile,1)
