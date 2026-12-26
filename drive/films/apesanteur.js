@@ -68,9 +68,9 @@ const CY=-1.447,cl0=(d,V,lat,back)=>go(2350+cos(CY)*d,1640-sin(CY)*d,CY,V,lat,ba
 shot('wall',t(12),t(14),{look:bl(-.75,.07,{fogDen:.0008}),trucks:()=>[{path:cl0(60,33),spin:7},{path:cl0(60,33,s=>46-37*ss(-.5,4.6,s),7),spin:7}],
   cam:K.track((T,s)=>[-15-24*ss(0,5,s),-5+3*s,2.2+24*ss(.2,5.2,s)],(T,s)=>[15,2,.5+7.5*ss(0,5,s)],(T,s)=>.80+.18*ss(0,5,s),{k:3})});
 shot('slope',t(14),t(15),{look:bl(PI,.05),trucks:()=>[{path:cl0(1800,29),spin:12}],cam:K.track((T,s)=>[3-1.6*s,-7.4,-.2],[.3,0,.1],.66,{thump:.1})});
-/* shoulder to shoulder, climbing at the lens, the red desert falling away behind them */
-shot('two',t(15),t(16),{look:bl(PI-.9,.06),trucks:()=>[{path:cl0(1800,31),spin:18},{path:cl0(1800,31,s=>5.0-1.0*sin(s*1.6),1.2),spin:18}],
-  each:(K,s,T)=>{K.lampK=.45+.5*K.thump(T);},cam:K.track((T,s)=>[17.5-2.6*s,4.5-1.5*s,1.3],[-3,2.4,-.25],.42,{thump:.10,k:4})});
+/* clawing up in front of the sun; then the red one comes past */
+shot('two',t(15),t(16),{look:bl(PI,.055),near:.1,trucks:()=>[{path:cl0(1800,29),spin:20},{path:cl0(1800,s=>29*s-6+4.6*s,4.4),spin:20}],
+  each:(K,s,T)=>{K.lampK=.5+.5*K.thump(T);},cam:K.track((T,s)=>[3.6-.5*s,-2.9,-.5],[.7,1,-.1],.78,{thump:.10,k:6})});
 shot('below',t(16),t(17),{look:bl(CY+PI,.045,{fogDen:.0007}),trucks:()=>[{path:cl0(2160,30),spin:11},{path:cl0(2160,30,s=>-4.6+.8*sin(s*2),2.5),spin:11}],cam:K.track((T,s)=>[12.5-1.4*s,-3.4,2.4],[-2,-1.6,.1],.72,{thump:.1})});
 shot('hold',t(17),t(18),{look:bl(CY+PI+.15,.045,{fogDen:.0007}),near:.06,trucks:()=>[{path:cl0(2300,30,s=>1.2*sin(s*2.4)),spin:15},{path:cl0(2300,30,s=>-3.6+.5*sin(s*2),6),spin:11}],cam:K.bolt([1.0,.35,-1.75],[-5,-.35,-1.55],.92)});
 const BX=4620,BZ=3499;
