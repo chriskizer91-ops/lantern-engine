@@ -5,7 +5,7 @@ import sys,os,json,subprocess,argparse
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
-P=argparse.ArgumentParser();P.add_argument('dir');P.add_argument('song');P.add_argument('--phone',action='store_true');P.add_argument('--part');P.add_argument('--crf',type=int,default=17);P.add_argument('--name')
+P=argparse.ArgumentParser();P.add_argument('dir');P.add_argument('song');P.add_argument('--phone',action='store_true');P.add_argument('--part');P.add_argument('--crf',type=int,default=22);P.add_argument('--name')
 HERE=os.path.dirname(os.path.abspath(__file__));FPS=30
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(min(1,max(0,(x-a)/(b-a))))
 def face(weight,size):
@@ -51,7 +51,7 @@ def bars(T):
     return 0
 def one(i):
     T=i/FPS;a=np.asarray(Image.open(f"{G['d']}/{i:05d}.jpg").convert('RGB'),np.float32).copy();H,W=a.shape[:2]
-    r=np.random.default_rng(i);y,x=r.integers(0,256,2);l=a@np.array([.3,.6,.1],np.float32);a+=(G['grain'][y:y+H,x:x+W]*(1.1+1.7*np.clip(l/70,0,1)*(1-l/330)))[...,None]
+    r=np.random.default_rng(i);y,x=r.integers(0,256,2);l=a@np.array([.3,.6,.1],np.float32);a+=(G['grain'][y:y+H,x:x+W]*(.6+1.0*np.clip(l/70,0,1)*(1-l/330)))[...,None]
     words(a,T);b=bars(T)*H*G['show'].get('bar',.115)
     if b>.01:
         n=int(b);a[:n]=0;a[H-n:]=0;a[n]*=1-(b-n);a[H-1-n]*=1-(b-n)
@@ -63,7 +63,7 @@ if __name__=='__main__':
     if gone:sys.exit(f'{len(gone)} pictures are missing, the first is {gone[0]}')
     name=A.name or show['name'];out=f'{A.dir}/{name}.mp4';wav=f'{A.dir}/song.wav'
     if not os.path.exists(wav):subprocess.run(['ffmpeg','-v','error','-y','-i',A.song,'-ar','48000','-ac','2',wav],check=True)
-    x=['-c:v','libx264','-preset','medium','-crf',str(A.crf),'-tune','film','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-g','60','-c:a','aac','-b:a','256k','-movflags','+faststart']
+    x=['-c:v','libx264','-preset','medium','-crf',str(A.crf),'-maxrate','14M','-bufsize','28M','-tune','film','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-g','60','-c:a','aac','-b:a','256k','-movflags','+faststart']
     f=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(n0/FPS),'-t',str((n1-n0)/FPS),'-i',wav,'-map','0:v','-map','1:a','-vf','scale=out_color_matrix=bt709:out_range=tv',*x,out+'.new.mp4'],stdin=subprocess.PIPE)
     with Pool(os.cpu_count(),setup,(d,show,W,H)) as p:
         for k,b in enumerate(p.imap(one,range(n0,n1),4)):
@@ -73,4 +73,4 @@ if __name__=='__main__':
     if f.wait():sys.exit('the film did not come together')
     os.replace(out+'.new.mp4',out);print(out,round(os.path.getsize(out)/1e6,1),'MB')
     if A.phone:
-        o=out.replace('.mp4',' (phone).mp4');subprocess.run(['ffmpeg','-v','error','-y','-i',out,'-vf','scale=1280:-2:flags=lanczos','-c:v','libx264','-preset','medium','-crf','25','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',o],check=True);print(o,round(os.path.getsize(o)/1e6,1),'MB')
+        o=out.replace('.mp4',' (phone).mp4');subprocess.run(['ffmpeg','-v','error','-y','-i',out,'-vf','scale=1280:-2:flags=lanczos','-c:v','libx264','-preset','medium','-crf','25','-maxrate','4M','-bufsize','8M','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',o],check=True);print(o,round(os.path.getsize(o)/1e6,1),'MB')
