@@ -119,6 +119,9 @@ const HOOK={was:{},now:{},
 if(SH.hook)Object.assign(SH.hook,{prepare:HOOK.prepare,shadow:HOOK.shadow,opaque:HOOK.opaque,glass:HOOK.glass,probe:HOOK.probe});else{SH.hook=HOOK;R.extra.unshift(HOOK);}
 /* ground of our own, under the wheels and under the camera */
 if(first){const g0=RANCH.world.groundAt;RANCH.world.groundAt=(x,z,o)=>{for(const g of window.K.grounds||[])if(g.in(x,z)){g.at(x,z,o);return;}return g0(x,z,o);};}
+/* trucks for trying things: a pearl one, and more when a shot asks for them */
+K.PAINT=K.PAINT||['#dfe5e6','#0b4f5c','#c04a30','#0b0b0d','#8f9ba3'].map(paint=>({paint,rim:'#17181a',clad:'#0c0d0f',liv:0}));
+K.crew=n=>{if(!K.A.length)K.A.push(null);while(K.A.length<n)K.A.push(K.make('crawler',K.PAINT[K.A.length]));};K.crew(1);
 /* two lights to try things in: the flooded salt at sunset, and at night (the salt plain is x -4000..4000, z -1000..-9000, flat at y -0.06; wet:1 floods it) */
 Object.assign(K.LOOKS,{sea:{base:'golden',sunDir:[Math.PI/2,.035],sunCol:[9,2.6,1.5],sunSize:.03,skyZen:[.012,.075,.12],skyHor:[.95,.22,.20],ambUp:[.07,.085,.13],ambDn:[.05,.03,.045],fogCol:[.30,.085,.10],fogAmb:[.045,.022,.034],fogDen:.0011,cloud:.42,stars:.15,night:.3,key:.12,grade:[1.05,1.02],bloom:.085,lightsOn:.6,lamps:true,pods:.3,wet:1,LOOK:{hl:.35}},
  deep:{base:'night',sunDir:[2.2,.5],sunCol:[.16,.26,.42],sunSize:0,skyZen:[.0022,.0075,.018],skyHor:[.012,.026,.046],ambUp:[.010,.020,.036],ambDn:[.006,.007,.012],fogCol:[.012,.018,.03],fogAmb:[.004,.006,.010],fogDen:.0009,cloud:.2,stars:1,key:.09,grade:[1.04,1.02],bloom:.09,lamps:true,pods:.3,wet:1,LOOK:{hl:.35}}});
