@@ -42,6 +42,7 @@ def table(E,im,T):
     t,u,_=last(T,_BT);k=BLOW.get(t,0.)*math.exp(-u/.075) if t is not None else 0.;j=np.random.default_rng(int(T*FPS)).uniform(-1,1,2);q=dict(zoom=1+.050*k,shake=tuple(j*9*k),split=7.5*k,at=(.5,.52))
     for t,x,y,v,s in RING:
         if t<=T<t+.7:q['rings']=[(x,y,.05+v*(T-t),.09,45*s*math.exp(-(T-t)*4),.18*s*math.exp(-(T-t)*5))]
+    if 72.02<=T<73.65:q['gain']=float(mix(1.,.70,ss(72.3,73.2,T)))   # sunlit leaves race past here: too bright, and it counts as flashing
     return E(im,q)
 def join(out,crf=17):
     from edit import Edit
@@ -53,7 +54,7 @@ def join(out,crf=17):
         for i in range(math.ceil(x*FPS-1e-6),math.ceil(y*FPS-1e-6)):
             T=i/FPS;S=[S for S in SHOTS if S.a*FPS-1e-6<=i<S.b*FPS-1e-6];g=f'{OUT}/{S[0].name}/{i:05d}.jpg' if S else ''
             if S and os.path.exists(g):
-                im=cv2.cvtColor(cv2.imread(g),cv2.COLOR_BGR2RGB);im=table(E,im,T);r=np.random.default_rng(i);gr=cv2.resize(r.integers(0,9,(Hh//2,W//2),dtype=np.uint8),(W,Hh),interpolation=cv2.INTER_LINEAR);im=cv2.subtract(cv2.add(im,cv2.merge([gr]*3)),(4,4,4,0))
+                im=cv2.cvtColor(cv2.imread(g),cv2.COLOR_BGR2RGB);im=table(E,im,T);r=np.random.default_rng(i);gr=cv2.resize(r.integers(0,6,(Hh//2,W//2),dtype=np.uint8),(W,Hh),interpolation=cv2.INTER_LINEAR);im=cv2.subtract(cv2.add(im,cv2.merge([gr]*3)),(2,2,2,0))
             else:im=black
             p.stdin.write(im.tobytes())
         for _ in range(round((GAP if c<len(CUT)-1 else .9)*FPS)):p.stdin.write(black.tobytes())
