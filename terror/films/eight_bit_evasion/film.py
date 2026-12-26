@@ -21,7 +21,7 @@ def desk():
             except OSError:f.close()
         time.sleep(.5)
 def picture(sh,T,size=SIZE,spp=None,tell=False):
-    w=sh.w;w.mood('morning',**w.q['sky']);w.S.void_=0.;w.fr=w.fr0;w.gaps(GAPS.get((w.letter,w.now),[]));w.S.time=T      # every picture starts from the same wood, whatever was drawn before
+    w=sh.w;w.mood('morning',**w.q['sky']);w.S.void_=0.;[w.gain(k,v) for k,v in w.g0.items()];w.fr=w.fr0;w.gaps(GAPS.get((w.letter,w.now),[]));w.S.time=T      # every picture starts from the same wood, whatever was drawn before
     cam_=sh.draw(T);w=sh.w;w.S.time=T;x=w.shot(cam_,*size,spp or sh.spp or SPP,seed=1,lit=LIT if size[0]>1000 else None if size[0]<=520 else (size[0]*5//8,size[1]*5//8));im=grade(x,w.q['ex']*sh.ex,grain=0.);return (im,seen(w,cam_)) if tell else im
 class Stages:
     def __init__(s,blocks=True):s.w={};s.blocks=blocks;s.sh={}
@@ -30,7 +30,9 @@ class Stages:
         if S.wood not in s.w:s.w.clear();s.sh.clear();s.w[S.wood]=world(S.wood,S.light,s.blocks)
         w=s.w[S.wood];w.fr0=getattr(w,'fr0',w.fr);w.fr=w.fr0
         if w.now!=S.light:relight(w,S.light)
+        if not hasattr(w,'g0'):w.g0={k:list(w.S.gain[k]) for k in range(8)}
         if S.name not in s.sh:
+            w.mood('morning',**w.q['sky']);w.gaps(GAPS.get((w.letter,w.now),[]))          # the shot before may have moved the sun
             for k in range(4):w.thing(k)                  # an empty stage while the shot gets ready: some shots feel for the ground
             w.loose(None);w.crush([]);pit.holes([]);w.commit();s.sh[S.name]=S(w)
         return s.sh[S.name]
@@ -45,7 +47,10 @@ def go(names):
             if os.path.exists(f):continue
             try:k=os.open(f+'.lock',os.O_CREAT|os.O_EXCL)                       # so that several workers can share one shot
             except FileExistsError:continue
-            try:save(f+'.part.jpg',picture(st.shot(S),T),96);os.rename(f+'.part.jpg',f);n+=1
+            try:
+                im,e=picture(st.shot(S),T,tell=True);save(f+'.part.jpg',im,96);os.rename(f+'.part.jpg',f);n+=1
+                with open(f'{OUT}/eyes.txt','a') as g:g.write(f'{S.name} {T:.3f} {e[0]:.2f} {e[1]:.2f}\n')          # how much of his eyes can be seen, in every picture
+            
             finally:os.close(k);os.remove(f+'.lock')
         print(S.name,n,f'drawn, {time.time()-t:.0f}s',flush=True)
 def label(im,s):im=im.copy();cv2.putText(im,s,(8,im.shape[0]-9),0,.5,(0,0,0),3,16);cv2.putText(im,s,(8,im.shape[0]-9),0,.5,(255,255,255),1,16);return im
@@ -64,7 +69,10 @@ def still(args,size=(800,450),spp=3,cols=2,out=None):
     f=out or f"{ROOT}/out/look/{'_'.join(sorted({S.name for S,_ in Q}))[:80]}.jpg";os.makedirs(os.path.dirname(f),exist_ok=True);sheet(I,f,cols);print('->',f)
 def strip(name,n=15):
     """a shot's movement at a glance"""
-    S=[S for S in shots([name]) if S.name==name][0];lock=desk();st=Stages();I=[]
+    lock=desk();st=Stages()
+    for S in order([S for S in shots() if S.name in name]):_strip(S,st,n)
+def _strip(S,st,n):
+    I=[];name=S.name
     for k in range(n):T=S.a+(S.b-S.a-.02)*k/(n-1);I.append(label(picture(st.shot(S),T,(400,225),2),f'{T:.2f}'))
     f=f'{ROOT}/out/look/strip_{name}.jpg';os.makedirs(os.path.dirname(f),exist_ok=True);sheet(I,f,5);print('->',f)
 def check():
@@ -78,6 +86,6 @@ if __name__=='__main__':
         for S in shots():print(f'{S.name:10s} {S.a:7.2f} – {S.b:7.2f}  {S.wood} {S.light:6s} {(S.__doc__ or "").strip()}')
     elif c=='go':go(sys.argv[2:])
     elif c=='still':still(sys.argv[2:])
-    elif c=='strip':strip(sys.argv[2],int(sys.argv[3]) if len(sys.argv)>3 else 15)
+    elif c=='strip':q=sys.argv[2:];n=[int(x) for x in q if x.isdigit()];strip([x for x in q if not x.isdigit()],n[0] if n else 15)
     elif c=='check':check()
     elif c=='join':from table import join_film;join_film(sys.argv[2])

@@ -9,7 +9,7 @@ SIDE=(-1.22,.20)                              # there the three blades stand bes
 W0=lambda z:float(np.interp(z,[-.2,.3,.6,.9,1.25,1.7,2.1,2.9],[.050,.040,.030,.021,.013,.004,-.006,-.022]))      # how high the water stands
 class Dim(Friend):
     """his friend by night: the breath of light in its blades is softer here, it must not outshine his claws"""
-    much=.5;_sh=0.
+    much=1.;_sh=0.
     shine=property(lambda s:s._sh*s.much,lambda s,v:setattr(s,'_sh',v))
 class Stony(Dim):
     """his friend, looking out of the big round stone: the same square, clean out of the rock, and the same three blades beside it"""

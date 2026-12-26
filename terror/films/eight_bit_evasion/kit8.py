@@ -213,7 +213,7 @@ def show(w,T,him=None,claws=None,long=1.,eyes=None,friend=None,things=(),far=(),
     q=w.q;name=w.now;night=dict(moon=1.,blue=1.,first=.8).get(name,0.);L=[l for l in loose if l is not None and len(l)]
     if gaps is not None:w.gaps(gaps)
     w.fr.inside.dark,w.fr.inside.least=dict(day=(.020,.02),fresh=(.020,.02),pale=(.026,.03)).get(name,(.045,.05))          # in full sun the walls go black sooner: a hole, not a plank
-    w.fr.shine=dict(moon=.55,blue=.42,first=.15,pale=.06).get(name,.0)
+    w.fr.shine=dict(moon=.30,blue=.22,first=.12,pale=.06).get(name,.0)
     if friend is not None:v,f,c=w.fr.pose(T=T,**(friend if cut is None else {**friend,'cut':[*friend.get('cut',()),cut.hole]}));w.thing(1,v,f) if len(v) else w.thing(1);L+=[c] if len(c) else []
     else:pit.holes([] if cut is None else [cut.hole]);w.thing(1)
     for k,X in((2,things),(3,far)):
@@ -235,9 +235,11 @@ def seen(w,cam_):
     P=w.P
     if P is None:return (1.,1.)
     o=[]
+    r=np.random.default_rng(1);an=np.sqrt((np.arange(40)+.5)/40)*1.0;tw=np.arange(40)*2.39996;R=np.stack([np.sin(an)*np.cos(tw),np.sin(an)*np.sin(tw),np.cos(an)],1)          # forty places all over the ball of the eye
     for E in EYE:
-        c=P.out(P.body(E+A([0,0,.036])));r=np.random.default_rng(1).normal(size=(24,3))*.010*P.size;q=c+r;d=q-cam_[:3];n=np.linalg.norm(d,axis=1,keepdims=True);fz=P.out(P.body(E+A([0,0,.05])))-P.out(P.body(E));fc=float(-(d/n)@fz@np.ones(24)/24/np.linalg.norm(fz)) if False else float(np.mean(-(d/n)@(fz/np.linalg.norm(fz))))
-        o.append(float(np.mean(w.sees(cam_[:3]+d/n*max(cam_[-3],.02),q-d/n*.012)>.98)) if fc>.12 else -1.)
+        q=P.out(P.body(E+R*.0415));m=P.out(P.body(E));n0=(q-m)/np.linalg.norm(q-m,axis=1,keepdims=True);d=q-cam_[:3];l=np.linalg.norm(d,axis=1,keepdims=True);d=d/l;fc=-(d*n0).sum(1);k=fc>.25
+        if k.sum()<14:o.append(-1.);continue          # turned away
+        o.append(float(np.mean(w.sees(cam_[:3]+d[k]*max(cam_[-3],.02),q[k]-d[k]*.006)>.98)))
     return tuple(o)
 class Shot:
     """one shot: from a to b, in wood `wood` with light `light`. draw(T) puts everything in the picture with show() and returns the camera"""

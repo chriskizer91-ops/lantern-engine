@@ -78,7 +78,7 @@ class Inside:
             a,b,inn=edge(A([t]));p=place(a,b,A([-(dp*min(1,deep/.2))]))[0];nr=inn[0,0]*hx+inn[0,1]*hz;q=np.linspace(0,1,9);sway=.25*h.get('sway',0.);line=p[None]+nr*(np.sin(q*1.9)*L*.42)[:,None]-Y*(q**1.7*L*.8*min(1,deep/.18))[:,None]+(j*.012)*(q*np.sin(q*6+j[0]*4))[:,None]+hx*(sway*q**2*L)[:,None];tg=np.gradient(line,axis=0);tg/=np.linalg.norm(tg,axis=1,keepdims=True)+1e-9;e1=np.cross(tg,A([.3,.2,.9]));e1/=np.linalg.norm(e1,axis=1,keepdims=True);e2=np.cross(tg,e1);an=np.arange(5)/5*2*np.pi;rr=rad*(1-.8*q);o=np.zeros((45,12),np.float32);nn=np.cos(an)[None,:,None]*e1[:,None]+np.sin(an)[None,:,None]*e2[:,None];o[:,:3]=(line[:,None]+nn*rr[:,None,None]).reshape(-1,3);o[:,3:6]=nn.reshape(-1,3);o[:,6:9]=A([.36,.24,.15])*(.7+.5*abs(j[1])%1.)*far((c-line)@Y).repeat(5)[:,None];o[:,9]=.75;o[:,11]=0;i=np.arange(8)[:,None]*5+np.arange(5)[None];i2=np.arange(8)[:,None]*5+(np.arange(5)[None]+1)%5;add(o,np.concatenate([np.stack([i.ravel(),i2.ravel(),i.ravel()+5],1),np.stack([i2.ravel(),i2.ravel()+5,i.ravel()+5],1)]))
         from terror import _ball
         for t,dp,rad,j in s.rocks:
-            rad=rad*small*min(max((dp*deep-.010)/(rad*1.3),0),1)
+            rad=rad*min(max((deep-.15)/.08,0),1)*min(max((dp*deep-.010)/(rad*1.3),0),1)          # pale stones in a shallow hole look like teeth
             if rad<.001:continue
             a,b,inn=edge(A([t]));p=place(a,b,A([-dp*deep]))[0];o,f=_ball(p,rad,A([.20,.19,.18])*(.7+.5*abs(j[0])%1.)*far(np.full(1,dp*deep))[0],.6,0,8);o=np.array(o,np.float32);d=o[:,:3]-p;o[:,:3]=p+d*(1+.25*np.sin(d@(j*300)))[:,None];add(o,f)
         return np.concatenate(V),np.concatenate(F).astype(np.uint32)

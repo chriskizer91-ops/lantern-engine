@@ -24,7 +24,7 @@ class Friend:
             nonlocal b;V.append(np.asarray(v,np.float32));F.append(np.asarray(f)+b);b+=len(v)
         op=min(max(-floor/.05,0),1);lp=lip*op
         if floor<-.004 and not only:
-            pit.holes([h]+list(cut));v,f=s.inside(h,lambda a,d:g(a,d)+extra+s.rim(h,a,d,lean,lp,0.),lip=.0);add(v,f)
+            pit.holes([h]+list(cut));hi=h if cubes<.012 else {**h,'x':h['x']*(1+.010/half),'z':h['z']*(1+.010/half),'deep':h['deep']+.014};v,f=s.inside(hi,lambda a,d:g(a,d)+extra+s.rim(h,a,d,lean,lp,0.),lip=.0);add(v,f)
             n=26;rows=6;t=np.linspace(0,4,4*n+1);k=np.minimum(np.floor(t).astype(int),3);q=(t-k)*2-1;a0=np.where(k==0,q,np.where(k==1,1,np.where(k==2,-q,-1)));b0=np.where(k==0,-1,np.where(k==1,q,np.where(k==2,1,-q)));P=[]
             for j in range(rows):
                 w=j/(rows-1);o=1+w*.36;rnd=w*.55;l2=np.hypot(a0,b0);m=o*((1-rnd)+rnd*(1.15/l2));p=c+(a0*m)[:,None]*h['x']+(b0*m)[:,None]*h['z'];p[:,1]=A([g(X,Z)+extra+s.rim(h,X,Z,lean,lp,w) for X,Z in p[:,[0,2]]])+(.0015 if j<rows-1 else -.004);P.append(p)
