@@ -101,7 +101,8 @@ Learned the hard way:
 - Put landings on real drums: compare them with `hits` in `song.json`, not only with the beat grid.
 - Trucks coming at the lens need thin air (`fogDen` about .0004), or their own headlights turn the fog into a pale film over them.
 - At night keep `LOOK.con` under 1.05, or the shadows go black.
-- `clear:[[x,z,r]]` keeps plants out from in front of the lens.
+- Trucks clear bushes and yuccas from their own path by themselves. `clear:[[x,z,r]]` also keeps plants out from in front of the lens.
+- Lightning (`strobe` in the film) flickers twice. Two strikes within a second make four flashes: give the second one `again=0`.
 - After big landings trucks hug the ground (`hug:0` turns that off).
 
 ## Tests

@@ -134,7 +134,10 @@ R.Q.fogSteps=56;R.Q.ssr=140;   /* light in the air and mirrors: fine steps, no d
 K.settle=eye=>{let n=0;do{worldUpdate(eye,GAME.car);n++;}while(WORLD.st.queue&&n<4000);if(RANGE.todo)for(const q of RANGE.todo.splice(0))rangeAdd(q,WG.genRange(q.tx,q.tz,q.low));if(typeof rcLifePrepare==='function')for(let i=0;i<70;i++)try{rcLifePrepare(eye);}catch(e){break;}return n;};
 
 /* no plant in front of the lens: a shot can keep circles free of them, clear:[[x,z,radius],...] */
-rcLifePlot=function(i,j){const q=O.rcLifePlot(i,j),C=K.clear;if(!C)return q;const d=q.d,o=[];for(let k=0;k<d.length;k+=10)if(!C.some(c=>Math.hypot(d[k]-c[0],d[k+2]-c[1])<c[2]))for(let n=0;n<10;n++)o.push(d[k+n]);q.d=new Float32Array(o);return q;};
+rcLifePlot=function(i,j){const q=O.rcLifePlot(i,j),C=K.clear||[],R=(K.road||[]).filter(c=>c[0]>i*16-3&&c[0]<i*16+19&&c[1]>j*16-3&&c[1]<j*16+19);if(!C.length&&!R.length)return q;const d=q.d,o=[];
+  for(let k=0;k<d.length;k+=10){const x=d[k],z=d[k+2],kind=d[k+5];if(!C.some(c=>Math.hypot(x-c[0],z-c[1])<c[2])&&(kind===0||kind===5||kind===6||!R.some(c=>Math.hypot(x-c[0],z-c[1])<1.9)))for(let n=0;n<10;n++)o.push(d[k+n]);}q.d=new Float32Array(o);return q;};
+/* nor under a truck: where each one drives (not where it flies), bushes and yuccas are taken away; grass may stay */
+const road=(S,list)=>{const o=[],s0=clock(S,S.a)-.8,s1=clock(S,S.b)+.1;for(const d of list){const F=new Stunt(d);for(let s=s0;s<s1;s+=.04){if(F.air.some(a=>s>a.a+.2&&s<a.b-.12))continue;const p=F.path(s),l=o[o.length-1];if(!l||Math.hypot(p[0]-l[0],p[1]-l[1])>.8)o.push([p[0],p[1]]);}}return o;};
 
 /* ---------- bursts, splashes, dirt ---------- */
 const RND=()=>Math.random();
@@ -158,7 +161,7 @@ K.begin=(S,T0)=>{K.shot=S;K.near=S.near||0;K.shutter=S.shutter;K.flash=0;K.expo=
   K.list=[];const cars=list.map((d,i)=>{const t=i?K.A[i]:GAME.car;if(i)K.list.push(t);t.dark=!!d.dark;t.lampK=1;t.fx=null;K.paint(t,d.paint?{paint:d.paint,rim:d.rim||'#121214',clad:d.clad||'#0d0d0f'}:K.PAINT[i]);return t;});
   const pre=S.pre??2,warm=S.warm??9,s0=clock(S,T0-warm/30)-pre;K.F=list.map(d=>new Stunt(d));
   const c=K.F[0].at(s0);placeCar(c.x,c.z,c.yaw);WORLD.rush=1e9;MLR.off=true;mlRake();FX.length=0;HCS.n=0;HCS.air=0;HCS.vy=0;HCS.lastC=null;MLWK.fx.length=0;GAME.voice.flame=0;HCdive.drops=0;
-  K.clear=S.clear||null;for(const q of RCLIFE.plots.values())rcSolidDrop(q);RCLIFE.plots.clear();
+  K.clear=S.clear||null;K.road=road(S,list);for(const q of RCLIFE.plots.values())rcSolidDrop(q);RCLIFE.plots.clear();
   const E=K.F[0].at(clock(S,T0));if(!K.dry)K.settle([E.x,K.gy(E.x,E.z)+3,E.z]);
   cars.forEach((t,i)=>{K.dirt(t,...(list[i].dirt||S.dirt||[]));start(t,K.F[i],s0);});GAME.acc=0;K.s=s0;K.cs={};K.T=T0-warm/30;S.init&&S.init(K);
   /* drive in: dust in the air, springs settled, nothing drawn */

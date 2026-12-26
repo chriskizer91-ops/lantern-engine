@@ -54,7 +54,7 @@ shot('launch',t(4),t(5),{look:bl(PI,.045),trucks:()=>[{path:go(100,900,PI,launch
   cam:K.stand([106.8,.55,898.0],T=>.72-.2*ss(0,2.2,T-t(4)),{k:7,up:.25,hand:.05,thump:.12})});
 shot('grass',t(5),t(6),{look:bl(PI,.055),trucks:()=>[{path:go(-300,110,PI/2,27),spin:4}],cam:K.track((T,s)=>[2.4-1.3*s,6.0,-.18],[.5,0,.05],.62,{thump:.10})});
 shot('front',t(6),t(6,1.5),{look:bl(-.25,.05),trucks:()=>[{path:go(-190,-54,3.0,26),spin:4}],cam:K.track([8.4,-2.1,.35],[0,0,.2],.58,{thump:.10})});
-shot('above',t(6,1.5),t(6,3),{look:bl(.4,.15),trucks:()=>[{path:go(-60,980,-PI/2,27,s=>5*sin(2*PI*s/2.2)),spin:9,slip:s=>-.28*cos(2*PI*s/2.2)}],cam:down(19,.62)});
+shot('above',t(6,1.5),t(6,3),{look:bl(.4,.15),clear:Array.from({length:18},(_,i)=>{const q=-.2+i*.08;return [-60-5*sin(2*PI*q/2.2),980+27*q,2.6];}),trucks:()=>[{path:go(-60,980,-PI/2,27,s=>5*sin(2*PI*s/2.2)),spin:9,slip:s=>-.28*cos(2*PI*s/2.2)}],cam:down(19,.62)});
 shot('oasis',t(6,3),t(8),{key:t(7),look:bl(PI,.05),trucks:()=>[{path:go(548,330,0,slow(24,12,.5)),air:[{a:-1.55,b:0,nose:.16,nose1:.03}],spin:5}],
   each:(K,s)=>K.once('sp',0,s,()=>{K.splash(K.car(0),1.15);}),cam:K.stand([595,.75,335],s0(.40,.36),{up:.1,hand:.05,thump:.1})});
 shot('drift',t(8),t(9),{look:bl(PI-.15,.055),trucks:()=>[{path:ring(622,410,12.5,1.2,PI-1.2*1.3),slip:-.72,spin:11}],each:K=>{K.expo=.8;},cam:K.stand([624.5,.75,411],.74,{k:14,up:.05,thump:.12})});
