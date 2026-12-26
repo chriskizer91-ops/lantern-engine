@@ -4,11 +4,11 @@ import ctypes as ct,numpy as np,math,cv2,time,json,os
 from paths import BUILD
 D=ct.CDLL(BUILD+'/wood.so');D.wood_new.restype=ct.c_void_p
 p=lambda a:a.ctypes.data_as(ct.c_void_p);f32=lambda a:np.ascontiguousarray(a,np.float32)
-PLAIN,LEAF,WATER,GEM,DROP,SOIL,BARK,ROCK,CAP,FLESH,SILK,GILL,VEIN,WING,CUBE,FUR,EYE=range(17)
+PLAIN,LEAF,WATER,GEM,DROP,SOIL,BARK,ROCK,CAP,FLESH,SILK,GILL,VEIN,WING,CUBE,FUR,EYE,METAL,BONE=range(19)
 class Ev(ct.Structure):_fields_=[('c',ct.c_float*3),('r',ct.c_float),('r0',ct.c_float),('level',ct.c_int),('rag',ct.c_float),('spare',ct.c_float)]
 class Lamp(ct.Structure):_fields_=[('p',ct.c_float*3),('r',ct.c_float),('c',ct.c_float*3),('fog',ct.c_float)]
 F=ct.c_float
-class Set(ct.Structure):_fields_=[('sun',F*3),('sunc',F*3),('sunr',F),('sky',F*3),('gnd',F*3),('fogc',F*3),('sig',F),('fogh',F),('g',F),('gain',(F*3)*8),('time',F),('clampv',F),('bounce',F),('nev',ct.c_int),('nl',ct.c_int),('gather',ct.c_int),('cube_gloss',F),('skyglow',F),('wet',F),('void_',F),('vc',F*3),('vr',F),('spare',F*5),('ev',Ev*12),('la',Lamp*16)]
+class Set(ct.Structure):_fields_=[('sun',F*3),('sunc',F*3),('sunr',F),('sky',F*3),('gnd',F*3),('fogc',F*3),('sig',F),('fogh',F),('g',F),('gain',(F*3)*8),('time',F),('clampv',F),('bounce',F),('nev',ct.c_int),('nl',ct.c_int),('gather',ct.c_int),('cube_gloss',F),('skyglow',F),('wet',F),('void_',F),('vc',F*3),('vr',F),('spare',F*5),('ev',Ev*32),('la',Lamp*16)]
 class Mat(ct.Structure):_fields_=[('kind',ct.c_int),('map',ct.c_int),('nrm',ct.c_int),('bump',ct.c_int),('cut',F),('col',F*3),('em',F*3),('rough',F),('spec',F),('trans',F),('bk',F),('grp',ct.c_int),('shade',F)]
 assert D.wood_setsize()==ct.sizeof(Set)
 def look(eye,to,fov=50,up=(0,1,0),lens=0.,focus=None,roll=0.,near=0.,ox=0.,oy=0.):
@@ -49,7 +49,12 @@ class Wood:
     def probe(s,O,Dn):q=f32(np.concatenate([O,np.broadcast_to(Dn,np.shape(O))],-1)).reshape(-1,6);o=np.zeros((len(q),8),np.float32);D.wood_probe(s.w,len(q),p(q),p(o));return o
     def sees(s,A,B):s.put();q=f32(np.concatenate(np.broadcast_arrays(A,B),-1)).reshape(-1,6);o=np.zeros(len(q),np.float32);D.wood_sees(s.w,len(q),p(q),p(o));return o
     def ground(s,x,z,top=2.5):o=s.probe([[x,top,z]],(0,-1,0))[0];return o[:3],o[3:6]
-    def shot(s,cam,W,H,spp=4,clean=2,seed=1,raw=False,verbose=False):
+    def shot(s,cam,W,H,spp=4,clean=2,seed=1,raw=False,verbose=False,lit=None,looks=2):
+        """lit=(w,h): work the light out on a smaller picture, then draw every edge and colour at full size"""
+        if lit:
+            t=time.time();lc,la=s.shot(cam,*lit,spp,clean,seed,raw=True);t1=time.time();soft=f32(np.maximum(cv2.resize(lc,(W,H),interpolation=cv2.INTER_CUBIC),0));out=np.zeros((H,W,3),np.float32);D.wood_sharpen(s.w,p(cam),p(f32(lc)),p(f32(la)),lit[0],lit[1],p(soft),W,H,looks,p(out))
+            if verbose:print(f'light {t1-t:.1f}s  sharpen {time.time()-t1:.1f}s')
+            return out
         s.put();t=time.time();col=np.zeros((H,W,3),np.float32);aux=np.zeros((H,W,7),np.float32);D.wood_render(s.w,p(cam),W,H,spp,seed,p(col),p(aux));t1=time.time()
         if clean is not None:D.wood_clean(s.w,W,H,p(col),p(aux),clean)
         if verbose:print(f'light {t1-t:.1f}s  clean {time.time()-t1:.1f}s')
@@ -104,11 +109,11 @@ def kinds(J):
         elif m.get('transparent') and q['kind']==PLAIN:q.update(kind=DROP)
         o.append(q)
     return o
-def hollow(d,unit=.015,skip=(),extra=(),verbose=True):
-    """load the Hollow, and work out how light bounces around in it (kept in a file)"""
-    t=time.time();J=json.load(open(d+'/scene.json'));w=Wood(unit);n=max(int(m[k][1:]) for m in J['mats'] for k in('map','normal','bump') if m.get(k))+1
-    for k in range(n):a=cv2.cvtColor(cv2.imread(f'{d}/t{k}.png',-1),cv2.COLOR_BGRA2RGBA);a=np.ascontiguousarray(a);D.wood_tex(w.w,a.shape[1],a.shape[0],p(a),0 if k==4 else 1)
-    K=kinds(J);M=(Mat*len(K))()
+def load(d,K,unit=.015,far=60.,skip=lambda o:False,extra=(),flip=lambda k:1,verbose=True):
+    """a place taken out of one of his pages (tools/hollow_from_page.mjs). K: what each material is made of"""
+    t=time.time();J=json.load(open(d+'/scene.json'));w=Wood(unit);D.wood_far(w.w,F(far));n=0;blank=np.full((8,8,4),255,np.uint8)
+    while os.path.exists(f'{d}/t{n}.png'):a=np.ascontiguousarray(cv2.cvtColor(cv2.imread(f'{d}/t{n}.png',-1),cv2.COLOR_BGRA2RGBA));D.wood_tex(w.w,a.shape[1],a.shape[0],p(a),flip(n));n+=1
+    M=(Mat*len(K))()
     for m,q in zip(M,K):
         for k,v in q.items():
             if k in('col','em'):getattr(m,k)[:]=list(v)
@@ -116,17 +121,24 @@ def hollow(d,unit=.015,skip=(),extra=(),verbose=True):
     D.wood_mats(w.w,len(K),M);P,N,C,U,I,mt=[],[],[],[],[],[];base=0
     for o in J['objs']:
         q=K[o['mat']];i=o['id']
-        if q['kind']<0 or o['name'] in skip:continue
-        rd=lambda e,k:np.fromfile(f"{d}/m{i}.{e}",np.float32).reshape(-1,k);v=rd('3p',3);f=np.fromfile(f'{d}/m{i}.i',np.uint32).reshape(-1,3);nn=rd('3n',3) if o['has']['n'] else np.zeros_like(v);c=rd('3c',3) if o['has']['c'] else np.ones_like(v);u=rd('2u',2) if o['has']['u'] else np.zeros((len(v),2),np.float32);X=np.array(o['mw']).reshape(4,4).T
-        XX=[X]
-        if o['inst']:im=rd('im',16).reshape(-1,4,4).transpose(0,2,1);XX=[X@a for a in im]
+        if q['kind']<0 or skip(o):continue
+        rd=lambda e,k:np.fromfile(f"{d}/m{i}.{e}",np.float32).reshape(-1,k);v=rd('3p',3);f=np.fromfile(f'{d}/m{i}.i',np.uint32).reshape(-1,3);nn=rd('3n',3) if o['has']['n'] else np.zeros_like(v);c=rd('3c',3) if o['has']['c'] else np.ones_like(v);u=rd('2u',2) if o['has']['u'] else np.zeros((len(v),2),np.float32);X=np.array(o['mw']).reshape(4,4).T;XX=[X];tint=None
+        if o['inst']:
+            im=rd('im',16).reshape(-1,4,4).transpose(0,2,1);XX=[X@a for a in im]
+            if o.get('ic') and os.path.exists(f'{d}/m{i}.ic'):tint=rd('ic',3)
         XX+=[np.asarray(A)@X for pick,A in extra if o['mat'] in pick]    # more of the same plant, somewhere else
-        for A in XX:
-            P.append(f32(v@A[:3,:3].T+A[:3,3]));R=np.linalg.inv(A[:3,:3]).T;z=nn@R.T;N.append(f32(z/(np.linalg.norm(z,axis=1,keepdims=True)+1e-12)));C.append(c);U.append(u);I.append(f+base);mt.append(np.full(len(f),o['mat'],np.uint16));base+=len(v)
+        for j,A in enumerate(XX):
+            P.append(f32(v@A[:3,:3].T+A[:3,3]))
+            try:R=np.linalg.inv(A[:3,:3]).T
+            except np.linalg.LinAlgError:P.pop();continue
+            z=nn@R.T;N.append(f32(z/(np.linalg.norm(z,axis=1,keepdims=True)+1e-12)));C.append(c if tint is None or j>=len(tint) else c*tint[j]);U.append(u);I.append(f+np.uint32(base));mt.append(np.full(len(f),o['mat'],np.uint16));base+=len(v)
     P,N,C,U,I,mt=map(np.concatenate,(P,N,C,U,I,mt));cut=np.array([q['cut']>0 for q in K]);o=np.argsort(cut[mt],kind='stable');I,mt=I[o],mt[o];ns=int((~cut[mt]).sum());I=np.ascontiguousarray(I,np.uint32);w.count=len(I)
-    D.wood_scene(w.w,len(P),p(f32(P)),p(f32(N)),p(f32(C)),p(f32(U)),len(I),p(I),p(np.ascontiguousarray(mt)),ns);w.commit();w.P=P;w.J=J
+    D.wood_scene(w.w,len(P),p(f32(P)),p(f32(N)),p(f32(C)),p(f32(U)),len(I),p(I),p(np.ascontiguousarray(mt)),ns);w.commit();w.P=P;w.J=J;w.dir=d
     if verbose:print(f'{len(I):,} triangles  {time.time()-t:.1f}s')
-    w.dir=d;return w
+    return w
+def hollow(d,unit=.015,skip=(),extra=(),verbose=True):
+    """load Honeysuckle Hollow"""
+    return load(d,kinds(json.load(open(d+'/scene.json'))),unit,60.,lambda o:o['name'] in skip or any(o['name'].startswith(q) for q in skip if q.endswith('•')),extra,lambda k:0 if k==4 else 1,verbose)
 def light(w,name,rays=40,rounds=2):
     """how light bounces, for the mood that is set now; worked out once and kept"""
     f=f'{w.dir}/light_{name}.npy';w.put()

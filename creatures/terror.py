@@ -63,11 +63,12 @@ def blocks(P,u=.0075,beat=0.,glow=1.):
     r=np.random.default_rng(3);h=np.sin(G@A([12.9898,78.233,37.719]))*43758.5453;h-=np.floor(h);inn=s<uu*.5;col=np.repeat((.010+.020*h)[:,None],3,1)*A([1.,.95,1.15]);em=np.zeros_like(col);ro=np.full(len(G),.30)
     # eyes: white, red ring, dark, and a hot centre, as on the drawing
     for k,E in enumerate(EYE):
-        gx=A([P.gaze[0]*.008,P.gaze[1]*.007,0]);d=q-E;rr=np.linalg.norm(d[:,:2],axis=1);disc=(np.linalg.norm(d*A([1,1,.62]),axis=1)<ER+uu*.35);inn|=disc;f=disc&(d[:,2]>-.004);ri=np.linalg.norm((d-gx)[:,:2],axis=1);lid=np.abs(d[:,1])>ER*1.05*P.open
+        gx=A([P.gaze[0]*.008,P.gaze[1]*.007,0]);d=q-E;rr=np.linalg.norm(d[:,:2],axis=1);disc=(np.linalg.norm(d*A([1,1,.62]),axis=1)<ER+uu*.35);inn|=disc;f=disc&(d[:,2]>-.004);ri=np.linalg.norm((d-gx)[:,:2],axis=1);op=min(P.open,1.);lid=np.abs(d[:,1])>ER*1.05*P.open*(1-(1-op)*1.7*np.clip(d[:,0]/ER,-1,1)**2)
+        if op<.05:lid[:]=True
         def put(mask,c,e):col[mask]=c;em[mask]=A(e)*glow
         put(f,(.80,.76,.70),(.10,.08,.07));put(f&(ri<ER*.80),(.75,.03,.03),(1.5,.05,.03));put(f&(ri<ER*.56),(.05,.01,.012),(.05,.0,.0));put(f&(ri<ER*.27),(1.,.12,.08),(3.2,.22,.10));put(f&lid,(.018,.016,.022),(0,0,0));ro[f]=.12
     # the mouth: a red zigzag, teeth either side of it
-    x=q[:,0];zz=np.abs(((x+.056)/.0187)%2-1)*2-1;ym=.132+zz*.0105-P.smile*(.0045 if P.smile>0 else .0085)*(np.cos(x*40)-.2);w=uu*.62+.012*P.jaw;f=(np.abs(x)<.058)&(q[:,2]>.030)&(np.abs(q[:,1]-ym)<w)&(egg<uu*1.2)&(q[:,2]<.092);inn|=f;col[f]=(.8,.04,.03);em[f]=A([2.2,.10,.05])*glow
+    x=q[:,0];zz=np.abs(((x+.056)/.0187)%2-1)*2-1;ym=.132+zz*.0105-P.smile*(.0125 if P.smile>0 else .0085)*(np.cos(x*40)-.2);w=uu*.62+.012*P.jaw;f=(np.abs(x)<.058)&(q[:,2]>.030)&(np.abs(q[:,1]-ym)<w)&(egg<uu*1.2)&(q[:,2]<.092);inn|=f;col[f]=(.8,.04,.03);em[f]=A([2.2,.10,.05])*glow
     # only what can be seen
     n=i1-i0;V=inn.reshape(n);pad=np.pad(V,1);hid=pad[:-2,1:-1,1:-1]&pad[2:,1:-1,1:-1]&pad[1:-1,:-2,1:-1]&pad[1:-1,2:,1:-1]&pad[1:-1,1:-1,:-2]&pad[1:-1,1:-1,2:];k=(V&~hid).ravel();N=int(k.sum());o=np.zeros((N,20),np.float32);o[:,:3]=X[k];hh=u*.4975;o[:,3]=hh;o[:,7]=hh;o[:,11]=hh;o[:,12:15]=col[k];o[:,15:18]=em[k];o[:,18]=ro[k];return o
 def eyes(P):return [P.out(P.body(E+A([0,0,.045]))) for E in EYE]
@@ -118,10 +119,83 @@ def real(P,hairs=26000,dew=60,seed=4,glow=.35):
         c=P.body(E);o,ff=_ball(c,ER*.985,paint,.075,EYEK,64,(1,1,1),B@gz);add(o,ff)
         if P.open<.98:pass
     # his mouth: the zigzag, as a soft seam with a little light in it
-    x=np.linspace(-.056,.056,140);zz=np.abs(((x+.056)/.0187)%2-1)*2-1;y=.132+zz*.0098-P.smile*(.0045 if P.smile>0 else .0085)*(np.cos(x*40)-.2);z=np.zeros_like(x)
+    x=np.linspace(-.056,.056,140);zz=np.abs(((x+.056)/.0187)%2-1)*2-1;y=.132+zz*.0098-P.smile*(.0125 if P.smile>0 else .0085)*(np.cos(x*40)-.2);z=np.zeros_like(x)
     for i in range(len(x)):
         t=np.linspace(.02,.11,90);S=_flesh(P,P.body(np.stack([np.full(90,x[i]),np.full(90,y[i]),t],1)))[0];z[i]=t[np.argmin(np.abs(S))]
     c=P.body(np.stack([x,y,z+.0012],1));tg=np.gradient(c,axis=0);tg/=np.linalg.norm(tg,axis=1,keepdims=True);u=np.cross(tg,A([0,0,1.])@B.T);u/=np.linalg.norm(u,axis=1,keepdims=True);w=np.cross(tg,u);an=np.arange(8)/8*2*np.pi;rr=.0021*np.clip(np.minimum(x+.058,.058-x)*120,.2,1);pts=np.stack([c+u*(np.cos(q_)*rr)[:,None]+w*(np.sin(q_)*rr)[:,None] for q_ in an],1).reshape(-1,3);nr=np.stack([u*np.cos(q_)+w*np.sin(q_) for q_ in an],1).reshape(-1,3);o=np.zeros((len(pts),12),np.float32);o[:,:3]=pts;o[:,3:6]=nr;o[:,6:9]=[.42,.022,.020];o[:,9]=.16;o[:,10]=glow;o[:,11]=FUR;i=np.arange(139)[:,None]*8+np.arange(8)[None];i2=np.arange(139)[:,None]*8+(np.arange(8)[None]+1)%8;add(o,np.concatenate([np.stack([i.ravel(),i2.ravel(),i.ravel()+8],1),np.stack([i2.ravel(),i2.ravel()+8,i.ravel()+8],1)]))
     # morning dew on the tips
     for j in r.choice(len(tips),min(dew,len(tips)),False):o,ff=_ball(tips[j]-A([0,.0012,0]),.0018+.0020*r.random(),A([.9,.95,1.]),.05,DROP,12);add(o,ff)
     V=np.concatenate([o for o,_ in out]);F=np.concatenate([f for _,f in out]);V[:,:3]=P.out(V[:,:3]);V[:,3:6]=V[:,3:6]@(P.R.T/P.size);return V,F.astype(np.uint32)
+# ------------------------------------------------------------------ how he moves
+def _step(p,duty,lift):
+    p=p%1.
+    if p<duty:return .5-p/duty,0.
+    q=(p-duty)/(1-duty);s=q*q*(3-2*q);return -.5+s,math.sin(math.pi*q)*lift
+def walk(ph,at,yaw,stride=.13,run=0.,**k):
+    """one moment of a walk (run 0) or a gallop (run 1). ph counts whole strides; he gets forward stride/duty per stride"""
+    d=.62-.20*run;L=.045+.05*run;f=[];h=[]
+    for s,o in((-1,0.),(1,.5+.0*run)):x,y=_step(ph+o,d,L);f.append((s*.080,y,.030+stride*x));x,y=_step(ph+o+.5-.12*run,d,L*1.2);h.append((s*.125,.018+y,.095+stride*1.1*x))
+    b=abs(math.sin(2*math.pi*(ph+.10)));q=dict(at=at,yaw=yaw,feet=f,hands=h,lift=(.006+.030*run)*b,squash=1-.05*(1-b)-.05*run*(1-b),lean=.05+.16*run,tilt=.06*math.sin(2*math.pi*ph)*(1-.4*run));q.update(k);return Pose(**q)
+def gait(stride=.13,run=0.):return stride/(.62-.20*run)
+def hop(u,at,yaw,high=.16,far=0.,**k):
+    """u 0 crouch · .22 off the ground · .78 down again · 1 standing.  at is where he starts, far how far forward he lands"""
+    a=A(at,float);fw=A([math.sin(yaw),0,math.cos(yaw)]);air=min(max((u-.22)/.56,0),1);y=4*high*air*(1-air);sq=1-.26*math.sin(math.pi*min(u/.22,1))**1. if u<.22 else 1.10-.10*air*2 if u<.5 else 1. if u<.78 else 1-.30*math.sin(math.pi*min((u-.78)/.22,1))
+    up=math.sin(math.pi*air) if 0<air<1 else 0.;q=dict(at=a+fw*far*air+A([0,y,0]),yaw=yaw,squash=sq,feet=[(-.070,-.02*up,.02-.05*up),(.070,-.02*up,.02-.05*up)],hands=[(-.13-.05*up,.03+.20*up,.09-.03*up),(.13+.05*up,.03+.20*up,.09-.03*up)],spike=1+.35*up-.3*(sq<.9),lean=.10-.15*up);q.update(k);return Pose(**q)
+def sit(at,yaw,**k):q=dict(at=at,yaw=yaw,squash=.86,lift=-.022,feet=[(-.075,.005,.115),(.075,.005,.115)],hands=[(-.095,.055,.105),(.095,.055,.105)],lean=.05,spike=.6);q.update(k);return Pose(**q)
+# ------------------------------------------------------------------ the real one, able to move: every hair keeps its root
+def _onto(a,b):
+    a=a/(np.linalg.norm(a)+1e-12);b=b/(np.linalg.norm(b)+1e-12);v=np.cross(a,b);c=a@b
+    if c<-.9999:return -np.eye(3)
+    K=A([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]);return np.eye(3)+K+K@K/(1+c)
+class Real:
+    def __init__(s,hairs=30000,seed=4,fine=.0026):
+        from skimage.measure import marching_cubes
+        r=np.random.default_rng(seed);P=s.P0=Pose(spike=.85);h=fine;lo=A([-.20,-.01,-.12]);n=(A([.40,.33,.29])/h).astype(int);G=np.stack(np.meshgrid(*[np.arange(k)*h for k in n],indexing='ij'),-1).reshape(-1,3)+lo;sd_=np.concatenate([_flesh(P,g)[0] for g in np.array_split(G,12)]).reshape(n);v,f,_,_=marching_cubes(sd_.astype(np.float32),0.,spacing=(h,)*3);v=v+lo;e=.0016;g=np.stack([(_flesh(P,v+d)[0]-_flesh(P,v-d)[0]) for d in np.eye(3)*e],1);g/=np.linalg.norm(g,axis=1,keepdims=True)+1e-9
+        s.V,s.F,s.root=[],[],[];s.b=0
+        o=np.zeros((len(v),12),np.float32);o[:,:3]=v;o[:,3:6]=g;o[:,6:9]=[.024,.016,.022];o[:,9]=.42;o[:,11]=15;s._add(o,f,v)
+        ar=np.linalg.norm(np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]),axis=1);k=r.choice(len(f),hairs,p=ar/ar.sum());b=r.dirichlet([1,1,1],hairs);p=(v[f[k]]*b[:,:,None]).sum(1);nm=(g[f[k]]*b[:,:,None]).sum(1);nm/=np.linalg.norm(nm,axis=1,keepdims=True);de=np.min([np.linalg.norm(p-E,axis=1) for E in EYE],axis=0);body=np.linalg.norm((p-CB)/RB,axis=1)<1.35;face=body&(p[:,2]>.030)&(np.abs(p[:,0])<.075)&(p[:,1]>.095);mouth=face&(np.abs(p[:,1]-.130)<.019)&(np.abs(p[:,0])<.062);keep=(de>ER*1.10)&~(mouth&(r.random(hairs)<.75));p,nm,body,face=[a[keep] for a in(p,nm,body,face)];N=len(p)
+        L=np.where(body,.024+.016*r.random(N),.013+.008*r.random(N));L=np.where(face,.007+.005*r.random(N),L);L*=1+.55*np.clip((p[:,1]-.19)/.06,0,1)*body*~face;sweep=A([0,-.35,-.45])+np.where((p[:,1]>.2)[:,None],A([0,.75,-.10]),0.);d=nm+r.normal(size=(N,3))*.22+sweep*.55;d/=np.linalg.norm(d,axis=1,keepdims=True);sd=np.cross(d,r.normal(size=(N,3)));sd/=np.linalg.norm(sd,axis=1,keepdims=True);warm=r.random(N)[:,None];col=np.broadcast_to(A([.016,.012,.018]),(N,3));tip=A([.060,.045,.075])*(1-warm)+A([.24,.12,.095])*warm*.8
+        o,ff=_cones(p,d,sd,L,.00052+.00030*r.random(N),r.normal(size=(N,3))*.18+A([0,-.22,0]),col,tip,.30,15);s._add(o,ff,np.repeat(p,len(o)//N,0))
+        a,b=spines(P);N=len(a);d=b-a;L=np.linalg.norm(d,axis=1);d/=L[:,None];sd=np.cross(d,r.normal(size=(N,3)));sd/=np.linalg.norm(sd,axis=1,keepdims=True);o,ff=_cones(a,d,sd,L*1.05,np.full(N,.0030),r.normal(size=(N,3))*.10,np.broadcast_to(A([.016,.011,.016]),(N,3)),np.broadcast_to(A([.45,.30,.22]),(N,3)),.24,15,8,9);s.quill=(s.b,len(o));s._add(o,ff,np.repeat(a,len(o)//N,0))
+        i=np.arange(N)*(len(o)//N)+len(o)//N-1;s.tips=s.quill[0]+i
+        for x,y,z in claws(P):d=(z-x);l=np.linalg.norm(d);d=(d/l)[None];sd=np.cross(d,[[0,1,.1]]);sd/=np.linalg.norm(sd);o,ff=_cones(x[None],d,sd,A([l*1.15]),A([.0052]),A([[0,-.35,0]]),A([[.05,.035,.035]]),A([[.62,.50,.42]]),.18,15,10,9);s._add(o,ff,np.repeat((x-d[0]*.004)[None],len(o),0))
+        s.V=np.concatenate(s.V);s.F=np.concatenate(s.F).astype(np.uint32);s.root=np.concatenate(s.root)
+        # which bones each root hangs on: the body, or one of eight pieces of limb
+        R=s.root;q=(R-CB)/RB;D=[np.maximum(np.minimum((np.linalg.norm(q,axis=1)-1)*RB.min(),(np.linalg.norm((R-A([0,.205,.008]))/A([.070,.052,.060]),axis=1)-1)*.052),-.02)+.004]
+        for p,rr,_,_ in limbs(P):D+=[seg(R,p[0],p[1],rr[0],rr[1]),seg(R,p[1],p[2],rr[1],rr[2])]
+        D=np.stack(D,1);W=np.exp(-np.maximum(D-D.min(1,keepdims=True),0)/.0055);i=np.argsort(-W,1)[:,:3];w=np.take_along_axis(W,i,1);s.bi=i;s.bw=(w/w.sum(1,keepdims=True)).astype(np.float32);s.seed=seed;s.mz={}
+    def _add(s,o,f,root):s.V.append(o);s.F.append(np.asarray(f)+s.b);s.root.append(root);s.b+=len(o)
+    def pose(s,P,glow=.05,dew=46,keep=None,lid=None,gaze=None):
+        """keep(points in the world) -> which roots are real (True) and which are still blocks"""
+        X=s.V[:,:3].astype(np.float64);N=s.V[:,3:6];T=[]
+        c0=A([0,.07,0]);S=np.diag([1+(1-P.squash)*.5,P.squash,1+(1-P.squash)*.5]);T.append((P.B@S,P.body(c0)-P.B@S@c0))
+        for (p,_,_,_),(q,_,_,_) in zip(limbs(s.P0),limbs(P)):
+            for a in(0,1):u=p[a+1]-p[a];v=q[a+1]-q[a];lu=np.linalg.norm(u);lv=np.linalg.norm(v);uh=u/lu;M=_onto(u,v)@(np.eye(3)+(lv/lu-1)*np.outer(uh,uh));T.append((M,q[a]-M@p[a]))
+        M=np.stack([t[0] for t in T]).astype(np.float32);O=np.stack([t[1] for t in T]).astype(np.float32);m=(M[s.bi]*s.bw[:,:,None,None]).sum(1);o=(O[s.bi]*s.bw[:,:,None]).sum(1);x=np.einsum('nij,nj->ni',m,X.astype(np.float32))+o;n=np.einsum('nij,nj->ni',m,N);n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9;V=s.V.copy();V[:,:3]=x@P.R.T.astype(np.float32)+P.at;V[:,3:6]=n@(P.R.T/P.size).astype(np.float32);F=s.F
+        if keep is not None:rt=(np.einsum('nij,nj->ni',m,s.root.astype(np.float32))+o)@P.R.T.astype(np.float32)+P.at;k=keep(rt);F=F[k[F[:,0]]]
+        vs,fs,b=[V],[F],len(V)
+        def add(o,f):
+            nonlocal b;o=o.astype(np.float32).copy();c=P.out(o[:,:3]);o[:,3:6]=o[:,3:6]@(P.R.T/P.size)
+            o[:,:3]=c
+            if keep is not None and not keep(c[:1]*0+c.mean(0))[0]:return
+            vs.append(o);fs.append(np.asarray(f)+b);b+=len(o)
+        gz=P.gaze if gaze is None else gaze;op=P.open if lid is None else lid
+        for j,E in enumerate(EYE):
+            o,f=_ball(P.body(E),ER*.985,_paint(j),.075,16,64,(1,1,1),P.B@rot(gz[0]*.45,-gz[1]*.40));add(o,f)
+            if op<.97:   # two soft lids
+                for up,a in((1,1.32),(-1,.66)):
+                    sh=(1-op)*a;t0=np.linspace(-.35,1.,14)*np.pi*.5;ang=np.linspace(-np.pi/2,np.pi/2,26);lim=np.pi*.5-sh*np.pi*.5;th=lim+(np.pi*.62-lim)*np.linspace(0,1,12);A_,B_=np.meshgrid(th,ang,indexing='ij');p=np.stack([np.cos(A_)*0+np.sin(B_),up*np.sin(A_)*np.cos(B_),np.cos(A_)*np.cos(B_)],-1).reshape(-1,3);o=np.zeros((len(p),12),np.float32);o[:,:3]=p@P.B.T*ER*1.045+P.body(E);o[:,3:6]=p@P.B.T;o[:,6:9]=[.030,.019,.026];o[:,9]=.36;o[:,11]=15;w=26;i=np.arange(11*w).reshape(11,w)[:,:-1].ravel();add(o,np.concatenate([np.stack([i,i+1,i+w],1),np.stack([i+1,i+w+1,i+w],1)]))
+        # the zigzag
+        x_=np.linspace(-.056,.056,140);zz=np.abs(((x_+.056)/.0187)%2-1)*2-1;y=.132+zz*.0098-P.smile*(.0125 if P.smile>0 else .0085)*(np.cos(x_*40)-.2);key=round(P.smile,1)
+        if key not in s.mz:
+            t=np.linspace(.02,.11,90);Q=np.stack([np.repeat(x_,90),np.repeat(y,90),np.tile(t,140)],1);s.mz[key]=t[np.abs(_flesh(s.P0,Q)[0]).reshape(140,90).argmin(1)]
+        c=P.body(np.stack([x_,y,s.mz[key]+.0012],1));tg=np.gradient(c,axis=0);tg/=np.linalg.norm(tg,axis=1,keepdims=True);u=np.cross(tg,A([0,0,1.])@P.B.T);u/=np.linalg.norm(u,axis=1,keepdims=True);w=np.cross(tg,u);an=np.arange(8)/8*2*np.pi;rr=.0021*np.clip(np.minimum(x_+.058,.058-x_)*120,.2,1);o=np.zeros((1120,12),np.float32);o[:,:3]=np.stack([c+u*(np.cos(q_)*rr)[:,None]+w*(np.sin(q_)*rr)[:,None] for q_ in an],1).reshape(-1,3);o[:,3:6]=np.stack([u*np.cos(q_)+w*np.sin(q_) for q_ in an],1).reshape(-1,3);o[:,6:9]=[.42,.022,.020];o[:,9]=.16;o[:,10]=glow;o[:,11]=15;i=np.arange(139)[:,None]*8+np.arange(8)[None];i2=np.arange(139)[:,None]*8+(np.arange(8)[None]+1)%8;add(o,np.concatenate([np.stack([i.ravel(),i2.ravel(),i.ravel()+8],1),np.stack([i2.ravel(),i2.ravel()+8,i.ravel()+8],1)]))
+        r=np.random.default_rng(s.seed)
+        if dew:
+            tp=x[s.tips]
+            for j in r.choice(len(tp),min(dew,len(tp)),False):o,f=_ball(tp[j]-A([0,.0012,0]),.0018+.0020*r.random(),A([.9,.95,1.]),.05,4,12);add(o,f)
+        return np.concatenate(vs),np.concatenate(fs).astype(np.uint32)
+def _paint(j):
+    def paint(u):
+        th=np.arctan2(np.hypot(u[:,0],u[:,1]),u[:,2]);an=np.arctan2(u[:,1],u[:,0]);fb=.5+.5*np.sin(an*47+3*np.sin(an*13))*np.sin(an*29+1.7);c=np.repeat(A([[.80,.74,.70]]),len(u),0);v_=np.clip(np.sin(an*17+5*np.sin(th*9)+j)*8-7,0,1)*np.clip((th-.75)*2,0,1);c=c*(1-v_[:,None]*A([0.1,.6,.6]));ir=np.clip((.80-th)/.03,0,1)[:,None];ci=A([.55,.020,.015])*(.55+.9*fb[:,None])+A([.35,.14,.02])*np.clip(1-np.abs(th-.46)/.07,0,1)[:,None];c=c*(1-ir)+ci*ir;rim=np.clip(1-np.abs(th-.80)/.05,0,1)[:,None];c=c*(1-.75*rim);pu=np.clip((.36-th)/.025,0,1)[:,None];return c*(1-pu)+A([.006,.004,.005])*pu
+    return paint
