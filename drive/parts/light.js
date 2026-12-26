@@ -303,7 +303,7 @@ surf:`void surface(inout Surf s,inout vec3 em,inout float mirror){
   if(n1>0.){float a=in3(w*vec3(2.3,.75,2.3)+uSeed);hgt+=(a*.07-abs(2.*a-1.)*.045)*n1;cre+=(pow(1.-abs(2.*a-1.),3.)*.12-.05+(a-.5)*.75)*n1;}if(n2>0.){float a=in3(w*vec3(7.5,2.6,7.5)+uSeed);hgt+=(a*.014-abs(2.*a-1.)*.011)*n2;cre+=(pow(1.-abs(2.*a-1.),3.)*.10-.03+(a-.5)*.34)*n2;}if(n3>0.)hgt+=(in3(w*vec3(27.,17.,27.)+uSeed)-.5)*.0032*n3;
   {vec3 dx=dFdx(vP),dy=dFdy(vP),r1=cross(dy,N0),r2=cross(N0,dx);float det=dot(dx,r1);vec3 g=sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2);s.N=normalize(abs(det)*N0-g*.85+N0*1e-9);if(dot(s.N,V)<.03)s.N=normalize(s.N+V*(.05-dot(s.N,V)));}
   vec3 Rd=refract(-V,s.N,.763);mat3 Q=mat3(uM);vec3 rl=transpose(Q)*Rd;rl/=max(length(rl),1e-5);
-  float go=clamp(thick/max(dot(-N0,Rd),.40),.004,.42);
+  float go=clamp(thick/max(dot(-N0,Rd),.40),.045,.42);
   /* the short walk inside: the glow in the heart of the stone, spreading in its foot */
   vec3 sum=vec3(0.);float Tr=1.;float jit=ign(gl_FragCoord.xy,uFrame),dt=go/6.;float big=in3(vL*vec3(7.,4.,7.)+uSeed*3.);
   for(int i=0;i<6;i++){vec3 q=vL+rl*dt*(float(i)+jit);float y=q.y,r=length(q.xz);
@@ -318,12 +318,12 @@ surf:`void surface(inout Surf s,inout vec3 em,inout float mirror){
     float r=length(q.xz);veils+=v*vt*(.10+exp(-r*r/.010));vt*=1.-.45*clamp(v,0.,1.);vt*=.80;}
   /* breaks in the ice: thin sheets with a crooked edge, bright where they face the light or the eye just so */
   float brk=0.;for(int i=0;i<5;i++){vec4 c=uCr[i];float cu=(big-.5)*.05;float d0=dot(vL,c.xyz)-c.w+cu,dv=dot(rl,c.xyz),t=-d0/(abs(dv)<1e-3?1e-3:dv);if(t<0.||t>go)continue;vec3 q=vL+rl*t;float m=smoothstep(.46,.72,in3(q*vec3(13.,8.,13.)+float(i)*9.+uSeed));float face=pow(1.-abs(dv),3.);
-    brk+=m*(.12+.88*face)*exp(-t*9.)*(.6+.8*in3(q*60.));}
+    brk+=smoothstep(0.,.014,t)*(1.-smoothstep(go*.7,go,t))*m*(.12+.88*face)*exp(-t*9.)*(.6+.8*in3(q*60.));}
   /* out on the far side */
   vec3 out_=normalize(mix(-V,Rd,.25+1.65*smoothstep(.01,.10,go))+(vec3(big,in3(vL*11.+4.),in3(vL*13.+8.))-.5)*.35*smoothstep(.0,.06,go));   /* a thin piece bends the view little */
   float metres=go*uH;vec3 dim=exp(-vec3(.42,.10,.075)*metres*.55);vec3 sky=envAt(out_,.24)*dim*Tr;
   float rim=pow(1.-max(dot(N0,V),0.),2.5),thin=exp(-thick*26.);vec3 hue=iceHue(vL.y+(big-.5)*.10);
-  em=uK*max(cre,.3)*(sum*mix(19.,30.,smoothstep(.62,.92,vL.y))+mix(hue,vec3(dot(hue,vec3(.33))),.45)*veils*.62+hue*(thin*.085+rim*.035+.008)*open+mix(hue,vec3(dot(hue,vec3(.33))),.4)*brk*.9)+sky*(.55+.45*open)+envAt(normalize(vec3(V.x,.2,V.z)*-1.+N0),.4)*brk*.25;
+  em=uK*max(cre,.3)*(sum*mix(19.,30.,smoothstep(.62,.92,vL.y))+mix(hue,vec3(dot(hue,vec3(.33))),.45)*veils*.62+hue*(thin*.085+rim*.035+.008)*(.35+.65*open)+mix(hue,vec3(dot(hue,vec3(.33))),.4)*brk*.9)+sky*(.55+.45*open)+envAt(normalize(vec3(V.x,.2,V.z)*-1.+N0),.4)*brk*.25;
   s.diff=mix(vec3(.05,.085,.10),vec3(.30,.36,.38),clamp((1.-Tr)*.8,0.,1.))*.55*(.6+.4*open);s.trans=thin*1.6;s.ao=.35+.65*open;s.F0=vec3(.021);s.rough=mix(.075,.16,vC.b);
 }`};
 /* the stones already cut are kept, by their number */

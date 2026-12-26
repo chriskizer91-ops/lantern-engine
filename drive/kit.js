@@ -122,10 +122,13 @@ R.Q.fogSteps=56;R.Q.ssr=140;   /* light in the air and mirrors: fine steps, no d
   if(f){const c=[.72,.82,1];E.ambUp=E.ambUp.map((v,i)=>v+f*1.5*c[i]);E.skyZen=E.skyZen.map((v,i)=>v+f*.7*c[i]);E.skyHor=E.skyHor.map((v,i)=>v+f*1.2*c[i]);E.sunCol=E.sunCol.map((v,i)=>v+f*2.5*c[i]);}
   E.expoBias*=Math.max(.002,K.expo);if(K.env)K.env(E);return E;};}
 /* lamps: the roof pods really light the road, on every truck; and any lamp a shot asks for */
-{const c0=carLights;carLights=function(t,L){const keep=APP.lights;APP.lights=keep&&!t.dark;c0(t,L);if(L.headlights)L.headlights.col=L.headlights.col.map(v=>v*K.lampK);APP.lights=keep;
+{const c0=carLights;carLights=function(t,L){const keep=APP.lights;APP.lights=keep&&!t.dark;c0(t,L);if(L.headlights)L.headlights.col=L.headlights.col.map(v=>v*K.lampK*(t.lampK??1));APP.lights=keep;
   for(const q of K.lamps||[])if(L.dyn.length<16)L.dyn.push(Object.assign({},q,{pos:[q.p[0]-RO[0],q.p[1]-RO[1],q.p[2]-RO[2]]}));
   if(keep)for(const o of [t,...K.list]){if(o.dark||L.dyn.length>=16)continue;const M=o.M,x=-.13-o.cg[0],y=2.2-o.cg[1],k=(K.L.pods??1)*K.lampK*(o.lampK??1);if(k>.01)L.dyn.push({pos:[0,1,2].map(a=>o.p[a]-RO[a]+M[a*3]*x+M[a*3+1]*y),r:60,col:[620*k,570*k,500*k],type:1,dir:nrm([M[0]-M[1]*.12,M[3]-M[4]*.12,M[6]-M[7]*.12]),cosO:Math.cos(.5)});}
   };}
+
+/* the other trucks' beams go up and down with their lamps too: K.lampK, t.lampK, t.dark */
+{const r0=O.rivalLights||(O.rivalLights=rivalLights);rivalLights=function(L,cars,eye){const d=c=>Math.hypot(c.p[0]-eye[0],c.p[2]-eye[2]);for(const c of cars.slice().sort((a,b)=>d(a)-d(b))){const k=c.dark?0:K.lampK*(c.lampK??1);if(k<.01)continue;const n=L.dyn.length;r0(L,[c],eye);for(let i=n;i<L.dyn.length;i++)L.dyn[i].col=L.dyn[i].col.map(v=>v*k);}};}
 
 /* ---------- the renderer: roll, near things, every shadow every picture, clean cuts ---------- */
 {const m0=camMats,n0=sasNear;camMats=(c,a)=>{const q=window.__cam;if(q&&q.up)c.up=q.up.slice();return m0(c,a);};sasNear=()=>K.near||n0();}

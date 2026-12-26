@@ -237,7 +237,8 @@ float rimT=0.,run=0.;   /* run: this spot rushes past, and is smeared here, not 
 /* how far the crust stands out of the water at a place, crumbs and all */
 float lodA=0.,lodG=1.;
 float rimAt(vec2 cb,vec2 X,vec2 d,float lev){float e=textureLod(uCA,(cb+d)/${CRL}.,lodA).r*HM*uB.x-lev;if(e>-.008)e+=(textureLod(uGr,(X+uG0+d)/.62,lodG).b-.45)*.011;return e;}
-void main(){
+uniform vec4 uPanV;
+void main(){if(uPanV.w>0.&&length(vP.xz-uPanV.xz)<uPanV.w-2.)discard;   /* the steel valley holds no water */
   vec3 E=uCam-vP;float dist=length(E);vec3 V=E/dist;vec2 X=vP.xz,wp=X+uOrgW,dx=dFdx(X),dy=dFdy(X);float fp=max(length(dx),length(dy)),fn=min(length(dx),length(dy));
   /* how far the ground slides past while the shutter is open: the crust is smoothed along that way here, so the camera's own blur finds nothing sharp to stutter over */
   vec2 vs=(vCur.xy/vCur.w-vPrev.xy/vPrev.w)*.5,sp=vs*uRes*uShut,mw=dx*sp.x+dy*sp.y;float mwl=length(mw);vec2 gx=dx,gy=dy;if(length(sp)>1.){vec2 d=mw/mwl,q=vec2(-d.y,d.x);float a=max(abs(dot(dx,d)),abs(dot(dy,d)))+mwl*.8,b=max(max(abs(dot(dx,q)),abs(dot(dy,q))),a/3.5);gx=d*a;gy=q*b;}
@@ -293,7 +294,7 @@ void main(){
   s.N=normalize(mix(N,Nc,cover));s.Nc=Nc;s.diff=alb*mix(thru,vec3(1.),cover);s.F0=vec3(mix(.02,.035,cover));
   s.rough=mix(clamp(sqrt(sqrt(4.*s2+.0002)),.055,.6),mix(.62,.42,wetK),cover);
   float rough2=smoothstep(.004,.030,sqrt(dot(sl,sl))*.7+sg);   /* on glassy water a lamp is mirrored, not smeared: the mirror picture has it */
-  s.spec=mix(rough2,1.,cover);gWet=1.-cover;gRing=mix(.10+.9*rough2,1.,cover);
+  s.spec=mix(rough2*.40,1.,cover);gWet=1.-cover;gRing=mix((.10+.9*rough2)*2.5,1.,cover);   /* (.40: a lamp's streak in the water may not outshine the lamp) */
   float occ=carOcc(vP);s.ao*=mix(1.,occ,.75);
   vec3 col=directAll(s,gl_FragCoord.xy,dist),lit=col;
   col+=skyFill(.5+.5*Nc.y)*s.diff*s.ao*(1.-F*(1.-cover));

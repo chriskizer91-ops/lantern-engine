@@ -101,7 +101,7 @@ const SURF_COMMON=`float gSunK=1.;float gSleek=.1;float gOwnL=0.;float gFar=0.; 
 vec3 panLamps(Surf s){vec3 c=vec3(0.);for(int i=0;i<uNDyn;i++){vec4 A=uDyn[i*3],B=uDyn[i*3+1],C=uDyn[i*3+2];float own=(A.w==95.25||A.w==.8125)?gOwnL:1.;if(own>0.)c+=own*evalRec(s,A,B,C,vec4(C.w+.12,.03,0,0));}return c;}
 /* the haze lies low: looked at from high up there is little of it in the way (the shop's sums take it as thick all along) */
 float gHaze=1.;float panHaze(float y1){float y0=max(uCam.y,0.),f=max(uFogFall,1e-4);y1=max(y1,0.);float a=exp(-y1*f),d=y0-y1;return abs(d)<1.?1.:min((exp(-y0*f)-a)/(-f*d)/a,1.);}
-vec3 panDirect(inout Surf s,vec2 px,float vd){gHaze=panHaze(s.P.y);vec3 c=vec3(0.);if(gSunK>0.&&dot(uSunCol,uSunCol)>1e-6){float sh=(gFar>.5?sunShadow(s.P,s.N,vd,px):1.)*gSunK;if(sh>0.){Surf q=s;if(gFar>.5)q.rough=max(q.rough,.24);c+=brdfL(q,uSunDir,uSunCol*sh,${SL3.GLSL.SHADE.includes('uniform float uSunSoft')?'uSunSoft':'.003'});}}c+=panLamps(s)+headlights(s);
+vec3 panDirect(inout Surf s,vec2 px,float vd){gHaze=panHaze(s.P.y);vec3 c=vec3(0.);if(gSunK>0.&&dot(uSunCol,uSunCol)>1e-6){float sh=(gFar>.5?sunShadow(s.P,s.N,vd,px):1.)*gSunK;if(sh>0.){Surf q=s;if(gFar>.5)q.rough=max(q.rough,.24);c+=brdfL(q,uSunDir,uSunCol*sh,${SL3.GLSL.SHADE.includes('uniform float uSunSoft')?'uSunSoft':'.003'});}}c+=(panLamps(s)+headlights(s))*.22;   /* (.22: on polished steel a beam's streak may not outshine the lamp) */
   /* these are so close to the lens that the game's soft shadows in corners, 12 cm wide, would come out as patches: polished enough, a thing is let off them */
   s.rough=min(s.rough,gSleek);return c;}
 #define directAll(a,b,c) panDirect(a,b,c)

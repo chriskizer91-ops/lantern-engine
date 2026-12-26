@@ -53,7 +53,9 @@ def bars(T):
 def one(i):
     T=i/FPS;a=np.asarray(Image.open(f"{G['d']}/{i:05d}.jpg").convert('RGB'),np.float32).copy();H,W=a.shape[:2]
     r=np.random.default_rng(i);y,x=r.integers(0,256,2);l=a@np.array([.3,.6,.1],np.float32);a+=(G['grain'][y:y+H,x:x+W]*(.6+1.0*np.clip(l/70,0,1)*(1-l/330)))[...,None]
-    words(a,T);b=bars(T)*H*G['show'].get('bar',.115)
+    words(a,T);q=G['show'].get('fade')
+    if q:a*=1-ss(q[0],q[1],T)
+    b=bars(T)*H*G['show'].get('bar',.115)
     if b>.01:
         n=int(b);a[:n]=0;a[H-n:]=0;a[n]*=1-(b-n);a[H-1-n]*=1-(b-n)
     return np.clip(a+.5,0,255).astype(np.uint8).tobytes()
