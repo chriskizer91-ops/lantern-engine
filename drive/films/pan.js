@@ -172,7 +172,7 @@ shot('mirror pair',100.56,t(52),{key:G7,look:ni(PI/2),set:()=>{hit(G7,-9,Z-2,{ri
 
 /* ==== 1:42  the ice, and its halo ==== */
 const XT=[0,0,Z],XH=30,HR=15.5,HY=21,xk=(T)=>.75+.18*sin(2*PI*(T-t(52))/(2*BAR))+.5*K.thump(T);
-const ice=(k=1,hk=1)=>put((K,s,T)=>{crystal({p:XT,h:XH,yaw:.4,k:k*xk(T)});halo([XT[0],HY,XT[2]],HR,hk*(1+.3*K.thump(T)),{dir:K.nrm([.22,1,.30])});});
+const ice=(k=1,hk=1)=>put((K,s,T)=>{crystal({p:XT,h:XH,yaw:.4,k:k*xk(T)});halo([XT[0],HY,XT[2]],HR,hk*(1+.3*K.thump(T)),{dir:K.nrm([.20,1,-.36])});});
 shot('ice',t(52),t(54),{look:ni(-PI/2+.1),set:()=>ice(1,.9),trucks:()=>[{path:go(-13,Z+52,0,s=>3.4*s),spin:0}],each:(K,s,T)=>{K.lampK=.10;K.expo=.15+.85*ss(0,1.3,s);},cam:(K,T,s)=>({eye:[-7+1.1*s,1.35+.12*s,Z+88-4.2*s],at:[-1+.2*s,15.2,Z],fov:.62})});
 shot('inside the ice',t(54),109.30,{look:ni(-PI/2-.5),set:()=>ice(1.15,1),near:.06,trucks:()=>[{path:go(-16,Z-15,0,s=>4.2*s),spin:0}],each:(K,s,T)=>{K.lampK=.5;lens([0,3,Z+1],3);},cam:(K,T,s)=>{const a=1.25-.13*s;return {eye:[cos(a)*15,1.0+.75*s,Z+sin(a)*15],at:[0,4.6+1.1*s,Z],fov:.78};}});
 const LT=[109.34,109.66,109.84,110.15];
