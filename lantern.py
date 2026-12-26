@@ -14,6 +14,7 @@ only for song:       --title "…"  --by "…"  --end "…"     words at the sta
                      --elk 90       the elk of light begins to gather at that second (or just --elk)
                      --style storm     the heavy look (or fireworks; it chooses by itself if you don't say)
                      --style shadows   strings of light and dancing shadows, no place, no people
+                     --style duel      the angel and the Maw: cosmic horror, for heavy songs with long silences
                      --seed 3       another version of the show, same song
                      --bpm 92  --meter 3    if it hears the wrong speed, tell it"""
 import sys,os,argparse,json,subprocess

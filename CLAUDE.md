@@ -5,7 +5,7 @@ Christopher (GitHub `chriskizer91-ops`) can't code and uses a phone. He sends a 
 ## Start (about half a minute)
 
 ```
-sh setup.sh            # python parts, compiles 5 C files, opens the 9 places (2.5 GB on disk)
+sh setup.sh            # python parts, compiles 6 C files, opens the 9 places (2.5 GB on disk)
 python3 lantern.py help
 ```
 
@@ -18,7 +18,7 @@ python3 lantern.py help
 3. Full film: same command without `--stills`, add `--phone` for a small copy. Run it in the background; it takes about 1 s of processor time per picture. If it is stopped, the same command carries on where it left off. Change the show, though, and you must use a new `--out` folder, or the old pieces are reused.
 4. Send him the film and the phone copy. Never commit films or songs to this repo.
 
-The look is chosen in `render.open_film`: `storm` if the song is heavy and has three or more long holes in the bass, else `fireworks`. Force it with `--style`. `--style shadows` is never chosen by itself: it is for songs with something plucked and a deep bass, or when he asks for light and shadow.
+The look is chosen in `render.open_film`: `storm` if the song is heavy and has three or more long holes in the bass, else `fireworks`. Force it with `--style`. Never chosen by themselves: `--style shadows` (something plucked and a deep bass, or when he asks for light and shadow) and `--style duel` (the angel and the Maw, for heavy songs with long silences).
 
 He hears things you can't. Ask him where it felt right.
 
@@ -34,6 +34,8 @@ He hears things you can't. Ask him where it felt right.
 - Light in a place is about 7 times brighter on screen than the number you type (exposure). New solid things (`tris`) want colours of .001–.05, glowing lines .1–.5.
 - Anything solid drawn over the ice must clear the ice mask under it, or reflections show through.
 - Flashing: keep full-screen flashes to 3 a second at most. `python3 tests/flash.py film.mp4` measures it.
+- **Motion:** Christopher saw the storm elk's headbanging as a glitch, and wants no reindeer in the duel look. Nothing solid should snap on a beat. Let it swell *before* the hit and arrive on it (`swell`, `bite` in `duel.py`), and put the sharpness into light, teeth and cuts. Nothing may jump: every count that grows needs `ss()` around each step.
+- He likes abstract, patterned, too big to understand. Glimpses first, the whole thing late.
 - Look at full-size stills of the busiest moments before a full render. A render is an hour; a still is a second.
 
 ## How it works
@@ -47,6 +49,7 @@ Every place was rendered once in Blender/Cycles with **each group of lamps as it
 | `engine/storm.py`, `storm.c` | The heavy look. `Story(M)` reads the song: `holes` (bass gone, world freezes), `blows` (big hits: camera, giant, jaws), `bolts` (lightning), `grow(T)` 0…1 how far the story has come. `Giant`, `Jaws`, `cracks`, `pit`, `strike`, then `plan` for the cameras |
 | `engine/ears.py` | Closer listening for the shadows look: every pluck with its note, every bass slam with how long it rings, the long voice as one line. Kept in `song.json` under `ears` |
 | `engine/shadow.py`, `shadow.c` | The shadows look. `Stage.draw(q)` paints one moment; `Heard` answers questions about the song; `Harp` the strings and walls; `Film` the scenes and `plan()` which picks them |
+| `engine/duel.py`, `duel.c` | The angel and the Maw. `Blades` builds everything from rings of blades (`ring(c, frame, angle, radius, length, lean, curl, width…)`). `Wheel` the sky, `Lake` the mouth, throat and frost crystals, `under` the rings below the ice, `rows` the closing teeth. `film` finds the three long silences (reveal, before, after) and hangs the story on them |
 | `engine/stagehand.py` | `Film`: `.lake .square .valley .faces` shots, `.say` words, `.picture(T)` |
 | `engine/fireworks.py`, `fw.c`, `sky.c` | Fireworks, their light on snow and ice, reflections, smoke, the elk of light |
 | `engine/engine.py`, `light.py`, `paint.c` | Places, relighting, people, snow, glow, lettering |
@@ -116,6 +119,22 @@ Movement, learned the hard way: one tail stroke per bar when cruising; never fas
 Learned the hard way: threads need a lot less light than you think (values near 1, not 10). Light them like an engraving, moon from above and strings from inside, or they look like a hologram. Anything with no light on its outside turns into a black hole in front of the threads. A light is a line, so it glows in the water by itself; keep helpers weak.
 
 Speed: the light is worked out at 960x540 and put onto any size by `deep_sharpen` (edges stay sharp), so 1920x1080 costs almost the same as 1280x720: about 5 s a picture. `FILM_SIZE=1920x1080 python3 film.py go`. 3 samples are enough for moving pictures, 36 for a portrait.
+
+### The forest studio (real light, and a world that crushes into blocks)
+
+Honeysuckle Hollow (10 x 10 m, 2.4 million triangles) from Christopher's page "Honeysuckle Wood - Underleaf", drawn by following light: sun with soft shadows, light bounced off everything, haze with sunbeams, water, crystals, dew. No graphics card. Built for *Bitcrushed Terror*. `sh build_deep.sh` once, then `python3 engine/hollow.py unpack` (3 s).
+
+| File | What it does |
+|---|---|
+| `engine/wood.cpp`, `wood.py` | `Wood`: `mood`, `gain(group, how bright)`, `lamps`, `crush`, `thing(k,v,f)` (anything that moves), `loose(rows)` (flying blocks), `shot(cam,W,H,spp)`, `probe`, `sees(a,b)` (is anything in the way?). Light groups: 0 sun, 1 sky, 2 glowing things (crystals, gills, veins), 3 glow of blocks, 4 glow of moving things |
+| `engine/hollow.py` | packs and unpacks the Hollow. `tools/hollow_from_page.mjs` takes a place out of one of his pages |
+| `creatures/terror.py` | the monster. `Pose(...)`, `blocks(P,u)` in cubes of size `u`, `real(P)` with 26,000 bristles, quills, claws, wet eyes |
+| `films/bitcrushed_terror/place.py` | the stage: light, the second honeysuckle, and the same place cut into blocks of eight sizes (0.75 cm to 96 cm), each with its own bounced light. Kept beside the Hollow, about 3 minutes the first time |
+| `films/bitcrushed_terror/film.py` | the film. `list` · `still name:second …` · `go [names]` · `join out.mp4` |
+
+How crushing works: `w.crush([(centre, outer radius, inner radius, block size number, raggedness, how much further out the real thing is already gone)])`. Bigger blocks win over smaller ones. `layers()` in `film.py` makes blocks bigger with distance, so they look alike to the eye. `hopping()` gives the blocks in the air where the wave is passing.
+
+Learned: a world of blocks draws in 1-2 s, the real one takes 8 s (1280x720, 3 samples). Use the same `seed` for every picture, or the light boils. Leaves high up let most of the sun through (`shade`), or it is night down here. The biggest blocks need the treetops cut away for the same reason. Before drawing, search for camera places with `w.sees`: boulders and grass are everywhere. Keep flying blocks off the lens (`clear`).
 
 ### A new place
 

@@ -25,13 +25,17 @@ Things you can ask for:
 - a small, quick draft first, to see if you like it
 - only a part of the song
 
-## Three looks
+## The looks
 
-It picks between the first two by listening. The third one you ask for by name.
+It picks between fireworks and storm by listening, or you can say which you want. The others you ask for by name.
 
 - **Fireworks.** A New Year's show over the frozen lake. For most music.
 - **Storm.** For heavy music. The sky turns red, lightning lands on the big hits, the ice cracks open into jaws, and a giant elk with burning antlers rises behind the mountains and nods to the beat. When the song drops out, the whole world freezes: the snow hangs still, everything turns to ice, and he turns his head to look at you. Then the drop breaks it open again.
 - **Shadows.** No place and nobody in it. One lamp, haze, a wet concrete floor, and a harp made of light. Every plucked note bends its own string and lets a beam out. It starts small and dark. At the first big storm the harp turns out to be as big as a hall, with walls of strings and searchlights to the ceiling. A violin or a singer becomes a gold string stretched across all the others, and it pulls the lamp apart into colours, so every beam and every shadow is in colour. Made for harp, violin, piano, guitar: anything plucked, with a deep bass under it.
+
+- **The angel and the Maw.** Cosmic horror, for heavy songs with long silences. A wheel of blades and eyes fills the sky, and the whole lake turns out to be rings of teeth. The quiet belongs to the sky, the heavy belongs to the lake, and at the end you find out what they really are. Say "use the duel look".
+- **The whale.** A deep-water studio with a whale made of bones and harp strings, built for *Harp and Grime*.
+- **The forest.** Honeysuckle Hollow with real light: sun through the leaves, haze, wet stones, glass dew. The whole place can be crushed into blocks, big or small, and healed again, on the beat. Built for *Bitcrushed Terror*, with the little monster from its cover.
 
 ## What it hears (fireworks look)
 

@@ -3,8 +3,8 @@
 import sys,os,json,time;HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
 from place import *
 import terror as Tr,subprocess
-FPS=30;SIZE=tuple(int(v) for v in os.environ.get('FILM_SIZE','1280x720').split('x'));SPP=int(os.environ.get('SPP','3'));OUT=os.environ.get('OUT','/home/claude/work/film');SONG='/home/claude/in/song.wav'
-H=json.load(open(HERE+'/../../out/Bitcrushed Terror/song.json'));NOTES=[(float(t),float(s),int(n)) for t,s,n in H['ears']['plucks']]
+FPS=30;SIZE=tuple(int(v) for v in os.environ.get('FILM_SIZE','1280x720').split('x'));SPP=int(os.environ.get('SPP','3'));ROOT=os.path.realpath(HERE+'/../..');OUT=os.environ.get('OUT',ROOT+'/out/bitcrushed_terror');SONG=os.environ.get('SONG',ROOT+'/out/Bitcrushed Terror/song.wav')   # python3 lantern.py listen "Bitcrushed Terror.mp3" --style shadows first
+H=json.load(open(ROOT+'/out/Bitcrushed Terror/song.json'));NOTES=[(float(t),float(s),int(n)) for t,s,n in H['ears']['plucks']]
 ss=lambda a,b,x:(lambda k:k*k*(3-2*k))(min(max((x-a)/(b-a),0.),1.));mix=lambda a,b,k:np.asarray(a,float)*(1-k)+np.asarray(b,float)*k
 def last(T,L):
     """the newest of the times in L that has passed, and how long ago"""
@@ -223,4 +223,4 @@ if __name__=='__main__':
         for q in sys.argv[2:]:
             n,T=q.split(':');S=[S for S in SHOTS if S.name==n][0];sh=V.setdefault(n,None) or S(w);V[n]=sh;t=time.time();im=picture(sh,float(T),(800,450),4);print(q,f'{time.time()-t:.1f}s',flush=True);cv2.putText(im,q,(10,440),0,.6,(255,255,255),2,16);I.append(im)
         while len(I)%3:I.append(np.zeros_like(I[0]))
-        save('/home/claude/work/stills.jpg',np.vstack([np.hstack(I[k:k+3]) for k in range(0,len(I),3)]),90)
+        save(OUT+'/stills.jpg',np.vstack([np.hstack(I[k:k+3]) for k in range(0,len(I),3)]),90)
