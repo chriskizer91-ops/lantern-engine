@@ -218,8 +218,8 @@ def paint(f):
                 L[:]=0;M_=[q[:9]+[1]+q[10:] for q in G];X.soft(sc.h,P(v),OW//4,OH//4,F_(t),len(M_),P(f32(M_)),P(L),None,F_(0.));refl+=cv2.resize(L[...,:3],(OW//2,OH//2),interpolation=cv2.INTER_LINEAR)*1.2
             if ani:ani(refl)
             for q in deep:q and q(refl)
-            if f.aur>.2:
-                q8=np.empty((OH//8,OW//8,3),np.float32);Y.icesky(sc.h,P(v),OW//8,OH//8,P(sc.sky),512,384,P(q8));q8=cv2.GaussianBlur(q8,(0,0),sigmaX=1.,sigmaY=5.);refl+=cv2.resize(q8,(OW//2,OH//2),interpolation=cv2.INTER_LINEAR)*.42
+            if f.aur>.16:                                                          # the northern lights on the ice: they come up with the lights themselves, never all at once
+                q8=np.empty((OH//8,OW//8,3),np.float32);Y.icesky(sc.h,P(v),OW//8,OH//8,P(sc.sky),512,384,P(q8));q8=cv2.GaussianBlur(q8,(0,0),sigmaX=1.,sigmaY=5.);refl+=cv2.resize(q8,(OW//2,OH//2),interpolation=cv2.INTER_LINEAR)*(.42*min((f.aur-.16)/.10,1.))
             a=cv2.GaussianBlur(refl,(0,0),sigmaX=.9 if getattr(f,'crisp',0) else 1.1,sigmaY=1.5 if getattr(f,'crisp',0) else 4.2 if not elk_on(t-2) else 2.2);b=cv2.resize(refl,(OW//8,OH//8),interpolation=cv2.INTER_AREA);b=cv2.GaussianBlur(b,(0,0),sigmaX=1.6,sigmaY=15.);a=a*(.95 if getattr(f,'crisp',0) else .80)+cv2.resize(b,(OW//2,OH//2),interpolation=cv2.INTER_LINEAR)*(.24 if getattr(f,'crisp',0) else .80);a=np.ascontiguousarray(cv2.resize(a,(OW,OH),interpolation=cv2.INTER_LINEAR));X.addice(OW,OH,P(out),P(im),P(a),F_(1.6));T0=tick('ice',T0)
     if rows and getattr(f,'hop',None):
         for i,r in enumerate(rows):r[2]+=f.hop(i,t)
@@ -231,9 +231,10 @@ def paint(f):
         gv=lampI.get(g_,0)
         if gv>0 and g_!='fire' and sc.n not in 'FEK':S.append([*l['p'],.55,.17*gv,.08*gv,.026*gv,0,0,1,0,0])
     if sc.n=='K':
-        for i,q in enumerate(sc.J['icelan']):getattr(f,'gone',None) and f.gone(q[0],q[1]) or S.append([q[0],q[1]-.2,q[2]+.1,.9,.11,.052,.017,0,0,1,0,0])
+        hk=getattr(f,'halo',1.)                                                     # 1 as ever, 0 the lamps on the ice and in the village are out
+        for i,q in enumerate(sc.J['icelan']):getattr(f,'gone',None) and f.gone(q[0],q[1]) or S.append([q[0],q[1]-.2,q[2]+.1,.9,.11*hk,.052*hk,.017*hk,0,0,1,0,0])
         for l in sc.J['lamps']:
-            if l['g'] in('lamps','village'):S.append([*l['p'],.8 if l['g']=='lamps' else 1.6,.11,.052,.017,0,0,1,0,0])
+            if l['g'] in('lamps','village'):S.append([*l['p'],.8 if l['g']=='lamps' else 1.6,.11*hk,.052*hk,.017*hk,0,0,1,0,0])
     for i,l in enumerate(lans):
         if l[3]>0:q=(.10 if f.people[i].kind else .16)*f.walkgain;S.append([l[0],l[1],l[2],.34,q,q*.48,q*.15,0,0,1,0,0])
     if S:S=f32(S);C.sprites(sc.h,P(v),OW,OH,F_(t),len(S),P(S),P(out),P(zo),F_(.32))

@@ -8,6 +8,7 @@ what you hear                     what you see
  a note long / short               the ice creeps on / darts and stops.  silence stops everything
  notes where there is ice already  a light runs through that fern, from the root out
  cymbals, bright sounds            sparks: crystals that send the moon to the eye
+ single great hits                 the light behind the ice leaps up, and one plume grows at full force
  the biggest moment                the pane is full: white fire, with the light behind it
 
 the story: dark glass with a few seeds · ferns race over it and stop where they meet · the whole pane alight · a warm breath melts a hole and we see the village, sharp, for the first time.
@@ -18,6 +19,7 @@ wishes: place='E'      which village: E the valley, H the square, K the lake, 'n
         peak=0         the second when the pane is full; 0 = the biggest moment of the song
         breath=1       0 = no breath at the end, the pane stays frozen
         hole=.46       how big the breath is (1 = half the shorter side)
+        near=1.0       how near the eye has come, by the end, to the place where the breath will be: 1.1 a tenth nearer
         fine=1         the ferns: 1.4 coarse and bold, .8 like lace
         moon='#a9c8ff' the colour of the cold light"""
 from kit import *
@@ -42,7 +44,7 @@ class Frost(Piece):
         H=s.H;d=s.b-s.a;n=int(g('nights',0)) or max(1,round((d/42)**.75));C=[s.a];ps=[q['start'] for q in H.M['sections']];big=float(g('peak',0));big=big if s.a<big<s.b else H.biggest()
         for k in range(1,n):
             t=s.a+d*k/n;r=d/n*.35;c=[x for x in ps if abs(x-t)<r] or [x for x in H.bars if abs(x-t)<r] or [t];C.append(float(min(c,key=lambda x:abs(x-t))))
-        C.append(s.b);s.nights=[];s.kept=(None,None)
+        C.append(s.b);s.nights=[];s.kept=(None,None);h=[(float(t),float(v)) for t,v in H.hits['low'] if v>=.8];s.great=[(t,min(v,1.3)/1.3) for i,(t,v) in enumerate(h) if s.a-1<t<s.b+1 and (i==0 or t-h[i-1][0]>1.1) and v>=.85]      # those that stand alone: a drum on every beat is not a great hit
         for k,(a,b) in enumerate(zip(C[:-1],C[1:])):
             last=k==n-1;m=min(max(.17*(b-a),2.6),8.) if last else min(2.4,.2*(b-a));m0=b-m;mine=a<=big<b
             if last:
@@ -54,7 +56,7 @@ class Frost(Piece):
     def which(s,T):return max([i for i,N in enumerate(s.nights) if N['a']<=T+1e-6] or [0])
     def fire(s,T):
         """the light behind the ice, 0..1: it rises over a bar and a half, is full exactly on the biggest moment, and dies down"""
-        N=s.nights[s.which(T)];bar=max(s.H.one*s.H.M['meter'],1.);u=T-N['top'];return N['force']*(ss(-min(1.6*bar,.35*(N['top']-N['a'])),0,u) if u<0 else .20+.80*math.exp(-u/(.8*bar)))**1.6*(1-.75*ss(N['m0']-.1*N['m'],N['m0']+.5*N['m'],T))
+        N=s.nights[s.which(T)];bar=max(s.H.one*s.H.M['meter'],1.);u=T-N['top'];hit=max([.42*v*(ss(-.10,.02,T-t) if T<t+.02 else math.exp(-(T-t-.02)/.55)) for t,v in s.great if -.1<T-t<4] or [0.])*(1-.75*ss(N['m0']-.1*N['m'],N['m0']+.5*N['m'],T));return min(hit+N['force']*(ss(-min(1.6*bar,.35*(N['top']-N['a'])),0,u) if u<0 else .20+.80*math.exp(-u/(.8*bar)))**1.6*(1-.75*ss(N['m0']-.1*N['m'],N['m0']+.5*N['m'],T)),1.)
     def eye_at(s,T):f=s.fire(T);return {**s.eye,'bloom':.10+.16*f,'vig':.38-.15*f}
     # ── outside
     def village(s,pl):
@@ -117,7 +119,9 @@ class Frost(Piece):
         for n in H.between(a,min(m0,N['b'])):
             if G and n[0]-G[-1][0][0]<.045:G[-1].append(n)
             else:G.append([n])
-        lead=[(g[0][0],max(n[2] for n in g)) for g in G if max(n[2] for n in g)>=57];bass={};own={};gold=R.random();side=1;full_=0.
+        for t,v in s.great:                          # a great hit without a low note of its own gets one: its plume
+            if a<t<min(m0,N['b']) and not any(abs(g[0][0]-t)<.09 and min(n[2] for n in g)<55 for g in G):G.append([(t,1.2,30+int(t*7)%12,1.3*v)])
+        G.sort(key=lambda g:g[0][0]);lead=[(g[0][0],max(n[2] for n in g)) for g in G if max(n[2] for n in g)>=57];bass={};own={};gold=R.random();side=1;full_=0.
         # the last rush, between the notes: what is still clear is closed from all sides, large ferns first, and is closed exactly on the biggest moment
         end=top-.02 if N['full'] else m0-.5;E=[(g[0][0],i,g) for i,g in enumerate(G) if g[0][0]<end]
         if N['full']:
@@ -207,5 +211,7 @@ class Frost(Piece):
         if (Hh,W)!=(s.H_,s.W):C=cv2.resize(C,(s.W,s.H_),interpolation=cv2.INTER_AREA)
         if foc>=1:B=np.tensordot(f32(w),s.sharp.astype(np.float32),1)
         elif foc>.8:B=mix(cv2.resize(B,(s.W,s.H_),interpolation=cv2.INTER_LINEAR),np.tensordot(f32(w),s.sharp.astype(np.float32),1),ss(.8,1.,foc))
-        L=np.empty((s.H_,s.W,3),np.float32);B=f32(B);C_.fr_over(P(C),s.W,s.H_,P(B),B.shape[1],B.shape[0],F_(ox*s.u/s.W),F_(oy*s.u/s.H_),P(L));return L
+        L=np.empty((s.H_,s.W,3),np.float32);B=f32(B);C_.fr_over(P(C),s.W,s.H_,P(B),B.shape[1],B.shape[0],F_(ox*s.u/s.W),F_(oy*s.u/s.H_),P(L));z=mix(1.,float(s.how.get('near',1.)),ss(N['top'],s.b,T)) if N['last'] else 1.
+        if z>1.0005:x,y=s.W/2+s.see[0]*s.u,s.H_/2+s.see[1]*s.u;L=cv2.warpAffine(L,np.float64([[z,0,x*(1-z)],[0,z,y*(1-z)]]),(s.W,s.H_),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE);np.maximum(L,0,out=L)
+        return L
 PIECE=Frost

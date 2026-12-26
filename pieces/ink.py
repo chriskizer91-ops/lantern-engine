@@ -28,12 +28,12 @@ class Sheet:
     def __init__(s,n,wide,deep,fine):
         s.n=n;s.nx,s.nz=round(wide*n)*2,round(deep*n/2)*2;s.fine=fine
         # the shapes water can move in, as pure waves: walls at the sides, a skin on top, open below
-        s.k=f32(np.arange(s.nx)*math.pi/s.nx)[None];s.l=f32((np.arange(s.nz)+.5)*math.pi/s.nz)[:,None];q=s.k**2+s.l**2;s.i2=1/q;s.thick=np.exp(-(.35*q+1.2*q*q)/FPS)
-    def settle(s,F,turns):
-        """water cannot be squeezed: take out everything that would squeeze it.  the great slow turns are put in here too: (wave down, wave across, speed, how firmly)"""
-        o=dict(norm='ortho',overwrite_x=True,workers=1);u=sf.dct(sf.dst(F[...,0].astype(np.float32),2,axis=1,**o),4,axis=0,**o);v=sf.dst(sf.dct(F[...,1].astype(np.float32),2,axis=1,**o),4,axis=0,**o)
-        U=np.zeros_like(u);U[:,1:]=u[:,:-1];q=(s.k*U+s.l*v)*s.i2;U=(U-s.k*q)*s.thick;v=(v-s.l*q)*s.thick
-        for l,m,a,h in turns:a*=s.n*math.sqrt(s.nx*s.nz)/2/float(s.k[0,m]);h=min(h/FPS,1);U[l,m]+=(a*float(s.l[l,0])-U[l,m])*h;v[l,m]+=(-a*float(s.k[0,m])-v[l,m])*h
+        s.k=f32(np.arange(s.nx)*math.pi/s.nx)[None];s.l=f32((np.arange(s.nz)+.5)*math.pi/s.nz)[:,None];q=s.k**2+s.l**2;s.i2=1/q;s.thick=.35*q+1.2*q*q;s.small=q*q
+    def settle(s,F,turns,dt,calm):
+        """water cannot be squeezed: take out everything that would squeeze it.  the great slow turns are put in here too: (wave down, wave across, speed, how firmly).  calm: how much the smallest curls are held back"""
+        thick=np.exp(-(s.thick+calm*s.small)*dt);o=dict(norm='ortho',overwrite_x=True,workers=1);u=sf.dct(sf.dst(F[...,0].astype(np.float32),2,axis=1,**o),4,axis=0,**o);v=sf.dst(sf.dct(F[...,1].astype(np.float32),2,axis=1,**o),4,axis=0,**o)
+        U=np.zeros_like(u);U[:,1:]=u[:,:-1];q=(s.k*U+s.l*v)*s.i2;U=(U-s.k*q)*thick;v=(v-s.l*q)*thick
+        for l,m,a,h in turns:a*=s.n*math.sqrt(s.nx*s.nz)/2/float(s.k[0,m]);h=min(h*dt,1);U[l,m]+=(a*float(s.l[l,0])-U[l,m])*h;v[l,m]+=(-a*float(s.k[0,m])-v[l,m])*h
         u[:,:-1]=U[:,1:];u[:,-1]=0;F[...,0]=sf.idst(sf.idct(u,4,axis=0,**o),2,axis=1,**o);F[...,1]=sf.idct(sf.idst(v,4,axis=0,**o),2,axis=1,**o)
 class Ink(Remembers):
     name='ink';plain='Coloured inks fall into a tank of clear water, a drop for every note, and the water remembers them all.'
@@ -55,6 +55,7 @@ class Ink(Remembers):
         # the thread: high notes that nobody sings over, the longest of them, never more than one at a time
         c=[q for i,q in enumerate(Q) if q[1]>=.4 and q[2]>=med+3 and all(p[2]<=q[2] for p in Q[max(i-12,0):i+8] if p[0]<=q[0]+.1 and p[0]+p[1]>q[0]+.12)]
         if c:least=max(1.4*ds,sorted([q[1] for q in c],reverse=True)[min(len(Q)//9+2,len(c)-1)]);c=[q for q in c if q[1]>=least]
+        z,c=c,[];[c.append(q) for q in z if not c or .8*(q[0]-c[-1][0])>=.6*abs(at(q[2])-at(c[-1][2]))]                                    # the tube is glass: it never leaps further than it can glide in time.  what it cannot reach falls as a drop
         long={(q[0],q[2]):(c[i+1][0]-.03 if i+1<len(c) else 1e9) for i,q in enumerate(c)}
         sway=lambda T,k:.10*s.wide*math.sin(sum(H.bar(T))*TAU/7.3+k*.9);B=[]
         for i,(a,d,k,v) in enumerate(Q):
@@ -77,7 +78,7 @@ class Ink(Remembers):
         if not t:return 0.,w,dn
         for a,d,_,v in t[max(i-3,0):i+2]:w=max(w,v*ss(a-.02,a+.08,T)*(1-ss(a+d-.05,a+d+.30,T)));dn=max(dn,ss(a-.6,a-.02,T)*(1-ss(a+d+.4,a+d+1.3,T)))
         x=t[max(i,0)][2]
-        if 0<=i<len(t)-1:a,_,q,_=t[i+1];x=mix(x,q,ss(a-min(.4,.8*(a-t[i][0])),a,T))
+        if 0<=i<len(t)-1:a,_,q,_=t[i+1];x=mix(x,q,ss(a-min(max(.4,.6*abs(q-x)),.8*(a-t[i][0])),a,T))
         return x+.05*math.sin(T*.9),w,dn
     def turning(s,T):
         """0 still water, 1 the whole tank is on its way round"""
@@ -92,6 +93,9 @@ class Ink(Remembers):
     def start(s):
         f=lambda S,k:np.zeros((S.nz*k,S.nx*k,4),np.float16);r=np.random.default_rng(s.seed+5);n=round(150*s.wide*s.deep/1.9);return dict(fa=f(s.front,1),fb=f(s.back,1),ia=f(s.front,s.front.fine),ib=f(s.back,s.back.fine),x=np.stack([r.uniform(-s.wide,s.wide,n),r.uniform(0,s.deep,n),r.uniform(0,1,n)],1))
     def step(s,q,T,dt):
+        a=ss(.6,1,s.turning(T));k=1+math.ceil(s.turn)*(a>0)                                      # when the whole tank turns, the water goes so fast that one stride would tear it: then two short ones, and no curls too small to follow
+        for j in range(k):s.stride(q,T-dt*(k-1-j)/k,dt/k,12*a*max(s.turn,1)**2)
+    def stride(s,q,T,dt,calm):
         full=float(q['ib'][::4,::4].astype(np.float32).sum(-1).mean())/(.20*(.45+s.H.power(T)));fade=s.clear*(.05+.16*min(full,2.5)**2)/s.tall                    # the fuller the tank, the sooner it clears: never a brown soup
         ink,push,thread=s.sources(q,T,dt)
         for i,(f,k,S) in enumerate((('fa','ia',s.front),('fb','ib',s.back))):
@@ -99,7 +103,7 @@ class Ink(Remembers):
             C.trace(P(q[f]),x,z,F_(dt/s.calm),F_(.022*n),F_(fade),F_(.0045/s.tall),F_(s.floor/s.deep*.93),P(D));C.carry(P(q[f]),x,z,P(D),x,z,1,0,F_(0),P(g));C.carry(P(q[k]),x*m,z*m,P(D),x,z,m,1,F_(2e-4),P(h));g[...,2]*=np.float16(math.exp(-dt*(1/2.6/s.tall+2.5*s.turning(T))))
             s.pour(g,D,S,1,push[i],n);s.pour(h,D,S,m,ink[i],1)
             if not i:s.pour(h,np.zeros_like(D),S,m,thread,1)
-            C.push(P(g),x,z,F_(dt),F_(.95*n),F_(.25),F_(.55/n/s.tall**.5),F_(s.floor/s.deep));S.settle(g,s.turns(T,i));s.spare[f],q[f]=q[f],g;s.spare[k],q[k]=q[k],h
+            C.push(P(g),x,z,F_(dt),F_(.95*n),F_(.25),F_(.55/n/s.tall**.5),F_(s.floor/s.deep));S.settle(g,s.turns(T,i),dt,calm);s.spare[f],q[f]=q[f],g;s.spare[k],q[k]=q[k],h
         x=q['x'];v=s.flow(q,x[:,0],x[:,1]);x[:,0]=(x[:,0]+v[:,0]*dt+s.wide)%(2*s.wide)-s.wide;x[:,1]=(x[:,1]+(v[:,1]+.006)*dt)%s.deep                               # the motes drift along
     def other(s,q,k):o=s.spare.get(k);return o if o is not None and o is not q[k] else np.empty_like(q[k])
     def flow(s,q,x,z):

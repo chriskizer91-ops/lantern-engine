@@ -19,6 +19,7 @@ what you hear              what you see
 
 wishes (how):  midnight=116.03   the second the hands meet.  left out: the biggest moment while the piece is on stage
                deep=.4           how near we begin: the half height of the first view.  (the hour ring has a radius of 5, the last ring of 22)
+               moon=60.0         the second the moon begins to fill; it is full at midnight.  left out: when the piece begins
                strikes=0         how many strong hits after midnight send a ring; 0: all of them
                warm=1.           strength of the light behind the work        moonlight=1.   strength of the light on it
 
@@ -105,7 +106,7 @@ class Clock(Piece):
         # ── the sky
         A(plate(WHEEL,.10,.14,r0=2.95,r1=4.42,a=0,mat=LAPIS,sty=6,pw=1.,ca=math.cos(turn(-2)),sa=math.sin(turn(-2)),bev=.02));Re=4.42/math.tan(rad(45+23.44/2));A(plate(WIRES,.24,0.,r0=2.93,r1=4.44,sw=.0062,q1=Re,ca=math.cos(rad(50)),sa=math.sin(rad(50)),mat=BRASS))
         z=rad(90)+turn(3);A(plate(WHEEL,.60,.09,x=Re*math.tan(rad(23.44))*math.cos(z),y=Re*math.tan(rad(23.44))*math.sin(z),a=z-rad(90),r0=2.60,r1=Re/math.cos(rad(23.44)),mat=BRASS,sty=3,tx=2,bev=.018))
-        mz=rad(90)+turn(-5);A(plate(HAND,.92,.03,a=mz,r1=OR-.40,r0=.7,sw=.016,rh=.10,sty=2,ca=math.cos(mz),sa=math.sin(mz),mat=STEEL,bev=.006));ph=rad(180)*(ss(0,1,s.at(s.p_,T))-1)*.97 if T<s.tm else 0.
+        mz=rad(90)+turn(-5);A(plate(HAND,.92,.03,a=mz,r1=OR-.40,r0=.7,sw=.016,rh=.10,sty=2,ca=math.cos(mz),sa=math.sin(mz),mat=STEEL,bev=.006));new=s.how.get('moon');ph=rad(180)*(ss(0,1,s.at(s.p_,T) if new is None else (T-float(new))/max(s.tm-float(new),1.))-1)*.97 if T<s.tm else 0.
         A(plate(DOME,.98,0.,x=OR*math.cos(mz),y=OR*math.sin(mz),r0=0,r1=.44,n1=1,mat=MOON,q0=ph,ca=math.cos(rad(-14)),sa=math.sin(rad(-14))))
         # ── the hours and the hands.  one beat is one minute
         A(plate(WHEEL,.42,.24,r0=4.46,r1=5.76,mat=SILVER,sty=1,tx=0,bev=.03));A(plate(WHEEL,.52,.2,r0=5.80,r1=6.16,mat=STEEL,sty=0,bev=.03));A(plate(DOME,.55,0,r0=5.98,r1=.105,n1=12,a=rad(90),mat=STONE));A(plate(DOME,.53,0,r0=5.98,r1=.045,n1=12,a=rad(105),mat=BRASS,sty=1,ca=.6,sa=.8))

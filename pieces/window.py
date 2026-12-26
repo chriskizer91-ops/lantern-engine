@@ -134,7 +134,7 @@ class Window(Piece):
     name='window';plain='a rose window that is a keyboard: every note is one pane of glass the sun can find'
     eye=dict(ex=1.,bloom=.16,sat=1.02,toe=.010,grain=.011,vig=.35)
     def begin(s):
-        H=s.H;q=ready();s.col,s.at,s.area=q['col'],q['at'],q['area'];s.sun=rgb(s.how.get('sun','#ffe2b8'));s.sun=s.sun/s.sun.max();s.span=max(s.b-s.a,1.);s.seen={};s.deepest=[n for n in H.notes if n[2]<28]
+        H=s.H;q=ready();s.col,s.at,s.area=q['col'],q['at'],q['area'];s.sun=rgb(s.how.get('sun','#ffe2b8'));s.sun=s.sun/s.sun.max();s.span=max(s.b-s.a,1.);s.seen={};s.dark={};s.deepest=[n for n in H.notes if n[2]<28]
         # the whole window is for late: a biggest moment that comes too early is passed over for the best one after it
         s.big=H.biggest();s.big=s.big if s.big>s.a+.40*s.span else H.part(s.a+.34*s.span,s.b-.06*s.span).biggest();s.bar_=H.one*H.M['meter'];s.motes=f32(s.R.random((9*420,6)));s.tile=s.R.random(3)*50
         # the way the camera has come: further when the music is strong
@@ -144,7 +144,8 @@ class Window(Piece):
         # which of the twelve have been sounding lately: the harmony, not the single note
         from scipy.ndimage import gaussian_filter1d as gf
         s.t10=np.arange(s.a-1,s.b+1,.1);t=np.array([H.tones(x) for x in s.t10]).T;w=max(.25*s.bar_,.6)*10;t=gf(t,w,axis=1);s.har=(t/(gf(t.max(0),w)+.05)).clip(0,1)**1.6;m=gf(np.array([s.level(x)[:108] for x in s.t10]).T,w*.8,axis=1);s.mem=m/(gf(m.max(0),2*w)+.05)
-        f=s.how.get('first');s.home=s.at[s.pane(60+int(f)%12)] if f is not None else s.busiest(s.a-.5,s.a+max(.10*s.span,min(3.,.25*s.span)))
+        f=s.how.get('first');s.home=s.glass(s.pane(60+int(f)%12)) if f is not None else s.busiest(s.a-.5,s.a+max(.10*s.span,min(3.,.25*s.span)))
+        s.side=.6 if .40<math.hypot(*s.home)<.52 else 1.                      # the lights of that ring are narrower than the stone is thick: from the side nothing of them would be seen
         # on a long song the camera also goes visiting: down to the light on the floor before anybody has seen the window whole, and to the floor and the glass again after
         g=s.big-s.a;rest=s.b-s.big;s.visits=[]
         if g>50:c=float(np.interp(.60*s.arrive,s.way[1],s.way[0]));d=min(max(.20*g,14.),34.);s.visits.append((c-d/2,c+d/2,'floor'))
@@ -156,7 +157,10 @@ class Window(Piece):
         e=np.zeros(128)
         for a,d,k,v in s.H.between(t0,t1):
             if 40<=k<=88:e[k]+=v*min(d,2.)*(1.3 if a<t0+2 else 1)
-        return s.at[s.pane(int(e.argmax()) if e.any() else 69)]
+        return s.glass(s.pane(int(e.argmax()) if e.any() else 69))
+    def glass(s,q):
+        """the middle of a pane for the eye.  three of the rings have a stone post there: then it is the light beside the post"""
+        r,a={1:(1.035,7.5),5:(.97,3.75),7:(.98,3.75)}.get(q//12,(1.,0.));a=math.radians(a);x,y=s.at[q]*r;return np.array([x*math.cos(a)+y*math.sin(a),y*math.cos(a)-x*math.sin(a)])
     @staticmethod
     def pane(k):
         """which pane belongs to a key"""
@@ -176,17 +180,19 @@ class Window(Piece):
     def sunrise(s,T):
         """1 when the sun stands behind the window.  it comes up over some bars before the biggest moment and stays a while"""
         u=min(max(2.2*s.bar_,.10*s.span),12.);return ss(s.big-u,s.big,T)**1.6 if T<s.big else mix(1,min(.50+.45*s.H.power(T),1.),ss(0,min(max(s.b-s.big,1.),20.),T-s.big))
+    @staticmethod
+    def slant(T):return .22-.30*math.sin(T*.045)            # how far to the side the sun throws the window on the floor
     def shot(s,T):
         """where the camera is (C), its three directions (x y z), how long its lens is (f), and how far the story has come (x)"""
         w=float(np.interp(T,*s.way));x=min(w/max(s.arrive,1e-3),1.);after=ss(0,1,(T-s.big)/max(s.b-s.big,1.));tall=max(s.H_/s.W-1,0.)
-        long=ss(35,110,s.span);near=.070/s.how.get('close',1.);x_=x*ss(-.12,.22,x);e=.10*x_+.90*(1-(1-x_)**mix(2.1,1.35,long));V=math.exp(mix(math.log(near),math.log(1.27),e))*(1+.24*after);f=mix(2.5,1.6,ss(.35,1.,x));g=ss(.08,.40,x);h=ss(mix(.45,.62,long),1.,x);D=V*f
+        long=ss(35,110,s.span);near=.070/s.how.get('close',1.);x_=x*ss(-.12,.22,x);e=.10*x_+.90*(1-(1-x_)**mix(2.1,1.,long));V=math.exp(mix(math.log(near),math.log(1.27),e))*(1+.24*after);f=mix(2.5,1.6,ss(.35,1.,x));g=ss(.08,.40,x);h=ss(mix(.45,.62,long),1.,x);D=V*f
         o=long*.75*min(V,.5)*(1-h)*g;t=T*TAU/110;aim=np.array([s.home[0]*(1-g)+o*math.sin(t),s.home[1]*(1-g)+o*math.cos(t)-(.44+.40*min(tall,.8)+.34*after*(1-min(tall,.8)))*h,0.]);aim[:2]+=V*.16*np.array([math.sin(T*.11+1.),math.sin(T*.083+.4)])*(1-h*.8)
-        yaw=mix(.62,-.10,ss(0,.75,x))+(.05+.22*long*(1-h))*math.sin(T*.07)-.10*after;pitch=mix(-.30,-.40,g);roll=mix(.42,0.,ss(0,.65,x))
+        yaw=mix(.62*s.side,-.10,ss(0,.75,x))+(.05+.22*long*(1-h))*math.sin(T*.07)-.10*after;pitch=mix(-.30*s.side,-.40,g);roll=mix(.42,0.,ss(0,.65,x))
         C=aim+D*np.array([math.sin(yaw)*math.cos(pitch),math.sin(pitch),math.cos(yaw)*math.cos(pitch)]);C[1]=mix(C[1],FLOOR+.30,h);down=0.
         for a,b,kind in s.visits:
             if a<T<b:
                 q=.42*(b-a);u=ss(a,a+q,T)*(1-ss(b-q,b,T));w_=(T-a)/(b-a)-.5
-                if kind=='floor':down=u;c1=np.array([.55*w_-.25,FLOOR+.80+.10*w_,2.05-.25*w_]);a1=np.array([.35*w_-.05,FLOOR-.95-.25*min(tall,.8),0.]);r1=.05*w_;f1=1.75
+                if kind=='floor':down=u;o_=.8*s.slant(T);c1=np.array([.55*w_-.25+o_,FLOOR+.80+.10*w_,2.05-.25*w_]);a1=np.array([.35*w_-.05+o_,FLOOR-.95-.25*min(tall,.8),0.]);r1=.05*w_;f1=1.75
                 else:
                     k=(a,'at')
                     if k not in s.seen:s.seen[k]=s.busiest(a+.30*(b-a),b-.25*(b-a))
@@ -194,19 +200,28 @@ class Window(Piece):
                 aim=mix(aim,a1,u);c1[2]=math.exp(mix(math.log(C[2]),math.log(c1[2]),u));C=np.array([*mix(C[:2],c1[:2],u),c1[2]]);roll=mix(roll,r1,u);f=mix(f,f1,u)
         C[1]=max(C[1],FLOOR+.12)
         z=aim-C;z/=np.linalg.norm(z);X=np.cross(z,[0,1.,0]);X/=np.linalg.norm(X);Y=np.cross(X,z);c,r=math.cos(roll),math.sin(roll);return C,X*c+Y*r,Y*c-X*r,z,f,x,down
-    def light(s,T):
-        H=s.H;C,x,y,z,f,far,down=s.shot(T);L=s.level(T);rise=s.sunrise(T);loud=H.loud(T,.12);deep=float(np.interp(T,s.t50,s.deep));fog=.32+.50*H.power(T)+.9*deep+.5*H.swell('low',T,.35,.9);fog=1.7*(1-math.exp(-fog/1.5))*s.how.get('haze',1.)*(1-.35*down)
+    def light(s,T,small=0):
+        """small: only a glance, so many pixels high"""
+        k=small/s.H_ if small else 1.;W,H_=(max(round(s.W*k),8),small) if small else (s.W,s.H_);H=s.H;C,x,y,z,f,far,down=s.shot(T);L=s.level(T);rise=s.sunrise(T);loud=H.loud(T,.12);deep=float(np.interp(T,s.t50,s.deep));fog=.32+.50*H.power(T)+.9*deep+.5*H.swell('low',T,.35,.9);fog=1.7*(1-math.exp(-fog/1.5))*s.how.get('haze',1.)*(1-.35*down)
         har=np.array([np.interp(T,s.t10,s.har[q*7%12]) for q in range(12)]);har=np.tile(har,9)
         # the sun: high and to one side at first, exactly behind the middle at the biggest moment, then climbing again, so that the window comes to lie on the floor
         be=C[:2]/C[2]
         if T<s.big:sl=mix(np.array([mix(.75,.30,far),-1.25+.25*math.sin(far*5)]),be,ss(s.big-min(max(5*s.bar_,.25*s.span),40.),s.big,T))
         else:sl=mix(be,np.array([.16,-2.15]),ss(0,1,(T-s.big)/max((s.b-s.big)*1.2,4.))**1.7)
-        sl=mix(sl,np.array([.22-.30*math.sin(T*.045),-1.30]),down);E=C[:2]-C[2]*sl;lev=np.full(109,.0035,np.float32);mem=np.array([np.interp(T,s.t10,m) for m in s.mem]);lev[:108]+=2.2*L[:108]+mem*(.12+.55*rise)+har*rise*(.40+.35*loud)+.27*rise;lev[96:108]=.02+.30*rise*(.3+har[:12]);lev[108]=.03+.55*loud**1.5+1.3*rise;mean=(s.area*lev[:,None]).sum(0)*s.sun*14
+        sl=mix(sl,np.array([s.slant(T),-1.30]),down);E=C[:2]-C[2]*sl;lev=np.full(109,.0035,np.float32);mem=np.array([np.interp(T,s.t10,m) for m in s.mem]);lev[:108]+=2.2*L[:108]+mem*(.12+.55*rise)+har*rise*(.40+.35*loud)+.27*rise;lev[96:108]=.02+.30*rise*(.3+har[:12]);lev[108]=.03+.55*loud**1.5+1.3*rise;mean=(s.area*lev[:,None]).sum(0)*s.sun*14
         pane=(np.exp(s.col[:,0])*.7+np.exp(s.col[:,1])*.3)*(lev*.8)[:,None]*s.sun;lc=f32(np.r_[s.at.ravel(),pane.ravel()]);night=np.array([.010,.019,.040])
-        cam=f32(np.r_[C,x,y,z,f,s.u,s.cx,s.cy,s.sun*1.5,sl,fog*mix(1.15,.92,rise)*mix(1.7,1.,ss(.35,.9,far)),np.array([.0018,.0034,.0075])*(.5+fog),FLOOR,.085,night,2.2+6*rise,T-s.a,mean,rise,1.,.5])
+        cam=f32(np.r_[C,x,y,z,f,s.u*k,W/2,H_/2,s.sun*1.5,sl,fog*mix(1.15,.92,rise)*mix(1.7,1.,ss(.35,.9,far)),np.array([.0018,.0034,.0075])*(.5+fog),FLOOR,.085,night,2.2+6*rise,T-s.a,mean,rise,1.,.5])
         C_.through(P(f32(lev)),P(f32(s.sun)));C_.shafts(F_(E[0]),F_(E[1]),F_(.013))
-        sw,sh=(s.W//16+2,s.H_//16+2);m=clouds(sw,sh,2.6,at=(s.tile[0]+.05*T,s.tile[1]-.03*T),z=T*.06,octaves=4);m=f32(np.clip(.85+.50*m,.12,2.))
-        o=np.empty((s.H_,s.W,3),np.float32);C_.paint(P(o),s.W,s.H_,P(cam),P(f32(lev)),P(f32(s.col)),P(lc),len(PIERS),P(PIERS),P(m),sw,sh)
+        sw,sh=(W//16+2,H_//16+2);m=clouds(sw,sh,2.6,at=(s.tile[0]+.05*T,s.tile[1]-.03*T),z=T*.06,octaves=4);m=f32(np.clip(.85+.50*m,.12,2.))
+        o=np.empty((H_,W,3),np.float32);C_.paint(P(o),W,H_,P(cam),P(f32(lev)),P(f32(s.col)),P(lc),len(PIERS),P(PIERS),P(m),sw,sh)
+        if small:return o
         cam[C_dust]=(.55+1.3*H.swell('snap',T,.10,.30,.15)+.9*H.swell('high',T,.08,.20,.1))*fog*.9*s.how.get('dust',1.);C_.motes(P(o),s.W,s.H_,P(cam),420,P(s.motes),F_(.10),7);return o
-    def eye_at(s,T):u=s.sunrise(T);down=max([ss(a,a+.42*(b-a),T)*(1-ss(b-.42*(b-a),b,T)) for a,b,k in s.visits if k=='floor' and a<T<b] or [0.]);e=1+down*mix(1.1,.45,u);return {**s.eye,'toe':mix(.010,.030,u) if T<s.big else mix(.03,.014,ss(0,1,(T-s.big)/max((s.b-s.big)*.8,3.))),'ex':e*(mix(1.25,1.08,u) if T<s.big else mix(1.08,1.45,ss(0,1,(T-s.big)/min(max((s.b-s.big)*.8,3.),30.))))}
+    def eye_at(s,T):
+        """the eye gets used to the dark: where little of the glass is lit for some seconds it opens, and it is as before when the sun comes"""
+        e=s.look_(T);w=0.;v=0.
+        for k in range(math.ceil(T-5),math.floor(T+5)+1):
+            if k not in s.dark:t=min(max(k,s.a),s.b);s.dark[k]=float(np.sqrt(np.minimum(lum(s.light(t,36))*s.look_(t)['ex'],1.)).mean())
+            q=(1-((k-T)/5)**2)**2;w+=q;v+=q*s.dark[k]
+        return {**e,'ex':e['ex']*min(max(.178*w/v,1.)**1.1,2.)}
+    def look_(s,T):u=s.sunrise(T);down=max([ss(a,a+.42*(b-a),T)*(1-ss(b-.42*(b-a),b,T)) for a,b,k in s.visits if k=='floor' and a<T<b] or [0.]);e=1+down*mix(1.1,.45,u);return {**s.eye,'toe':mix(.010,.030,u) if T<s.big else mix(.03,.014,ss(0,1,(T-s.big)/max((s.b-s.big)*.8,3.))),'ex':e*(mix(1.25,1.08,u) if T<s.big else mix(1.08,1.45,ss(0,1,(T-s.big)/min(max((s.b-s.big)*.8,3.),30.))))}
 PIECE=Window

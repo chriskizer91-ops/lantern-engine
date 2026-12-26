@@ -114,7 +114,7 @@ class Piece:
     def rehearse(s,until=None,say=None):
         """pieces inside this piece (something reflected, something in the sky) may have a memory of their own"""
         for g in list(vars(s).values()):isinstance(g,Piece) and g.rehearse(until,say)
-    def picture(s,T,**k):return develop(s.light(T),**{**s.eye_at(T),'seed':round(T*FPS),**k})
+    def picture(s,T,**k):T=float(T);return develop(s.light(T),**{**s.eye_at(T),'seed':round(T*FPS),**k})
     def grid(s):
         """x and y of every pixel, 0 in the middle, 1 at the nearer edge, y up"""
         return np.meshgrid((np.arange(s.W,dtype=np.float32)+.5-s.cx)/s.u,-(np.arange(s.H_,dtype=np.float32)+.5-s.cy)/s.u)

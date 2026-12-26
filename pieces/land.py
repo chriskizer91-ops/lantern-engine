@@ -52,7 +52,8 @@ class Land(Piece):
         ons=np.unique(np.round([n[0] for n in H.notes],2)) if H.notes else np.zeros(1);gap=np.clip(np.median(np.diff(ons)[np.diff(ons)>.06]) if len(ons)>8 else .4,.22,.6)
         s.v=w.get('speed',1.)*np.clip(.5/gap,1.15,1.9);v=s.v*(.82+.36*np.clip(p,0,1)+.05*np.sin(t*.37)+.04*np.sin(t*.83+1));s.z=np.cumsum(v)*.1;s.z-=np.interp(s.a,t,s.z)
         # the sun comes up when the music opens: where the next bars hold most more than the last ones
-        A=H.A.sum(0)*np.minimum(H.loud_[:H.A.shape[1]],1.) if H.A.shape[1]<=len(H.loud_) else H.A.sum(0);n=max(int(1.5*one*50),20);c=np.cumsum(np.pad(A,(n,n)));i=np.arange(len(A));g=(c[(i+2*n-1).clip(0,len(c)-1)]-2*c[i+n-1]+c[(i-1).clip(0)])/n;L=s.b-s.a;x=np.arange(len(g))/50;m=(x>s.a+.22*L)&(x<max(s.big-.12*L,s.a+.3*L));s.rise=float(x[m][np.argmax(g[m]*(1-.3*np.abs(x[m]-s.a-.5*L)/L))]) if m.any() else s.a+.4*L
+        A=H.A.sum(0)*np.minimum(H.loud_[:H.A.shape[1]],1.) if H.A.shape[1]<=len(H.loud_) else H.A.sum(0);n=max(int(1.5*one*50),20);c=np.cumsum(np.pad(A,(n,n)));i=np.arange(len(A));g=(c[(i+2*n-1).clip(0,len(c)-1)]-2*c[i+n-1]+c[(i-1).clip(0)])/n;L=s.b-s.a;x=np.arange(len(g))/50;D=max(s.big-s.a,.1);m=(x>s.a+min(.22*L,.45*D))&(x<min(max(s.big-.12*L,s.a+.3*L),s.big-.15*D));s.rise=float(x[m][np.argmax(g[m]*(1-.3*np.abs(x[m]-s.a-.5*L)/L))]) if m.any() else s.a+.6*D
+        s.noon=max(s.big,s.rise+min(.28*L,10.))                          # always after the sunrise, and never in a hurry, however early the biggest moment comes
         # which key lies where.  the valley runs between the low and the high ones
         k=np.array([n[2] for n in H.notes if H.a-4<n[0]<H.b+4] or [48,60,72],float);a,b=np.percentile(k,3),np.percentile(k,97);a,b=min(a,(a+b)/2-14),max(b,(a+b)/2+14);h=np.histogram(k,np.arange(20,110))[0].astype(float);h=gf(h,2.);c=np.arange(20,109)+.5;m=(c>a+.30*(b-a))&(c<a+.68*(b-a));s.kv=float(c[m][np.argmin(h[m]+1e-3*np.abs(c[m]-(a+b)/2))])
         s.D=5.6*tall**.35;s.f=s.u*(2.15 if tall==1 else 2.0);half=min(s.W/2/s.f,1.)*s.D;s.gap=min(.2*half,.62);s.kx=(1.42*half-2*s.gap)/(b-a);s.mid=((a+b)/2-s.kv)*s.kx
@@ -99,8 +100,8 @@ class Land(Piece):
     # ── what the light is doing
     def sun(s,T):
         """(how high, which way) the sun stands, in degrees.  dawn at the start, gold at the biggest moment, evening if there is time for it"""
-        B=s.big;R=s.rise;rest=s.b-B
-        if T<R:u=(T-s.a)/max(R-s.a,.1);return -7+7.4*u**1.15,-20-10*u
+        B=s.noon;R=s.rise;rest=max(s.b-B,3.)
+        if T<R:u=max(T-s.a,0)/max(R-s.a,.1);return .4-7.4*min((R-s.a)/3,1)*(1-u**1.15),-20-10*u
         if T<B:u=(T-R)/max(B-R,.1);return .4+16*(1-(1-u)**1.8),-30-46*ss(0,1,u)*.5-23*u
         late=min(max((rest-14)/30,0),1);u=(T-B)/max(rest,1e-3);return 16.4+(3*math.sin(math.pi*min(u*1.1,1))-19.5*ss(.25,1.,u))*late+3*(1-late)*u,-76+(6+50*late)*u
     def cam(s,T):
@@ -148,7 +149,7 @@ class Land(Piece):
         for (t,d,k,v),(z,x,y,g) in s.S:
             u=T-t
             if g<.85 or not 0<u<5 or y[0]<.62:continue
-            a=w*min(v,1.1)*ss(.40,.95,float(np.interp(t,s.t,s.p)))*ss(0,.3,u)*math.exp(-u/1.5)*ss(5,3.5,u)*ss(.62,.85,y[0])*(1. if g>1.2 else .6)
+            a=w*min(v,1.1)*ss(.40,.95,float(np.interp(t,s.t,s.p)))*ss(0,.3,u)*math.exp(-u/1.5)*ss(5,3.5,u)*ss(.62,.85,y[0])*(1. if g>1.2 else .6)*ss(.30,.12,max(s.top(x[0]-.55,z[0]),s.top(x[0]+.55,z[0]))-y[0])     # only off summits, never from the middle of a slope
             if a>.01:o.append((x[0],y[0]+.01,z[0],1.05*(.7+.5*a),.24,a*1.25,u,(t*7.31+k*.17)%9))
         return f32(sorted(o,key=lambda q:-q[2])).reshape(-1,8)
     def top(s,x,z):

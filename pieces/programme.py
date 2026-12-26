@@ -20,8 +20,8 @@ SIZE=dict(wide=(1920,1080),square=(1080,1080),tall=(1080,1920));DRAFT=dict(wide=
 def melt(A,B,u,**_):u=ss(0,1,u);return A*(1-u)+B*u
 def dark(A,B,u,**_):return A*(1-ss(0,.48,u))**2 if u<.5 else B*ss(.52,1,u)**2
 def bright(A,B,u,**_):
-    """A drowns in its own light, B comes out of it.  slow, so it is a sunrise and not a flash"""
-    k=math.sin(math.pi*min(max(u,0),1))**2;m=ss(.3,.7,u);X=A*(1-m)+B*m;g=cv2.GaussianBlur(cv2.resize(X,(48,27),interpolation=cv2.INTER_AREA),(0,0),7);return X*(1+1.5*k)+cv2.resize(g,(A.shape[1],A.shape[0]),interpolation=cv2.INTER_CUBIC)*2.5*k
+    """A drowns in its own light, whitest exactly on the change, and B comes out of it.  slow, so it is a sunrise and not a flash"""
+    k=math.sin(math.pi*min(max(u,0),1))**2;m=ss(.50,.64,u);X=A*(1-m)+B*m;g=cv2.GaussianBlur(cv2.resize(X,(48,27),interpolation=cv2.INTER_AREA),(0,0),7);return X*(1+1.5*k)+cv2.resize(g,(A.shape[1],A.shape[0]),interpolation=cv2.INTER_CUBIC)*2.5*k
 def _edge(A,B,d,w,col):
     """B where d<0, A where d>0, and a rim of light between"""
     m=np.clip(.5-d/w,0,1);m=(m*m*(3-2*m))[...,None];r=np.exp(-(d/(w*.8))**2)[...,None];return A*(1-m)+B*m+r*col
@@ -38,6 +38,7 @@ JOINS=dict(melt=melt,dark=dark,bright=bright,iris=iris,sweep=sweep,dust=dust,cut
 EYE=dict(ex=1.,bloom=.10,sat=1.,toe=.012,grain=.010,vig=.18)
 class Programme:
     """acts: [dict(piece='sand', a=0, b=30, join='melt', over=1.5, title='…', how={…})].  to the renderer this is a film like any other.
+    open=2: the piece begins twice as bright as it is, and settles over a few seconds.   letters=120: how large the title is, y=.8 how low
     stage=[0,200]: the piece believes it is on stage for that long, though only a..b is shown; so it can leave and come back further on in its own story"""
     def __init__(s,H,acts,W=OW,H_=OH,seed=7,fps=FPS,fade=(.6,1.6)):
         s.H=H;s.W,s.H_=W,H_;s.fps=fps;s.seed=seed;s.fade=fade;s.acts=[dict(q) for q in sorted(acts,key=lambda q:q['a'])];s.first=s.acts[0]['a'];s.total=s.acts[-1]['b'];s.live={}
@@ -55,15 +56,16 @@ class Programme:
         i=max([k for k,q in enumerate(s.acts) if q['a']<=T+1e-6] or [0]);q=s.acts[i];j=None
         if q['over'] and T<q['a']+q['over']/2:j=i;i-=1
         elif i+1<len(s.acts) and T>s.acts[i+1]['a']-s.acts[i+1]['over']/2:j=i+1
-        A=s.act(i);L=A.light(T);e={**EYE,**A.eye_at(T)}
+        T=float(T);lit=lambda i,L:L*(1+(s.acts[i]['open']-1)*math.exp(-max(T-s.acts[i]['a'],0)/2.2)) if s.acts[i].get('open') else L
+        A=s.act(i);L=lit(i,A.light(T));e={**EYE,**A.eye_at(T)}
         if j is not None:
-            B=s.act(j);M=B.light(T);g={**EYE,**B.eye_at(T)};n=s.acts[j];u=(T-(n['a']-n['over']/2))/n['over'];L=JOINS[n['join']](L*e.pop('ex'),M*g.pop('ex'),u,seed=j);w=ss(.2,.8,u);e={k:mix(v,g[k],w) for k,v in e.items()};e['ex']=1.
+            B=s.act(j);M=lit(j,B.light(T));g={**EYE,**B.eye_at(T)};n=s.acts[j];u=(T-(n['a']-n['over']/2))/n['over'];L=JOINS[n['join']](L*e.pop('ex'),M*g.pop('ex'),u,seed=j);w=ss(.2,.8,u);e={k:mix(v,g[k],w) for k,v in e.items()};e['ex']=1.
         for q in s.acts:
             if q.get('title') and q['on']<=T<q['a']+7:
                 t0=q['a']+q['over']/2+.3;al=ss(t0,t0+1.1,T)*(1-ss(t0+3.6,t0+5.,T))
                 if al>0:
                     k=('words',q['title'],q.get('by'))
-                    if k not in s.live:m=words(s.W,s.H_,[(q['title'],'cg500',86,.025)]+([(q['by'],'cg500i',46,.012)] if q.get('by') else []),q.get('y',.80));sh=cv2.GaussianBlur(m,(0,0),s.W/70);s.live[k]=(m[...,None],np.clip(sh*3.2,0,.72)[...,None])
+                    if k not in s.live:m=words(s.W,s.H_,[(q['title'],'cg500',q.get('letters',86),.025)]+([(q['by'],'cg500i',46,.012)] if q.get('by') else []),q.get('y',.80));sh=cv2.GaussianBlur(m,(0,0),s.W/70);s.live[k]=(m[...,None],np.clip(sh*3.2,0,.72)[...,None])
                     m,sh=s.live[k];L=L*(1-sh*al)*(1-m*al)+m*al*np.array(q.get('ink',(1.,.93,.80)),np.float32)*.95/e['ex']
         return L,e
     def picture(s,T):

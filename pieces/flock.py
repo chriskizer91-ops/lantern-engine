@@ -141,11 +141,11 @@ class Flock(Remembers):
         far=np.array([np.median(key[np.abs(t-x)<6]) for x in t]);up=np.array([np.percentile(key[np.abs(t-x)<14],86) for x in t]);s.call=[(x,k_-f) for x,k_,f,u_ in zip(t,key,far,up) if k_>=max(f+6,u_-3) and k_>=70];s.call=[(x[0],x[1]) for x in apart(s.call,.28)]
         ld=np.array([H.loud(x,.5) for x in g[::6]]);pw=np.array([H.power(x) for x in g[::6]]);z=np.interp(g,g[::6],ld);q=np.percentile(z,(10,90));s.ld=gf(np.clip((z-q[0])/max(q[1]-q[0],.15),0,1),14);s.pw=gf(np.interp(g,g[::6],pw),20)
         # the biggest moment, but late enough to have been waited for and early enough to be followed by an end
-        a_,b_=s.a+.50*dur,s.a+.76*dur;x=H.biggest();h=[q for q in np.concatenate([H.hits['low'],H.hits['snap']]) if a_<=q[0]<=b_]
+        a_,b_=s.a+.35*dur,s.b-min(.24*dur,8.);x=H.biggest();h=[q for q in np.concatenate([H.hits['low'],H.hits['snap']]) if a_<=q[0]<=b_]
         s.peak=x if a_<=x<=b_ else max(h,key=lambda q:min(q[1],1.2)*.6+1.2*s.at(s.pw,q[0]+.5)+.5*s.at(s.mel,q[0]+.3)+.3*(q[0]-a_)/(b_-a_))[0] if len(h) else (a_+b_)/2
         # on a long stage it is half shown a few times before, never whole
         h=[(float(q[0]),float(min(q[1],1.2)*.6+1.2*s.at(s.pw,q[0]+.5)+.4*s.at(s.ld,q[0]+.3))) for q in H.hits['low'] if s.a+max(9.,.12*dur)<q[0]<s.peak-22];s.hint=np.array([(t_,.30+.22*(t_-s.a)/(s.peak-s.a)) for t_,_ in apart(h,24.)] or [(-99.,0.)])
-        s.open_=min(max(.15*dur,1.9),10.);hold=min(max(.045*dur-1.05,-.4),11.);rest=s.b-s.peak-hold;s.fall=min(max(.45*rest,1.8),6.);s.spread=min(max(rest-s.fall-min(.13*rest,4.),.5),20.);end=min(.13*rest,5.);s.pour=max(s.peak+hold,s.b-end-s.spread-s.fall);s.hold=hold
+        s.open_=min(max(.15*dur,1.9),10.);hold=min(max(.045*dur-1.05,-.4),11.,.35*(s.b-s.peak));rest=s.b-s.peak-hold;s.fall=min(max(.45*rest,1.8),6.);s.spread=min(max(rest-s.fall-min(.13*rest,4.),.5),20.);end=min(.13*rest,5.);s.pour=max(s.peak+hold,s.b-end-s.spread-s.fall);s.hold=hold
     def at(s,c,T):return np.interp(T,s.g,c)
     def grow(s,T):
         """how much of the flock is there, 0..1"""
@@ -236,7 +236,7 @@ class Flock(Remembers):
         L=np.empty((s.H_,s.W,3),np.float32);t=np.ones((s.H_,s.W),np.float32);late=s.how.get('late',s.dusk(T));c=s.heaven(L,T,late)
         d=(rgb('#7a5148' if s.how.get('sky','rose')=='rose' else '#6e6168')*(1-late)+rgb('#2a2230')*late);L[s.fy:s.hy]+=(L[s.fy:s.hy]*.18+d*.8-L[s.fy:s.hy])*s.far_
         w=s.waves(T);V=f32([s.cx,s.hy,s.f,s.hc,5,0,s.u,.32/FPS]);C.birds(P(t),s.W,s.H_,s.many,P(q['p']),P(q['v']),P(q['up']),P(q['see']),P(s.M_),F_(T-s.a+20),P(V),len(w),P(w),F_(s.how.get('span',.54)),F_(0.));s.shadow=t
-        st=s.how.get('star',1.)*ss(s.pour+.50*(s.b-s.pour),s.b-.05*(s.b-s.a),T)
+        st=s.how.get('star',1.)*ss(s.pour+.50*(s.b-s.pour),s.b-min(.05*(s.b-s.a),.30*(s.b-s.pour)),T)
         if st>0:x,y=s.star;k=st*(1+.12*math.sin(T*2.1)+.08*math.sin(T*3.7+1));dots(L,[[x,y,.0026*s.u,2.6*k,2.5*k,2.3*k],[x,y,.011*s.u,.10*k,.10*k,.11*k],[x,y,.05*s.u,.012*k,.013*k,.016*k]])
         s.lake(L,t,T,c);ink=rgb('#0d0a0f')*(1-.5*late);L*=t[...,None];L+=ink*(1-t[...,None])
         # one or two that pass close by, too near to be sharp

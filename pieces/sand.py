@@ -63,7 +63,7 @@ class Sand(Remembers):
     def start(s):
         r=s.R=np.random.default_rng(s.seed);n=s.N;m2=1024;g=s.strewn().ravel();k=np.sort(np.searchsorted(np.cumsum(g)/g.sum(),r.random(n)));p=(np.stack([k%m2,k//m2],1)+r.random((n,2)))/m2   # strewn by hand: thick here, thin there
         if s.round:q=np.sqrt(r.random(n));a=np.sort(r.random(n))*TAU;p=np.stack([.5+.497*q*np.cos(a),.5+.497*q*np.sin(a)],1)
-        return dict(p=(np.clip(p,.001,.999)*65535).astype(np.uint16),j=np.zeros(n,np.uint16),c=np.zeros(HI-LO+1,np.float32),v=np.zeros(2,np.float32))
+        return dict(p=(np.clip(p,.001,.999)*65535).astype(np.uint16),j=np.zeros(n,np.uint16),c=np.zeros(HI-LO+1,np.float32),e=np.zeros(HI-LO+1,np.float32),v=np.zeros(2,np.float32))
     def field(s,q):
         """where to run to, from everywhere on the plate"""
         k=q['c'].tobytes()
@@ -71,7 +71,8 @@ class Sand(Remembers):
         W=s.swing(q['c'].astype(float)+1e-9*(np.arange(HI-LO+1)==20));F=np.empty((G,G,4),np.float32);o=np.array([s.N*4.9e-9*(s.Rg/.001)**3,0,0],np.float32);C_.field(P(W),G,P(F),P(o));s._k,s._f=k,(F,o);return F,o
     def step(s,q,T,dt):
         v=s.H.keys(T)[LO:HI+1].astype(float);t=v**1.5*(.35+.65*v/(v.max()+1e-6));tk,tv=s.H.tune(T);t*=1+.8*tv*np.exp(-.5*((np.arange(LO,HI+1)-tk)/.6)**2)
-        pw=ss(.45,.95,s.H.power(T))*.55;t[12:]+=pw*t[:-12].copy();c=q['c'];U=s.field(q)[0][...,3].copy();c+=(t-c)*np.where(t>c,1-math.exp(-dt/.07),1-math.exp(-dt/.16))
+        pw=ss(.45,.95,s.H.power(T))*.55;t[12:]+=pw*t[:-12].copy();c,e=q['c'],q['e'];U=s.field(q)[0][...,3].copy()
+        w=.05*mix(2.6,1.,s.wide(T));e+=(t-e)*np.where(t>e,1-math.exp(-dt/w),1-math.exp(-dt/w/2.8));c+=(e-c)*(1-math.exp(-dt/w))                    # the figure sets off softly and arrives softly.  close by, where a ridge fills the picture, it takes its time: a trill must not shake it
         a=float(np.sqrt((v*v).sum()));a=min(a/.5,1.)**.6*(.55+.6*min(s.H.loud(T),1.));q['v'][0]+=(a-q['v'][0])*(1-math.exp(-dt/.06));act=float(q['v'][0]);act=act if act>.02 else 0.
         F,o=s.field(q);h=s.throw;i0,i1=np.searchsorted(h[:,0],[T-dt,T],side='right');lam=1/max(float(o[2]),1.);k=mix(.72,1,s.wide(T))
         p=f32([dt,act,float(o[0]),7.5*k,1.86*lam*mix(.8,1,s.wide(T)),GRAV,(15*lam+.15)*k,s.round,1.8,.05,.55,.26]);D=np.empty((128,128,4),np.float32);C_.slope(s.N,P(q['p']),128,F_(4.9e-9*(s.Rg/.001)**3/(2/128)**2),P(D));C_.step(s.N,P(q['p']),P(q['j']),P(F),P(U),G,P(D),128,round((T-s.a)*FPS),ct.c_uint32(s.seed*7919),P(p),int(i0),int(i1),P(h),F_(T))

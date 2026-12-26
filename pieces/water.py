@@ -50,7 +50,7 @@ class Water(Piece):
         d=max(s.b-s.a,1e-3);s.top=min(max(H.far(H.biggest()),.35),.84);s.top=min(s.top,max(1-5/d,.45));s.end=1-max(min(1.6/d,.3*(1-s.top)),.08*(1-s.top))
         s.way=s.path();s.mx=0.;N=[n for n in H.notes if s.a-.02<=n[0]<s.b+1.];key=np.array([n[2] for n in N] or [48,72]);lo,hi=np.percentile(key,[2,98]);m=(lo+hi)/2;r=max((hi-lo)/2,10.);s.where=lambda k:min(max((k-m)/r,-1.12),1.12)
         s.D=s.drops(N,R);tune=[d['X'] for d in s.D if d['who']=='tune'];at=w('moon',None);s.mx=float(at) if at is not None else min(max(.62*float(np.median(tune) if tune else .3),-.40),.40)
-        s.swells(N);s.night(R);s.other=None
+        s.great(R);s.swells(N);s.night(R);s.other=None
         if w('above','night')!='night':
             s.ph=int(round(.62*s.H_));s.way=s.path(True);s.other=make(w('above','night'),H,s.W,s.ph,s.a,s.b,s.seed,**w('above_how',{}));s.off=np.zeros(64,np.int64);s.pic=np.empty(s.C.rip_size(s.W,s.ph,P(s.off)),np.float32)
     # ── the story
@@ -59,15 +59,16 @@ class Water(Piece):
     def path(s,piece=False):
         """the way of the eye through the piece, as smooth curves: horizon (share of the height, from the top), height of the eye, the moon's height, how wide open the eye is"""
         from scipy.interpolate import PchipInterpolator as Way
-        t=s.top;left=ss(3,12,(1-t)*(s.b-s.a));tall=s.H_>s.W*1.2;f=[-.2,0,.5*t,t,s.end,1.3];hy=(-.11,-.10,-.05,.05,.37,.37) if tall else (-.31,-.30,-.22,-.03-.09*left,.335,.335);v0=s.H_*(1-hy[1])/s.f+.18;v1=s.H_*(.52-hy[3])/s.f
+        t=s.top;q=min(15/max(s.b-s.a,1e-3),.24*t);m=t+.3*(1-t);s.pace=Way([-1,0,q,t,m,2],[-1,0,.24*t,t,m,2])                               # however long the song, the moon does not stay out of sight for more than about a quarter of a minute
+        left=ss(3,12,(1-t)*(s.b-s.a));tall=s.H_>s.W*1.2;f=[-.2,0,.5*t,t,s.end,1.3];hy=(-.11,-.10,-.05,.05,.37,.37) if tall else (-.31,-.30,-.22,-.03-.09*left,.335,.335);v0=s.H_*(1-hy[1])/s.f+.18;v1=s.H_*(.52-hy[3])/s.f
         if piece:hy=(.05,.05,.08,.16,.46,.46)                               # another piece stands there: first only its mirror image, at the end both
-        return [Way(f,q) for q in(hy,(1.6,1.6,1.75,1.85,.95,.95),(v0+.05,v0,mix(v0,v1,.60),v1,.118,.118),(3.4,3.3,2.8,1.9,1.05,1.05) if piece else (4.8,4.7,3.8,2.4,1.05,1.05))]
+        return [Way(f,q) for q in(hy,(1.6,1.6,1.75,1.85,.95,.95),(v0+.05,v0,mix(v0,v1,.60),v1,.118,.118),(3.4,3.3,2.8,1.9,1.05,1.05) if piece else (6.6,6.5,4.9,2.4,1.05,1.05))]
     def eye_on(s,T):
         """horizon (pixels from the top), height of the eye, how far it has glided, the moon"""
-        f=s.H.far(T);hy,h,v=(float(w(f)) for w in s.way[:3]);return hy*s.H_,h,.035*(T-s.a),((s.mx-.22*np.sign(s.mx or 1)*(1-ss(0,1,f/s.top)))*s.half,v)
+        f=s.H.far(T);g=s.pace(f);hy,h,v=(float(w(g)) for w in s.way[:3]);return hy*s.H_,h,.035*(T-s.a),((s.mx-.22*np.sign(s.mx or 1)*(1-ss(0,1,f/s.top)))*s.half,v)
     def eye_at(s,T):
         if s.other is not None:e=s.other.eye_at(T);return {**s.eye,'toe':.006,**{k:e[k] for k in('sat','vig') if k in e},'ex':1.}
-        return {**s.eye,'ex':float(s.way[3](s.H.far(T))),'bloom':mix(.26,.15,ss(s.top,1,s.H.far(T)))}
+        return {**s.eye,'ex':float(s.way[3](s.pace(s.H.far(T)))),'bloom':mix(.26,.15,ss(s.top,1,s.H.far(T)))}
     # ── who falls where
     def drops(s,N,R):
         """every note, turned into a drop: where, how strong, how wide its rings are, how long they live"""
@@ -85,6 +86,12 @@ class Water(Piece):
                 x_=.80*x*s.half*z;o.append(dict(t=t,X=.80*x,x=x_,z=z+cam,A=A,L=L,k0=k0,w0=w0,crown=[(t+a,x_+r_*math.cos(b),r_*math.sin(b)) for a,b,r_ in ((.24+.34*R.random()**1.2,TAU*R.random(),.22+.75*R.random()) for _ in range(int(round(10*ss(.30,1.,g)*(1-still)*v*L_**2*(1. if who!='chord' else .45)))))],go=speed*2.6,least=.0015*(1+max(crowd-10,0)/7),bank=max(1.02*s.half*z,1.2),who=who,v=v,key=key))
             i=j
         return o
+    def great(s,R):
+        """the drop of the biggest moment itself.  in a real recording that is mostly a drum without a note, and nothing would fall there that is larger than the rest"""
+        t=s.H.biggest();q=max([v for k in('low','snap') for a,v in s.H.hits[k] if abs(a-t)<.05] or [0.])
+        if abs(s.H.far(t)-s.top)>.01 or q<.2:return
+        hy,h,cam,m=s.eye_on(t);hy0=max(hy,0.);z=h*s.f/(hy0+(s.H_-hy0)*.56-hy);x=.8*m[0]*z;k0=TAU/(.52*(z/4.2)**.6);go=.80
+        s.D.append(dict(t=t,X=x/s.half/z,x=x,z=z+cam,A=.55*mix(.5,1.,min(q,1.))*s.wish['rings'],L=8.*s.wish['life'],k0=k0,w0=go*k0/1.5,crown=[(t+a,x+r_*math.cos(b),r_*math.sin(b)) for a,b,r_ in ((.24+.34*R.random()**1.2,TAU*R.random(),.25+.9*R.random()) for _ in range(12))],go=go*2.6,least=.0015,bank=max(1.02*s.half*z,1.2),who='tune',v=1.3,key=48))
     def swells(s,N):
         """long waves: from every deep note, and from deep drums that have no note of their own"""
         q=[(d['t'],d['x'],d['z'],d['v']) for d in s.D if d['who']=='bass'];t=np.array([a[0] for a in q] or [-99.])
@@ -143,8 +150,8 @@ class Water(Piece):
             full=ss(.45*s.top,s.top,f)*(1-ss(s.top,mix(s.top,s.end,.85),f));mk=mix(.5,1.,ss(0,s.top,f))+.6*full;c=s.sky_c.copy();c[3]*=1+2.1*full;c[4]*=1+1.4*full;s.C.soft(P(s.lev[0]),s.nu,s.nv,F_(s.u0),F_(s.du),F_(s.du),F_(moon[0]),F_(moon[1]),F_(mk),P(c),F_(thin),F_(3.7+.010*(T-s.a)+s.seed*1.7),F_(.012*(T-s.a)))
             for a,b in zip(s.lev,s.lev[1:]):s.C.halve(P(a),s.nu,a.shape[0],4,P(b))
         else:
-            o=s.other;L=o.draw(o.reach(max(round((T-o.a)*FPS),0),keep=True),T) if o.memory else o.light(T);L=f32(L*o.eye_at(T).get('ex',1.));s.open=1+(float(s.way[3](f))-1)/(1+7*float(lum(L[::8,::8]).mean()));s.C.rip(P(L),s.W,s.ph,P(s.pic),P(s.off));S.pic=P(s.pic);S.poff=P(s.off)
-        S.nu,S.nv,S.nl=s.nu,s.nv,len(s.lev);S.soft=(ct.c_void_p*8)(*[a.ctypes.data for a in s.lev]);S.u0,S.du,S.dv=s.u0,s.du,s.du;S.ns=s.shore.shape[1];S.nsl=s.nsl;S.shore=P(s.shore);S.su0=s.sx0;S.sdu=s.sdu;S.sc=P(s.sc);S.mu,S.mv=moon;S.mr=.115/3.2*s.wish['size'];s.shine=s.mc*mix(1.8,1.,ss(s.top,mix(s.top,s.end,.7),f));S.mc=P(s.shine);S.chord=P(s.chord);S.mtex=P(s.face);S.nw=len(s.lamps);S.lamps=P(s.lamps);S.pw,S.ph=s.W,getattr(s,'ph',0);S.pf=s.f;S.pcx=s.cx;return S
+            o=s.other;L=o.draw(o.reach(max(round((T-o.a)*FPS),0),keep=True),T) if o.memory else o.light(T);L=f32(L*o.eye_at(T).get('ex',1.));s.open=1+(float(s.way[3](s.pace(f)))-1)/(1+7*float(lum(L[::8,::8]).mean()));s.C.rip(P(L),s.W,s.ph,P(s.pic),P(s.off));S.pic=P(s.pic);S.poff=P(s.off)
+        S.nu,S.nv,S.nl=s.nu,s.nv,len(s.lev);S.soft=(ct.c_void_p*8)(*[a.ctypes.data for a in s.lev]);S.u0,S.du,S.dv=s.u0,s.du,s.du;S.ns=s.shore.shape[1];S.nsl=s.nsl;S.shore=P(s.shore);S.su0=s.sx0;S.sdu=s.sdu;S.sc=P(s.sc);S.mu,S.mv=moon;S.mr=.115/3.2*s.wish['size'];s.shine=f32(s.mc*mix(1.8,1.,ss(s.top,mix(s.top,s.end,.7),f)));S.mc=P(s.shine);S.chord=P(s.chord);S.mtex=P(s.face);S.nw=len(s.lamps);S.lamps=P(s.lamps);S.pw,S.ph=s.W,getattr(s,'ph',0);S.pf=s.f;S.pcx=s.cx;return S
     # ── what falls
     G=5.2;V=5.6                                       # how it falls: from rest, faster and faster, V arms a second when it lands
     def fall(s,L,T,hy,h,cam,UV):

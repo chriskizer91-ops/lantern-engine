@@ -50,7 +50,7 @@ void step(int N,uint16_t*P,uint16_t*J,const float*F,const float*U,int G,const fl
             EACH{float X=CL(x[k]*GD-.5f,0,GD-1.001f),Y=CL(y[k]*GD-.5f,0,GD-1.001f);int a=(int)X,b=(int)Y,i=4*(b*GD+a),j=i+4*GD;X-=a;Y-=b;float A=(1-X)*(1-Y),B=X*(1-Y),C=(1-X)*Y,E=X*Y;g0[k]=D[i]*A+D[i+4]*B+D[j]*C+D[j+4]*E;g1[k]=D[i+1]*A+D[i+5]*B+D[j+1]*C+D[j+5]*E;g2[k]=D[i+2]*A+D[i+6]*B+D[j+2]*C+D[j+6]*E;}
             EACH{float l=sqrtf(f0[k]*f0[k]+f1[k]*f1[k])+1e-6f,si=f3[k]<0?-1.f:1.f,d=f3[k]*si*l,s=wide*rest(f01(h[k])),own=.45f+1.1f*f01(h2[k]),nx=f0[k]/l,ny=f1[k]/l;
                 float v=(s-d)*rate*own*act;v=d<s?v*.35f:v;v=(v<-vmax?-vmax:v>vmax?vmax:v)*si;                                       /* home, the quicker the further away */
-                float u_=f4[k]/dt,au=fabsf(u_);v-=u_*(1-sm(.12f,.35f,au))*(1-sm(wide,wide*3,d))*l;                                  /* when the line itself wanders, the ridge goes with it */
+                float u_=f4[k]/dt,au=fabsf(u_);v-=CL(u_,-.16f,.16f)*(1-sm(.4f,1.2f,au))*(1-sm(wide,wide*3,d))*l;                       /* when the line itself wanders, the ridge goes with it, up to a pace: never by fits and starts */
                 float gn=g0[k]*nx+g1[k]*ny,ox=-(g0[k]-gn*nx)*Dt-gn*nx*Dn,oy=-(g1[k]-gn*ny)*Dt-gn*ny*Dn,om=Dc/(Dc+sqrtf(ox*ox+oy*oy))*act*(.5f+own*.5f);   /* downhill, mostly along the ridge */
                 float gs=sqrtf(g0[k]*g0[k]+g1[k]*g1[k]),crowd=act*Dj*(sm(.0042f,.0080f,g2[k])+sm(.095f,.17f,gs)),a=jit*act*f2[k]*fminf(f2[k]*1.5f,1.1f)*own+crowd;   /* thrown about where it shakes; and where too many lie in one place they jostle each other apart */
                 int kn=now+(h2[k]>>16&3),q=kn>>2,A=(h[k]>>8)+q*3919&8191,B=A+3919&8191;float u=(kn&3)*.25f+.125f;
