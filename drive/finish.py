@@ -1,0 +1,76 @@
+"""Pictures + song -> film.   python3 drive/finish.py out/apesanteur song.mp3 [--phone] [--part 0:20]
+Reads show.json (written by render.js from the film's own K.WORDS): the title, the credit, the silences.
+In a silence the black bars close in; on the drop they are open again."""
+import sys,os,json,subprocess,argparse
+from multiprocessing import Pool
+import numpy as np
+from PIL import Image,ImageDraw,ImageFont
+P=argparse.ArgumentParser();P.add_argument('dir');P.add_argument('song');P.add_argument('--phone',action='store_true');P.add_argument('--part');P.add_argument('--crf',type=int,default=17);P.add_argument('--name')
+HERE=os.path.dirname(os.path.abspath(__file__));FPS=30
+ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(min(1,max(0,(x-a)/(b-a))))
+def face(weight,size):
+    """a broad modern letter if this machine has one, else Lantern's own"""
+    for n in (f'/usr/share/fonts/opentype/inter/InterDisplay-{weight}.otf',f'/usr/share/fonts/truetype/inter/InterDisplay-{weight}.ttf'):
+        if os.path.exists(n):return ImageFont.truetype(n,size)
+    return ImageFont.truetype(f'{HERE}/../data/fonts/cg600.ttf',int(size*1.25))
+G={}
+def setup(d,show,W,H):
+    G.update(d=d,show=show,W=W,H=H);r=np.random.default_rng(5);g=r.normal(0,1,(H+256,W+256)).astype(np.float32);g=(g+np.roll(g,1,0)+np.roll(g,1,1)+np.roll(g,(1,1),(0,1)))/2;G['grain']=g
+    G['letters']={}
+def letters(key,text,weight,size,track):
+    """every letter as its own small picture, so that each can float by itself"""
+    if key in G['letters']:return G['letters'][key]
+    f=face(weight,size);x=0;o=[];pad=size//3
+    for c in text:
+        w=f.getlength(c)
+        if c!=' ':
+            im=Image.new('L',(int(w)+2*pad,int(size*1.4)+2*pad));ImageDraw.Draw(im).text((pad,pad),c,font=f,fill=255);o.append((x+w/2,im))
+        x+=w+size*track
+    x-=size*track;G['letters'][key]=(x,[(c-x/2,im) for c,im in o]);return G['letters'][key]
+def put(a,im,cx,cy,k,turn=0,col=(1,1,1)):
+    """light on the picture: letter im, middle at cx,cy (to a fraction of a dot), strength k"""
+    w,h=im.size;x0=int(np.floor(cx-w/2));y0=int(np.floor(cy-h/2));fx=cx-w/2-x0;fy=cy-h/2-y0;c,s=np.cos(turn),np.sin(turn);mx,my=w/2,h/2
+    m=np.asarray(im.transform((w+1,h+1),Image.AFFINE,(c,s,mx-c*(mx+fx)-s*(my+fy),-s,c,my+s*(mx+fx)-c*(my+fy)),Image.BICUBIC),np.float32)/255*k
+    H,W=a.shape[:2];X0,Y0,X1,Y1=max(0,x0),max(0,y0),min(W,x0+w+1),min(H,y0+h+1)
+    if X1<=X0 or Y1<=Y0:return
+    m=m[Y0-y0:Y1-y0,X0-x0:X1-x0,None];a[Y0:Y1,X0:X1]+=(np.array(col,np.float32)*246-a[Y0:Y1,X0:X1])*m
+def words(a,T):
+    W,H=G['W'],G['H'];S=G['show'];q=S.get('title')
+    if q and q['a']-.1<T<q['out']:
+        w,L=letters('t',q['text'],'Black',int(H*.150),.30);n=len(L);k0=min(1,W*.80/w)
+        for i,(x,im) in enumerate(L):
+            u=ss(q['a']+.025*i,q['a']+.025*i+.28,T);s=T-q['a'];go=max(0,T-q['b']-.035*((i*7)%n));fade=1-ss(q['b']+.55,q['out']-.05,T)
+            y=H*q.get('y',.80)+(1-u)*H*.05+H*.010*np.sin(s*1.9+i*2.3)-H*.55*go*go;put(a,im,W/2+x*k0+go*(x/w)*W*.10,y,u*fade,.03*np.sin(s*1.3+i*1.7)*u+go*.25*np.sin(i*2.1))
+    q=S.get('credit')
+    if q and q['a']<T:
+        w,L=letters('c',q['text'],'Medium',int(H*.036),.42);k=ss(q['a'],q['a']+.7,T)*(1-ss(q['b']-.6,q['b'],T))
+        for x,im in L:put(a,im,W/2+x*(1+.02*(T-q['a'])),H*q.get('y',.5),k*.92)
+def bars(T):
+    for a,b in G['show'].get('silences',[]):
+        if a-.05<T<b+.3:return ss(a-.05,min(a+1.1,b-.15),T)*(1-ss(b-.10,b+.02,T))
+    return 0
+def one(i):
+    T=i/FPS;a=np.asarray(Image.open(f"{G['d']}/{i:05d}.jpg").convert('RGB'),np.float32).copy();H,W=a.shape[:2]
+    r=np.random.default_rng(i);y,x=r.integers(0,256,2);l=a@np.array([.3,.6,.1],np.float32);a+=(G['grain'][y:y+H,x:x+W]*(1.1+1.7*np.clip(l/70,0,1)*(1-l/330)))[...,None]
+    words(a,T);b=bars(T)*H*G['show'].get('bar',.115)
+    if b>.01:
+        n=int(b);a[:n]=0;a[H-n:]=0;a[n]*=1-(b-n);a[H-1-n]*=1-(b-n)
+    return np.clip(a+.5,0,255).astype(np.uint8).tobytes()
+if __name__=='__main__':
+    A=P.parse_args();show=json.load(open(f'{A.dir}/show.json'));d=f'{A.dir}/pictures';W,H=Image.open(f"{d}/{(round(float(A.part.split(':')[0])*FPS) if A.part else 0):05d}.jpg").size;n0,n1=0,round(show['end']*FPS)
+    if A.part:n0,n1=(round(float(x)*FPS) for x in A.part.split(':'))
+    gone=[i for i in range(n0,n1) if not os.path.exists(f'{d}/{i:05d}.jpg')]
+    if gone:sys.exit(f'{len(gone)} pictures are missing, the first is {gone[0]}')
+    name=A.name or show['name'];out=f'{A.dir}/{name}.mp4';wav=f'{A.dir}/song.wav'
+    if not os.path.exists(wav):subprocess.run(['ffmpeg','-v','error','-y','-i',A.song,'-ar','48000','-ac','2',wav],check=True)
+    x=['-c:v','libx264','-preset','medium','-crf',str(A.crf),'-tune','film','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-g','60','-c:a','aac','-b:a','256k','-movflags','+faststart']
+    f=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(n0/FPS),'-t',str((n1-n0)/FPS),'-i',wav,'-map','0:v','-map','1:a','-vf','scale=out_color_matrix=bt709:out_range=tv',*x,out+'.new.mp4'],stdin=subprocess.PIPE)
+    with Pool(os.cpu_count(),setup,(d,show,W,H)) as p:
+        for k,b in enumerate(p.imap(one,range(n0,n1),4)):
+            f.stdin.write(b)
+            if k%300==0:print(f'{k}/{n1-n0}',flush=True)
+    f.stdin.close()
+    if f.wait():sys.exit('the film did not come together')
+    os.replace(out+'.new.mp4',out);print(out,round(os.path.getsize(out)/1e6,1),'MB')
+    if A.phone:
+        o=out.replace('.mp4',' (phone).mp4');subprocess.run(['ffmpeg','-v','error','-y','-i',out,'-vf','scale=1280:-2:flags=lanczos','-c:v','libx264','-preset','medium','-crf','25','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',o],check=True);print(o,round(os.path.getsize(o)/1e6,1),'MB')
