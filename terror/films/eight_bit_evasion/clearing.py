@@ -56,9 +56,11 @@ def homesway(w):
     """the wind for the whole clearing, made once: the same fern stands at the right edge in every shot"""
     if not hasattr(w,'sway8'):w.sway8=Sway(w,(SX-.1,SZ-.75),2.4,clumps=[clump('fern',FERN,n=3,seed=5,wide=.12,size=.62,curls=False)])
     return w.sway8
+NARROW=.30          # how far his lids may close, at most: a red line always stays
 class Clearing(Shot):
     """a shot in the clearing: s.show(T,him,things=,far=) with the right light and the hill's gap in the leaves already set"""
     wood,light='C','late'
     def __init__(s,w):cast(w);w.mum.size=BIG;s.ex=LIT8[s.light] if type(s).ex==1. else s.ex;s.sway=homesway(w);super().__init__(w)
     def show(s,T,him=None,**k):
+        if him is not None:him.open=max(him.open,NARROW)          # shut all the way, his eyes are two black goggles
         k.setdefault('gaps',GAPS8[s.light]);k.setdefault('key',.5 if him is not None else None);show(s.w,T,him,**k)

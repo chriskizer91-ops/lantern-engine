@@ -7,7 +7,7 @@ def sample(out,P):
     W,H=SIZE;E=Edit(W,H);B=blows();BT=sorted(B);L=shots();crf=17 if W>1300 else 19;a=[];fc=[];N=0;miss=0
     for k,(x,y) in enumerate(P):
         n=math.ceil(y*FPS-1e-6)-math.ceil(x*FPS-1e-6);x=math.ceil(x*FPS-1e-6)/FPS;d=n/FPS;e=round((DIP if k<len(P)-1 else .8)*FPS)/FPS;N+=n+round(e*FPS)
-        fc.append(f'[1:a]atrim={x:.5f}:{x+d+min(e,.35):.5f},asetpts=PTS-STARTPTS'+(f',afade=t=in:d=.012' if x>0 else '')+f',afade=t=out:st={d:.5f}:d={min(e,.35):.3f},apad=whole_dur={d+e:.5f},atrim=0:{d+e:.5f}[a{k}]')
+        fc.append(f'[1:a]atrim={x:.5f}:{x+d+min(e,.35):.5f},asetpts=PTS-STARTPTS'+(f',afade=t=in:d=0.012' if x>0 else '')+f',afade=t=out:st={d:.5f}:d={min(e,.35):.3f},apad=whole_dur={d+e:.5f},atrim=0:{d+e:.5f}[a{k}]')
     fc=';'.join(fc)+';'+''.join(f'[a{k}]' for k in range(len(P)))+f'concat=n={len(P)}:v=0:a=1[o]'
     p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-i',SONG,'-filter_complex',fc,'-map','0:v','-map','[o]','-c:v','libx264','-crf',str(crf),'-preset','slow' if W>700 else 'medium','-pix_fmt','yuv420p','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-c:a','aac','-b:a','256k','-movflags','+faststart','-frames:v',str(N),out],stdin=subprocess.PIPE);old=np.zeros((H,W,3),np.uint8)
     for k,(x,y) in enumerate(P):
