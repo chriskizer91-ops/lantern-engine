@@ -8,7 +8,7 @@ START HERE
 1. You need two of my GitHub repos. Add any that is missing: chriskizer91-ops/Hollow-Creek- (the game) and chriskizer91-ops/lantern-engine (the films).
 2. In lantern-engine, fetch the branch claude/gifted-albattani-p78dmk and read drive/salt-pan/BRIEF.md from start to end. It was written for you by the session that made the films, after going through the game's code. It says what to build, where everything is in the code, in what order, and what goes wrong.
 3. Look at the pictures in drive/salt-pan/pictures. That is the goal. The film's own skies are ready in drive/salt-pan/skies, already small enough for the phone. Use them, with the light numbers beside them, so the colours are the same as in the film.
-4. Read the README of Hollow-Creek-, above all the "Don't touch" list.
+4. Read the README of Hollow-Creek-, above all the "Don't touch" list. Where the brief says a rule no longer holds, the brief wins.
 
 WHAT I WANT
 - The driving stays exactly as it is in Hollow Creek 11. Don't change weight, springs, engine, tyres or traction.
@@ -24,7 +24,7 @@ WHAT I WANT
 HOW TO WORK
 - Build it in a new folder, salt-pan, inside the Hollow-Creek- repo, on your own branch. Never change Hollow Creek 11 itself or anything in its game folder: my films are made with it.
 - Follow the order of work in the brief. First the clock and the skies, because I want to drive through a sunrise as soon as possible.
-- Before you start, ask me for one thing: a screenshot of Settings > Speed test from version 11 on my phone.
+- At the start, ask me for one thing and carry on without waiting for it: a screenshot of the speed test card from version 11 on my phone (start driving, Settings, Speed test, leave it alone for 30 seconds).
 - After every step: run the checks, compare your screenshots with the pictures in the brief side by side, and send me the pictures and the playable file with two or three plain sentences.
 - You make the creative choices unless I make them. If something in the brief turns out wrong, trust the code, and tell me in one sentence.
 - Commit and push as you go.

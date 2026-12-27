@@ -12,7 +12,7 @@ K.crew(5);
 const Z=-17000,NORTH=PI/2;
 /* the day: one place at nine heights of the sun (drive/sky/make.py, DAY) */
 const EL=[-10,-7,-4.5,-2,.7,4,12,35,78],DAY=e=>'day'+e;
-K.open=()=>K.sky.load(['stars','moon','storm','stormlit',...EL.map(DAY),'dusk','ember'],{half:['dusk','ember']});
+K.open=()=>K.sky.load(['stars','moon','storm','stormlit',...EL.map(DAY),'dusk','ember','game/moon'],{half:['dusk','ember']});
 DEVW.off.far=1;
 /* the clock: the sun stands e degrees high. Between two of the nine pictures the light goes over as an eye counts it; the sun itself, its light and every shadow stand exactly at e */
 const hour=e=>{const n=EL.length;let i=0;while(i<n-2&&e>EL[i+1])i++;const a=EL[i],b=EL[i+1],u=cl((e-a)/(b-a)),A=K.sky.info[DAY(a)].level,B=K.sky.info[DAY(b)].level,l=Math.exp(mix(Math.log(A),Math.log(B),u));K.sky.mix(DAY(a),DAY(b),abs(A-B)<1e-6?u:(A-l)/(A-B));
@@ -25,7 +25,9 @@ const BLUE=[.04,.52,1],CYAN=[.08,.78,.95],GLOW=T=>T<8?1-ss(4.4,6.6,T):T<t(12)-.0
 /* ---------- light ---------- */
 const sky=(name,az,o={})=>Object.assign({sky:name,sunAz:az,wet:1,lamps:true,pods:.3,film:1},o,{flood:Object.assign({big:1.6,ripple:.6},o.flood||{}),LOOK:Object.assign({hl:.35},o.LOOK||{})});
 const dayl=(az,o)=>Object.assign(sky('day4',az,o),{body:1}),du=(az,o)=>Object.assign(sky('dusk',az,o),{body:1});
-const st=(az,o)=>{const l=sky('stars',az,o);l.body=.5;l.LOOK.hl*=.6;return l;},at=(name,what)=>(yaw,o)=>{const l=st(0,o);l.sky=name;delete l.sunAz;l.skyAt={[what]:yaw};return l;},mo=at('moon','moon'),to=at('storm','storm');
+const st=(az,o)=>{const l=sky('stars',az,o);l.body=.5;l.LOOK.hl*=.6;return l;},at=(name,what)=>(yaw,o)=>{const l=st(0,o);l.sky=name;delete l.sunAz;l.skyAt={[what]:yaw};return l;},mo=at('moon','moon'),to=at('storm','storm'),gm=at('game/moon','moon');
+/* time runs: the whole sky turns by d (radians, + to the left when one looks north) and the moon stands e high */
+const wheel=(d,e)=>{const U=R.U,az=K.sky.yaw('moon')+d;K.L.turn0??=U.uSkyTurn;U.uSkyTurn=(K.L.turn0+d/(2*PI)+1)%1;SKY.sun=U.uDiscDir=K.sunAt(az,e);R.probeFilled=0;};
 const top=(l,m=10)=>Object.assign(l,{flood:Object.assign({},l.flood,{mirror:m,ripple:.3,mist:.45,big:1.25})}),glass=l=>Object.assign(l,{flood:Object.assign({},l.flood,{ripple:.10,swell:.3})});
 /* waters: over white sand, bright by day. reef: a film over the ground painted as if it were a lagoon with banks; pool: up to the hubs */
 const PLUM=[1.02,.80,1.55],SAND=[.90,.87,.79],reef=(o={})=>Object.assign({mud:0,depth:.024,vary:.034,rims:.5,tint:[27,4.6,1.0],salt:SAND,scat:[.01,.17,.22],caus:14,clear:1,bars:0,dirt:0},o),pool=(o={})=>Object.assign({mud:0,depth:.30,vary:.16,rims:.3,scat:[.02,.28,.33],caus:1.6,tint:[2.3,.42,.12],salt:SAND,clear:1,bars:0,dirt:0,big:1.7,mist:.5},o);
@@ -58,7 +60,7 @@ shot('over',0,t(1,2),{key:.95,near:.03,shutter:.5,trail:{life:4,k:1.5},look:st(N
 shot('dawn',t(1,2),t(4),{trail:{life:4,k:1.2},look:glass(st(NORTH,{flood:{mist:.2,dirt:0,bars:0}})),set:()=>{palms({box:[-52,-15,Z-150,Z-60],n:9,seed:3});palms({box:[20,64,Z-160,Z-70],n:9,seed:8});},trucks:()=>[{path:go(0,Z-14,NORTH,13,s=>1.6*sin(s*.7)),spin:4}],
   each:(K,s,T)=>{const e=keys([[t(1,2),-18],[t(2,1),-10],[t(3),-4.8],[t(3,2),-2.4],[t(4),.85]])(T);if(e<-10)violet(cl((e+18)/8));else hour(e);K.lampK=.10;K.expo=1+1.25*ss(5.7,7.7,T);{const w=ss(5.4,6.8,T);K.L.film={shade:PLUM.map(v=>mix(1,v,w))};}},cam:(K,T,s)=>({eye:[2.2-.3*s,2.4-.25*s,Z-12.2*s],at:[1.2,4.4,Z-12.2*s-40],fov:.72})});
 /* ==== the bass, and the sun. Out of it they come ==== */
-shot('sunrise',t(4),t(5),{key:t(5),ev:2.1,look:dayl(NORTH,{sunDisc:2,film:{shade:PLUM},LOOK:{sat:1.15},flood:{mud:.6,bars:0,mist:.35,big:1.7}}),trucks:()=>pack(0,Z-8,-NORTH,26,{w:.85,d:.8,n:3}),each:(K,s,T)=>{hour(mix(1.1,3.4,(T-t(4))/BAR));K.lampK=.10;},cam:(K,T,s)=>({eye:[.8,.9,Z+18],at:[0,3.2-.5*(s+2),Z-60],fov:.30+.05*(s+2)})});
+shot('sunrise',t(4),t(5),{key:t(5),ev:2.1,look:dayl(NORTH,{sunDisc:2,fogDen:.00010,film:{shade:PLUM},LOOK:{sat:1.15},flood:{mud:.6,bars:0,mist:.35,big:1.7}}),trucks:()=>pack(0,Z+3,-NORTH,26,{w:.85,d:.8,n:3}),each:(K,s,T)=>{hour(mix(1.1,3.4,(T-t(4))/BAR));K.lampK=.10;},cam:(K,T,s)=>({eye:[.8,.9,Z+18],at:[0,3.2-.5*(s+2),Z-60],fov:.30+.05*(s+2)})});
 /* ==== the island ==== */
 const GROVE=[[-7,-14],[7.2,-34],[-7.2,-52],[7.6,-70],[-7,-88],[7.4,-108]];
 shot('grove',t(5),t(6),{ev:1.45,look:dayl(NORTH+1.0,{flood:reef({depth:.008,vary:.03,mist:.5,big:1.2})}),set:()=>{palms({at:GROVE.map(([x,z])=>[x,Z+z]),gap:1.5,kinds:[1,4,0],seed:60,bank:0});palms({row:[[-15,Z-10],[-15,Z-150]],step:7,seed:61,bank:0});palms({row:[[16,Z-10],[16,Z-150]],step:7,seed:62,bank:0});},
@@ -68,18 +70,21 @@ shot('deeper',t(6),t(7),{ev:1.2,near:.05,shutter:.6,look:dayl(-NORTH+.6,{flood:p
 /* ==== the held breath: high noon. From above every shadow draws in under what throws it ==== */
 shot('noon',t(7),t(8),{ev:1.25,look:Object.assign(dayl(NORTH+.6,{flood:reef({ripple:.35,mist:.3,mirror:.5})}),{}),set:()=>{palms({box:[-34,-8,Z-20,Z+14],n:11,seed:12,bank:0});palms({box:[17,40,Z-16,Z+18],n:9,seed:15,bank:0});},trucks:()=>[{path:go(2,Z+9,NORTH-.25,8.5),spin:1}],each:(K,s,T)=>{hour(mix(40,78,s5((T-t(7))/BAR)));K.lampK=.02;},cam:(K,T,s)=>({eye:[2+.8*s,34+3.5*s,Z+.1],fwd:[0,-1,0],up:[sin(.10*s),0,-cos(.10*s)],free:true,fov:.80})});
 /* ==== the drum ==== */
-shot('burst',t(8),t(9),{ev:1.35,key:t(8,1),near:.05,look:dayl(-NORTH+.5,{flood:pool({big:2.2,fine:1.5,mist:.35})}),set:()=>{wet(t(9)-.25,.5,{run:0,sheet:.15});palms({box:[-70,70,Z-170,Z-120],n:24,seed:21,bank:0});},trucks:()=>pack(0,Z-26,-NORTH,29,{w:.95,d:.7,spin:12}),each:(K,s,T)=>{hour(74);K.lampK=.04;},cam:(K,T,s)=>({eye:[2.5,.95,Z],at:[.4,2.0+.5*s,Z-40],fov:.60})});
-shot('lagoon',t(9),t(9,2),{ev:1.35,key:t(9),near:.05,look:dayl(NORTH+1.9,{flood:pool({big:2.0,mist:.3})}),set:()=>palms({row:[[-60,Z-60],[140,Z-64]],step:9,seed:23,bank:0}),trucks:()=>[{path:go(0,Z,0,27),spin:9},{path:go(0,Z,0,s=>27*s+7+1.5*s,-5.5),spin:9,paint:'#c04a30'}],each:K=>{hour(62);K.lampK=.02;},cam:K.track((T,s)=>[6.5-1.2*s,5.6,.0],[1.5,-1.2,.25],.70,{thump:.14,k:6})});
+shot('burst',t(8),t(8,2),{ev:1.35,key:t(8),near:.05,look:dayl(-NORTH+.5,{flood:pool({big:2.2,fine:1.5,mist:.30})}),set:()=>{wet(t(8,2)-.22,.5,{run:0,sheet:.15});palms({box:[-70,70,Z-170,Z-120],n:24,seed:21,bank:0});},trucks:()=>pack(0,Z-15.5,-NORTH,27,{w:.95,d:.62,spin:12}),each:(K,s,T)=>{hour(74);K.lampK=.04;},cam:(K,T,s)=>({eye:[2.5,.95,Z],at:[.4,1.7+.9*s,Z-40],fov:.66})});
+/* and from the air: they fan out, white lines on turquoise */
+shot('fan',t(8,2),t(9),{ev:1.25,key:t(8,2),look:top(dayl(NORTH+.6,{flood:reef()}),2),set:()=>{palms({box:[-60,-26,Z-34,Z+14],n:10,seed:31,bank:0});palms({box:[30,62,Z-40,Z+10],n:9,seed:35,bank:0});},trucks:()=>[0,1,2,3,4].map(i=>{const y=NORTH+(i-2)*-.27,q=(i-2)*-.16;return {path:s=>{const d=17+27*s,a=y+q*d*.012;return [cos(a)*d,Z+30-sin(a)*d];},spin:12,slip:s=>(i-2)*-.12};}),each:(K,s,T)=>{Object.assign(K.L.flood,{big:1.7,mist:.55,wake:1.6});hour(66);K.lampK=.02;},cam:(K,T,s)=>({eye:[-3+4*s,30+7*s,Z+41+2*s],at:[0,0,Z+1-13*s],fov:.74})});
+shot('lagoon',t(9),t(9,2),{ev:1.35,key:t(9),near:.05,look:dayl(NORTH+1.9,{flood:pool({big:1.9,mist:.22})}),set:()=>palms({row:[[-60,Z-60],[140,Z-64]],step:9,seed:23,bank:0}),trucks:()=>[{path:go(0,Z,0,27),spin:9},{path:go(0,Z,0,s=>27*s+5.2+2.2*s,-6.5),spin:9,paint:'#c04a30'}],each:K=>{hour(62);K.lampK=.02;},cam:K.track((T,s)=>[8.2-1.0*s,6.6,.05],[2.3,-1.2,.35],.74,{thump:.14,k:6})});
 const sling=(o={})=>D(Object.assign({at:[0,Z],yaw:-PI/2-.8,V:[[-1.5,25],[0,17],[1.5,20]],turn:[[-1.2,.1],[-.5,1.4],[.8,1.4],[1.6,0]],hang:.95},o));
-shot('crystal',t(9,2),t(10),{ev:1.45,key:t(9,3),near:.05,look:dayl(NORTH+.2,{flood:reef({big:1.8,fine:2,glass:.4,shut:.2,mist:.1,vary:.012,depth:.03})}),trucks:()=>[sling()],each:K=>{hour(48);K.lampK=.03;},cam:(K,T,s)=>({eye:[3.4,.45,Z+5.0],at:[-.4+1.2*s,1.35,Z],fov:.78})});
+shot('crystal',t(9,2),t(10),{ev:1.45,key:t(9,3),warp:.38,near:.05,look:dayl(NORTH+.2,{flood:reef({big:1.8,fine:2,glass:.5,shut:.18,ropes:.25,mist:.08,vary:.012,depth:.03})}),trucks:()=>[sling()],each:K=>{hour(48);K.lampK=.03;},cam:(K,T,s)=>({eye:[3.4-.8*s,.45,Z+5.0],at:[-.3-2.4*s,1.30,Z],fov:.78})});
 /* ==== gold ==== */
 const duel=(V=22)=>D({at:[0,Z],yaw:PI/2,V,turn:s=>1.05*sin(s*1.55+.4)});
 shot('gold',t(10),t(11),{ev:1.75,look:dayl(NORTH+.35,{film:{shade:[1.04,.90,1.18]},LOOK:{sat:1.15},flood:{mud:.7,bars:0,mist:.4,big:1.5}}),trucks:()=>{const d=duel();return [Object.assign({},d,{paint:'#c04a30'}),A(d,{t:.5,lat:-2.4,paint:'#dfe5e6'})];},each:(K,s,T)=>{hour(mix(9,4,(T-t(10))/BAR));K.lampK=.06;},cam:K.track((T,s)=>[-7.4+.5*s,3.2,.35],[5,-.2,.2],.66,{k:6,hand:.09,thump:.16})});
 /* ==== it goes down ==== */
-shot('sunset',t(11),t(12),{ev:1.6,look:glass(du(NORTH+.02,{film:{shade:PLUM},sunDisc:3,flood:{mud:.5,bars:0}})),set:()=>{palms({box:[-34,-17,Z-96,Z-66],n:6,seed:3});palms({box:[21,40,Z-104,Z-72],n:6,seed:8});},trucks:()=>[0,1,2].map(i=>({path:go(-4,Z-88,0,17,0,i*9.5),spin:6})),each:(K,s,T)=>{K.sky.mix('dusk','ember',.98*ss(-.2,1.9,s));K.lampK=.10;},cam:(K,T,s)=>({eye:[0,1.2,Z],at:[1.0*s,4.6,Z-88],fov:.33})});
+shot('sunset',t(11),t(12),{ev:1.6,look:glass(du(NORTH+.02,{fogDen:.00006,film:{shade:PLUM},sunDisc:3,flood:{mud:.5,bars:0}})),set:()=>{palms({box:[-34,-17,Z-96,Z-66],n:6,seed:3});palms({box:[21,40,Z-104,Z-72],n:6,seed:8});},trucks:()=>[0,1,2].map(i=>({path:go(-4,Z-88,0,17,0,i*9.5),spin:6})),each:(K,s,T)=>{K.sky.mix('dusk','ember',.98*ss(-.2,1.9,s));K.lampK=.10;},cam:(K,T,s)=>({eye:[0,1.2,Z],at:[1.0*s,4.6,Z-88],fov:.33})});
 /* ==== night. A wheel cuts the mud, and the cut lights up ==== */
 shot('cut',t(12),t(12,2),{near:.03,shutter:.5,trail:{life:3,k:1.6,w:.2},look:mo(NORTH+.2,{flood:{bars:.5,mist:.2,dirt:.1,big:1.0,spray:.7}}),trucks:()=>[{path:go(0,Z,0,15,s=>.5*sin(s*2)),spin:9}],each:(K,s,T)=>{K.lampK=.12;edge(.5);},cam:K.bolt([-3.2,-.40,1.9],[-1.0,-.70,.75],.72,{level:.8})});
-shot('blue wall',t(12,2),t(13),{key:t(12,3),near:.05,trail:{life:4,k:1.4},look:to(NORTH+.15),trucks:()=>[sling({paint:'#dfe5e6'}),sling({at:[-9,Z-9],paint:'#101214'})],each:K=>{K.lampK=.12;edge(.4);},cam:(K,T,s)=>({eye:[3.6,.5,Z+5.6],at:[-.6+1.4*s,1.5,Z],fov:.80})});
+/* the moon goes over, and the whole sky with it: an hour in a second */
+shot('moon',t(12,2),t(13),{key:t(12,3),near:.05,trail:{life:4,k:1.4},look:glass(gm(NORTH,{sunSize:.019,flood:{bars:0,mist:.2,dirt:0,big:1.3}})),set:()=>{palms({box:[-44,-15,Z-64,Z-34],n:6,seed:44,bank:0});palms({box:[17,46,Z-66,Z-36],n:6,seed:47,bank:0});},trucks:()=>[{path:go(-1,Z-2,0,17,s=>.4*sin(s*2)),spin:8},{path:go(-12,Z-4,0,17.5,s=>.4*sin(s*2+1)),spin:8,paint:'#101214'}],each:(K,s,T)=>{wheel(.34*(s+.1),.17+.07*(s+.5));K.lampK=.12;edge(.35);},cam:(K,T,s)=>({eye:[.4*s,.85,Z+12.5],at:[.8*s,3.3,Z-12],fov:.62})});
 
 /* ==== the name, written by five trucks and seen from the air. A letter is a line on the ground: x to the right, y up, 1 high ==== */
 const arc=(cx,cy,rx,ry,a,b,n=22)=>Array.from({length:n+1},(_,i)=>{const q=mix(a,b,i/n);return [cx+rx*cos(q),cy+ry*sin(q)];});
