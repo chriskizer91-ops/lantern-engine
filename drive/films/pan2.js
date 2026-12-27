@@ -109,7 +109,7 @@ shot('round',G4-.03,t(16),{key:G4,warp:W4,look:du(PI/2+.3,{film:{glare:1.3},floo
 shot('pack',t(16),t(17),{look:em(PI/2+.4,{LOOK:{hl:.7},film:{glare:1.5}}),trucks:()=>pack(0,Z-70,-PI/2,27,{w:.9,d:.7}),each:K=>{K.lampK=.15+.13*K.thump(K.T);},cam:(K,T,s)=>({eye:[1.5,1.0,Z],at:[0,3.0-.8*s,Z-60],fov:.22+.12*s})});
 const weave=(u,v,yaw,V,A,P,n=3)=>Array.from({length:n},(_,i)=>{const ph=i*2*PI/n,p=go(u,v,yaw,s=>V*s+4.6*cos(2*PI*s/P+ph),s=>A*sin(2*PI*s/P+ph));return {path:p,spin:11,slip:s=>-.30*cos(2*PI*s/P+ph)};});
 shot('braid',t(17),t(18),{look:top(em(-PI/2),6),trucks:()=>weave(0,Z,PI/2,26,5.2,2*BAR),each:(K,s,T)=>{K.lampK=.3;},cam:(K,T,s)=>({eye:[3*sin(s*.5),14+1.5*s,Z-26-26*s],at:[0,0,Z+10-26*s],fov:.74})});
-shot('sheet',t(18),t(19),{look:em(PI/2-.25,{flood:{mist:1.2}}),near:.08,shutter:.6,trucks:()=>[{path:go(0,Z,PI,31),spin:10},{path:go(0,Z,PI,s=>31*s+11-3*s,-5.6),spin:10}],each:K=>{K.lampK=.3;},cam:K.track((T,s)=>[-2.0+2.4*s,5.4,-.70],[1.1,-2.5,.10],.80,{thump:.14,k:7})});
+shot('sheet',t(18),t(19),{look:em(PI/2-.25,{flood:{mist:.45,big:1.8}}),near:.08,shutter:.6,trucks:()=>[{path:go(0,Z,PI,31),spin:10},{path:go(0,Z,PI,s=>31*s+11-3*s,-5.6),spin:10}],each:K=>{K.lampK=.12;},cam:K.track((T,s)=>[-2.0+2.4*s,5.4,-.70],[1.1,-2.5,.10],.80,{thump:.14,k:7})});
 shot('flower',t(19),t(20),{look:top(em(PI/2),12),trucks:()=>flower(0,Z,12.5,1.22),each:(K,s,T)=>{K.lampK=.35;},cam:(K,T,s)=>{const u=s5(cl(s/1.9,0,1)),a=1.1+.24*s;return {eye:[cos(a)*(22+3*u),8+11*u,Z+sin(a)*(22+3*u)],at:[0,0,Z],fov:.86,free:true};}});
 /* three on one line, one behind the other, swinging from side to side */
 const snake=(u,v,yaw,V=20,q={})=>D(Object.assign({at:[u,v],yaw,V,turn:s=>1.15*sin(s*2.1),lead:.3},q));
