@@ -35,6 +35,18 @@ def feather(w,T,moss):
     if t<0 or T>3.7:return None
     k=1-ss(1.0,1.3,t);y=max(.135+.075*(1-math.exp(-t/.10))-.125*t,.066);g=max(T-2.68,0);go=.95*(1-math.exp(-g/.42))*ss(0,.10,g);at=on(w,*moss)+A([.045*math.sin(4.4*t)*k+.02,y,.03+.02*math.cos(3.1*t)*k])+A(BREATH)*A([1,0,1])*go;at[1]+=.16*math.sin(math.pi*min(g/.8,1))*math.exp(-g);at[1]=max(at[1],w.y(at[0],at[2])+.012)
     v,f=w.things.feather(at,R=rot(1.35+.3*math.sin(2.2*t)+3*go,.40*math.cos(4.4*t)*k-6*go,.15+(.60+.30*math.sin(4.4*t+.6))*k),size=.23,T=T,curl=.5);v=v.copy();v[:,6:9]*=.8;return v,f
+def winged(b,k,fl,*a,**q):
+    """the bird with its wings really stretched out to the sides (k 0..1: from folded to open), beating (fl: how high, radians). its own wings can only lift a little"""
+    own=b._wings
+    def out(lift,spread,flap,sag):
+        v,f=own((0,0),spread,(0,0),sag);v=v.copy();n=len(v)//2;R=rot(0,0,fl*k)@rot(-1.30*k)@rot(0,0,1.45*k)
+        for side,h in((-1,v[:n]),(1,v[n:])):          # a folded wing is bent round the body: open, it is laid flat (a smooth curve is fitted and taken away), then turned out
+            M=A([side,1,1]);x=h[:,:3].astype(float)*M-Q.SHO;y,z=x[:,1],x[:,2];C=np.stack([y,z,y*y,y*z,z*z,z**3],1);x[:,0]-=.8*k*C@np.linalg.lstsq(C,x[:,0],rcond=None)[0]
+            h[:,:3]=(x*(1+.25*k)@R.T+Q.SHO)*M;h[:,3:6]=h[:,3:6]*M@R.T*M
+        return v,f
+    b._wings=out
+    try:return b.pose(*a,**q)
+    finally:del b._wings
 # ---------------------------------------------------------------- wind in his quills, and pupils that grow
 class Windy:
     """stands in for him for one picture: every hair and quill leans over with the wind (k 0..1), big: how large his pupils are (1 as always)"""
@@ -135,7 +147,8 @@ class hello(Clearing):
 class breath(Clearing):
     "the red hill breathes out and he does not notice. he looks for them, and then a head pops up on the brown hill"
     name,a,b='breath',1.85,6.67
-    TOP=(-.225,.10)                                 # where the bird looks over the brown hill
+    TOP=(.045,.46)                                 # where the bird lands: on the near shoulder of the brown hill, all of it in front of the pale mist
+    FAR=A([.985,0,.170])                            # "to the right" for this lens, as a direction in the wood
     HIM=(SX+.215,SZ+.10);MOSS=(SX-.31,SZ+.10);CAP=(SX+.54,SZ+.045)         # for this camera everything stands a little further apart: the blade never crosses his face, the red cap does not hide his feet, the empty moss is in the picture
     GLOW=(-1.10,-2.90,1.0)                            # a glow in the mist behind the brown hill: the bird stands dark against it
     EYE=[A([.24,.555,4.55]),A([.40,.44,4.34])];AIM=[(11.,-6.1),(8.4,-3.4)]          # the lens, first and last: it creeps toward him while he looks for them. AIM: degrees to the right, and up
@@ -147,30 +160,34 @@ class breath(Clearing):
     def feet(s,T,d):
         """his feet stay where they are while he looks round, and step over one after the other when he turns to the hill"""
         o=[]
-        for i,t in((0,5.90),(1,5.97)):
+        for i,t in((0,5.82),(1,5.89)):
             y=-.24-.80*ss(t-.07,t+.07,T);a=y-d['yaw'];x=A(d['feet'][i],float);c,n=math.cos(a),math.sin(a);o.append(A([x[0]*c+x[2]*n,x[1]+.030*math.sin(math.pi*min(max((T-t+.07)/.14,0),1)),-x[0]*n+x[2]*c]))
         return {**d,'feet':A(o)}
     def bird(s,T):
-        """pops up on 4.99 with a little bounce, stretches on 5.18, dips on 5.49, turns its head to him on 5.68"""
-        if T<4.84:return None
-        w=s.w;u=ss(4.885,5.01,T);y=-.02-.34*(1-u)+.035*settle(T,5.03,f=3.0,down=.13)
-        return w.bird.pose(on(w,*s.TOP,y),**Q.mixed(Q.fidget(T,5.,.25,home=.10,every=1.9),dict(yaw=.75,size=2.85,stretch=.05+1.0*fall(T,5.18,.17),thin=.4*fall(T,5.18,.17),crouch=1.0*fall(T,5.49,.13),bow=.75*fall(T,5.49,.13),flick=.35*fall(T,5.18,.12)-.2*fall(T,5.49,.12),turn=-1.45+1.75*ss(5.60,5.71,T),wide=.5)))
+        """flutters in from the left over the hilltop from 4.70 on, brakes, lands on 5.00 with a bounce; stretches on 5.18, dips on 5.49, turns its head to him on 5.68"""
+        if T<4.69:return None
+        w=s.w;n=lambda *v:float(np.interp(T,s.WHEN,v));fly=1-ss(4.99,5.03,T)
+        off=n(-.93,-.76,-.61,-.475,-.36,-.265,-.185,-.115,-.05,0.);h=n(.040,.045,.055,.045,.060,.050,.065,.060,.040,0.);near_=n(.35,.30,.25,.20,.155,.115,.075,.04,.012,0.)          # how far to the left, how high, how much nearer to us
+        hop_=.035*max(1-((T-5.088)/.052)**2,0.);h+=hop_;air=min(h,.07);at=on(w,*s.TOP)+s.FAR*off+A([-.17,0,.98])*near_;at[1]=w.y(*s.TOP)+h-air if h>.001 else at[1]
+        beat=math.cos(2*math.pi*7.5*(T-5.)-.35);out=1-ss(5.02,5.15,T);hit=ss(4.975,5.005,T)*(1-ss(5.03,5.075,T))+.5*ss(5.11,5.14,T)*(1-ss(5.15,5.20,T));brake=ss(4.86,4.96,T)*fly
+        return winged(w.bird,out,.10+.85*beat,at,ground=w.y,**Q.mixed(Q.fidget(T,5.,.25,home=.10,every=1.9),dict(yaw=1.35-.30*ss(4.90,5.03,T),size=3.2,air=air,tuck=1-.75*ss(4.90,4.98,T),spread=.9*out,fan=.75*brake+.3*hit,lean=.12*fly-.45*brake+.16*hit,crouch=.75*hit+1.0*fall(T,5.49,.13),stretch=.05+.6*fall(T,5.18,.17),thin=.4*fall(T,5.18,.17),bow=.75*fall(T,5.49,.13),flick=.35*fall(T,5.18,.12)-.2*fall(T,5.49,.12)+.25*hop_/.035,turn=.35*ss(5.06,5.17,T)-.62*ss(5.60,5.71,T),nod=.10*ss(5.60,5.71,T),tilt=.12*ss(5.60,5.71,T),wide=.5)))
+    WHEN=[4.70+k/30 for k in range(10)]               # nine pictures in the air, the tenth on the ground
     def him(s,T):
         O={**OPEN,'yaw':-.32};S=lambda q,**k:{**q,**{a:A(v,float) if np.ndim(v) else v for a,v in k.items()}}          # the same arms as in the last picture of hello
         one=S(O,hands=[(-.222,.170,.066),(.184,.212,.062)],smile=1.15,squash=1.035,lift=.034,tilt=.10);two=S(O,hands=[(-.208,.126,.070),(.174,.166,.064)],smile=.6,squash=1.015,lift=.031,tilt=.07,spike=.9);three=S(O,hands=[(-.186,.082,.074),(.156,.118,.064)],smile=.2,squash=.99,lift=.028,tilt=.03,spike=.8)
         L=S(three,yaw=-.72,tilt=.14,hands=[(-.205,.132,.075),(.146,.096,.040)],smile=.2,squash=1.03,lift=.032);R=S(three,yaw=.30,tilt=-.10,hands=[(-.165,.088,.050),(.162,.134,.088)],smile=-.15,squash=1.02,lift=.032)
         SAD=S(O,yaw=-.10,squash=.99,lift=.036,lean=.12,smile=-.75,spike=.5,tilt=.06,hands=[(-.056,.116,.122),(.064,.112,.118)],feet=_h(.080,0,.045));SIGH=S(SAD,squash=.94,lift=.030,yaw=-.22,lean=.15);HEAR=S(SAD,squash=1.05,lift=.040,yaw=-.40,lean=.02,smile=-.1,spike=.8,tilt=-.05)
-        SEE=S(O,yaw=-.95,squash=1.13,lift=.056,lean=-.06,tilt=.02,smile=1.8,spike=1.3,hands=[(-.206,.232,.085),(.210,.240,.010)],feet=_h(.076,.012,.036));RUN=S(CROUCH,yaw=-.98,squash=.94,lift=.004,lean=.40,tilt=0.,smile=1.7,spike=.85,hands=[(-.176,.236,-.058),(.182,.205,-.078)],feet=[(-.074,0,.085),(.080,0,-.045)])
-        d=keys(T,(1.85,O),(1.95,O),(2.09,S(O,hands=ARMS+A([0,.016,.010]),squash=1.075,tilt=.16)),(2.26,O),(2.95,O),(3.14,S(O,tilt=-.03,yaw=-.40)),(3.36,S(O,tilt=.04,smile=1.6)),(3.51,one,'hit'),(3.60,one),(3.69,two,'hit'),(3.76,two),(3.85,three,'hit'),(3.90,three),(3.99,L,'hit'),(4.20,L),(4.34,R,'hit'),(4.54,R),(4.82,SAD),(5.10,SAD),(5.34,SIGH),(5.56,SIGH),(5.72,HEAR),(5.87,HEAR),(5.99,SEE,'hit'),(6.11,S(SEE,squash=1.09,lift=.050)),(6.265,S(SEE,squash=1.12)),(6.335,RUN,'hit'),(6.52,RUN),(6.60,S(RUN,squash=.82,lift=.0,lean=.20)),(6.67,S(RUN,squash=1.06,lift=.024,lean=.56),'hit'))
+        SEE=S(O,yaw=-.95,squash=1.13,lift=.056,lean=-.06,tilt=.02,smile=1.8,spike=1.3,hands=[(-.206,.232,.085),(.210,.240,.010)],feet=_h(.076,.012,.036));UPP=S(SAD,squash=1.055,lift=.043,lean=.03,yaw=0.,smile=-.45,hands=[(-.092,.158,.104),(.098,.156,.100)]);LOOK=S(HEAR,squash=1.09,lift=.046,yaw=-.74,lean=-.09,smile=.35,spike=1.,tilt=.02,hands=[(-.060,.128,.118),(.066,.124,.114)]);RUN=S(CROUCH,yaw=-.98,squash=.94,lift=.004,lean=.40,tilt=0.,smile=1.7,spike=.85,hands=[(-.176,.236,-.058),(.182,.205,-.078)],feet=[(-.074,0,.085),(.080,0,-.045)])
+        d=keys(T,(1.85,O),(1.95,O),(2.09,S(O,hands=ARMS+A([0,.016,.010]),squash=1.075,tilt=.16)),(2.26,O),(2.95,O),(3.14,S(O,tilt=-.03,yaw=-.40)),(3.36,S(O,tilt=.04,smile=1.6)),(3.51,one,'hit'),(3.60,one),(3.69,two,'hit'),(3.76,two),(3.85,three,'hit'),(3.90,three),(3.99,L,'hit'),(4.20,L),(4.34,R,'hit'),(4.54,R),(4.75,UPP),(4.797,UPP),(4.845,S(SAD,squash=.925,lift=.027,lean=.17,yaw=-.08,hands=[(-.050,.092,.124),(.058,.088,.120)]),'hit'),(5.06,SAD),(5.10,SAD),(5.34,SIGH),(5.56,SIGH),(5.72,HEAR),(5.77,HEAR),(5.90,LOOK),(5.98,LOOK),(6.025,S(SEE,squash=1.15,hands=A(SEE['hands'])+A([0,.012,0])),'hit'),(6.05,S(SEE,squash=1.15,hands=A(SEE['hands'])+A([0,.012,0]))),(6.115,S(SEE,squash=1.085,lift=.048)),(6.165,S(SEE,squash=1.12,hands=A(SEE['hands'])+A([0,.012,0]))),(6.205,S(SEE,squash=1.08,lift=.048)),(6.27,S(SEE,squash=1.12)),(6.335,RUN,'hit'),(6.52,RUN),(6.60,S(RUN,squash=.82,lift=.0,lean=.20)),(6.67,S(RUN,squash=1.06,lift=.024,lean=.56),'hit'))
         k=puffs(T-.035);z=.030*k-.006*settle(T,3.45,f=1.6,down=.2)+keys(T,(6.52,0.),(6.60,-.034),(6.67,.050,'hit'));d['lean']=d['lean']+.12*k;d['lift']=d['lift']+.006*k
-        d['tilt']=d['tilt']+.17*s.wag(T)/.085;d['yaw']=d['yaw']-.12*s.wag(T)/.085;d,off=shifted(lively(d,T,.7,(4.64,5.36)),z);d=s.feet(T,d);return posed(d,on(s.w,*s.HIM)+rot(d['yaw'])@off)
+        d['tilt']=d['tilt']+.17*s.wag(T)/.085;d['yaw']=d['yaw']-.12*s.wag(T)/.085;d,off=shifted(lively(d,T,.7,(4.64,5.36)),z);d=s.feet(T,d);return posed(d,on(s.w,*s.HIM)+rot(d['yaw'])@off+A([0,.019*max(1-((T-6.160)/.040)**2,0.),0]))          # one little hop on his toes, down again on 6.20
     def wag(s,T):return keys(T,(6.33,0.),(6.40,.085),(6.49,-.085),(6.58,0.))          # his bottom: one side on 6.40, the other on 6.49
     def draw(s,T):
         w=s.w;k=puffs(T);air=dict(strength=1.,breath=.4,dir=(BREATH[0],BREATH[2]),speed=5.);blow={**air,'gusts':[(2.35,1.8,.10),(2.69,2.8,.30)]};perch=on(w,*s.MOSS,.05);cap_=on(w,*s.CAP);P=s.him(T)
-        eyesgo(T,P,(1.85,(-.05,.20)),(2.05,cap_+A([0,.12,0])),(2.52,(-.05,.20)),(3.10,perch),(3.42,(.05,.12)),(3.80,(.0,-.20)),(3.96,perch),(4.31,cap_+A([0,.10,0])),(4.80,(.05,-.60)),(5.30,(-.35,-.45)),(5.74,(-.35,.05)),(5.985,(-.66,.62),),d=.12)
-        real=w.him;w.him=B_=Body(real,s.WIND,1.05*k,1+.60*ss(5.95,6.10,T),palm=1-ss(4.55,4.8,T)+ss(5.88,5.99,T),wag=s.wag(T));B_.T,B_.ground=T,P.at[1]
-        front=on(w,*s.TOP)+A([.45,.55,1.05])
-        try:s.show(T,P,things=[moved_(theblade(w,T,of=s.sway,wind={**air,'gusts':[(2.35,.25,.10),(2.69,.42,.25)]}),(-.105,-.004,-.11)),w.things.cushion(on(w,*s.MOSS,-.006),.4,size=.80),w.things.cap(cap_+A([0,.03,0]),.3,size=1.),shell(w,cap_,T,stalks=0.,eyes=0.,feelers=0.,mouth=0.),s.bird(T),feather(w,T,s.MOSS)],far=[redhill(w,T),s.sway.mesh(T,wind=blow)],loose=[chaff(w,T)],gaps=[*SHADE,((-.9,-1.2),1.0,.9)],key=.8,more=[(on(w,*s.GLOW),.25,A([1.,.80,.50])*5.,1.),(front,.12,A([1.,.90,.75])*1.6,0.)])
+        eyesgo(T,P,(1.85,(-.05,.20)),(2.05,cap_+A([0,.12,0])),(2.52,(-.05,.20)),(3.10,perch),(3.42,(.05,.12)),(3.80,(.0,-.20)),(3.96,perch),(4.31,cap_+A([0,.10,0])),(4.80,(.05,-.60)),(5.30,(-.35,-.45)),(5.81,(-.70,.55)),(5.93,(-.78,.72)),(6.10,(-.66,.62)),d=.11)
+        real=w.him;w.him=B_=Body(real,s.WIND,1.05*k,1+.60*ss(5.93,6.04,T),palm=1-ss(4.55,4.8,T)+ss(5.96,6.03,T),wag=s.wag(T));B_.T,B_.ground=T,P.at[1]
+        front=on(w,-.225,.10)+A([.45,.55,1.05]);lit=ss(4.40,5.0,T);bib=on(w,*s.TOP)+A([.45,.42,.75])          # lit: with the bird comes a small light on its white bib and a ray of sun on its breast
+        try:s.show(T,P,things=[moved_(theblade(w,T,of=s.sway,wind={**air,'gusts':[(2.35,.25,.10),(2.69,.42,.25)]}),(-.105,-.004,-.11)),w.things.cushion(on(w,*s.MOSS,-.006),.4,size=.80),w.things.cap(cap_+A([0,.03,0]),.3,size=1.),shell(w,cap_,T,stalks=0.,eyes=0.,feelers=0.,mouth=0.),s.bird(T),feather(w,T,s.MOSS)],far=[redhill(w,T),s.sway.mesh(T,wind=blow)],loose=[chaff(w,T)],gaps=[*SHADE,((-.9,-1.2),1.0,.9),*([((.17,.53),.36,.10*lit)] if lit>.02 else [])],key=.8,more=[(on(w,*s.GLOW),.25,A([1.,.80,.50])*5.,1.),(front,.12,A([1.,.90,.75])*1.6,0.),*([(bib,.08,A([1.,.94,.84])*2.*lit,0.)] if lit>.02 else [])])
         finally:w.him=real
         return s.lens(T)
 ALL=[hello,breath]

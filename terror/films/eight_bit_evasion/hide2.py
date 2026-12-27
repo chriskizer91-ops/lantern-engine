@@ -5,7 +5,7 @@ import terror as TR
 from scipy.interpolate import PchipInterpolator
 N=RUNUP                                          # eight knocks: seven steps and the leap
 LEG=(0,1,0,1,1,0,1)                              # which foot comes down on which knock. after the fourth one a step is missing: he hops on the same leg
-GO=(.10,.205,.310,.425,.590,.705,.795,.835)       # how far up the way his body is at each knock (metres)
+GO=(.155,.232,.310,.425,.590,.705,.795,.835)       # how far up the way his body is at each knock (metres)
 WAY=[(.55,1.03),(.27,.92),(-.03,.73),(-.27,.52)]  # up the right side of the ant hill, over the top
 def even(w):
     """how high the needles of the ant hill really lie (w.y goes under them, up to 5 cm, and has false pits). felt out once from above"""
@@ -49,14 +49,27 @@ def thatch(w,y,at,wide,n=9000,seed=7):
         t=np.stack([np.cos(q[:,2]*6.283),0*x,np.sin(q[:,2]*6.283)],1)+N*(q[:,3:4]-.35)*.35;t-=N*((t*N).sum(1,keepdims=True)-(q[:,3:4]-.4)*.35);t/=np.linalg.norm(t,axis=1,keepdims=True);u=np.cross(N,t);u/=np.linalg.norm(u,axis=1,keepdims=True);v=np.cross(t,u);L=.018+.030*q[:,4];o=np.zeros((n,20),np.float32)
         o[:,:3]=np.stack([x,h,z],1)+N*(.001+.006*q[:,5:6]);o[:,3:6]=t*(L*.5)[:,None];o[:,6:9]=u*.0011;o[:,9:12]=v*.0007;k=q[:,6:7];o[:,12:15]=np.where(k<.55,A([[.050,.034,.022]]),np.where(k<.85,A([[.105,.078,.050]]),A([[.200,.168,.110]])))*(.6+.8*q[:,7:8]);o[:,18]=.75;w.thatch2[(n,seed,*at,wide)]=o
     return w.thatch2[(n,seed,*at,wide)]
-def furry(w,T,move,near_=None,**k):
-    """the sunny red hill (the sleeping fox), carried to where this camera can see it. near_: a function of places, True where every hair comes three times, because so close her fur is too thin"""
-    v,f=hill(w,T,**{'tail':-1.2,'tailside':1.,'tailbend':2.6,'plump':1.5,**k});v=v.copy();v[:,:3]+=A(move,np.float32)
+def furry(w,T,move,near_=None,dim=(1.,1.,1.),**k):
+    """the sunny red hill (the sleeping fox), carried to where this camera can see it. near_: a function of places, True where every hair comes three times, because so close her fur is too thin. dim: how much of her red, green and blue is left (these two cameras look straight at her sunny side)"""
+    v,f=hill(w,T,**{'tail':-1.2,'tailside':1.,'tailbend':2.6,'plump':1.5,**k});v=v.copy();v[:,:3]+=A(move,np.float32);v[:,6:9]*=A(dim,np.float32)
     if near_:
         m=near_(v[:,:3]);i=np.flatnonzero(m);n=np.zeros(len(v),np.int64);n[i]=np.arange(len(i));g=n[f[m[f].all(1)]];o=len(v);u=v[i];V,F_=[v],[f]
         for z in((.0065,.0045,-.003),(-.0070,.0020,.004)):x=u.copy();x[:,:3]+=A(z,np.float32);V.append(x);F_.append((g+o).astype(f.dtype));o+=len(u)
         v,f=np.concatenate(V),np.concatenate(F_)
     return v,f
+def nest(w,y,at,R=.108,up=.030,n=2200,seed=3):
+    """the hollow on top of the ant hill where the bird stands: a ring of woven straw round the place at, up metres high, open in the middle. gives (rows for loose=[...], a dark lining for things=[...], so that nothing shows through the straw)"""
+    if getattr(w,'nest2',None) is None:w.nest2={}
+    k_=(*np.round(at,4),R,up,n,seed)
+    if k_ not in w.nest2:
+        r=np.random.default_rng(seed);rim=lambda a:at[1]+up*(1+.11*np.sin(3*a+1)+.09*np.sin(7*a+.4));low=lambda a,d:A([y(at[0]+math.sin(i)*j,at[2]+math.cos(i)*j) for i,j in zip(a,d)])-.012
+        q=r.random((n,8));a=q[:,0]*6.2832;h=q[:,1];d=R*(.90+.15*h)+(q[:,2]-.5)*.022;stray=q[:,3]>.93;h=np.where(stray,1.,h);lo=low(a,d);O=np.stack([np.sin(a),0*a,np.cos(a)],1);T_=np.stack([np.cos(a),0*a,-np.sin(a)],1)*np.where(q[:,4:5]<.5,1,-1);e=np.where(stray,.25+.75*q[:,5],(q[:,5]-.5)*.55);t=T_*np.cos(e)[:,None]+A([0,1.,0])*np.sin(e)[:,None]+O*((q[:,6]-.4)*np.where(stray,.9,.22))[:,None];t/=np.linalg.norm(t,axis=1,keepdims=True)
+        x=A([at[0],0,at[2]])+O*d[:,None];x[:,1]=lo+(rim(a)-lo)*h;u=np.cross(t,O);u/=np.linalg.norm(u,axis=1,keepdims=True);v=np.cross(t,u);L=np.where(stray,.045+.035*q[:,7],.045+.055*q[:,7]);o=np.zeros((n,20),np.float32);c=r.random((n,1));o[:,:3]=x;o[:,3:6]=t*(L*.5)[:,None];o[:,6:9]=u*(.0009+.0007*c);o[:,9:12]=v*.0008;o[:,12:15]=(A([[.110,.066,.034]])*(1-c)+A([[.36,.245,.120]])*c)*(.40+.60*h[:,None]);o[:,18]=.7
+        m=48;a=np.linspace(0,6.2832,m+1);V=[]
+        for j in range(4):d=np.full(m+1,R*(.90+.05*j)-.004);l=low(a,d);O=np.stack([np.sin(a),0*a,np.cos(a)],1);X=A([at[0],0,at[2]])+O*d[:,None];X[:,1]=l+(rim(a)-.006-l)*j/3;q=np.zeros((m+1,12),np.float32);q[:,:3]=X;q[:,3:6]=O;q[:,6:9]=[.050,.034,.020];q[:,9]=.95;V.append(q)
+        i=(np.arange(3)[:,None]*(m+1)+np.arange(m)).ravel();w.nest2[k_]=(o,(np.concatenate(V),np.concatenate([np.stack([i,i+1,i+m+1],1),np.stack([i+1,i+m+2,i+m+1],1)]).astype(np.uint32)))
+    return w.nest2[k_]
+REDDIM=(.85,.92,1.4);HILLDIM=(.52,.47,.52)                              # the red hill in the sun, down to the rust it has in `breath`
 class run(Clearing):
     "he stamps up the brown hill to hug the bird, arms wide open, far too fast"
     name,a,b='run',6.67,7.99
@@ -75,7 +88,7 @@ class run(Clearing):
         # where each foot stands on its knock: a little in front of him, left foot left, right foot right of the way
         ax=lambda a:A([math.cos(a),0,-math.sin(a)]);s.plant=[]
         for k,(t,i) in enumerate(zip(N,LEG)):p,y=s.way.at(float(s.go(t))+.052);p=p+ax(y+.4)*(-.052 if i==0 else .052);s.plant.append((t,i,A([p[0],s.y(p[0],p[2])+.004,p[2]])))
-        s.wind=Sway(w,(.55,1.15),1.0,clear=[(.42,1.25,.42)]);p,y=s.way.at(float(s.go(N[0]))-.09);s.plant.insert(0,(6.50,1,A([p[0],s.y(p[0],p[2]),p[2]])));p,y=s.way.at(float(s.go(7.88))+.05);p=p+ax(y+.4)*-.055;s.plant.append((7.88,0,A([p[0],s.y(p[0],p[2])+.004,p[2]])))
+        s.wind=Sway(w,(.55,1.15),1.0,clear=[(.42,1.25,.42)]);p,y=s.way.at(float(s.go(N[0]))+.048);p=p+ax(y+.4)*.066;s.plant.insert(0,(6.62,1,A([p[0],s.y(p[0],p[2])+.004,p[2]])));p,y=s.way.at(float(s.go(7.88))+.05);p=p+ax(y+.4)*-.055;s.plant.append((7.88,0,A([p[0],s.y(p[0],p[2])+.004,p[2]])))
     def foot(s,T,i):
         """where foot i is in the world: it stands still, lets go, swings high, and stands exactly on its next knock"""
         L=[q for q in s.plant if q[1]==i];a=[q for q in L if q[0]<=T];b=[q for q in L if q[0]>T]
@@ -100,9 +113,10 @@ class run(Clearing):
         near_=ss(7.45,7.9,T);return s.w.bird.pose(s.bird,1.95-.35*near_,ground=s.y,**Q.mixed(Q.fidget(T,3.,1-.6*near_,home=.35),dict(stretch=.55*near_,thin=.4*near_,wide=.7*near_,lean=-.12*near_)))
     def draw(s,T):
         w=s.w;P=s.him(T);back=A([math.sin(s.ty),0,math.cos(s.ty)])*-1
-        L=[needles(T,t,p,back,34 if t<7.8 else 14,seed=k,up=1.25 if t<7.8 else .8) for k,(t,i,p) in enumerate(s.plant)]+[thatch(w,s.y,(.0,.72),.75)*A([1.]*12+[.68]*3+[1.]*5,np.float32)]
+        straw,lining=nest(w,s.y,s.bird)
+        L=[needles(T,t,p,back,34 if t<7.8 else 14,seed=k,up=1.25 if t<7.8 else .8) for k,(t,i,p) in enumerate(s.plant) if k]+[thatch(w,s.y,(.0,.72),.75)*A([1.]*12+[.68]*3+[1.]*5,np.float32),straw*A([1.]*12+[.72]*3+[1.]*5,np.float32)]
         dull(w,.72);real=w.him;w.him=Sleeves(real,(0.,0.),coat=.72)
-        try:s.show(T,P,things=[s.birdy(T)],far=[s.wind.mesh(T,wind=.5),furry(w,T,s.FUR) if T<7.3 else None],loose=L,gaps=s.SUN,key=(P.at+A([-.14,.46,.50]),s.KEY),keyc=(1.14,1.01,.88),more=[(P.at+A([.16,.50,-.34]),.08,A([1.,.80,.52])*s.RIM*.1*mix(.25,1.,ss(6.75,7.10,T)),0.),(s.bird+A([-.10,.30,.42]),.12,A([1.,.97,.92])*1.7,0.)])
+        try:s.show(T,P,things=[s.birdy(T),lining],far=[s.wind.mesh(T,wind=.5),furry(w,T,s.FUR,dim=HILLDIM) if T<7.3 else None],loose=L,gaps=s.SUN,key=(P.at+A([-.14,.46,.50]),s.KEY),keyc=(1.14,1.01,.88),more=[(P.at+A([.16,.50,-.34]),.08,A([1.,.80,.52])*s.RIM*.1*mix(.25,1.,ss(6.75,7.10,T)),0.),(s.bird+A([-.10,.30,.42]),.12,A([1.,.97,.92])*1.7,0.)])
         finally:w.him=real
         # the camera runs along beside him and comes closer all the time: at first the whole slope with the bird small on top, at the end only the two of them
         u=(T-6.67)/1.32;v=s.ty+math.pi/2+s.ROUND;q=A([math.sin(v),0,math.cos(v)]);r=A([q[2],0,-q[0]]);up=A([0,1,0]);g,_=s.way.at(mix(.12,.80,ss(-.2,1.15,u)-.02))
@@ -118,16 +132,40 @@ def limbs(P):
     for k,(e,m) in enumerate(getattr(P,'elbows',())):o[2*k][0][1]=mix(o[2*k][0][1],e,m)
     return o
 TR.limbs=limbs
+def around(x,y,z):
+    """the other way round: which (a,y,off) of round_him is this place"""
+    k=math.sqrt(max(1-((y-.150)/.104)**2,.15));lo,hi=-.05,.4
+    for _ in range(40):
+        o=(lo+hi)/2;lo,hi=(o,hi) if (x/(.082*k+o))**2+(z/(.074*k+o))**2>1 else (lo,o)
+    return [math.atan2(x/(.082*k+lo),z/(.074*k+lo)),y,lo]
 def round_him(a,y,off):
     """a place round his body, in the body's space: a the angle (0 in front, + his left hand's side, which is right in the picture), y how high, off how far from the skin (his fur is 3 cm deep)"""
     k=np.sqrt(np.clip(1-((y-.150)/.104)**2,.15,1));return np.stack([(.082*k+off)*np.sin(a),y+0*a,(.074*k+off)*np.cos(a)],-1)
 class Sleeves:
     """stands in for him for one picture. bend: how much the claws of each hand lie bent round his body (0..1), turn: which way round, light: how much paler the arms are than the belly behind them, coat: how much paler all of him is, happy: his eyes narrow from below, as when one smiles, not from above"""
-    def __init__(s,him,bend,turn=(1,-1),light=0.,coat=0.,happy=False):s.him,s.bend,s.turn,s.light,s.coat,s.happy=him,bend,turn,light,coat,happy
+    def __init__(s,him,bend,turn=(1,-1),light=0.,coat=0.,happy=False,apart=False):s.him,s.bend,s.turn,s.light,s.coat,s.happy,s.apart=him,bend,turn,light,coat,happy,apart
+    def unglued(s):
+        """standing, his elbows touch his knees, and a flap of skin hangs from one to the other when they part. here every hair belongs to the arm or to the leg, and the skin between is left out. (weights, faces to keep), worked out once"""
+        H=s.him
+        if not hasattr(H,'unglued2'):
+            a=np.isin(H.bi,(1,2,5,6));l=np.isin(H.bi,(3,4,7,8));A_,L_=(H.bw*a).sum(1),(H.bw*l).sum(1);both=(A_>0)&(L_>0);w_=H.bw.copy();w_[both]*=np.where(A_[both]>=L_[both],1,0)[:,None]*a[both]+np.where(A_[both]<L_[both],1,0)[:,None]*l[both]+(~a&~l)[both];w_/=w_.sum(1,keepdims=True);A_,L_=(w_*a).sum(1)>.02,(w_*l).sum(1)>.02;H.unglued2=(w_.astype(np.float32),~(A_[H.F].any(1)&L_[H.F].any(1)))
+        return H.unglued2
     def pose(s,P,**q):
-        v,f=s.him.pose(P,**q);v=v.copy();H=s.him;n=len(H.V0);S=A([1+(1-P.squash)*.5,P.squash,1+(1-P.squash)*.5]);L=_arms(P)
-        if s.coat:v[:n,6:9]*=1+s.coat*A([1.05,.86,.48],np.float32)          # (a warm brown, as in the sun of the other shots)
-        if s.light:v[:n,6:9]*=1+s.light*(np.isin(H.bi,(1,2,5,6))*H.bw).sum(1)[:,None].astype(np.float32)
+        H=s.him;bw=H.bw
+        if s.apart:H.bw=s.unglued()[0]
+        try:v,f=H.pose(P,**q)
+        finally:H.bw=bw
+        if s.apart:k=s.unglued()[1];f=np.concatenate([f[:len(k)][k],f[len(k):]])
+        v=v.copy();n=len(H.V0);S=A([1+(1-P.squash)*.5,P.squash,1+(1-P.squash)*.5]);L=_arms(P)
+        if np.any(s.coat):v[:n,6:9]*=1+s.coat*A([1.05,.86,.48],np.float32)          # (a warm brown, as in the sun of the other shots. coat may be three numbers)
+        if s.light:a_=(np.isin(H.bi,(1,2,5,6))*H.bw).sum(1)[:,None].astype(np.float32);v[:n-1200,6:9]*=1+s.light*a_[:-1200];v[n-1200:n,6:9]*=1+max(s.light,.6)*a_[-1200:]          # (the claws, last in the list, always stay pale)
+        thin,bow=getattr(P,'thin',0.),getattr(P,'bow',0.)
+        if thin+bow>.001:          # the fur of his arms lies close to them, so that a gap between two arms stays a gap. bow: upper arm and forearm bend outward by so much, and the ring they make is round
+            m=n-1200;x=(v[:m,:3]-P.at)@P.R/P.size**2;q=limbs(P);mid=P.body(A([-.03,.055,.08]))
+            for k in(0,1):
+                W=(np.isin(H.bi[:m],(1+4*k,2+4*k))*H.bw[:m]).sum(1);i=np.flatnonzero(W>.02);X=x[i];c,g=[],[]
+                for a,b in zip(q[2*k][0],q[2*k][0][1:]):ab=b-a;t=np.clip(((X-a)@ab)/(ab@ab),0,1)[:,None];o=(a+b)/2-mid;o-=ab*(o@ab)/(ab@ab);c.append(a+t*ab);g.append(np.sin(np.pi*t)*o/np.linalg.norm(o))
+                j=(np.linalg.norm(X-c[0],axis=1)<np.linalg.norm(X-c[1],axis=1))[:,None];c,g=np.where(j,c[0],c[1]),np.where(j,g[0],g[1]);v[i,:3]=(c+(X-c)*(1-thin*W[i])[:,None]+bow*W[i][:,None]*g)@P.R.T+P.at
         for w_,sd,j,sl,_,_ in H.cl:
             if w_!='arm':continue
             k=int(sd>0);X=((v[sl,:3]-P.at)@P.R/P.size**2).reshape(10,10,3);N=(v[sl,3:6]@P.R/P.size).reshape(10,10,3);e,h=L[k];l=np.linalg.norm(h-e);X=h+(X-h)*min(1.,.080/l)          # (an arm that reaches far gets longer, its claws do not)
@@ -135,6 +173,13 @@ class Sleeves:
                 m=X.mean(1);b=((h-A([0,.07+P.lift,0]))@P.B)/S+A([0,.07,0]);y=b[1];g=math.sqrt(max(1-((y-.150)/.104)**2,.15));a=math.atan2(b[0],b[2]);off=math.hypot(b[0],b[2])-math.hypot(.082*g*math.sin(a),.074*g*math.cos(a));t=np.linspace(0,1,10)
                 c=P.body(round_him(a+s.turn[k]*(.05+.44*t),y+(j-1)*.0085*(.6+1.5*t)-.006*t,off+(.060-off)*t**.7));c=mix(m,c,s.bend[k]);d0,d1=np.gradient(m,axis=0),np.gradient(c,axis=0)
                 for i in range(10):R=TR._onto(d0[i],d1[i]);X[i]=(X[i]-m[i])@R.T+c[i];N[i]=N[i]@R.T
+            hook=getattr(P,'hook',None)
+            if hook and hook[k][1]>.01:          # each claw bends round toward a direction, more and more to its tip
+                d=X[-1].mean(0)-X[0].mean(0);ax=np.cross(d,hook[k][0]);ax/=np.linalg.norm(ax)+1e-9;K=A([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]);m=X.mean(1);c=m.copy()
+                for i in range(10):
+                    b=hook[k][1]*i/9;R=np.eye(3)+math.sin(b)*K+(1-math.cos(b))*(K@K)
+                    if i:c[i]=c[i-1]+R@(m[i]-m[i-1])
+                    X[i]=(X[i]-m[i])@R.T+c[i];N[i]=N[i]@R.T
             v[sl,:3]=X.reshape(-1,3)@P.R.T+P.at;v[sl,3:6]=N.reshape(-1,3)@P.R.T/P.size
         if s.happy and P.open<.97:          # his lids and their fur, upside down: the big one comes from below
             up=P.R@P.B@A([0,1.,0])/P.size;m=len(v);step=129*65+72*14+624
@@ -143,6 +188,8 @@ class Sleeves:
                 for i in(slice(a-624,a),slice(m-(2-j)*20160,m-(1-j)*20160)):X=v[i,:3]-c;v[i,:3]=v[i,:3]-2*(X@up)[:,None]*up;v[i,3:6]=v[i,3:6]-2*(v[i,3:6]@up)[:,None]*up
         return v,f
 def _arms(P):L=limbs(P);return [(L[2*k][0][1],L[2*k][0][2]) for k in(0,1)]
+ELB=A([round_him(-1.12,.088,.034),round_him(1.12,.078,.032)])          # where his elbows are when an arm lies on his tummy
+RING=A([(-.180,.122,.070),(.126,-.032,.070)])                           # and when he holds somebody as round as himself: the right one high, the left one low, so that we look through between them
 class miss(Clearing):
     "he leaps, the bird takes one step down, and he hugs air. he looks to make sure, and there is nobody, and no ground either"
     name,a,b,ex='miss',7.99,9.68,.50
@@ -151,7 +198,8 @@ class miss(Clearing):
     RED=LEFT*-.32+BRIGHT*.20+A([0,.10,0])         # how far the red hill is carried toward him for this camera
     SUN=[((SX-.05,SZ+.1),0,1.05),((.36,1.10),.42,.42)]
     def setup(s):
-        w=s.w;s.y=even(w);s.top=A([-.36,s.y(-.36,.24),.24]);s.face=math.atan2(BRIGHT[0],BRIGHT[2]);p=s.top+LEFT*.17-BRIGHT*.02;s.bird=A([p[0],s.y(p[0],p[2])+.004,p[2]])
+        w=s.w;s.y=even(w);s.top=A([-.36,s.y(-.36,.24),.24]);s.face=math.atan2(BRIGHT[0],BRIGHT[2]);p=s.top+LEFT*.19-BRIGHT*.02;s.bird=A([p[0],s.y(p[0],p[2])+.004,p[2]])
+        s.drop=PchipInterpolator((8.,8.31,8.345,8.385,8.42,8.45,8.50,8.56),(0.,0.,.006,.020,.006,-.045,-.165,-.24));s.pop=PchipInterpolator((9.2,9.25,9.30,9.345,9.40,9.8),(-.24,-.24,-.145,-.102,-.112,-.112))          # the bird, up and down in its nest: gone at 8.50, a head again at 9.33
         r=np.random.default_rng(11);q=r.random((72,8));a=np.arange(72)*2.39996;R=.19+.30*q[:,1];s.fl=(np.cos(a)*R*1.15,np.sin(a)*R*.62+.02,(q[:,2]-.70)*.40,q)
         s.far=PchipInterpolator((7.9,8.0,8.3,8.5,8.8,9.1,9.24,9.45,9.7,9.9),(-.03,-.015,.010,.08,.27,.45,.50,.545,.60,.63))          # how far to the left he has flown: over the hilltop and past it. he nearly stops while he hugs
     def near_(s,q):return ((q-s.top.astype(np.float32))@BRIGHT.astype(np.float32)>-.25)&(q[:,1]>s.top[1]-.50)
@@ -160,29 +208,37 @@ class miss(Clearing):
         t=T-7.96;y=.235*(1-math.exp(-max(t,0)/.14))+.015*ss(8.25,9.26,T)-.015*ss(9.44,9.58,T)-5.4*max(T-9.515,0)**2;return s.top+A([0,y,0])+LEFT*float(s.far(T))
     def him(s,T):
         arm=lambda a0,y0,o0,a1,y1,o1:A([[a0,y0,o0],[a1,y1,o1]])
-        O={**UP,'arm':arm(-1.10,.172,.125,1.85,.178,.120),'bent':A([0.,0.]),'feet':A(_h(.070,-.055,-.030)),'smile':1.,'spike':1.0,'squash':1.12,'lean':.06,'gaze':A([-.3,-.3])};O.pop('hands')
+        O={**UP,'arm':arm(-1.10,.172,.125,1.85,.178,.120),'bent':A([0.,0.]),'elb':ELB,'hook':0.,'thin':0.,'bow':0.,'feet':A(_h(.070,-.055,-.030)),'smile':1.,'spike':1.0,'squash':1.12,'lean':.06,'gaze':A([-.3,-.3])};O.pop('hands')
         W={**O,'arm':arm(-1.15,.178,.125,1.75,.182,.125),'feet':A(_h(.088,-.030,-.050)),'squash':1.04,'lean':.20,'gaze':A([-.35,-.6]),'spike':.95}          # over the bird
         V={**W,'arm':arm(-1.48,.176,.130,1.48,.176,.130),'feet':A(_h(.080,-.020,-.020)),'gaze':A([-.12,-.10]),'lean':-.02,'squash':1.08,'open':.72,'spike':1.05}          # as wide as he can, he takes a breath
-        M={**V,'arm':arm(-.12,.078,.090,.12,.050,.080),'bent':A([.8,.8]),'feet':A(_h(.062,-.006,.030)),'lean':.10,'squash':1.,'open':.60,'spike':.85}          # they pass in front of his tummy
-        X={**M,'arm':arm(.36,.084,.058,-.36,.050,.054),'bent':A([1.,1.]),'feet':A(_h(.050,.010,.050)),'squash':.86,'open':.34,'spike':1.25,'lean':.12,'gaze':A([-.10,.10])}          # shut, and a squeeze, as tight as he can
-        H={**X,'squash':.94,'open':.42,'spike':.80,'lean':.10}
-        K={**H,'arm':arm(-1.15,.122,.120,.78,.092,.046),'bent':A([.6,.9]),'gaze':A([-.12,-1.]),'lean':.30,'open':1.,'smile':.45,'spike':1.,'squash':.99}          # one arm opens like a coat, the other hand holds the other side
-        Z={**K,'arm':arm(-1.25,.205,.115,1.10,.190,.110),'bent':A([0.,0.]),'gaze':A([-.05,-1.]),'lean':.18,'smile':-.1,'spike':1.35,'squash':1.10,'feet':A(_h(.092,-.020,.055))}          # down he goes, arms and quills stay behind
-        d=keys(T,(7.99,O),(8.20,O),(8.46,W),(8.70,{**W,'arm':arm(-1.25,.180,.128,1.60,.184,.128),'open':.9,'gaze':A([-.3,-.35]),'lean':.12}),(8.98,V),(9.05,V),(9.115,{**M,'arm':arm(-.95,.100,.120,.95,.085,.115),'bent':A([.4,.4])},'line'),(9.165,M,'line'),(9.228,X,'line'),(9.33,H),(9.345,H),(9.485,{**K,'arm':arm(-.35,.090,.105,.20,.070,.060),'spike':.9}),(9.56,K,'out'),(9.585,K),(9.69,Z))
+        # his arms close to a ring round somebody who is not there: the far arm on top, the near one below, a hand's width of bright mist between them and his tummy, each claw on the other arm
+        FEET=A([(-.060,-.076,-.012),(.055,-.096,-.030)])
+        M={**V,'arm':arm(-.60,.085,.180,.60,-.035,.170),'bent':A([.8,.8]),'elb':RING,'hook':.2,'thin':.15,'bow':.010,'feet':FEET*A([1.1,.6,1.]),'lean':.08,'squash':1.,'open':.80,'spike':.85,'smile':1.3}          # they come round
+        X={**M,'arm':A([around(-.015,-.014,.162),around(-.150,.050,.122)]),'bent':A([1.,1.]),'hook':1.,'thin':.22,'bow':.024,'feet':FEET,'squash':.90,'open':.52,'spike':1.20,'smile':1.6,'gaze':A([-.10,.10])}          # shut, and a squeeze
+        H={**X,'squash':.95,'open':.58,'spike':.85}
+        K={**H,'arm':arm(-1.15,.122,.120,.78,.092,.046),'bent':A([.6,.9]),'elb':ELB,'hook':.4,'thin':0.,'bow':0.,'gaze':A([-.12,-1.]),'lean':.30,'open':1.,'smile':.45,'spike':1.,'squash':.99}          # one arm opens like a coat, the other hand holds the other side
+        Z={**K,'arm':arm(-1.25,.205,.115,1.10,.190,.110),'bent':A([0.,0.]),'hook':0.,'gaze':A([-.05,-1.]),'lean':.18,'smile':-.1,'spike':1.35,'squash':1.10,'feet':A(_h(.092,-.020,.055))}          # down he goes, arms and quills stay behind
+        d=keys(T,(7.99,O),(8.20,O),(8.46,W),(8.70,{**W,'arm':arm(-1.25,.180,.128,1.60,.184,.128),'open':.9,'gaze':A([-.3,-.35]),'lean':.12}),(8.98,V),(9.05,V),(9.115,{**M,'arm':arm(-1.10,.130,.150,1.10,.060,.155),'bent':A([.4,.4]),'hook':0.,'thin':0.,'bow':0.},'line'),(9.165,M,'line'),(9.228,X,'line'),(9.33,H),(9.36,H),(9.485,{**H,'gaze':A([-.35,-1.]),'lean':.26,'open':1.,'smile':.9,'spike':.9,'squash':.98,'hook':.6}),(9.565,K),(9.585,K),(9.69,Z))
         d['feet']=d['feet']+A([[0,.006,.020],[0,-.006,-.020]])*math.sin(6.6*T)*ss(8.15,8.4,T)*(1-.7*ss(8.95,9.1,T))          # his legs dangle
-        yw=s.face+keys(T,(7.99,-.75),(8.5,-.55),(9.1,-.05),(9.3,.05),(9.68,.0));d['tilt']=d['tilt']+keys(T,(7.99,-.18),(8.6,-.10),(9.05,-.06),(9.235,.17),(9.36,.16),(9.50,-.06),(9.68,-.10))
-        d['hands']=A(_h(.1,.1,.1));d=alive(d,T,.5,.25);P=posed(d,s.place(T),yw);P.hands=[P.body(round_him(*q)) for q in d['arm']];b=d['bent'];P.elbows=[(P.body(round_him(-1.12,.088,.034)),b[0]),(P.body(round_him(1.12,.078,.032)),b[1])];P.bent=[ss(.6,1.,q) for q in b];return P
-    def birdy(s,T):
-        """looks up at him, thinks nothing of it, and takes one step down behind the top"""
-        if T>8.56:return None
-        a=s.bird;b=a-BRIGHT*.27+LEFT*.05;b[1]=s.y(b[0],b[2]);q=Q.hop(T,8.32,a,b,dur=.18,high=.012,yaw=s.face+1.15,ready=.12);f=Q.fidget(T,3.,.25,home=.3,look=.5);return s.w.bird.pose(ground=s.y,**Q.mixed(f,q,dict(stretch=.35,tilt=.12*ss(8.05,8.2,T)),look=s.him(min(T,8.3)).out((0,.18,0)),much=.8,wings=0.))
+        yw=s.face+keys(T,(7.99,-.75),(8.5,-.55),(8.95,-.30),(9.05,-.28),(9.235,-.50),(9.36,-.48),(9.485,-.36),(9.62,.0),(9.68,.0));d['tilt']=d['tilt']+keys(T,(7.99,-.18),(8.6,-.10),(9.05,-.06),(9.235,.09),(9.36,.10),(9.50,-.06),(9.68,-.10))
+        d['hands']=A(_h(.1,.1,.1));d=alive(d,T,.5,.25);P=posed(d,s.place(T),yw);P.hands=[P.body(round_him(*q)) for q in d['arm']];b=d['bent'];P.elbows=[(P.body(q),m) for q,m in zip(d['elb'],b)];P.bent=[0.,0.];P.thin,P.bow=d['thin'],d['bow'];P.hook=[(A([.35,.80,.75]),1.5*d['hook']),(A([.55,.85,.05]),1.1*d['hook'])];return P
+    def birdy(s,T,P):
+        """looks up at him, thinks nothing of it, bends its knees and drops into its nest, tail last. when he holds nobody in his arms its head comes up over the straw once more and looks at him"""
+        a=s.bird.copy();up_=P.out(P.body((0,.17,0)))
+        if T<8.53:
+            dip=ss(8.19,8.30,T)*(1-ss(8.31,8.37,T));go=ss(8.36,8.47,T);a[1]+=float(s.drop(T));f=Q.fidget(T,3.,.25,home=.3,look=.5);return s.w.bird.pose(a,s.face+1.15,ground=lambda x,z:a[1],**Q.mixed(f,dict(stretch=.35*(1-dip)*(1-go),crouch=.75*dip+.5*go,squash=1-.06*dip,lean=.10*dip,flick=-.12*dip+.95*go,thin=.4*go,tilt=.12*ss(8.05,8.2,T)),look=up_,much=.8*(1-.6*go)))
+        if T<9.23:return None
+        a[1]+=float(s.pop(T));return s.w.bird.pose(a,s.face-1.25,ground=lambda x,z:a[1],**Q.mixed(Q.fidget(T,5.,.10,home=0.),dict(stretch=.55,thin=.25,wide=.7,tilt=.16*ss(9.33,9.45,T)),look=up_,much=.55))
     def draw(s,T):
         w=s.w;P=s.him(T);c0=s.top;t=T-7.99;x_=float(s.far(T))
         # needles that came up with him: they float beside him, turn slowly, and keep out of the way of his eyes
         gx,gy,gz,q=s.fl;k=1-math.exp(-t/.30);x=c0+LEFT*(x_*.85)+A([0,.05+.36*k-.5*ss(9.5,9.9,T)**2,0])+LEFT*(gx*(.25+.75*k)+.02*np.sin(T*1.1+q[:,3]*6))[:,None]+A([0,1,0])*(gy*(.3+.7*k)+.02*np.sin(T*1.4+q[:,4]*6)-.03*t*q[:,5])[:,None]+BRIGHT*gz[:,None]
         fl=sticks(x,q[:,6]*6.28+(q[:,3]-.5)*3.2*t+2.*k,(q[:,7]-.5)*2.6+(q[:,4]-.5)*2.4*t,(.030+.026*q[:,5])*np.where(q[:,0]>.8,.55,1.)*ss(0,.10,t+.03),q[:,2],.45,flat=q[:,0]>.80)
-        real=w.him;w.him=Sleeves(real,P.bent,light=1.3*ss(8.8,9.15,T),coat=.45,happy=T>8.6);dull(w);sky=w.q['sky'];w.mood('morning',**{**sky,'sig':sky['sig']*.38})          # (thinner mist, or the sun in it lies over him like milk)
-        try:s.show(T,P,things=[s.birdy(T)],far=[furry(w,T,s.RED,near_=s.near_,yaw=DENYAW+s.face+s.SPIN) if T>9.2 else None],gaps=s.SUN,loose=[fl,thatch(w,s.y,(s.top[0]+.15,s.top[2]+.12),.80,seed=8),needles(T,7.96,s.place(7.96)-BRIGHT*.06+A([0,.01,0]),-BRIGHT*1.3,34,seed=5,up=1.7,life=.75)],key=(P.at+BRIGHT*.80+LEFT*.45+A([0,.40,0]),s.KEY*mix(.85,1.,ss(8.05,8.9,T))),keyc=(1.24,1.0,.78),more=[(P.at-BRIGHT*.45+LEFT*x+A([0,.75,0]),.10,A([.95,.68,.38])*s.RIM,0.) for x in(-.35,.35)])
+        end=ss(9.48,9.66,T)          # the mist goes off him, so that he is brown when he comes down in the next shot
+        straw,lining=nest(w,s.y,s.bird);toss=needles(T,8.435,s.bird+A([0,.040,0]),A([0,0,0]),16,seed=9,up=1.75,life=.66,size=.090)          # a few straws fly up as it drops in
+        if toss is not None:toss[:,:3:2]+=.6*(toss[:,:3:2]-s.bird[::2]);toss[:,6:12]*=1.9;toss[:,12:15]*=.30          # (dark, because behind them it is bright)
+        real=w.him;w.him=Sleeves(real,P.bent,light=.6*ss(8.8,9.05,T)-.9*ss(9.09,9.22,T)+.3*ss(9.48,9.6,T),coat=mix([.45]*3,[.22,-.26,-.78],end),happy=T>8.6,apart=True);dull(w);sky=w.q['sky'];w.mood('morning',**{**sky,'sig':sky['sig']*(.38-.12*end)})          # (thinner mist, or the sun in it lies over him like milk)
+        try:s.show(T,P,things=[s.birdy(T,P),lining],far=[furry(w,T,s.RED,near_=s.near_,dim=REDDIM,ruffle=.3,yaw=DENYAW+s.face+s.SPIN) if T>9.2 else None],gaps=s.SUN,loose=[fl,straw,toss,thatch(w,s.y,(s.top[0]+.15,s.top[2]+.12),.80,seed=8),needles(T,7.96,s.place(7.96)-BRIGHT*.06+A([0,.01,0]),-BRIGHT*1.3,34,seed=5,up=1.7,life=.75)],key=(P.at+BRIGHT*.80+LEFT*.45+A([0,.40,0]),s.KEY*mix(.85,1.,ss(8.05,8.9,T))*(1-.50*end)),keyc=(1.24,1.0,.78),more=[(P.at-BRIGHT*.45+LEFT*x+A([0,.75,0]),.10,A([.95,.68,.38])*s.RIM,0.) for x in(-.35,.35)]+[(s.bird+BRIGHT*.40+LEFT*.25+A([0,.35,0]),.10,A([1.,.93,.80])*1.6*ss(8.9,9.25,T),0.)])          # (the last one is for the bird, when it looks out)
         finally:w.him=real
         # the camera flies along with him; when he looks down it draws back and sinks, and there is the red hill
         v=ss(8.45,9.30,T);o=ss(9.36,9.64,T);l=mix(0.,float(s.far(T-.05))-.02,ss(8.1,8.9,T));d=mix(mix(1.13,1.20,v),1.42,o);to=c0+LEFT*l+A([0,mix(.225,.264,v)+.035*ss(7.9,8.6,T)*(1-v)-.112*o,0]);e=c0+LEFT*(l*mix(1.,.95,v))+BRIGHT*d+A([0,mix(-.26,.0,v)+.10*o,0]);return cam(e,to,mix(50,56,o),T,near=.05)

@@ -13,9 +13,11 @@ def canopy(w,c,r,wide=4.2,far=7.,edge=.16,seed=4):
     X=[o+(np.cos(an)*a)[:,None]*u+(np.sin(an)*a)[:,None]*v for a in R];P=np.concatenate(X);V=np.zeros((len(P),12),np.float32);V[:,:3]=P;V[:,3:6]=d;V[:,6:9]=[.05,.08,.02];V[:,9]=.9;m=n+1;i,j=np.meshgrid(np.arange(13),np.arange(n),indexing='ij')
     keep=(g<((i+.5)/12)**.9*1.04)|(i>=12);a=(i*m+j)[keep];return V,np.concatenate([np.stack([a,a+1,a+m],1),np.stack([a+1,a+m+1,a+m],1)]).astype(np.uint32)
 class Paler:
-    """stands in for him for one picture: his fur k times as bright. in the blue shade it would be a black hole"""
-    def __init__(s,him,k):s.him,s.k=him,k
-    def pose(s,P,**q):v,f=s.him.pose(P,**q);v=v.copy();m=(v[:,11]==15)&(v[:,6:9].max(1)<.22);v[m,6:9]*=s.k;return v,f
+    """stands in for him for one picture: his fur k times as bright (red, green, blue: in the blue shade it would be a black hole), the red rings of his eyes `iris` times (in full sun they would burn out to white), the whites `white` times. mouth: the red line so much thicker (metres), to be read from far away. dull 0..1: his hair does not shine"""
+    def __init__(s,him,k,iris=1.,white=1.,mouth=0.,dull=0.):s.him,s.k,s.iris,s.white,s.mouth,s.dull=him,A(k,np.float32),iris,white,mouth,dull
+    def pose(s,P,**q):
+        v,f=s.him.pose(P,**q);v=v.copy();m=(v[:,11]==15)&(v[:,6:9].max(1)<.22);v[m,6:9]*=s.k;v[m,9]+=(1-v[m,9])*np.float32(s.dull);e=v[:,11]==16;red=e&(v[:,7]<.25*v[:,6]);white=e&~red&(v[:,6]>.05)          # what is left over is the pupil: it stays black
+        v[red,6:9]*=s.iris;v[white,6:9]=np.minimum(v[white,6:9]*s.white,.97);line=(v[:,11]==15)&(v[:,6]>.4)&(v[:,7]<.03);v[line,:3]+=v[line,3:6]*np.float32(s.mouth);return v,f
 class Fur:
     """how high her fur stands on every spot of the hill, breathed out (0) and breathed in (1): fur(x,z,b), and which way is out: fur.out(x,z,b)"""
     X0,Z0,h,NX,NZ=-1.3,1.0,.0125,184,96
@@ -51,7 +53,11 @@ class climb(Clearing):
     WAY=[(-.64,1.95),(-.50,1.92),(-.35,1.87),(-.17,1.78),(.105,1.70),(.265,1.735),(.43,1.70)]          # along the tail, up her side, the top
     CUB=(1.0,1.53);EYE=(1.40,3.64);HOP=(.045,.058,.055,.075,.050,.060,0.);WAIT=(.62,.30,.30,.30,.27,.27,0.)          # how high he hops each time, and how long he stays down before
     HILL=dict(tailfull=1.)
-    def red(s,T,**k):v,f=hill(s.w,T,taillay=s.LAY,**{**s.HILL,**k});v=v.copy();c=on(s.w,*DEN);v[:,:3]=c+(v[:,:3]-c)*A([1.03,1.09,1.03]);return v,f          # (a little bigger here, and so the brown ant hill hides behind it)
+    def red(s,T,**k):
+        v,f=hill(s.w,T,taillay=s.LAY,**{**s.HILL,**k});v=v.copy();c=on(s.w,*DEN);v[:,:3]=c+(v[:,:3]-c)*A([1.03,1.09,1.03])          # (a little bigger here, and so the brown ant hill hides behind it)
+        x,z=s.WAY[6];h=v[:,1]-v[:,1].max();red=np.exp(-((v[:,0]-x)**2+(v[:,2]-z)**2)/.55**2)*(v[:,6]>1.6*v[:,8]);up=ss_(-.26,-.06,h);mid=ss_(-.60,-.22,h)*(1-up)          # a step nearer to the orange it has in the next shot: the top less burnt, the side below it warmer
+        v[:,6:9]*=(1+(red*up)[:,None]*(A(s.TOP)-1)+(red*mid)[:,None]*(A(s.MID)-1)).astype(np.float32);skin=v[:,9]>2;v[skin,6:9]*=(1-s.SKIN*(red*(up+mid))[skin])[:,None].astype(np.float32);return v,f          # between the hairs: the low sun must not make her skin glow
+    TOP=(1.,.80,.32);MID=(1.45,1.22,.75);SKIN=.5;COAT=(.35,.26,.18)
     def setup(s):
         w=s.w;s.fur=Fur(w,lambda b:s.red(104.,breath=b));s.cub=on(w,*s.CUB,.12);s.flap=Flap(w,s.fur,(.65,1.59),(.32,-.95));x,z=s.WAY[6];s.top=A([x,s.fur(x,z,0.),z]);s.sway=Sway(w,(.4,1.9),2.4,clear=[(1.0,2.5,.62),(1.45,2.9,.75),(1.2,1.72,.42),(1.5,2.3,.5)]);k=[i for i,q in enumerate(w.pieces) if (q['piece']=='bramble' and 1.6<q['x']<2.2 and 1.4<q['z']<2.2) or (q['piece']=='berry' and 1.<q['x']<1.1 and 1.7<q['z']<1.9)];s.sway.gone=np.r_[s.sway.gone,np.flatnonzero(np.isin(w.facepiece,k))];s.sway.st.owner=None;s.sway.st.put(s.sway)          # nothing grows between him and the lens
     CUBYAW=.35
@@ -80,19 +86,20 @@ class climb(Clearing):
     def draw(s,T):
         w=s.w;br=s.breath(T);at,i,u,L=s.him(T);v,f=s.red(T,breath=br);v=v.copy();press(v,L);t=STEP;c=s.top+A([0,.06,0]);side=lambda k:(-1)**k
         toe=lambda k:{**TIPTOE,'yaw':1.20-.05*k,'hands':A(_h(.160,.135,.030))+A([[0,.040*side(k),.02*side(k)],[0,-.040*side(k),-.02*side(k)]]),'tilt':.09*side(k),'lean':.04,'smile':1.,'spike':1.}
-        low={**STAND,'yaw':1.10,'lean':.30,'squash':.96,'gaze':A([.0,-.85]),'spike':.8,'hands':A(_h(.115,.050,.080)),'smile':.6};see={**STAND,'yaw':1.20,'lean':-.30,'squash':1.08,'gaze':A([.10,.95]),'spike':1.1,'hands':A(_h(.140,.095,.060)),'smile':1.}
+        what={**STAND,'yaw':1.06,'lean':.10,'squash':1.01,'gaze':A([.30,-.62]),'spike':.95,'hands':A(_h(.140,.060,.050)),'smile':1.,'tilt':.03};what2={**what,'lean':.19,'tilt':.15,'gaze':A([.32,-.72])};see={**STAND,'yaw':1.20,'lean':-.30,'squash':1.08,'gaze':A([.10,.95]),'spike':1.1,'hands':A(_h(.140,.095,.060)),'smile':1.}
         down={**BALL,'yaw':.62,'squash':.66,'lean':.02,'spike':.75,'hands':A(_h(.150,.030,.060)),'feet':A(_h(.105,.010,.080)),'smile':1.,'open':1.,'lift':-.02}
         tuck={**down,'squash':.74,'hands':A(_h(.085,.018,.040)),'feet':A(_h(.055,.012,.050)),'spike':.55,'open':.58,'gaze':A([.10,.38]),'lift':-.035}
-        d=keys(T,(103.985,low),(104.08,see,'out'),(104.11,see),(104.165,{**CROUCH,'yaw':1.18,'squash':.84,'gaze':A([.1,.6]),'hands':A(_h(.150,.045,-.01)),'smile':1.}),(104.292,toe(1),'out'),*[(t[k],toe(k)) for k in range(2,6)],(105.80,{**UP,'yaw':.85,'hands':A(_h(.165,.215,.030)),'smile':1.}),(105.942,down,'hit'),(106.03,down),(106.17,tuck),(106.30,{**tuck,'squash':.76}))
+        d=keys(T,(103.96,what),(104.08,what2),(104.13,see,'out'),(104.165,{**CROUCH,'yaw':1.18,'squash':.84,'gaze':A([.1,.6]),'hands':A(_h(.150,.045,-.01)),'smile':1.}),(104.292,toe(1),'out'),*[(t[k],toe(k)) for k in range(2,6)],(105.80,{**UP,'yaw':.85,'hands':A(_h(.165,.215,.030)),'smile':1.}),(105.942,down,'hit'),(106.03,down),(106.17,tuck),(106.30,{**tuck,'squash':.76}))
         d['squash']*=1-.17*sum(fall(T,k,.07) for k in t[1:6])+.05*math.sin(math.pi*u)*(0<i<6);d=alive(d,T,.6,6.);g=A([*s.EYE,0])
-        P=posed(d,at,look=s.top+A([.25,.22,.45]) if 104.12<T<105.72 else None,much=.75);s.feet(T,P,i,u)
+        at[1]-=s.deep(T);d['tilt']+=.07*math.sin(2*math.pi*(T-106.02)/.24)*ss(106.01,106.05,T)*(1-ss(106.20,106.25,T));P=posed(d,at,look=s.top+A([.25,.22,.45]) if 104.05<T<105.72 else None,much=.75*ss(104.07,104.14,T));s.feet(T,P,i,u)
         C=s.eye(T);cu=w.cub8.pose(s.cub,s.CUBYAW,seen=C[:3],**FX.living(s.worry(T),T,.8,seed=3,blink=False));w.mood('morning',**{**w.q['sky'],'sun':sun(*SUN['climb']),'sig':.062,'fogh':.20,'fogc':(.22,.25,.44)});g=[((c[0],c[2]),c[1]-w.y(c[0],c[2]),.36,.0,.4)]
-        him=w.him;w.him=Paler(him,keys(T,(104.95,4.2),(105.35,1.)))
-        try:s.show(T,P,far=[(v,f),s.flap(br,*s.twitch(T)),cu,canopy(w,c,.225),s.sway.mesh(T,wind=.2)],gaps=g,key=(at+A([.20,.55,1.00]),keys(T,(104.9,15.),(105.35,2.5))),eyes=.012,glow=.14,keyc=(1.35,1.05,.80),things=[w.things.cushion(on(w,*s.CUB,-.02),.7,size=1.6)],more=[(s.cub+A([-.10,.62,.60]),.14,A([1.,.86,.62])*2.4,0.),(at+A([-.42,.40,-.30]),.08,A([.60,.80,1.4])*.35,0.),(A([-.05,1.10,.70]),.40,A([.55,.66,1.])*.10,3.5)])
+        him=w.him;w.him=Paler(him,keys(T,(104.95,A([3.0,2.7,2.0])),(105.35,A([1.,.92,.75])),(105.60,A([1.,.92,.75])),(106.25,A(s.COAT))),dull=ss(105.60,106.25,T),iris=keys(T,(104.80,1.),(105.12,.20)),white=keys(T,(104.85,1.25),(105.20,.62)),mouth=keys(T,(105.35,.0014),(106.2,.0004)))
+        try:s.show(T,P,far=[(v,f),s.flap(br,*s.twitch(T)),cu,canopy(w,c,.225),s.sway.mesh(T,wind=.2)],gaps=g,key=(at+A([.20,.55,1.00]),keys(T,(104.9,15.),(105.35,2.5),(105.70,2.5),(106.25,.8))),eyes=.006*ss(105.3,106.2,T),glow=keys(T,(104.95,.40),(105.35,.16)),keyc=(1.35,1.05,.80),things=[w.things.cushion(on(w,*s.CUB,-.02),.7,size=1.6)],more=[(P.out(P.body((0,.20,.27))),.05,A([.140,.121,.099])*(1-ss(104.85,105.2,T)),0.),(s.cub+A([-.10,.62,.60]),.14,A([1.,.86,.62])*2.4,0.),(at+A([-.42,.40,-.30]),.08,A([.60,.80,1.4])*.35,0.),(A([-.05,1.10,.70]),.40,A([.55,.66,1.])*.10,3.5)])
         finally:w.him=him
         return C
-    def twitch(s,T):          # the folded ear on the golden hill twitches once: 106.15
-        k=lambda t:.80*(ss(106.085,106.155,t)-ss(106.175,106.27,t));return k(T),k(T-.025)
+    def deep(s,T):return .064*ss(106.0,106.24,T)          # after the flop he digs himself in, up to his mouth: so the next shot finds him
+    def twitch(s,T):          # the folded ear on the golden hill lifts once, half way up, and lies down again: 106.15. four pictures up, a moment, four down (the last one is the cut)
+        k=lambda t:.42*(ss(106.030,106.160,t)-ss(106.185,106.305,t));return k(T),k(T-.025)
     def eye(s,T):
         """the lens goes along with him a little, from her tail to her top, and finds the cub on the way"""
         w=s.w;x,z=s.EYE;k=ss(103.8,105.75,T);return cam([x+.10*k,w.y(x,z)+.155,z],[-.07+.40*k,w.y(SX,3.)+.40+.05*k,1.60],40,T,hand=0,lens=.0028,focus=2.75-.45*k)
@@ -123,8 +130,8 @@ class ears(Clearing):
         a,b,c=s.PUSH;return .10*ss(a-.05,a+.13,T)+.20*ss(b-.05,b+.13,T)+.42*ss(c-.05,c+.24,T)
     def draw(s,T):
         w=s.w;w.mum.size=s.BIGGER;flat=1.25;e1=keys(T,(106.30,flat),(106.50,-.10),(106.63,.05),(106.77,0.));e2=keys(T,(106.54,flat),(106.77,-.10),(106.90,.05),(107.04,0.));j=[fall(T,t,.10) for t in s.PUSH]
-        tip=lambda t:-.5*math.sin(math.pi*min(max((T-t)/.30,0),1));lag=.07*j[0]+.10*j[1]+.13*ss(107.75,107.85,T)          # her ears bend back a little with every push
-        k=FX.K_(**{**s.LOW,'ears':(e1+lag,e2+lag),'eartip':(tip(106.34)+1.2*lag,tip(106.58)+1.2*lag),'earturn':(-.10,-.10),'head':(0,.12-.07*sum(j),.04*(j[0]-j[1])+.05*ss(107.75,107.86,T)),'breath':.9})
+        tip=lambda t:-.5*math.sin(math.pi*min(max((T-t)/.30,0),1));flick=.38*ss(107.24,107.304,T)*(1-ss(107.31,107.40,T));lag=.07*j[0]+.10*j[1]+.13*ss(107.75,107.85,T)          # her ears bend back a little with every push
+        k=FX.K_(**{**s.LOW,'ears':(e1+lag,e2+lag),'eartip':(tip(106.34)+1.2*lag,tip(106.58)+1.2*lag+flick),'earturn':(-.10,-.10),'head':(0,.12-.07*sum(j),.04*(j[0]-j[1])+.05*ss(107.75,107.86,T)),'breath':.9})
         at=on(w,*s.AT);o=s.base();up,go=s.rise(T),s.lift(T);pl,_=w.mum.crown(at,0.,fore=.45,**k);at=at+A([0,o[1]+up+go-pl[1],0]);m=w.mum.pose(at,0.,**k);pl,R=w.mum.crown(at,0.,fore=.45,**k)
         snug={**BALL,'yaw':.06,'squash':.86,'lean':0.,'spike':.55,'hands':A(_h(.115,.010,.020)),'feet':A(_h(.060,.0,.050)),'open':.54,'smile':1.,'gaze':A([.10,.35])}
         huh={**snug,'open':1.,'spike':.8,'smile':.7};one={**huh,'yaw':-.55,'gaze':A([-.75,.45]),'tilt':.06,'smile':.35};two={**huh,'yaw':.62,'gaze':A([.75,.45]),'tilt':-.06,'smile':.1};oh={**huh,'yaw':.05,'gaze':A([.10,.30]),'smile':-.4,'spike':1.05,'squash':.90}
