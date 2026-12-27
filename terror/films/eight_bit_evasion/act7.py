@@ -2,6 +2,7 @@
 from kit8 import *
 from kit8 import _h
 from giant import Tower
+from act6 import laugh                          # his open laughing mouth
 SY=.12;TOP=(-.30,.60);HI=3.05                   # the same seat, the same place on the ant hill as in act 1
 own=lambda P,x:(A(x,float)-P.at)@P.R/P.size**2        # a place in the world, said in his own space: for hands and feet that must be on the ground
 def part(L,eye,P,R=.13):
@@ -41,6 +42,20 @@ def breath(T,c,k,n=40,r=.10,high=.40,low=-.30,s=.0042):
     """its warm breath, made visible: specks of dust that fly up and shine"""
     if k<=.01:return None
     q=np.random.default_rng(3).random((n,6));u=(q[:,0]+T*(1.6+1.2*q[:,1]))%1.;a=q[:,2]*6.283+T*(.8+q[:,3])*(1-2*(q[:,4]>.5));R=r*(.25+.75*q[:,5]**.5);o=grid(A(c,float)+np.stack([np.cos(a)*R,low+(high-low)*u,np.sin(a)*R],1),A([1,0,0.]),A([0,1.,0]),A([0,0,1.]),s*(.5+q[:,3])*np.sin(np.pi*u)**.6*k,np.tile(A([.8,.62,.36]),(n,1)));o[:,15:18]=A([1.5,1.0,.45]);return o
+@contextlib.contextmanager
+def blown(w,T,k):
+    """a warm breath from below: for one picture all his fur bends upward, the tips most, and flutters. k: 0 not at all, 1 well blown"""
+    him=w.him;old=him.pose
+    if k<=.01:yield;return
+    def pose(P,**q):
+        v,f=old(P,**q);n=len(him.V0)-1200                       # the last 1200 points are his claws: they do not bend
+        if len(v)>n:
+            if getattr(him,'long7',None) is None:him.long7=np.linalg.norm(him.V0[:n,:3]-him.root[:n],axis=1);him.long7[him.quill[0]:him.quill[0]+him.quill[1]]*=.28;him.own7=him.root[:n]@A([37.,0,23.])       # the long quills are stiff
+            v=v.copy();L=him.long7*P.size;v[:n,1]+=(L*k*(.85+.30*np.sin(T*30.-him.root[:n,1]*34.+np.sin(him.own7)*1.2))).astype(v.dtype)
+        return v,f
+    him.pose=pose
+    try:yield
+    finally:del him.pose
 class P7(Shot):
     """the seat, in the pale light: everything in shade but one patch of sun"""
     wood,light='C','pale'
@@ -134,39 +149,39 @@ SOFA={**SIT,'squash':1.10,'lean':0.,'lift':0.,'feet':A([(.020,-.084,.030),(-.018
 class Hill(F7):
     """one long picture on the ant hill, 119.95 to 123.95: plop, up, he lies back on thin air, bump, bump, and off they slide"""
     name,a,b='in',119.95,122.45
-    TICKS=(120.94,121.04,121.10,121.15,121.22,121.30)
+    TICKS=(120.94,121.04,121.10,121.15,121.22,121.30);LIE=(120.86,121.14)                    # LIE: when he lies back. before that he stands in the air and beams
     def setup(s):super().setup();s.g=even(s.w);s.t=A([TOP[0],s.g(*TOP),TOP[1]]);s.way=Path(on_even(s.w),[TOP,(-.30,1.05),(-.26,1.55),(-.16,2.05)])
     def draw(s,T):
         with ground(s.w,s.g):return s.ride(T)
-    def air(s,T):return ss(120.62,120.86,T)*(1-ss(122.23,122.44,T))
+    def air(s,T):return ss(*s.LIE,T)*(1-ss(122.23,122.44,T))
     def eye(s,T):
         """where the camera is and what it looks at, measured from the hole"""
-        e=keys(T,(119.95,(-.32,.54,1.40)),(120.45,(-.30,.60,1.34)),(120.95,(-.18,1.00,1.20)),(122.20,(-.08,.98,1.12)),(122.64,(-.24,.60,1.26)),(122.95,(-.30,.44,1.28)),(123.55,(-.32,.46,1.36)))
-        q=keys(T,(119.95,(.02,.05,0)),(120.45,(.02,.05,0)),(120.66,(.02,.17,0)),(120.95,(.02,.05,0)),(122.20,(.02,.05,0)),(122.55,(.0,.075,.02)),(122.95,(.0,.045,.03)),(123.55,(.02,.07,.05)));return e,q
+        e=keys(T,(119.95,(-.32,.54,1.40)),(120.45,(-.30,.60,1.34)),(120.80,(-.25,.72,1.34)),(121.16,(-.18,1.00,1.20)),(122.20,(-.08,.98,1.12)),(122.64,(-.24,.60,1.26)),(122.95,(-.30,.44,1.28)),(123.55,(-.32,.46,1.36)))
+        q=keys(T,(119.95,(.02,.05,0)),(120.45,(.02,.05,0)),(120.66,(.02,.18,0)),(120.84,(.02,.18,0)),(121.16,(.02,.05,0)),(122.20,(.02,.05,0)),(122.55,(.0,.075,.02)),(122.95,(.0,.045,.03)),(123.55,(.02,.07,.05)));return e,q
     def ride(s,T):
-        w=s.w;u=max(T-122.95,0);far=lambda u:s.way.L*(.30*u+.70*u*u);x,yw=s.way.at(far(u));yw=.12+(yw-.12)*ss(0,.4,u);h=w.fr.frame(x[0],x[2],yw,deep=.2);v=ss(0,.5,u);e,to=s.eye(T);air=s.air(T);wide=.18+.07*ss(120.60,120.78,T)*(1-ss(122.24,122.45,T))
+        w=s.w;u=max(T-122.95,0);far=lambda u:s.way.L*(.30*u+.70*u*u);x,yw=s.way.at(far(u));yw=.12+(yw-.12)*ss(0,.4,u);h=w.fr.frame(x[0],x[2],yw,deep=.2);v=ss(0,.5,u);e,to=s.eye(T);air=s.air(T);open_=ss(120.60,120.78,T)*(1-ss(122.24,122.45,T));wide=.18+.09*open_
         fl=keys(T,(119.95,-.10),(120.04,-.155,'out'),(120.54,-.155),(120.80,-1.0),(122.20,-1.0),(122.46,-.125),(122.54,-.12),(122.64,-.215,'hit'),(122.80,-.215),(122.95,-.150))
-        y=keys(T,(119.95,.06),(120.04,-.145,'hit'),(120.30,-.140),(120.46,-.152),(120.66,.135,'out'),(120.90,.10),(122.28,.10),(122.45,-.115,'hit'),(122.55,-.02,'out'),(122.64,-.205,'hit'),(122.78,-.19),(122.95,-.135,'out'),(123.4,-.125),(123.95,-.140))
+        y=keys(T,(119.95,.06),(120.04,-.145,'hit'),(120.30,-.140),(120.46,-.152),(120.66,.135,'out'),(120.78,.120),(120.90,.128),(121.10,.10),(122.28,.10),(122.45,-.115,'hit'),(122.55,-.02,'out'),(122.64,-.205,'hit'),(122.78,-.19),(122.95,-.135,'out'),(123.4,-.125),(123.95,-.140))
         J={**STAND,'hands':A(_h(.165,.235,.03)),'spike':1.2}
-        d=keys(T,(119.95,{**SIT,'hands':A(_h(.150,.215,.02)),'spike':1.4}),(120.04,{**STAND,'squash':.72,'hands':A(_h(.170,.200,.02)),'spike':1.45},'hit'),(120.16,{**J,'squash':1.05}),(120.32,{**J,'gaze':(.95,.05),'tilt':-.10,'squash':.98}),(120.46,{**J,'gaze':(.3,.0),'squash':.78,'hands':A(_h(.150,.120,.06))}),(120.62,UP),(122.24,UP),(122.45,{**J,'squash':.72,'spike':1.45},'hit'),(122.55,{**J,'squash':1.06},'out'),(122.64,{**J,'squash':.70,'open':.35,'spike':1.45},'hit'),(122.80,{**J,'squash':.98,'gaze':(0,.1)}),(122.95,{**J,'squash':.90,'hands':A(_h(.150,.170,.12)),'gaze':(0,-.3)}),(123.15,{**J,'lean':-.18,'gaze':(0,.05),'spike':1.35}),(123.55,{**J,'lean':-.20,'tilt':.14,'spike':1.45}),(123.95,{**J,'lean':-.10,'tilt':-.08,'spike':1.4}))
+        d=keys(T,(119.95,{**SIT,'hands':A(_h(.150,.215,.02)),'spike':1.4}),(120.04,{**STAND,'squash':.72,'hands':A(_h(.170,.200,.02)),'spike':1.45},'hit'),(120.16,{**J,'squash':1.05,'jaw':.75}),(120.32,{**J,'gaze':(.95,.05),'tilt':-.10,'squash':.98,'jaw':.65}),(120.46,{**J,'gaze':(.3,.0),'squash':.78,'hands':A(_h(.150,.120,.06)),'jaw':.35}),(120.62,{**UP,'jaw':1.}),(120.86,{**UP,'squash':1.04,'jaw':.9}),(121.04,UP),(122.24,UP),(122.45,{**J,'squash':.72,'spike':1.45},'hit'),(122.55,{**J,'squash':1.06},'out'),(122.64,{**J,'squash':.70,'open':.35,'spike':1.45},'hit'),(122.80,{**J,'squash':.98,'gaze':(0,.1)}),(122.95,{**J,'squash':.90,'hands':A(_h(.150,.170,.12)),'gaze':(0,-.3)}),(123.15,{**J,'lean':-.18,'gaze':(0,.05),'spike':1.35}),(123.55,{**J,'lean':-.20,'tilt':.14,'spike':1.45}),(123.95,{**J,'lean':-.10,'tilt':-.08,'spike':1.4}))
         P=posed(alive(d,T,.4,2.),h['c']+(h['up'] if u>0 else mix(h['up'],(0,1,0),ss(120.46,120.62,T)*(1-ss(122.3,122.45,T))))*y,yw);sw=0.
         if air>0:
             k=[ss(t-.05,t,T)*(1-ss(t+.01,t+.09,T)) for t in s.TICKS];sw=math.sin(math.pi*1.25*(T-120.94))*ss(120.85,121.3,T)*(1-ss(122.0,122.3,T));f=A(SOFA['feet']).copy();b=bob(T)*ss(121.3,121.5,T);f[1]+=A([-.010,.0,.034])*max(max(k[0::2]),.6*b);f[0]+=A([.012,.0,.030])*max(k[1::2])
-            q=keys(T,(120.60,{**SOFA,'open':1.}),(121.10,{**SOFA,'open':.62}),(121.45,{**SOFA,'open':.42}),(121.74,{**SOFA,'open':.42}),(121.90,{**SOFA,'open':.95,'gaze':(-.1,.95)}),(122.14,{**SOFA,'open':.95,'gaze':(-.1,.95)}),(122.30,{**SOFA,'open':1.}));q['feet']=f
-            z=A(e)-A(to);z/=np.linalg.norm(z);r=np.cross([0,1.,0],z);r/=np.linalg.norm(r);fz=A([z[0],0,z[2]]);fz/=np.linalg.norm(fz);a=.30+.15*sw
-            O=P;P=meld(P,lying(alive(q,T,.4,2.),s.t+A([0,.150+.014*abs(sw)+.010*math.sin(T*2.6),0])+r*(.032*sw-.02)+fz*.03,r*math.cos(a)+A([0,math.sin(a),0]),A([0,math.cos(.72),0])+fz*math.sin(.72)-r*.25),air);L_=q['hands'];P.hands=[mix(a_,b_,air)+A([m*.05,0,-.05])*4*air*(1-air) for a_,b_,m in zip(O.hands,L_,(-1,1))];P.feet=[mix(a_,b_,air) for a_,b_ in zip(O.feet,q['feet'])]
-        z=keys(T,(119.95,.15),(120.10,1.18,'out'),(120.24,.94),(120.36,1.));r=max(pulse(T,[(119.95,1.)],.80),pulse(T,[(122.45,.7),(122.64,1.)],.62),.42*v)
+            q=keys(T,(120.60,{**SOFA,'open':1.}),(121.14,{**SOFA,'open':.80}),(121.45,{**SOFA,'open':.42}),(121.74,{**SOFA,'open':.42}),(121.90,{**SOFA,'open':.95,'gaze':(-.1,.95)}),(122.14,{**SOFA,'open':.95,'gaze':(-.1,.95)}),(122.30,{**SOFA,'open':1.}));q['feet']=f
+            z=A(e)-A(to);z/=np.linalg.norm(z);r=np.cross([0,1.,0],z);r/=np.linalg.norm(r);fz=A([z[0],0,z[2]]);fz/=np.linalg.norm(fz);a=.56+.10*sw
+            O=P;P=meld(P,lying(alive(q,T,.4,2.),s.t+A([0,.150+.014*abs(sw)+.010*math.sin(T*2.6),0])+r*(.016*sw+.045)+fz*.06,r*math.cos(a)+A([0,math.sin(a),0]),A([0,math.cos(.72),0])+fz*math.sin(.72)-r*.25),air);L_=q['hands'];P.hands=[mix(a_,b_,air)+A([m*.05,0,-.05])*4*air*(1-air) for a_,b_,m in zip(O.hands,L_,(-1,1))];P.feet=[mix(a_,b_,air) for a_,b_ in zip(O.feet,q['feet'])]
+        z=keys(T,(119.95,.15),(120.10,1.25,'out'),(120.24,.94),(120.36,1.),(120.60,1.),(120.74,1.42,'out'),(120.92,1.15),(121.10,1.22),(122.00,1.22),(122.42,1.));r=max(pulse(T,[(119.95,1.)],.80),pulse(T,[(122.45,.7),(122.64,1.)],.62),.42*v)
         L=[crumbs(T,119.96,s.t,80,.022,1.0,1.9,.2,1.),crumbs(T,120.62,s.t,14,.012,.3,.4,.15,.7)]+[crumbs(T,t,x,46,.016,.9,1.3,.2,.9) for t in(122.45,122.64)]+[crumbs(T,t,s.way.at(far(t-122.95))[0],9,.013,.8,.8,.20,.6,seed=int(t*31)) for t in np.arange(123.0,123.95,.06) if t<=T]
-        show(w,T,P,friend=dict(x=x[0],z=x[2],yaw=yw,floor=fl,half=wide,top=.14,lip=.02,size=z,lean=.9*v,droop=[.30*v]*3,look=P.out(P.body((0,.17,0))) if 120.3<T<122.6 else None,wag=.5*settle(T,120.05,down=.3)+.30*math.sin(T*9)*ss(120.3,120.6,T)*(1-ss(120.8,121.1,T))+.30*sw+.4*settle(T,122.45)+.5*settle(T,122.64)+.25*v*math.sin(T*17)),crush=crushed(w,x,r,2,wide=True) if T<122 else crushed(w,x,r,1),loose=part(L,x+e,P),key=.45,gaps=[((x[0],x[2]),.05,.55)])
+        show(w,T,P,things=[laugh(P)] if P.jaw>.03 else [],friend=dict(x=x[0],z=x[2],yaw=yw,floor=fl,half=wide,top=.14,lip=.02,size=z,lean=.9*v,droop=[.30*v]*3,at=(1.22+.20*open_,-.80+.28*open_),look=P.out(P.body((0,.17,0))) if 120.3<T<122.6 else None,wag=.5*settle(T,120.05,down=.3)+.30*math.sin(T*9)*ss(120.3,120.6,T)*(1-ss(120.8,121.1,T))+.30*sw+.4*settle(T,122.45)+.5*settle(T,122.64)+.25*v*math.sin(T*17)),crush=crushed(w,x,r,2,wide=True) if T<122 else crushed(w,x,r,1),loose=part(L,x+e,P),key=.45,gaps=[((x[0],x[2]),.05,.55)])
         return cam(x+e,x+to,mix(36,39,ss(120.4,120.9,T)),T)
 class in_(Hill):
-    """and he falls in! three blades spring up. when the floor goes he does not pedal any more: he lies back on thin air, feet crossed. somebody has him"""
+    """and he falls in! three blades spring up. when the floor goes he does not pedal any more: he stands in the air and beams, wide-eyed, and the blades shoot up. then he lies back on it, feet crossed over the black. somebody has him"""
     name,a,b='in',119.95,122.45
 class catch2(Hill):
     """bump, bump, it has caught him. and off they go: down the ant hill, he in it like in a sledge"""
     name,a,b='catch2',122.45,123.95
 class catch22(F7):
-    """whee, and out. no floor again: seen from above he swims on his back through the air, long, long, short. underneath it comes along"""
+    """whee, and out. no floor again: seen from above he swims on his back through the air, head to the left this time, long, long, short. underneath it comes along"""
     name,a,b='catch22',123.95,125.95
     def setup(s):super().setup();s.way=Path(on_even(s.w),[(.02,2.52),(.28,2.72),(.54,2.86),SEAT])
     def draw(s,T):
@@ -177,12 +192,12 @@ class catch22(F7):
         d=keys(T,(123.95,{**J,'squash':.84}),(124.02,{**J,'squash':.70,'open':.5},'hit'),(124.18,{**J,'squash':1.05}),(124.42,{**J,'squash':.76,'hands':A(_h(.150,.110,.05))}),(124.62,{**UP,'gaze':(0,.45)}),(125.74,{**UP,'gaze':(0,.3)}),(125.95,{**FALL,'smile':1.,'lean':-.25,'gaze':(0,.4)}))
         P=posed(alive(d,T,.3,2.),bx+A([0,y,0]),math.atan2(W[0],W[2]))
         if air>0:
-            def arm(sd,t0):f=(T-t0)/.70*2*math.pi;return A([sd*(.165+.045*max(math.sin(f),0)),.150+.125*math.cos(f),.035-.075*math.sin(f)*(1 if math.sin(f)<0 else .5)])
+            def arm(sd,t0):f=-(T-t0)/.70*2*math.pi;return A([sd*(.165+.045*max(math.sin(f),0)),.150+.125*math.cos(f),.035-.075*math.sin(f)*(1 if math.sin(f)<0 else .5)])
             kick=[124.64,124.94,125.04,125.10,125.15,125.22,125.30,125.48,125.65,125.80];i=sum(t<=T for t in kick);e=(-1)**i;j=min((T-kick[i-1])/.07,1.) if i else 1.;m=e*(2*j-1)
-            q=alive({**SOFA,'squash':1.06,'spike':.9,'open':.95,'gaze':A([0.,.0]),'hands':A([arm(-1,124.64),arm(1,124.99)]),'feet':A([(-.052,-.058,.045+.036*m),(.052,-.058,.045-.036*m)])},T,.3,2.)
-            O=P;hd=go*.40+r*.60+A([0,.08,0]);P=meld(P,lying(q,x+A([0,y+.075,0])-go*.03,hd,A([0,.88,0])+W*.42+r*.10*math.sin(math.pi*(T-124.64)/.70)),air);P.hands=[mix(a_,b_,air)+A([n*.05,0,0])*4*air*(1-air) for a_,b_,n in zip(O.hands,q['hands'],(-1,1))];P.feet=[mix(a_,b_,air) for a_,b_ in zip(O.feet,q['feet'])]
+            q=alive({**SOFA,'squash':1.06,'spike':.9,'open':.95,'gaze':A([0.,.0]),'hands':A([arm(-1,124.99),arm(1,124.64)]),'feet':A([(-.052,-.058,.045+.036*m),(.052,-.058,.045-.036*m)])},T,.3,2.)
+            O=P;hd=A([0,.08,0])-W*.20-r*.95;P=meld(P,lying(q,x+A([0,y+.075,0])-r*.05,hd,A([0,.88,0])+W*.42-r*.10*math.sin(math.pi*(T-124.64)/.70)),air);P.hands=[mix(a_,b_,air)+A([n*.05,0,0])*4*air*(1-air) for a_,b_,n in zip(O.hands,q['hands'],(-1,1))];P.feet=[mix(a_,b_,air) for a_,b_ in zip(O.feet,q['feet'])]
         up=ss(123.98,124.70,T);e=x+W*mix(1.00,.74,up)+A([0,mix(.92,1.28,up),0]);L=[crumbs(T,123.95,x,60,.016,1.,1.5,.2,1.),crumbs(T,124.62,x,12,.012,.3,.4,.15,.7)]
-        show(w,T,P,friend=dict(x=bx[0],z=bx[2],yaw=yw,floor=fl,half=.18+.05*ss(124.58,124.76,T)*(1-ss(125.70,125.93,T)),look=P.out(P.body((0,.17,0))),at=(-1.24,.30),wag=.5*settle(T,123.95)+.22*math.sin(T*8)*air,droop=[.12]*3),crush=crushed(w,x,pulse(T,[(123.95,1.)],.60),1),loose=part(L,e,P),key=(P.out(P.body((0,.13,0)))+W*.50+A([0,.62,0])+r*.30,30.),keyc=(1.15,1.05,.95),gaps=[((x[0]+.10,x[2]+.16),.05,.58)])
+        show(w,T,P,friend=dict(x=bx[0],z=bx[2],yaw=yw,floor=fl,half=.18+.07*ss(124.58,124.76,T)*(1-ss(125.70,125.93,T)),look=P.out(P.body((0,.17,0))),at=(-1.24,.30),wag=.5*settle(T,123.95)+.22*math.sin(T*8)*air,droop=[.12]*3),crush=crushed(w,x,pulse(T,[(123.95,1.)],.60),1),loose=part(L,e,P),key=(P.out(P.body((0,.13,0)))+W*.50+A([0,.62,0])+r*(.30-.60*air),30.),keyc=(1.15,1.05,.95),gaps=[((x[0]+.10,x[2]+.16),.05,.58)])
         return cam(e,x+A([0,mix(.02,.10,up),0])+r*.03,40,T)
 class catch23(F7):
     """plop, back in. and now he holds on to it: three blades of grass, his arm round them, his cheek against them"""
@@ -205,10 +220,10 @@ class stairs4(F7):
         w,c=s.w,s.cut;pl,i,u,hit=bumps(T,s.N,s.pts,.07);b=ss(128.0,128.14,T);X={**SIT,'hands':A(_h(.128,.030,.066)),'spike':.95};V={**SIT,'squash':1.0,'hands':A(_h(.150,.275,.03)),'spike':1.35,'lean':-.06}
         d=keys(T,(127.15,X),(127.82,X),(127.95,{**V,'squash':.80},'hit'),(128.06,{**V,'squash':1.04},'out'),(128.29,{**V,'spike':1.55,'hands':A(_h(.170,.225,.03))}));d['squash']*=1-.22*hit*(i<3);d['tilt']+=.15*(-1)**i*(1-u)*(i<3)
         if i<3:d['hands']=A(d['hands'])+A([0,.045,0])*4*u*(1-u)
-        k=min(max((T-128.02)/.285,0),1.2);f=c.at(s.end[0]+.265-.02*math.sin(k*3),s.end[1]+.17-.74*(k*.7+.3*k*k),-.10);F=w.things.feather(f,R=rot(0,0,.10+.30*math.sin(k*6))@rot(0,.95,0)@rot(1.30+.5*k),size=.92,curl=.5,T=T) if T>128.0 else None
+        k=min(max((T-127.96)/.33,0),1.2);f=c.at(s.end[0]+.265-.02*math.sin(k*3),s.end[1]+.165-.36*k,-.10);F=w.things.feather(f,R=rot(0,0,.10+.26*math.sin(k*4.5))@rot(0,.95,0)@rot(1.30+.5*k),size=.92,curl=.5,T=T) if T>127.96 else None
         if F is not None:F[0][:,6:9]*=.62
         P=posed(alive(d,T,.4,1.9),pl,SY+.30+.10*b,look=f if T>128.0 else None,much=b);q=ss(127.15,127.95,T)
-        show(w,T,P,friend=dict(x=s.sky['c'][0],z=s.sky['c'][2],yaw=SY,floor=0.,wag=.3*math.sin(T*9),look=P.at,cut=[s.sky]),things=[F],far=s.far,cut=c,loose=[crumbs(T,t,s.pts[j],16 if j<3 else 60,.013,.5 if j<3 else .8,.8,.12,.7,seed=j,ground=float(s.pts[j][1])) for j,t in enumerate(s.N)]+[breath(T,c.at(s.end[0]+.265,s.end[1]-.10,-.14),b)],key=None,more=[(c.at(-.62,.12,.80),.14,(1.05,.80,.56),0.),(c.at(1.1,.7,1.3),.25,(.17,.19,.27),0.),(c.at(s.end[0]+.26,s.end[1]+.16,-.12),.08,A([.50,.36,.18])*b,0.)],gaps=[((SEAT[0]+.10,SEAT[1]+.10),0.,.95)])
+        with blown(w,T,b):show(w,T,P,friend=dict(x=s.sky['c'][0],z=s.sky['c'][2],yaw=SY,floor=0.,wag=.3*math.sin(T*9),look=P.at,cut=[s.sky]),things=[F],far=s.far,cut=c,loose=[crumbs(T,t,s.pts[j],16 if j<3 else 60,.013,.5 if j<3 else .8,.8,.12,.7,seed=j,ground=float(s.pts[j][1])) for j,t in enumerate(s.N)]+[breath(T,c.at(s.end[0]+.265,s.end[1]-.10,-.14),b)],key=None,more=[(c.at(-.62,.12,.80),.14,(1.05,.80,.56),0.),(c.at(1.1,.7,1.3),.25,(.17,.19,.27),0.),(c.at(s.end[0]+.26,s.end[1]+.16,-.12),.08,A([.50,.36,.18])*b,0.)],gaps=[((SEAT[0]+.10,SEAT[1]+.10),0.,.95)])
         return cam(c.at(*mix((-.20,.16),(.20,.46),q),mix(1.22,1.04,q)),c.at(*mix((-.18,.20),(.25,.585),q),-.1),44,T)
 ALL=[crumble,patch2,drop,drop2,runup2,in_,catch2,catch22,catch23,stairs4]
 BLOW=[(115.95,.03,5),(119.95,.06,8),(122.64,.04,6),(123.95,.04,6),(125.95,.04,6),(127.95,.05,7)]

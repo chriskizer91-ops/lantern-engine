@@ -25,10 +25,10 @@ SUNNY=A([-1.10,3.45,-1.26])                    # the first bit of sun, high on t
 TAP1=(99.15,99.30,99.46,99.65,99.80);TAP2=(103.15,103.30,103.46,103.65,103.80)
 BALL6={**BALL,'hands':A(_h(.150,.062,.070)),'feet':A(_h(.110,.010,.080))}      # rolled up, but his pale claws, hands and feet, stay beside him: under his mouth they look like fangs
 HY=lambda T:1.235-.165*min(max((T-104.10)/3.35,0),1)+.008*math.sin(T*4.4)*(1-ss(107.1,107.45,T))      # how high he hangs in the air: he sinks all the time, a very little, like slow motion. at 107.45 the ground is just there
-RUN=((104.15,0.),(104.31,.10),(104.46,.30),(104.64,.22),(104.80,-.26),(104.96,-.18),(105.15,.24),(105.31,.16),(105.46,-.19),(105.65,-.10),(105.81,.13),(105.96,.08),(106.16,0.))      # and the hole runs to and fro under him: is this the place? is this?
+RUN=((104.15,0.),(104.31,.10),(104.46,.30),(104.64,.22),(104.80,-.28),(104.96,-.37),(105.15,-.33),(105.46,.38),(105.65,.33),(105.96,.03),(106.16,0.))      # and the hole runs to and fro under him: is this the place? is this? (seen from above it stops on one side of his shadow, dashes past it, stops on the other side)
 def under_him(T):
     """where his friend is while he hangs in the air (x, and how fast it runs). it comes sliding from the foot of the hill"""
-    x=lambda t:(AIR[0]+keys(t,*RUN)-.80*(1-ss(103.80,104.15,t)),AIR[1]-.62*(1-ss(103.80,104.13,t)));a,b=x(T-.03),x(T+.03);p=x(T);return p,(b[0]-a[0])/.06
+    x=lambda t:(AIR[0]+keys(t,*RUN)-.80*(1-ss(103.80,104.15,t)),AIR[1]-.62*(1-ss(103.80,104.13,t))-.48*keys(t,*RUN)*ss(104.80,104.96,t)*(1-ss(105.92,106.14,t)));a,b=x(T-.03),x(T+.03);p=x(T);return p,(b[0]-a[0])/.06
 def awake(W):
     """a seed for alive() with no blink inside any of these spans: in a short shot a blink takes half the picture away"""
     t=lambda k,s:(k+.25+.6*np.random.default_rng(k+int(s*10)+400).random())*2.7-s
@@ -165,24 +165,27 @@ AIRY={**STAND,'hands':A(_h(.225,.180,.020)),'feet':A(_h(.075,-.030,.005)),'spike
 def below(T,**k):
     """his friend on the ground under him, always on the run"""
     p,v=under_him(T);b=min(abs(v)/2.4,1.);return {**dict(x=p[0],z=p[1],yaw=AY,floor=-.6,cubes=.03,wag=-.22*max(-1,min(1,v/2.4))+.10*math.sin(T*3),droop=[.42*b,.36*b,.42*b],lip=.014+.016*b),**k}
+def above(P,k=1.):
+    """a soft cool light straight over him: it throws his shadow on the ground far below, and the shadow says how high he hangs"""
+    return [(P.at+A([.08,3.0,.18]),.13,A([30.,43.,68.])*k,0.)]
 def dusty(T,s):return [crumbs(T,t,s.g(under_him(t)[0]),5,.018,.45,.55,.17,.7,seed=int(t*60)) for t in np.arange(103.96,106.1,.07) if abs(under_him(t)[1])>.9]
 class hangair(C6):
-    """the highest dive stops in mid air. he hangs there on nothing, and sinks a very little, and the hole runs to and fro under him. then something far up catches his eye: the first gold on the dead tree"""
+    """the highest dive stops in mid air. he hangs there on nothing, looks down once (nothing under him, and the hole runs to and fro), and then something far up catches his eye: the first gold on the dead tree"""
     name,a,b='hangair',103.95,104.94
-    def setup(s):s.e=A([.62,1.20,4.72]);s.m=A([.115,.205,-1.]);s.moon=moon(s.e+s.m/np.linalg.norm(s.m)*26.,s.e,1.15,.42)
+    def setup(s):s.e=A([.62,1.16,4.42]);s.m=A([.115,.150,-1.]);s.moon=moon(s.e+s.m/np.linalg.norm(s.m)*26.,s.e,1.15,.42)
     def draw(s,T):
         w=s.w;o=A([AIR[0],HY(T),AIR[1]]);Y=-.12;dy=T-103.95;p=under_him(T)[0]
-        at=o+keys(T,(103.95,A([-.17,.27,-.26])),(104.10,A([0,-.05,0]),'line'),(104.24,A([0,.018,0])),(104.40,A([0,0,0])));gx=float(np.clip((p[0]-AIR[0])*2.2,-.5,.5))
-        d=keys(T,(103.95,{**FEATHER,'pitch':1.0,'gaze':(0,.4)}),(104.10,{**FEATHER,'pitch':.75,'spike':1.3},'line'),(104.22,{**AIRY,'pitch':-.10,'spike':1.35,'gaze':(0,-.2)},'out'),(104.40,{**AIRY,'gaze':(gx,-.80),'lean':.14}),(104.60,{**AIRY,'gaze':(gx,-.75),'lean':.12}),(104.74,{**AIRY,'gaze':(-.45,.50),'yaw':-.30,'tilt':-.08}),(104.94,{**AIRY,'gaze':(-.55,.62),'yaw':-.42,'tilt':-.10,'spike':1.2}))
-        fd=.05*math.sin(T*16)*fall(T,104.10,.35);d=dict(d);d['feet']=A(d['feet'])+A([[0,0,fd],[0,0,-fd]]);P=posed(alive(d,T,.5,s.sd),at,Y+d['yaw']);e=s.e;g=ss(104.46,104.90,T);show(w,T,P,far=[moved(s.moon,(0,-.9*dy,0))],friend=below(T),loose=dusty(T,s),key=lit(P),more=rim(P,e)+warm(1.1*g)+[(P.at+A([-.75,.95,.45]),.10,A([1.6,.85,.32])*g,0.)],eyes=.010)
-        return cam(e+A([.03,-.02,-.16])*dy,A([.68,1.14,2.6]),74,T)
+        at=o+keys(T,(103.95,A([-.17,.20,-.26])),(104.10,A([0,-.05,0]),'line'),(104.24,A([0,.018,0])),(104.40,A([0,0,0])));gx=float(np.clip((p[0]-AIR[0])*2.2,-.5,.5))
+        d=keys(T,(103.95,{**FEATHER,'pitch':1.0,'gaze':(0,.4)}),(104.10,{**FEATHER,'pitch':.75,'spike':1.3},'line'),(104.22,{**AIRY,'pitch':-.10,'spike':1.35,'gaze':(0,-.2)},'out'),(104.36,{**AIRY,'gaze':(gx,-.85),'lean':.32}),(104.62,{**AIRY,'gaze':(gx,-.85),'lean':.30}),(104.76,{**AIRY,'gaze':(-.45,.50),'yaw':-.30,'tilt':-.08}),(104.94,{**AIRY,'gaze':(-.55,.62),'yaw':-.42,'tilt':-.10,'spike':1.2}))
+        fd=.05*math.sin(T*16)*fall(T,104.10,.35);d=dict(d);d['feet']=A(d['feet'])+A([[0,0,fd],[0,0,-fd]]);P=posed(alive(d,T,.5,s.sd),at,Y+d['yaw']);e=s.e;g=ss(104.46,104.90,T);show(w,T,P,far=[moved(s.moon,(0,-.9*dy,0))],friend=below(T,size=1.2),loose=dusty(T,s),key=lit(P),more=rim(P,e)+above(P,.12)+warm(1.1*g)+[(P.at+A([-.75,.95,.45]),.10,A([1.6,.85,.32])*g,0.)],eyes=.010)
+        return cam(e+A([.03,-.02,-.12])*dy,A([.62,.96+.09*(1-ss(103.95,104.35,T)),2.6]),72,T)
 class hangair2(C6):
-    """he stretches toward it, six claws, one after another. much too far. the hole runs to and fro under him"""
+    """he stretches toward it, six claws, one after another. much too far. far below him lies his shadow, and the hole runs to and fro and tries to be under it"""
     name,a,b='hangair2',104.94,105.95
     def draw(s,T):
         w=s.w;o=A([AIR[0],HY(T),AIR[1]]);e=A([-.10,2.52,1.35]);Y=math.atan2(e[0]-o[0],e[2]-o[2]);k=ss(104.94,105.4,T);st=keys(T,(104.94,0.),(105.32,1.),(105.62,1.12),(105.80,.55),(105.95,.35));hd=[mix((-.200,.180,.050),(-.165,.300,.120),st),mix((.200,.180,.050),(.150,.325,.120),st)]
-        d={**AIRY,'pitch':-.42-.10*st,'hands':A(hd),'gaze':(0,.35),'squash':1.+.09*st,'spike':1.05,'open':1.,'tilt':.06*math.sin(T*5),'smile':keys(T,(105.45,1.),(105.80,-.5))};cl=tick(T,[104.94,105.05,105.10,105.16,105.23,105.31]);P=posed(alive(d,T,.4,s.sd),o,Y);show(w,T,P,claws=cl,long=1.25,friend=below(T),loose=dusty(T,s),key=(e+A([-.25,-.10,.25]),46.*float(mix(.35,1.,k))),keyc=(1.5,.92,.45),more=rim(P,e),eyes=.006)
-        return cam(e+A([-.10,.16,-.10])*ss(104.94,105.95,T),A([.55,.95,2.62]),mix(54,57,ss(104.94,105.95,T)),T)
+        d={**AIRY,'pitch':-.42-.10*st,'hands':A(hd),'gaze':(0,.35),'squash':1.+.09*st,'spike':1.05,'open':1.,'tilt':.06*math.sin(T*5),'smile':keys(T,(105.45,1.),(105.80,-.5))};cl=tick(T,[104.94,105.05,105.10,105.16,105.23,105.31]);P=posed(alive(d,T,.4,s.sd),o,Y);near_=o+(e-o)*.26+A([-.15,.10,.12]);show(w,T,P,claws=cl,long=1.25,friend=below(T),loose=dusty(T,s),key=(near_,4.2*float(mix(.35,1.,k))),keyc=(1.5,.92,.45),more=rim(P,e)+above(P),eyes=.006,gaps=[((-1.6,2.2),0.,.7)])
+        return cam(e+A([-.10,.16,-.10])*ss(104.94,105.95,T),A([.545,.915,2.60]),mix(54,57,ss(104.94,105.95,T)),T)
 class hangair3(C6):
     """below, the three blades look up at him, then at the light, then at him. then the ground takes a deep breath"""
     name,a,b='hangair3',105.95,107.45
@@ -195,6 +198,14 @@ class hangair3(C6):
 def fringe(t,n=16000,seed=3,low=None,jit=.009):
     """thick moss and grass over the hanging edge of the top block, for close pictures"""
     v,f=t.block[0];k=(np.abs(v[:,9]-.85)<1e-4)&(v[:,11]==0);v=v[k];e=np.maximum(np.abs(v[:,0]),np.abs(v[:,2]))>.485;e&=True if low is None else v[:,1]<low;v=v[e];r=np.random.default_rng(seed);i=r.integers(len(v),size=n);N=v[i,3:6];B=v[i,:3]+r.normal(size=(n,3))*jit-N*.004;d=N*.75+r.normal(size=(n,3))*.34+A([0,.12,0]);d/=np.linalg.norm(d,axis=1,keepdims=True);sd=np.cross(d,r.normal(size=(n,3)));sd/=np.linalg.norm(sd,axis=1,keepdims=True);L=r.uniform(.016,.042,n)*(1+1.6*(r.random(n)>.96));wd=r.uniform(.0016,.0036,n)[:,None];nm=np.cross(sd,d);nm*=np.sign((nm*N).sum(1))[:,None]+1e-9;o=np.zeros((n*3,12),np.float32);o[:,:3]=np.stack([B-sd*wd,B+sd*wd,B+d*L[:,None]+A([0,-.25,0])*(L**2*8)[:,None]],1).reshape(-1,3);q=nm*.5+N*.5+A([0,.2,0]);o[:,3:6]=np.repeat(q/np.linalg.norm(q,axis=1,keepdims=True),3,0);g=v[i,6:7]<v[i,7:8];o[:,6:9]=np.repeat(np.where(g,A([.085,.185,.020]),A([.17,.095,.032]))*r.uniform(.45,1.35,(n,1)),3,0);o[:,9]=.6;o[:,11]=1;return o,np.arange(n*3).reshape(-1,3).astype(np.uint32)
+def trim(t):
+    """the few very long blades of grass in the middle of the top are cut short: they stood in front of his face"""
+    v,f=t.block[0];v=v.copy();k=np.nonzero((np.abs(v[:,9]-.6)<1e-4)&(v[:,11]==1))[0];q=v[k,:3].reshape(-1,3,3);b=(q[:,0]+q[:,1])/2;d=q[:,2]-b;l=np.linalg.norm(d,axis=1);m=(l>.045)&(np.abs(b[:,0])<.36)&(b[:,2]>-.25);q[m,2]=b[m]+d[m]*(.036/l[m])[:,None];v[k,:3]=q.reshape(-1,3);t.block[0]=(v,f);return t
+def lawn(t,k,n,seed=5,short=1.):
+    """more grass for block k of the tower: on its round shoulder and on the skirt that hangs down, where the cushion of moss bulged out bare between the blades and looked like cut paper. it grows from the faces of the cushion itself, so nothing stays bald"""
+    v,f=t.block[k];M=(np.abs(v[:,9]-.85)<1e-4)&(v[:,11]==0);f=f[M[f].all(1)];hw=t.size*.5*t.wide[k];q=v[f][:,:,:3];c=q.mean(1);N0=v[f][:,:,3:6].mean(1);f=f[(np.maximum(np.abs(c[:,0]),np.abs(c[:,2]))>hw*.70)&(N0[:,2]>-.6)];q=v[f][:,:,:3];ar=np.linalg.norm(np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]),axis=1);r=np.random.default_rng(seed+k);i=r.choice(len(f),size=n,p=ar/ar.sum());a,b=r.random((2,n));a,b=np.where(a+b>1,1-a,a),np.where(a+b>1,1-b,b);W=np.stack([1-a-b,a,b],1)[:,:,None]
+    B=(q[i]*W).sum(1);N=(v[f][i][:,:,3:6]*W).sum(1);N/=np.linalg.norm(N,axis=1,keepdims=True);d=N*.62+r.normal(size=(n,3))*.40+A([0,.10,0])+A([0,.55,0])*np.clip(N[:,1:2],0,1);d/=np.linalg.norm(d,axis=1,keepdims=True);sd=np.cross(d,r.normal(size=(n,3)));sd/=np.linalg.norm(sd,axis=1,keepdims=True);L=r.uniform(.016,.040,n)*(1+1.2*(r.random(n)>.97))*short;wd=r.uniform(.0018,.0040,n)[:,None]
+    nm=np.cross(sd,d);nm*=np.sign((nm*N).sum(1))[:,None]+1e-9;o=np.zeros((n*3,12),np.float32);o[:,:3]=np.stack([B-N*.004-sd*wd,B-N*.004+sd*wd,B+d*L[:,None]+A([0,-.25,0])*(L**2*8)[:,None]],1).reshape(-1,3);m=nm*.5+N*.5+A([0,.2,0]);o[:,3:6]=np.repeat(m/np.linalg.norm(m,axis=1,keepdims=True),3,0);br=noise3(B*A([7.,7.,7.])+k*5.1)[:,None]>.66;o[:,6:9]=np.repeat(np.where(br,A([.125,.080,.026]),A([.066,.150,.018]))*r.uniform(.40,1.35,(n,1)),3,0);o[:,9]=.6;o[:,11]=1;return o,np.arange(n*3).reshape(-1,3).astype(np.uint32)
 def high(T):
     """how far the top of the tower stands above the ground: three shoves, and a landing"""
     return keys(T,(107.43,.28),(107.58,1.10,'out'),(107.63,1.04),(107.76,2.06,'out'),(107.80,2.02),(107.95,3.13,'out'),(108.00,3.16),(108.20,3.01),(108.45,3.06),(108.7,3.05))
@@ -213,7 +224,7 @@ def dress(t):
     B=[]
     for k,(v,f) in enumerate(t.block):
         v=v.copy();n=lambda x,m:noise3(x*A(m)+k*9.3);S=v[:,11]==100;x=v[S,:3];g=(ss_(.46,.60,n(x,[5.,3.2,5.]))*(.55+.45*ss_(-.9,-.1,x[:,1])))[:,None];gr=n(x,[31.,31.,31.])[:,None];v[S,6:9]=v[S,6:9]*A([.27,.25,.26])*(1-g)+A([.070,.125,.020])*(.4+1.3*gr)*g
-        M=(np.abs(v[:,9]-.85)<1e-4)&(v[:,11]==0);x=v[M,:3];e=ss_(.44,.52,np.maximum(np.abs(x[:,0]),np.abs(x[:,2])))[:,None];gr=n(x,[23.,23.,23.])[:,None];v[M,6:9]=v[M,6:9]*(1-e)+A([.024,.040,.008])*(.3+1.5*gr)*e
+        M=(np.abs(v[:,9]-.85)<1e-4)&(v[:,11]==0);x=v[M,:3];e=ss_(.36,.45,np.maximum(np.abs(x[:,0]),np.abs(x[:,2])))[:,None];gr=n(x,[23.,23.,23.])[:,None];v[M,6:9]=v[M,6:9]*(1-e)+A([.012,.021,.004])*(.3+1.5*gr)*e
         R=(np.abs(v[:,9]-.75)<1e-4)&(v[:,11]==0);v[R,6:9]*=.42;Z=(np.abs(v[:,9]-.80)<1e-4)&(v[:,11]==0);v[Z,6:9]*=.45;B.append((v,f))
     t.block=B;return t
 def run(T,t0,t,hi,sw,face,n,size,seed=0,at=0.,wide=.8,far=0.,roll=.16,life=1.5,start=.34,low=0.):
@@ -227,9 +238,10 @@ def blocks(x,s,w,C):
     o=np.zeros((len(x),20),np.float32);c,z=np.cos(w),np.sin(w);X=np.stack([c[:,1]*c[:,2],c[:,1]*z[:,2],-z[:,1]],1);Z=np.stack([z[:,1],-z[:,0]*c[:,1],c[:,0]*c[:,1]],1);Y=np.cross(Z,X);Y/=np.linalg.norm(Y,axis=1,keepdims=True)+1e-9;X=np.cross(Y,Z);X/=np.linalg.norm(X,axis=1,keepdims=True)+1e-9;Z=np.cross(X,Y);h=(s*.5)[:,None];o[:,:3]=x;o[:,3:6]=X*h;o[:,6:9]=Y*h;o[:,9:12]=Z*h;o[:,12:15]=C;o[:,18]=.75;return o[s>1e-4]
 class Top(C6):
     light='first'
-    def setup(s):s.t=dress(stones(Tower(s.w.y,*AIR,AY)));s.fr=join([fringe(s.t),fringe(s.t,34000,8,-.012,.022)])
+    def setup(s):s.t=trim(dress(stones(Tower(s.w.y,*AIR,AY))));s.fr=join([fringe(s.t),fringe(s.t,34000,8,-.012,.022),lawn(s.t,0,52000)]);s.fr1=lawn(s.t,1,46000)
     def block(s,hi,wag=0.,sw=0.):
-        c,a=s.t.frames(hi,wag)[0];L=[s.t.pose(hi,wag),moved(s.fr,c,rot(a))]
+        (c,a),(c1,a1)=s.t.frames(hi,wag)[:2];L=[s.t.pose(hi,wag),moved(s.fr,c,rot(a))]
+        if c1[1]>=s.t.c[1]-.05:L.append(moved(s.fr1,c1,rot(a1)))
         if sw:
             for v,_ in L:v[:,0]+=sw*np.clip((v[:,1]-s.t.c[1])/hi,0,1.1)**1.6
         return L
@@ -240,9 +252,9 @@ class Top(C6):
         """his friend's three blades on the tower: behind his back, on the left, always at the same place"""
         return rooted(s.w,T,top+A(at),.2,sink,size=size,**k)
 GROUND=dict(x=AIR[0],z=AIR[1],yaw=AY,floor=0.,only=True,blades=False)       # the tower is his friend now: nothing on the ground
-def rooted(w,T,at,yaw,sink,look=None,wag=0.,size=1.,droop=(0,0,0)):
+def rooted(w,T,at,yaw,sink,look=None,wag=0.,size=1.,droop=(0,0,0),shine=.55):
     """only the three blades, standing at a place (x,y,z). sink: for each one how far it has gone down into the moss (metres)"""
-    w.fr.shine=.55
+    w.fr.shine=shine
     v,f,_=w.fr.pose(at[0],at[2],yaw,floor=0.,only=True,extra=float(at[1]-w.fr.y(at[0],at[2])),at=(0.,0.),size=size,look=look,wag=wag,droop=droop,T=T);v=v.copy();n=len(v)//3
     for j in range(3):v[j*n:(j+1)*n,1]-=sink[j]
     return v,f
@@ -266,13 +278,29 @@ class tower(Top):
         show(w,T,P,far=s.block(hi,0.,sw)+[s.grass(T,top,size=1.8,at=(-.40,-.012,.12),wag=.12*math.sin(T*2)-.3*swing(T))],friend=GROUND,loose=[run(T,107.95,s.t,hi,sw,f,n,.15,seed=f,far=q,roll=.02,start=.50,wide=2.,life=1.6,low=1.12) for f,n,q in((0,26,.8),(1,40,1.7),(3,40,1.7))]+[run(T,t,s.t,hi,sw,f,14,.050,seed=3+j,at=q,wide=.45,life=1.3) for j,(t,f,q) in enumerate(((108.28,1,.2),(108.60,0,.72),(108.90,3,.3),(109.11,0,-.75),(109.27,0,.70),(109.45,1,.3)))],key=1.2,eyes=.012,gaps=[(AIR,2.9,1.2)],more=[hal])
         return cam(e,to,mix(72,59,u),T)
 class beside(Top):
-    """the best seat in the world. he looks beside him, to share it. nobody. and behind his back the three blades sink into the moss, one after another. it has used itself up for him. when he turns round there is only moss"""
+    """the best seat in the world. he looks beside him, to share it. nobody. and behind his back the three blades sink into the moss: two while he looks the other way. it has used itself up for him. he turns round, sees the tip of the last one, reaches out for it, and his claws close on nothing"""
     name,a,b='beside',109.95,111.95;W=((109.95,110.88),(111.18,111.95))
+    AT=(-.368,-.012,.12)          # where the blades stand on the top of the tower
+    def three(s,T,top,P):
+        """his friend's three blades, tall and pale against the mist, and how far each has gone. gives them and the tip of the last one"""
+        go=[keys(T,(110.34,0.),(110.68,1.)),keys(T,(110.66,0.),(111.02,1.)),keys(T,(110.96,0.),(111.12,.17),(111.30,.48,'line'),(111.46,.74,'line'),(111.61,1.,'line'))]
+        q=dict(size=1.75,at=s.AT,shine=.50,wag=.10*math.sin(T*2)+.12*math.sin(T*31)*max(ss(t-.12,t,T)*(1-ss(t+.05,t+.2,T)) for t in(110.36,110.68,110.98,111.30)));v,f=s.grass(T,top,**q);v1,_=s.grass(T,top,look=P.at+A([0,.1,0]),**q);n=len(v)//3          # they lean toward him a little, and stand straight as they go
+        for k in range(3):v[k*n:(k+1)*n]=mix(v[k*n:(k+1)*n],v1[k*n:(k+1)*n],.42*(1-ss(0.,.6,go[k])))
+        up=v[n-2::n,1]-top[1]+.045
+        for k in range(3):v[k*n:(k+1)*n,1]-=up[k]*go[k]
+        t=np.tile(np.repeat(np.linspace(0,1,n//3),3),3)[:,None];v[:,6:9]=A([.035,.165,.045])*(1-t)+A([.095,.330,.100])*t;v[1::3,6:9]*=1.25;return (v,f),v[3*n-2,:3].astype(float)
     def draw(s,T):
-        w=s.w;hi=HIGH-.5*dip(T);sw=.040*swing(T);top=s.t.top(hi)+A([sw,0,0]);seat=top+A([.05,0,.10])
-        d=keys(T,(109.95,{**SIT,'open':.50,'yaw':.05,'gaze':(.2,.3)}),(110.14,{**SIT,'open':.45,'yaw':.05,'tilt':.06,'gaze':(.2,.3)}),(110.31,{**SIT,'gaze':(.75,.05),'yaw':.55,'tilt':.05},'hit'),(110.50,{**SIT,'gaze':(.80,.0),'yaw':.60,'tilt':.08,'squash':.92}),(110.68,{**SIT,'gaze':(.70,-.55),'yaw':.66,'tilt':.10,'lean':.14,'smile':.6},'hit'),(110.90,{**SIT,'gaze':(.70,-.55),'yaw':.66,'tilt':.10,'lean':.14,'smile':.3}),(111.08,{**SIT,'gaze':(.1,.05),'yaw':.10,'smile':.0}),(111.20,{**SIT,'gaze':(.0,.05),'yaw':.05,'smile':-.1}),(111.36,{**SIT,'gaze':(-.75,-.05),'yaw':-.55,'smile':-.2,'spike':.6},'hit'),(111.50,{**SIT,'gaze':(-.75,-.15),'yaw':-.60,'smile':-.3,'spike':.55}),(111.68,{**SIT,'gaze':(-.62,-.60),'yaw':-.62,'lean':.14,'tilt':-.05,'smile':-.5,'spike':.45}),(111.95,{**SIT,'gaze':(-.62,-.65),'yaw':-.64,'lean':.18,'tilt':-.06,'smile':-.7,'spike':.40}))
-        P=posed(alive(d,T,1.,s.sd),seat,.08+d['yaw']);P.tilt+=-.05*swing(T);sk=[.26*keys(T,(110.36,0.),(110.64,1.)),.26*keys(T,(110.70,0.),(110.98,1.)),.26*keys(T,(110.98,0.),(111.12,.45),(111.22,.42),(111.38,1.))];s.sun(1.10,.35)
-        show(w,T,P,friend=GROUND,far=s.block(hi,0.,sw)+[s.grass(T,top,sk,look=P.at+A([0,.1,0]),wag=.10*math.sin(T*2)+.12*math.sin(T*31)*max(ss(t-.12,t,T)*(1-ss(t+.05,t+.2,T)) for t in(110.36,110.70,110.98,111.22)))],loose=[run(T,t,s.t,hi,sw,f,n,z,seed=7+j,at=q,wide=.45,life=1.0,start=.40,roll=.20) for j,(t,f,q,n,z) in enumerate(((110.58,0,-.55,24,.022),(111.18,0,-.35,38,.026)))],key=3.,eyes=.012,gaps=[(AIR,2.9,1.0)])
+        w=s.w;hi=HIGH-.5*dip(T);sw=.040*swing(T);top=s.t.top(hi)+A([sw,0,0]);seat=top+A([.05,0,.10]);R0=A([-.185,.105,.115])
+        d=keys(T,(109.95,{**SIT,'open':.50,'yaw':.05,'gaze':(.2,.3)}),(110.14,{**SIT,'open':.45,'yaw':.05,'tilt':.06,'gaze':(.2,.3)}),(110.31,{**SIT,'gaze':(.75,.05),'yaw':.55,'tilt':.05},'hit'),(110.50,{**SIT,'gaze':(.80,.0),'yaw':.60,'tilt':.08,'squash':.92}),(110.68,{**SIT,'gaze':(.70,-.55),'yaw':.66,'tilt':.10,'lean':.14,'smile':.6},'hit'),(110.86,{**SIT,'gaze':(.70,-.55),'yaw':.66,'tilt':.10,'lean':.14,'smile':.3}),(111.02,{**SIT,'gaze':(.0,.05),'yaw':.0,'smile':.0}),
+            (111.16,{**SIT,'gaze':(-.75,-.15),'yaw':-.50,'smile':-.1,'spike':.8},'out'),(111.26,{**SIT,'gaze':(-.78,-.25),'yaw':-.52,'smile':-.1,'spike':.95,'squash':.80,'hands':A([(-.120,.080,.105),SIT['hands'][1]])}),(111.44,{**SIT,'gaze':(-.75,-.50),'yaw':-.58,'smile':-.2,'spike':.95,'squash':.93,'lean':.20,'tilt':.07,'hands':A([R0,SIT['hands'][1]])},'out'),(111.58,{**SIT,'gaze':(-.72,-.55),'yaw':-.58,'smile':-.4,'spike':.75,'lean':.22,'tilt':.06,'hands':A([R0,SIT['hands'][1]])}),(111.72,{**SIT,'gaze':(-.70,-.58),'yaw':-.60,'smile':-.5,'spike':.55,'lean':.18,'hands':A([R0*A([.95,.80,1.]),SIT['hands'][1]])}),(111.95,{**SIT,'gaze':(-.62,-.65),'yaw':-.64,'lean':.18,'tilt':-.06,'smile':-.7,'spike':.40}))
+        rc=ss(111.27,111.47,T)*(1-ss(111.71,111.92,T));P=posed(alive(d,T,1.,s.sd),seat-A([.065,0,-.005])*rc,.08+d['yaw']);P.tilt+=-.05*swing(T);s.sun(1.10,.35);bl,tip=s.three(T,top,P)          # rc: he leans over to where the tip is, and stays there a moment when it is gone
+        if rc>0:                                      # he closes his claws on it, lifts them a little: empty
+            reach(P,0,mix(P.out(P.hands[0]),A([tip[0]+.045,max(tip[1],top[1]+.035)+.014+.065*ss(111.57,111.71,T),tip[2]+.010]),rc))
+        op=ss(111.26,111.40,T)*(1-ss(111.53,111.62,T));sh=ss(111.53,111.62,T)*(1-ss(111.74,111.92,T));cl=[.50*op-.75*sh]*3+[0.]*3
+        show(w,T,P,claws=cl if op+sh>.001 else None,friend=GROUND,far=s.block(hi,0.,sw)+[bl],loose=[run(T,t,s.t,hi,sw,f,n,z,seed=7+j,at=q,wide=.45,life=1.0,start=.40,roll=.20) for j,(t,f,q,n,z) in enumerate(((110.58,0,-.55,24,.022),(111.18,0,-.35,38,.026)))],key=3.,eyes=.012,gaps=[(AIR,2.9,1.0)])
         return cam(top+mix((.36,.205,1.84),(.28,.185,1.64),(T-109.95)/2.)-A([sw*.6,0,0]),top+A([-.07,.092,0])-A([sw*.6,0,0]),41,T)
+def reach(P,k,at):
+    """hand k goes to a place in the world, as far as the arm is long"""
+    q=(A(at,float)-P.at)@P.R/P.size**2;a=P.body([(-1,1)[k]*.070,.155,.018]);d=q-a;l=np.linalg.norm(d);P.hands[k]=a+d*min(1.,.162/l);return P
 ALL=[dive1,dive12,dive13,dive2,dive22,dive23,hangair,hangair2,hangair3,shove,tower,beside]
 BLOW=[(95.95,.05,7),(98.45,.05,7),(98.64,.07,10),(99.95,.06,9),(102.45,.04,5),(107.45,.04,6),(107.64,.05,8),(107.80,.06,10),(107.95,.05,10)]

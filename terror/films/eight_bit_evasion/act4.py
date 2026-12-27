@@ -143,8 +143,8 @@ class monster(B4):
     """it was waiting below. he lands so hard that all his quills stand up and buzz. for the blink of an eye he looks like a real monster"""
     name,a,b='monster',67.95,68.46;ex=1.55
     def draw(s,T):
-        w=s.w;c=s.g(*LOW);z=math.sin(2*math.pi*41*T);z2=math.sin(2*math.pi*37*T+1);am=fall(T,67.95,.55);y=keys(T,(67.95,.0),(68.02,-.035,'out'),(68.20,-.02),(68.31,.015,'hit'),(68.46,-.02,'out'))
-        M=P_(squash=1.05,hands=A([(-.185,.215,.075),(.185,.215,.075)]),feet=_h(.115,.0,.045),spike=1.75+.14*z*am,smile=-1.,lean=.10,tilt=.012*z2*am,gaze=(.02*z2,.02*z),open=1.);d=keys(T,(67.95,{**M,'squash':.80,'hands':A([(-.20,.10,.08),(.20,.10,.08)]),'spike':1.3}),(68.03,M,'out'),(68.24,{**M,'squash':1.0}),(68.33,{**M,'squash':1.12,'hands':A([(-.200,.265,.055),(.200,.265,.055)])},'out'),(68.46,M))
+        w=s.w;c=s.g(*LOW);z=math.sin(2*math.pi*41*T);z2=math.sin(2*math.pi*37*T+1);am=fall(T,67.95,.55);y=keys(T,(67.95,.0),(68.02,-.035,'out'),(68.20,-.02),(68.31,.015,'hit'),(68.41,.012),(68.52,-.02))
+        M=P_(squash=1.05,hands=A([(-.185,.215,.075),(.185,.215,.075)]),feet=_h(.115,.0,.045),spike=1.75+.14*z*am,smile=-1.,lean=.10,tilt=.012*z2*am,gaze=(.02*z2,.02*z),open=1.);d=keys(T,(67.95,{**M,'squash':.80,'hands':A([(-.20,.10,.08),(.20,.10,.08)]),'spike':1.3}),(68.03,M,'out'),(68.24,{**M,'squash':1.0}),(68.32,{**M,'squash':1.12,'hands':A([(-.200,.265,.055),(.200,.265,.055)])},'out'),(68.41,{**M,'squash':1.12,'hands':A([(-.200,.265,.055),(.200,.265,.055)])}),(68.52,M))
         P=posed(d,c+A([.0025*z2*am,y,.0025*z*am]),LY+.14);P.wild=.35*am;b=ss(68.27,68.33,T);E=[];eye=c+mix((-.385,.095,-.41),(-.405,.090,-.43),(T-67.95)/.5)
         if T>=68.27:E=[(c+A([.56,-.05,.52]),.30+.60*b,0.,5,.20),(c+A([.26,-.05,.25]),.20+.30*b,.21,4,.12)]
         s.put(T,P,friend=dict(x=LOW[0],z=LOW[1],yaw=LY,floor=min(y,-.005),shake=1.*am,wag=.5*math.sin(T*60)*am,droop=[-.12]*3,at=SIDE,cut=CLEAR),eyes=.085,glow=.9,crush=E,loose=[off([crumbs(T,67.95,c,60,.009,1.0,1.7,.2,1.1,seed=2),crumbs(T,68.31,c+A([.12,0,.12]),18,.075,1.4,2.3,.30,1.2,seed=5),crumbs(T,68.31,c+A([.30,0,.28]),9,.16,1.0,2.4,.45,1.2,seed=6)],eye,P.at+A([0,.18,0]),.16)],key=(c+A([-.50,-.02,-.30]),1.3),keyc=(1.15,.75,.75),more=[(c+A([.35,.55,.45]),.12,(.30,.38,.75),0.)])
@@ -223,35 +223,42 @@ class race2(B4):
 # from the stone to the moon in the water: one long glide of the camera, through three shots, without a cut that one can feel
 def glide(T):
     return keys(T,(74.45,A([.30,.52,2.02])),(75.60,A([.33,.465,1.84])),(76.90,A([-.03,.50,2.36])),(78.81,A([.01,.475,2.29]))),keys(T,(74.45,A([.69,.185,.66])),(75.60,A([.69,.185,.66])),(76.90,A([.395,.100,.93])),(78.81,A([.405,.102,.91]))),keys(T,(75.60,40.),(76.90,41.))
-def moonrise(w,k,down=.794):
-    """the moon comes out from behind a cloud (k 0..1): the blue evening light goes and moonlight comes, inside one picture. the wood's own light is as it was before again as soon as the picture is taken"""
-    if k<=0:return
-    a,b=LIGHT['B','blue']['sky'],LIGHT['B','moon']['sky'];n=lambda q,c:A(q[c],float);g1=mix(1.,n(b,'sky')/n(a,'sky')*down,k);out=ss(0,.25,k);g0=1-.75*out;fog=mix(n(a,'fogc'),n(b,'fogc')*down,k)/g1;m={q:float(mix(a[q],b[q],k)) for q in('sig','fogh','g','skyglow')};up=k>.25
-    w.mood('morning',**{**a,**m,'fogc':fog,'sun':b['sun'] if up else a['sun'],'sunr':b['sunr'] if up else a['sunr'],'sunc':n(b,'sunc')*down*ss(.25,1.,k)/g0 if up else n(a,'sunc')*(1-out)/g0})
+DAWN=(75.20,75.94)                             # so long the moon takes to come out from behind its cloud. it is all there on the sound
+def moonrise(w,T,down=.794):
+    """the moon comes out from behind a cloud: the blue evening light goes and moonlight comes, inside one picture, evenly, a little more in every picture. gives how far it is (0..1). the last of the sun goes while he blinks. the wood's own light is as it was before again as soon as the picture is taken"""
+    k=min(max((T-DAWN[0])/(DAWN[1]-DAWN[0]),0),1)
+    if k<=0:return 0.
+    old=1-ss(0,.14,k);m=float(np.interp(k,*MOONUP));sk=float(np.interp(k,*SKYDOWN))
+    a,b=LIGHT['B','blue']['sky'],LIGHT['B','moon']['sky'];n=lambda q,c:A(q[c],float);g1=mix(1.,n(b,'sky')/n(a,'sky')*down,sk);g0=1-.75*sk;fog=mix(n(a,'fogc'),n(b,'fogc')*down,sk)/g1;q={c:float(mix(a[c],b[c],sk)) for c in('sig','fogh','g','skyglow')};up=old<=0
+    w.mood('morning',**{**a,**q,'fogc':fog,'sun':b['sun'] if up else a['sun'],'sunr':b['sunr'] if up else a['sunr'],'sunc':(n(b,'sunc')*down*m if up else n(a,'sunc')*old)/g0})
     if up:w.gaps(GAPS['B','moon'])
     w.gain(0,g0);w.gain(1,g1)
     def shot(*a,**q):
         w.__dict__.pop('shot',None)
         try:return w.shot(*a,**q)
         finally:w.gain(0,1.);w.gain(1,1.)
-    w.shot=shot
+    w.shot=shot;return k
+MOONUP=((0,.14,.28,.45,.60,.75,.90,1.),(0,0.,.09,.25,.42,.62,.84,1.));SKYDOWN=((0,.14,1.),(0,.02,1.))
 class stone(B4):
     """bump, and deeper: bump. two eyes look out of the big round stone, and beside them three blades of grass. then the moon comes out from behind a cloud"""
     name,a,b='stone',74.45,75.94
     def draw(s,T):
         w=s.w;h=w.stony.frame(*ROCK,RY);e=h['c']+fwd(h)*h['half'];ey=w.stony.top(e[0],e[2]);top=h['c'][1];y=keys(T,(74.45,top),(74.53,ey-.055,'out'),(74.60,ey-.050),(74.64,ey-.052),(74.74,ey-.152,'out'),(75.94,ey-.146));S={**STAND,'feet':_h(.075,0,.03)};k=ss(74.72,74.90,T);z=ss(75.55,75.92,T)
         d=keys(T,(74.45,{**S,'hands':A(_h(.150,.255,.05)),'spike':1.4,'smile':-1.,'squash':.92}),(74.52,{**S,'hands':A(_h(.150,.245,.05)),'squash':.82,'spike':1.4,'smile':-1.},'out'),(74.63,{**S,'hands':A(_h(.150,.240,.06)),'smile':-1.,'spike':1.3}),(74.71,{**S,'hands':A(_h(.145,.260,.06)),'squash':.82,'spike':1.35,'smile':-1.},'out'),(74.92,{**S,'spike':1.1}),(75.10,{**S,'gaze':(-.8,-.2)}),(75.28,{**S,'gaze':(-.8,-.2)}),(75.42,{**S,'gaze':(.95,.25),'tilt':.04}),(75.62,{**S,'gaze':(.95,.25),'open':.8,'tilt':.05}),(75.80,{**S,'gaze':(-.35,.75),'open':.95,'tilt':.02}),(75.94,{**S,'gaze':(-.35,.75),'open':1.,'tilt':.0}))
-        Q=hang(h,w.stony.top,alive(d,T,.7,1.3),ey-y,near=.035+.015*z,at=(-.140,.132));P=posed(alive(d,T,.7,1.3),Q.at,RY);P.hands=[mix(a,b,k) for a,b in zip(P.hands,Q.hands)];j=.010*settle(T,74.45)+.012*settle(T,74.64);eye,to,fov=glide(T);eye=eye+A([0,j,0]);moonrise(w,ss(75.28,75.92,T))
-        s.put(T,P,stone=True,friend=dict(x=ROCK[0],z=ROCK[1],yaw=RY,floor=min(y,ey-.055)-top,wag=.45*settle(T,74.45)+.45*settle(T,74.64)+mix(.12*math.sin(T*3),.06*math.sin(T*1.5),z),look=P.at+A([0,.15,.1*z]) if T>75. else None,droop=[mix(.10*math.sin(T*2+j),.12,z) for j in range(3)]),loose=[off([crumbs(T,74.45,h['c'],26,.010,.8,1.3,.15,1.,col=(.10,.105,.11),ground=.03),crumbs(T,74.64,h['c'],16,.010,.6,1.0,.15,1.,seed=3,col=(.10,.105,.11),ground=.03)],eye,P.at+A([0,.19,.03]),.10)],key=mix(1.8,1.3*.794,z),far=[pool()] if z>0 else [],more=[(A([-.25,.75,-.25]),.10,A([.32,.42,.75])*.794*z,0.)] if z>0 else [])
+        Q=hang(h,w.stony.top,alive(d,T,.7,1.3),ey-y,near=.035+.015*z,at=(-.140,.132));P=posed(alive(d,T,.7,1.3),Q.at,RY);P.hands=[mix(a,b,k) for a,b in zip(P.hands,Q.hands)];j=.010*settle(T,74.45)+.012*settle(T,74.64);eye,to,fov=glide(T);eye=eye+A([0,j,0]);li=moonrise(w,T)
+        s.put(T,P,stone=True,friend=dict(x=ROCK[0],z=ROCK[1],yaw=RY,floor=min(y,ey-.055)-top,wag=.45*settle(T,74.45)+.45*settle(T,74.64)+mix(.12*math.sin(T*3),.06*math.sin(T*1.5),z),look=P.at+A([0,.15,.1*z]) if T>75. else None,droop=[mix(.10*math.sin(T*2+j),.12,z) for j in range(3)]),loose=[off([crumbs(T,74.45,h['c'],26,.010,.8,1.3,.15,1.,col=(.10,.105,.11),ground=.03),crumbs(T,74.64,h['c'],16,.010,.6,1.0,.15,1.,seed=3,col=(.10,.105,.11),ground=.03)],eye,P.at+A([0,.19,.03]),.10)],key=mix(1.8,1.3*.794,li),far=[moved(pool(),(0,-.0125*(1-ss(75.22,75.70,T)),0))] if li>0 else [],more=[(A([-.25,.75,-.25]),.10,A([.32,.42,.75])*.794*li,0.)] if li>0 else [])
         return cam(eye,to+A([0,j+.085*(1-ss(74.45,74.68,T)),0]),fov,T)
 # ---------------------------------------------------------------- the still pool
 class M4(B4):
     light,ex='moon',1.;ON=(.0,1.17)
     def setup(s):
         super().setup();s.pool=pool();s.h=s.w.stony.frame(*ROCK,RY,deep=.9);s.touch=A([ROCK[0]-.085,W0(.95),.955])
-    def moon(s,on,eye,far=.95,r=.050,glow=9.):
-        """a full moon hung so that the lens sees it in the water at `on` (x,z)"""
-        p=A([on[0],W0(on[1])+.0045,on[1]]);d=p-A(eye,float);d[1]*=-1;d/=np.linalg.norm(d);return disc(p+d*far,p,r,(1.,.96,.88),glow)
+    def moon(s,on,eye,T,much=1.,far=.95,r=.050):
+        """the full moon in the still water at `on` (x,z): where it hangs, and its soft picture on the water. bluish, with a glow round it, never quite still. it is painted on the water itself, where the lens would see it"""
+        e=A(eye,float);p=A([on[0],W0(on[1])+.0045,on[1]]);d=p-e;d[1]*=-1;d/=np.linalg.norm(d);at=p+d*far;u=np.cross(d,[0,1.,0]);u/=np.linalg.norm(u);v=np.cross(u,d);n,m=72,26;a=np.linspace(0,2*np.pi,n+1)[:,None];q=np.linspace(0,1,m)[None]*2.6
+        wob=1+.022*np.sin(2*a+T*3.1)+.016*np.sin(3*a-T*4.3+1)+.010*np.sin(5*a+T*5.7);x=np.cos(a)*q*wob*r+.0042*np.sin(np.sin(a)*q*5+T*5.)*np.minimum(q,1);y=np.sin(a)*q*wob*r;V=at+x[...,None]*u+y[...,None]*v;V[...,1]=2*p[1]-V[...,1];d=V-e;t=(p[1]-e[1])/d[...,1];X=(e+d*t[...,None]).reshape(-1,3)
+        co=(1-.30*np.minimum(q,1.)**2)*(1-ss_(.72,1.18,q));ha=np.exp(-np.maximum(q-.9,0)/.42)*(1-ss_(1.6,2.6,q));E=(co[...,None]*A([.62,.76,1.])*s.MOON+ha[...,None]*A([.16,.27,.62])*s.HALO)*much;E=np.broadcast_to(E,(n+1,m,3)).reshape(-1,3);k=E.max(1)**.5;o=np.zeros((len(X),12),np.float32);o[:,:3]=X;o[:,1]=A([W0(z) for z in X[:,2]])+.0049;o[:,4]=1;o[:,6:9]=A([.003,.004,.006])+.04*E/np.maximum(k,1e-6)[:,None];o[:,9]=.03;o[:,10]=25*k;o[:,11]=0;i=(np.arange(n)[:,None]*m+np.arange(m-1)[None]).ravel();return at,(o,np.concatenate([np.stack([i,i+1,i+m],1),np.stack([i+1,i+m+1,i+m],1)]).astype(np.uint32))
+    MOON,HALO=1.,.10
     def reach(s,P,k,dip):
         """his right-hand paw (left in the picture) goes out over the edge: k 0..1, dip 1 the claw is in the water"""
         g=s.touch+A([.0,.062-.018*dip,-.022]);P.hands[0]=mix(P.hands[0],(g-P.at)@P.R,k)+A([-.045,.020,.060])*4*k*(1-k)*(k<1)
@@ -261,8 +268,8 @@ class M4(B4):
         w=s.w;h=s.h;eye,to,fov=glide(T);r1=ss(76.16,76.42,T)*(1-ss(76.62,76.88,T));r2=ss(77.16,77.42,T)*(1-ss(77.62,77.98,T));r=max(r1,r2);dp=keys(T,(75.94,.146),(76.04,.168,'out'),(76.16,.152),(76.40,.110),(76.66,.110),(76.93,.146),(77.16,.140),(77.42,.110),(77.64,.110),(77.98,.140),(78.81,.138))
         dip=ss(76.34,76.46,T)*(1-ss(76.50,76.60,T))+ss(77.34,77.46,T)*(1-ss(77.50,77.62,T))
         q=keys(T,(75.94,{**HANG,'spike':.9,'gaze':(-.35,.75),'smile':1.}),(76.02,{**HANG,'spike':1.45,'smile':-1.,'gaze':(0,-.1)},'out'),(76.13,{**HANG,'spike':1.35,'smile':-1.,'open':.6,'gaze':(0,-.2)}),(76.26,{**HANG,'gaze':(-.2,-.5)}),(76.46,{**HANG,'gaze':(-.3,-.9),'lean':.22}),(76.66,{**HANG,'gaze':(-.3,-.8),'lean':.20}),(76.90,{**HANG,'gaze':(-.1,-.6)}),(77.14,{**HANG,'gaze':(0,-.3)}),(77.42,{**HANG,'gaze':(-.3,-.8),'lean':.22}),(77.70,{**HANG,'gaze':(-.3,-.6),'lean':.14}),(78.05,{**HANG,'gaze':(-.5,-.2)}),(78.30,{**HANG,'gaze':(-.10,.25)}),(78.81,{**HANG,'gaze':(-.10,.25),'tilt':.06}))
-        P=hang(h,w.stony.top,alive(q,T,.7,1.3),dp,at=(-.140,.132),near=.050+.040*r,sway=.03*math.sin(T*1.7)*ss(75.94,76.5,T));cl=[.6*ss(76.72,76.88,T)*(1-ss(t-.055,t,T)) for t in SIX(76.94)];s.reach(P,r,dip);mo=s.moon(s.ON,eye,1.32,.105,5.);b=ss(76.0,76.9,T)
-        s.put(T,P,stone=True,claws=cl,friend=s.fr(T,P,floor=keys(T,(75.94,-.20),(76.06,-.9))),things=rings(T,77.46,s.touch[0],s.touch[2],1.2,.46)+rings(T,76.46,s.touch[0],s.touch[2],1.,.46),far=[s.pool,mo],eyes=.016,glow=.22,key=1.3,more=[(mix((-.25,.75,-.25),A(mo[0][0,:3],float),b),.10,(.32,.42,.75),0.)]);return cam(eye,to,fov,T)
+        P=hang(h,w.stony.top,alive(q,T,.7,1.3),dp,at=(-.140,.132),near=.050+.040*r,sway=.03*math.sin(T*1.7)*ss(75.94,76.5,T));cl=[.6*ss(76.72,76.88,T)*(1-ss(t-.055,t,T)) for t in SIX(76.94)];s.reach(P,r,dip);at,mo=s.moon(s.ON,eye,T,keys(T,(77.46,.17),(77.80,.85),(78.20,.85),(78.50,.34),(78.60,.34),(78.81,.75)),1.32,.105);b=ss(76.0,76.9,T)
+        s.put(T,P,stone=True,claws=cl,friend=s.fr(T,P,floor=keys(T,(75.94,-.20),(76.06,-.9))),things=rings(T,77.46,s.touch[0],s.touch[2],1.2,.46)+rings(T,76.46,s.touch[0],s.touch[2],1.,.46),far=[s.pool,mo],eyes=.016,glow=.22,key=1.3,more=[(mix((-.25,.75,-.25),at,b),.10,(.32,.42,.75),0.)]);return cam(eye,to,fov,T)
 class moon(M4):
     """moonlight. a pool like a mirror. the floor in the stone is gone. he waits for the bad thing. it does not come. one claw touches the water: a ring, all the way out to the moon"""
     name,a,b='moon',75.94,77.46

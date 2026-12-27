@@ -37,19 +37,24 @@ def reach(T,t0,t1,wide=.150,z=.172,y=.220):
     m=t0+(t1-t0)*.62;return keys(T,(t0,A(_h(wide-.012,y-.135,.082))),(m,A(_h(wide,y+.020,.128))),(t1,A(_h(wide,y,z)),'hit'))
 class sinks(C1):
     """the ground sinks one step, and another. his toes tap on. he has not noticed. then he has"""
-    name,a,b,ex='sinks',2.35,6.67,1.22;LAMP=(2.8,2.35,1.95)      # the light on him after he has climbed out into the shadow
+    name,a,b,ex='sinks',2.35,6.67,1.22;LAMP=(1.7,1.42,1.18);LAMPAT=(.16,.30,.66)      # the light on him after he has climbed out into the shadow: low and well in front of him
+    LID=.77                                    # he looks down and we look down on him: with his eyes wide open the bare white tops of the balls showed above their rims. this much lid lies exactly on them, and nothing of the eye itself is covered
     OUT=(-.27,-.21)                            # where he lands when he has climbed out: behind the left corner, so that the square lies open in front of him
+    def greet(s,T):
+        """the three blades duck away while he climbs out. as soon as the ground is whole they stand up, and bend over to him, one after the other: here we meet his friend"""
+        a=mix(-.437,math.pi,ss(6.06,6.28,T));X=A([math.cos(SY),0,-math.sin(SY)]);Z=A([math.sin(SY),0,math.cos(SY)])          # which way they lean: away from him, round over the front, toward him
+        return dict(fall=X*math.cos(a)+Z*math.sin(a),droop=[.55*x*ss(5.0,5.3,T)*(1-ss(5.98,6.18,T))+.27*ss(6.18+.04*j,6.42+.04*j,T) for j,x in enumerate((1,.8,.6))])
     def draw(s,T):
-        w,c=s.w,s.c;fl=keys(T,(2.35,-.0),(2.56,-.055,'out'),(2.69,-.055),(2.92,-.112,'out'),(5.34,-.112),(5.50,-.165,'out'),(5.76,-.165),(6.02,0.,'hit'));h=w.fr.frame(*SEAT,SY,deep=.2)
+        w,c=s.w,s.c;fl=keys(T,(2.35,-.0),(2.56,-.055,'out'),(2.69,-.055),(2.92,-.112,'out'),(5.34,-.112),(5.50,-.165,'out'),(5.70,-.165),(6.03,0.));h=w.fr.frame(*SEAT,SY,deep=.2)          # the ground comes up again in a third of a second, slowly enough to be seen, and is level when he pats it
         d=keys(T,(2.35,{**SIT,'open':.38}),(2.52,{**SIT,'open':.38,'squash':.94,'spike':.9}),(2.75,{**SIT,'open':.4}),(2.98,{**SIT,'open':.4,'squash':.95,'spike':.85}),(3.55,{**SIT,'open':.36,'tilt':.06}),(3.80,{**SIT,'open':.95}),(4.05,{**SIT,'gaze':(-.85,.05),'yaw':0.,'tilt':.03}),(4.38,{**SIT,'gaze':(.85,.05),'tilt':-.03}),(4.62,{**SIT,'gaze':(.1,-.9),'lean':.06}),(4.84,{**SIT,'open':1.,'spike':1.25,'squash':1.0}))
         base=c+A([0,.004+max(fl,-.112),0]);claws=None;P=posed(alive(d,T,.6),base,SY)
         if T>4.68:P=meld(P,hanging(h,alive({**HANG,'hands':reach(T,4.72,4.92),'spike':1.2},T,.4),deep=.120-.02*ss(5.2,5.36,T)),ss(4.70,4.86,T));up=ss(4.66,4.76,T);claws=[.80*up*v for v in tick(T,[4.92,4.99,5.05,5.16,5.23,5.31])]
         if T>5.30:
             u=min(max(T-5.36,0.)/.34,1);a0=h['c']+fwd(h)*.05-A([0,.13,0]);a1=c+A([s.OUT[0],0,s.OUT[1]]);a1[1]=w.y(a1[0],a1[2]);at=mix(a0,a1,ss(0,1,u));at[1]=a0[1]+(a1[1]-a0[1])*u+.17*4*u*(1-u)*.8
             lift=.060*(1-max(math.exp(-((T-t)/(.040 if T<t else .055))**2) for t in(6.02,6.20,6.38)))
-            q=keys(T,(5.36,UP),(5.70,{**CROUCH,'yaw':.62}),(5.86,{**CROUCH,'yaw':.70,'gaze':(.2,-.5),'smile':.0}),(6.45,{**CROUCH,'yaw':.66,'gaze':(.2,-.5),'smile':-.6}),(6.62,{**STAND,'yaw':.10,'gaze':(.1,.25),'tilt':.10,'smile':-.6,'spike':1.}));q['hands']=A([q['hands'][0],mix(q['hands'][1],(.105,.028+lift,.205),ss(5.72,5.9,T)*(1-ss(6.42,6.58,T)))]);P=meld(P,posed(alive(q,T,.6),at,SY+q['yaw']*ss(5.4,5.68,T),look=c if 5.7<T<6.5 else None),ss(5.30,5.42,T))
+            q=keys(T,(5.36,UP),(5.70,{**CROUCH,'yaw':.62,'open':s.LID}),(5.86,{**CROUCH,'open':s.LID,'yaw':.70,'gaze':(.2,-.5),'smile':.0}),(6.45,{**CROUCH,'open':s.LID,'yaw':.66,'gaze':(.2,-.5),'smile':-.6}),(6.62,{**STAND,'yaw':.10,'gaze':(.1,.25),'tilt':.10,'smile':-.6,'spike':1.}));q['hands']=A([q['hands'][0],mix(q['hands'][1],(.105,.028+lift,.205),ss(5.72,5.9,T)*(1-ss(6.42,6.58,T)))]);P=meld(P,posed(alive(q,T,.6),at,SY+q['yaw']*ss(5.4,5.68,T),look=c if 5.7<T<6.5 else None),ss(5.30,5.42,T))
         out=ss(5.40,5.72,T);lk=ss(4.6,4.8,T)*(1-ss(5.34,5.5,T))         # a little light on the hand that lies in his own shadow
-        show(w,T,P,claws=claws if T<5.42 else None,friend=dict(x=SEAT[0],z=SEAT[1],yaw=SY,at=BLADES,floor=fl,wag=.10*math.sin(T*2.1)+.22*settle(T,2.35)+.22*settle(T,2.69),droop=[.55*ss(5.0,5.3,T)*(1-ss(6.45,6.66,T))*x for x in(1,.8,.6)]),loose=[crumbs(T,t,c,14,.007,.35,.5,.2,.7) for t in(2.36,2.70,6.02,6.20,6.38)]+[carpet(w,*SEAT,SY,fl)],key=.35+.35*out,more=[(c+A([.34,.24,.44]),.05,A([.050,.043,.036])*lk,0.)]*(lk>0)+[(P.at+A([.10,.46,.52]),.12,A(s.LAMP)*out,0.)]*(out>0),**s.sunny)
+        show(w,T,P,claws=claws if T<5.42 else None,friend=dict(x=SEAT[0],z=SEAT[1],yaw=SY,at=BLADES,floor=fl,wag=.10*math.sin(T*2.1)+.22*settle(T,2.35)+.22*settle(T,2.69),**s.greet(T)),loose=[crumbs(T,t,c,14,.007,.35,.5,.2,.7) for t in(2.36,2.70,6.02,6.20,6.38)]+[carpet(w,*SEAT,SY,fl)],key=.35+.35*out,more=[(c+A([.34,.24,.44]),.05,A([.050,.043,.036])*lk,0.)]*(lk>0)+[(P.at+A(s.LAMPAT),.12,A(s.LAMP)*out,0.)]*(out>0),**s.sunny)
         # one breath with `patch`: its camera runs on while the ground goes down, then we come closer. up over him when he jumps out, so that the hole is seen as a square
         k=ss(2.66,3.40,T);v=T/2.35;e,t,f=c+mix((-.56,.48,1.92),(-.38,.43,1.52),v),c+A([.03,.125,-.05]),33.;e,t,f=mix(e,c+A([-.20,.40,1.26]),k),mix(t,c+A([.0,.055,.0]),k),mix(f,37.,k)
         r=ss(5.26,5.74,T);g=ss(5.7,6.67,T);return cam(mix(e,c+mix((-.03,.93,1.10),(-.08,.86,1.08),g),r),mix(t,c+mix((-.06,.09,-.07),(-.07,.08,-.07),g),r),float(mix(f,39.,r)),T)
@@ -139,12 +144,14 @@ def drawn_in(w,g):
 class first(C1):
     """the first real fall: it is under him. down to the chin. a foot slaps too early, the floor drops away, and six claws catch the edge, one by one"""
     name,a,b='first',15.94,18.64
+    LEN,HOOK=.85,(.80,.60)                           # how long a claw is when it slaps down; how far it bends down over the edge (his arms still come up steeply from below, so a straight claw would stand up like a needle)
+    PAWAT,PAW=(-.14,.16,.42),(.15,.128,.105)     # a little light on the left paw, which lies in its own shadow
     TICKS=(16.94,17.05,17.10,17.16,17.23,17.31)        # left, right, left, right, left, right
     def setup(s):super().setup();s.p=(.42,2.80);s.y=.25;s.g=A([s.p[0],s.w.y(*s.p),s.p[1]])
     def catch(s,T):
         """where his two hands are, how far each claw is lifted and how far it is out. a dark paw comes up over the edge, then claw after claw shoots out and slaps down toward us, each on its tick"""
         L=reach(T,16.72,16.94,.146,.176,.222)[0];R_=reach(T,16.83,17.05,.138,.176,.222)[1];lift=[0.]*6;out=[1.]*6
-        for k,t in enumerate(s.TICKS):i=(0,3,1,4,2,5)[k];lift[i]=ss(16.52,16.66,T)*(1-ss(t-.050,t+.008,T));out[i]=ss(t-.105,t-.035,T)
+        for k,t in enumerate(s.TICKS):i=(0,3,1,4,2,5)[k];dn=ss(t-.050,t+.008,T);lift[i]=ss(16.52,16.66,T)*(1-dn)-s.HOOK[i//3]*dn*(1-ss(17.26,17.46,T));out[i]=.55*ss(t-.105,t-.035,T)+(s.LEN-.55)*ss(t-.040,t+.020,T)+(1-s.LEN)*ss(17.30,17.46,T)          # short while it is up, longer when it slaps down
         return A([L,R_]),lift,out
     def draw(s,T):
         w=s.w;h=w.fr.frame(*s.p,s.y,deep=.5);fl=keys(T,(15.94,-.0),(16.06,-.13,'out'),(16.48,-.13),(16.62,-.62,'out'));cl=None;grown=[1.]*6
@@ -153,7 +160,7 @@ class first(C1):
         if T>16.48:
             dp=keys(T,(16.60,.30),(17.02,.235),(17.24,.215),(17.46,.112,'out'),(18.45,.108),(18.64,.07));hd,cl,grown=s.catch(T);H={**HANG,'hands':hd};q=keys(T,(16.5,{**H,'spike':1.35}),(17.4,H),(17.75,{**H,'gaze':(-.8,.1)}),(18.1,{**H,'gaze':(.8,.1)}),(18.3,{**H,'gaze':(0,.2)}));H_=hanging(h,alive(q,T,.6),dp,sway=.05*math.sin(T*6)*fall(T,16.6,.5)*ss(16.6,16.9,T));P=meld(P,H_,ss(16.50,16.64,T)) if T<16.64 else H_
         r=pulse(T,[(15.94,1.)],.62);E=crushed(w,h['c'],r,1);grown=[max(x,1-ss(16.50,16.58,T)) for x in grown]
-        with drawn_in(w,grown):show(w,T,P,claws=cl,friend=dict(x=s.p[0],z=s.p[1],yaw=s.y,floor=min(fl,-.005),wag=.5*settle(T,15.94),cubes=.015),crush=E,loose=[crumbs(T,15.94,h['c'],70,.017,1.0,1.7,.2,1.0),crumbs(T,16.52,h['c'],16,.012,.3,.4,.13,.7,ground=h['c'][1]-.6)],key=.6,more=[(s.g+A([-.22,.30,.62]),.08,A([.062,.053,.044])*ss(16.7,16.9,T),0.)]*(T>16.7),gaps=[(s.p,0.,.42)])
+        with drawn_in(w,grown):show(w,T,P,claws=cl,friend=dict(x=s.p[0],z=s.p[1],yaw=s.y,floor=min(fl,-.005),wag=.5*settle(T,15.94),cubes=.015),crush=E,loose=[crumbs(T,15.94,h['c'],70,.017,1.0,1.7,.2,1.0),crumbs(T,16.52,h['c'],16,.012,.3,.4,.13,.7,ground=h['c'][1]-.6)],key=.6,more=[(s.g+A([-.22,.30,.62]),.08,A([.062,.053,.044])*ss(16.7,16.9,T),0.),(s.g+A(s.PAWAT),.05,A(s.PAW)*ss(16.72,16.90,T)*(1-ss(17.4,17.8,T)),0.)]*(T>16.7),gaps=[(s.p,0.,.42)])
         k=.012*settle(T,15.94);u=ss(16.4,17.3,T);v=ss(16.45,16.80,T)*(1-ss(17.15,17.70,T));return cam(s.g+mix((-.10,.42+k,1.35),(-.06,.36,1.02),u)+A([0,.17*v,.02*v]),s.g+mix((.0,.10+k,0),(.0,.035,.03),u)-A([0,.02*v,-.02*v]),38,T)
 class innocent(C1):
     """plop, flat beside the hole. slap: he looks round. it is level and plays innocent, three blades of grass on plain ground. he tiptoes on, and it opens and slides after him"""
@@ -171,6 +178,10 @@ class innocent(C1):
         fl=keys(T,(18.64,-.20),(18.74,-.20),(18.94,0.,'hit'),(19.46,0.),(19.72,-.20),(20.52,-.20),(20.76,0.,'hit'));up=ss(18.90,19.00,T)*(1-ss(19.50,19.66,T))+ss(20.74,20.84,T);mv=ss(19.66,19.85,T)*(1-ss(20.45,20.7,T))
         show(w,T,P,friend=dict(x=x[0],z=x[2],yaw=.25,floor=fl,at=(-1.16,-.35),lean=.9*mv,cubes=.015 if fl<-.02 else 0.,wag=.12*math.sin(T*2)*(1-mv)+.30*mv*math.sin(T*13)+.30*settle(T,18.97),droop=[(1-up)*k for k in(.44,.36,.28)]),loose=[crumbs(T,18.64,a,22,.010,.6,.7,.13,.7)]+[crumbs(T,t,x,4,.010,.3,.35,.16,.8,seed=int(t*20)) for t in A([18.80,18.88,18.94,19.70,19.80,19.90,20.0,20.1,20.2,20.3])]+[carpet(w,x[0],x[2],.25,fl)],key=(P.at+q*.60+r*.16+A([0,.44,0]),s.KEY),keyc=(1.2,1.0,.85),gaps=[((.45,2.95),0.,.75)])
         ds=keys(T,(19.60,0.),(21.0,L*4.,'line'));m=mix(a,s.x0,.50)+(s.way.at(d1+.3)[0]-a)/.3*ds;return cam(m+q*mix(1.34,1.24,ss(18.64,20.9,T))+A([0,s.HIGH,0]),m+A([0,mix(.085,.120,ss(19.45,19.85,T)),0]),40,T)
+def shade(w,h,k=1.,far=2.2):
+    """a leaf up toward the sun whose shadow lies exactly on the mouth h of his friend: the hole stays a dark square, and everything round it stays in the sun. k: how much of the mouth. goes into show(far=[...])"""
+    if k<.02:return None
+    d=A(list(w.S.sun));o=h['c']+d*far;P=A([o+h['x']*a*k+h['z']*b*k for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]);V=np.zeros((4,12),np.float32);V[:,:3]=P;V[:,3:6]=d;V[:,6:9]=[.05,.08,.02];V[:,9]=.9;return V,A([[0,1,2],[0,2,3]]).astype(np.uint32)
 class airwalk(C1):
     """he spins again, and now it is nowhere. it is under him. he walks a whole second on thin air, looking for it, and never finds out"""
     name,a,b='airwalk',20.94,23.94
@@ -181,6 +192,6 @@ class airwalk(C1):
         P=posed(alive(q,T),s.g+A([0,.006+(.088+.010*math.sin(T*9))*air,0]),s.y+q['yaw'])
         if air>0:
             f=T*2.6*2*math.pi;P.feet=[mix(b,A([sd*.070,-.012+.034*max(math.cos(f+o),-.2),.030+.070*math.sin(f+o)]),air) for b,sd,o in zip(P.feet,(-1,1),(0.,math.pi))];P.hands=[h+A([0,.018*math.sin(f+o),.022*math.cos(f+o)])*air for h,o in zip(P.hands,(math.pi,0.))]
-        show(w,T,P,friend=dict(x=s.p[0],z=s.p[1],yaw=.12,half=.24,at=(1.16,-.05),floor=fl,cubes=.015 if fl<-.02 else 0.,look=P.at+A([0,.16,0]) if T>22.3 else None,wag=.12*math.sin(T*2.4)+.35*ss(22.0,22.2,T)*(1-ss(22.5,23.2,T))*math.sin(T*13)),loose=[crumbs(T,20.95,s.g,20,.014,.3,.7,.2,.8,ground=s.g[1]-.6),crumbs(T,21.94,s.g,14,.009,.4,.4,.15,.6),carpet(w,*s.p,.12,fl,half=.24)],crush=[],key=.6,gaps=[(s.p,0.,.42)])
+        show(w,T,P,friend=dict(x=s.p[0],z=s.p[1],yaw=.12,half=.24,at=(1.16,-.05),floor=fl,cubes=.015 if fl<-.02 else 0.,look=P.at+A([0,.16,0]) if T>22.3 else None,wag=.12*math.sin(T*2.4)+.35*ss(22.0,22.2,T)*(1-ss(22.5,23.2,T))*math.sin(T*13)),loose=[crumbs(T,20.95,s.g,20,.014,.3,.7,.2,.8,ground=s.g[1]-.6),crumbs(T,21.94,s.g,14,.009,.4,.4,.15,.6),carpet(w,*s.p,.12,fl,half=.24)],crush=[],far=[shade(w,w.fr.frame(*s.p,.12,.24,.5),.98*(1-ss(21.86,21.98,T)))],key=.6,gaps=[(s.p,0.,.42)])
         v=ss(21.80,22.40,T);return cam(s.g+mix((-.12,.98,1.26),(-.04,.44,1.22),v),s.g+mix((.02,.125,.02),(.05,.09,.0),v),mix(40.,38.,v),T)
 ALL=[patch,sinks,runup,thinair,down,knock,tiptoe,first,innocent,airwalk]

@@ -34,6 +34,12 @@ def cry(T,t,up=.07,stay=.5,back=.6,deep=.6):
 def rib(w,T,fr,j=1):
     """where blade j (0..2) runs right now: 15 places from the root to the tip"""
     v=w.fr.pose(T=T,**fr)[0];v=v[:135] if isinstance(w.fr,Stony) else v[-135:];return A(v[45*j+1:45*j+45:3,:3],float)
+def stalk(line,eye,size=1.2,shine=.36,wide=.0145):
+    """one of his friend's three blades, bent along any line (four places: the root, two that pull, the tip), made exactly like the ones that stand at its edge. its broad side is turned to the eye"""
+    a,b,c,d=(A(q,float) for q in line);u=np.linspace(0,1,60)[:,None];q=a*(1-u)**3+3*b*u*(1-u)**2+3*c*u*u*(1-u)+d*u**3;l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];n=24;t=np.linspace(0,1,n);path=np.stack([np.interp(t*l[-1],l,q[:,k]) for k in range(3)],1);tg=np.gradient(path,axis=0);tg/=np.linalg.norm(tg,axis=1,keepdims=True)
+    v=A(eye,float)-path;v/=np.linalg.norm(v,axis=1,keepdims=True);w0=np.cross(tg,v);w0/=np.linalg.norm(w0,axis=1,keepdims=True)+1e-9;nn=np.cross(w0,tg);hw=wide*size*(.62+.38*np.sin(np.pi*np.minimum(t*1.25+.12,1)))*np.clip((1.02-t)/.42,.02,1)**.9;o=np.zeros((3*n,12),np.float32)
+    for z,(e,lift) in enumerate(((-1,0.),(0,-.30),(1,0.))):o[z::3,:3]=path+w0*(e*hw)[:,None]+nn*(lift*hw)[:,None];nv=nn-w0*(e*.45);o[z::3,3:6]=nv/np.linalg.norm(nv,axis=1,keepdims=True)
+    col=A([.060,.185,.022])*(1-t[:,None])+A([.30,.50,.060])*t[:,None];o[:,6:9]=np.repeat(col,3,0);o[1::3,6:9]*=1.35;o[:,9]=.38;o[:,10]=shine*np.repeat(.35+.65*t,3);o[:,11]=1;i=np.arange(n-1)*3;return o,np.concatenate([np.stack([i,i+1,i+3],1),np.stack([i+1,i+4,i+3],1),np.stack([i+1,i+2,i+4],1),np.stack([i+2,i+5,i+4],1)]).astype(np.uint32)
 # ================================================================ by the stream
 W5=lambda z:float(np.interp(z,[-.2,.3,.6,.9,1.25,1.7,2.1,2.9],[.050,.040,.030,.021,.013,.004,-.006,-.022]))       # how high the water stands (as in act 4)
 def mirror(x=(-1.0,1.42),z=(-.05,2.95)):
@@ -192,16 +198,25 @@ class rock2(Shot):
         show(w,T,None,friend=fr,far=[s.sky],more=[(s.g+A([-.05,.9,.05]),.20,(.13,.19,.30),0.),(s.g+A([.0,-.95,.0]),.10,(.005,.003,.004),0.)]+[(s.g+A([0,-.9+.22*i,0]),.05,(.0010,.0015,.0025),1.) for i in range(5)],loose=[motes(T,s.g+A([0,-.8,0]),.13,.8,40,size=.0022,col=(.25,.4,.65))],gaps=[])
         e=s.g+A([.03*math.sin(2*math.pi*d/1.9),-1.18+.03*math.sin(2*math.pi*d/1.5),.05]);return look(e,s.g+A([.02,.4,.0]),33,up=(math.sin(r),0,-math.cos(r)),lens=.001,near=.05,focus=1.3)
 class rock3(Room):
-    """nothing under him for a moment, and he does not mind. he pats the wall, once. his lids sink to a thin red line, one breath, and pop: an idea!"""
-    name,a,b='rock3',92.97,94.65
+    """nothing under him for a moment, and he does not mind. he pats the wall, once. his lids sink to a thin red line. then one of the three blades that hang in from above comes down and tickles him under the chin: his eyes pop open. it wants to play!"""
+    name,a,b='rock3',92.97,94.65;TICKLE=(94.17,94.31)
+    def blades(s,T,P,eye):
+        """three tips hang into the picture on the left. the one next to him dips, strokes his cheek, once, twice, and springs back when he wakes. it never crosses his eyes"""
+        c=s.cut;V=s.V;k=keys(T,(93.84,0.),(94.17,1.),(94.42,1.),(94.64,.26));rub=math.sin(2*math.pi*(T-94.17)/.14-.5*math.pi)*ss(94.13,94.20,T)*(1-ss(94.42,94.48,T));tip=P.out(P.body((-.054,.121,.092)))+c.X*(-.008+.014*rub)+c.Y*(.004+.018*rub)+c.Z*.012;L=[]
+        for i,(u,v,ph) in enumerate(((-.232,.295,.0),(-.186,.262,1.1),(-.139,.285,2.3))):
+            w=.010*math.sin(T*1.9+ph)+.012*settle(T,94.46,1,3.4,.22)*(i<2);up=[c.at(u,V-.96,-.05),c.at(u+w*.3,V-.72,-.05),c.at(u+w,V-.48,-.05),c.at(u+.012+2*w,V-v,-.03)]
+            if i==2:dn=[c.at(-.170,V-.66,-.05),c.at(-.200,V-.36,.03),tip-c.X*.095-c.Y*.012+c.Z*.045,tip];up=[mix(p,q,k) for p,q in zip(up,dn)];up[3]=up[3]-c.X*.050*math.sin(math.pi*k)
+            L.append(stalk(up,eye))
+        return L
     def draw(s,T):
-        w,c=s.w,s.cut;up=.020*ss(92.97,93.12,T)*(1-ss(94.0,94.5,T));L=keys(T,(92.97,(0,0,0)),(93.0,(0,0,0)));pat=ss(93.16,93.25,T)*(1-ss(93.32,93.42,T));hd=A(COSY['hands']).copy();rch=ss(92.99,93.16,T)*(1-ss(93.55,93.9,T))
-        Z={**COSY,'pitch':-.86,'tilt':-.10,'roll':.12,'squash':.90,'hands':A([(-.125,.075,.135),(.125,.070,.135)]),'open':.10,'spike':.35,'smile':.7,'gaze':(0,-.1)};I={**Z,'pitch':-.80,'tilt':.0,'roll':.0,'squash':1.05,'open':1.,'spike':1.35,'smile':1.,'gaze':(0,.45),'hands':A(_h(.160,.150,.070))};W={**COSY,'tilt':.13,'gaze':(.85,-.1)}
-        d=keys(T,(92.97,{**COSY,'open':.60,'gaze':(0,.4)}),(93.14,{**W,'open':.62}),(93.50,{**W,'open':.55}),(93.80,{**COSY,'open':.32,'gaze':(0,0)}),(94.12,Z),(94.36,Z),(94.43,{**Z,'squash':.86,'open':.06}),(94.50,{**I,'hands':A(_h(.135,.095,.115))},'out'),(94.65,I));o=d['open'];d=alive(d,T,.5);d['open']=o;d['spike']+=.22*math.exp(-((T-93.62)/.13)**2);d['squash']*=1+.022*math.sin(2*math.pi*(T-93.9)/1.3)*ss(93.8,94.2,T)*(1-ss(94.3,94.4,T))
-        P,th=s.lie(T,d,.15,move=(0,0,0),off=(.025*rch,up,0),puff=.012*math.exp(-((T-93.62)/.13)**2))
+        w,c=s.w,s.cut;up=.020*ss(92.97,93.12,T)*(1-ss(94.0,94.5,T));L=keys(T,(92.97,(0,0,0)),(93.0,(0,0,0)));pat=ss(93.16,93.25,T)*(1-ss(93.32,93.42,T));hd=A(COSY['hands']).copy();rch=ss(92.99,93.16,T)*(1-ss(93.55,93.9,T));tw=max(fall(T,t,.045) for t in s.TICKLE)*(1-ss(94.42,94.47,T))
+        Z={**COSY,'pitch':-.86,'tilt':-.10,'roll':.12,'squash':.90,'hands':A([(-.125,.075,.135),(.125,.070,.135)]),'open':.10,'spike':.35,'smile':.7,'gaze':(0,-.1)};I={**Z,'pitch':-.80,'tilt':.0,'roll':.0,'squash':1.05,'open':1.,'spike':1.35,'smile':1.,'gaze':(-.35,.30),'hands':A(_h(.160,.150,.070))};W={**COSY,'tilt':.13,'gaze':(.85,-.1)}
+        d=keys(T,(92.97,{**COSY,'open':.60,'gaze':(0,.4)}),(93.14,{**W,'open':.62}),(93.50,{**W,'open':.55}),(93.80,{**COSY,'open':.32,'gaze':(0,0)}),(94.12,Z),(94.36,Z),(94.43,{**Z,'squash':.86,'open':.06}),(94.50,{**I,'hands':A(_h(.135,.095,.115))},'out'),(94.65,I));o=d['open'];d=alive(d,T,.5);d['open']=o;d['spike']+=.22*math.exp(-((T-93.62)/.13)**2)+.35*tw;d['tilt']+=.045*tw;d['smile']=min(d['smile']+.3*tw,1.);d['squash']*=(1+.022*math.sin(2*math.pi*(T-93.9)/1.3)*ss(93.8,94.2,T)*(1-ss(94.3,94.4,T)))*(1-.035*tw)
+        P,th=s.lie(T,d,.15,move=(0,0,0),off=(.025*rch,up,0),puff=.012*math.exp(-((T-93.62)/.13)**2)+.006*tw)
         if rch>.02:wl=c.at(.283-.030*(1-pat),s.V-.150-up,-.175);h0=P.out(P.hands[1]);planted(P,1,mix(h0,wl,rch),True)
-        show(w,T,P,claws=[.4,.4,.4]+[.4*(1-rch)]*3,things=th,far=s.far,cut=c,more=s.light_(T,P=P,haze=.4)+[(c.at(.16,s.V-.42,.10),.05,A([.10,.11,.14])*(.2+rch),0.)],loose=[motes(T,c.at(0,s.V-.1,-.22),.16,1.1,60),crumbs(T,93.25,c.at(.27,s.V-.15,-.17),7,.006,.10,.05,.03,.9)],gaps=[])
-        u=ss(93.0,94.6,T);return cam(c.at(mix(.05,-.02,u),s.V-.44,mix(.70,.52,u)),c.at(mix(.045,.0,u),mix(s.V-.105,s.V-.125,u),-.20),44,T)
+        u=ss(93.0,94.6,T);eye=c.at(mix(.05,-.02,u),s.V-.44,mix(.70,.52,u))
+        show(w,T,P,claws=[.4+.35*tw]*3+[.4*(1-rch)+.35*tw]*3,things=th+s.blades(T,P,eye),far=s.far,cut=c,more=s.light_(T,P=P,haze=.4)+[(c.at(.16,s.V-.42,.10),.05,A([.10,.11,.14])*(.2+rch),0.)],loose=[motes(T,c.at(0,s.V-.1,-.22),.16,1.1,60),crumbs(T,93.25,c.at(.27,s.V-.15,-.17),7,.006,.10,.05,.03,.9)],gaps=[])
+        return cam(eye,c.at(mix(.045,.0,u),mix(s.V-.105,s.V-.125,u),-.20),44,T)
 class climb(Room):
     """wide awake: he has an idea. up the shaft, a foot on every note, and out at the top"""
     name,a,b='climb',94.65,95.95

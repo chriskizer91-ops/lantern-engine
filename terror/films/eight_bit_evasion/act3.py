@@ -1,6 +1,7 @@
 """act 3, wood A, low orange sun. 47.95 to 63.95. the seat game: one joke, three times, growing. a cushion, a stool, a feather. then his friend goes wild with joy."""
 from kit8 import *
 from kit8 import _h
+from terror import _ball
 S1=(.10,1.15);Y1=.10                           # round one: the cushion. the fox cub sleeps behind him, all the way through
 S2=(.80,1.38);Y2=.12                           # round two: the stool
 CAPAT=(-.31,1.03);FEAT=(-.43,.90)                # what still lies there, waiting to be sat on
@@ -48,7 +49,14 @@ def gilled(w,at,yaw=0.,R=None,size=1.,n=54):
     an=np.arange(n)/n*2*np.pi+.02*np.sin(np.arange(n)*7);rr=np.linspace(0,1,7);lo=A([.026,.074]);R0=lo[0]+(lo[1]-lo[0])*rr;y1=np.interp(R0,[.018,.045,.075],[.050,.048,.0445]);y0=y1-.0075*np.sin(np.pi*np.clip(rr*.92+.06,0,1))**.5;V=np.zeros((n*14,12),np.float32);F=[]
     c,sn=np.cos(an),np.sin(an);X=np.stack([c[:,None]*R0,sn[:,None]*R0],-1)
     for k,y in enumerate((y1,y0)):o=V[k*7*n:(k+1)*7*n];o[:,0]=X[...,0].ravel();o[:,1]=np.tile(y,n);o[:,2]=X[...,1].ravel();o[:,3]=np.repeat(-sn,7);o[:,4]=-.35;o[:,5]=np.repeat(c,7);o[:,6:9]=A([.70,.55,.38]) if k else A([.34,.20,.12]);o[:,9]=.7
-    i=(np.arange(n)[:,None]*7+np.arange(6)[None]).ravel();m=7*n;F=np.concatenate([np.stack([i,i+1,i+m],1),np.stack([i+1,i+m+1,i+m],1)]).astype(np.uint32);return moved(join([w.things.cap_,(V,F)]),at,rot(yaw) if R is None else R,size)
+    i=(np.arange(n)[:,None]*7+np.arange(6)[None]).ravel();m=7*n;F=np.concatenate([np.stack([i,i+1,i+m],1),np.stack([i+1,i+m+1,i+m],1)]).astype(np.uint32);
+    # the lip: the red skin curls over the edge a little, with white warts on it, and the light of the sky shines through. so one sees from below, too, whose hat this is
+    n2,m2=72,6;a2=np.linspace(0,2*np.pi,n2+1)[:,None];b2=np.linspace(0,1,m2)[None];Rl=(.0735+.0150*b2)*(1+.018*np.sin(a2*4+.5));Y=.0425-.0022*np.sin(np.pi*b2)+.0060*b2**2+0*a2;L=np.zeros(((n2+1)*m2,12),np.float32);L[:,0]=(np.cos(a2)*Rl).ravel();L[:,1]=Y.ravel();L[:,2]=(np.sin(a2)*Rl).ravel();L[:,3]=(np.cos(a2)*(.2+.5*b2)).ravel();L[:,4]=-1.;L[:,5]=(np.sin(a2)*(.2+.5*b2)).ravel();L[:,3:6]/=np.linalg.norm(L[:,3:6],axis=1,keepdims=True);L[:,6:9]=A([.78,.040,.018]);L[:,9]=.45;L[:,10]=np.broadcast_to(LIP*(.45+.55*b2),(n2+1,m2)).ravel();j=(np.arange(n2)[:,None]*m2+np.arange(m2-1)[None]).ravel();lip=(L,np.concatenate([np.stack([j,j+1,j+m2],1),np.stack([j+1,j+m2+1,j+m2],1)]).astype(np.uint32));W=[]
+    for k in range(11):
+        q=k/11*2*np.pi+.35*math.sin(k*2.3);x=A([math.cos(q)*.0845,.0438,math.sin(q)*.0845])*A([1+.018*math.sin(q*4+.5),1,1+.018*math.sin(q*4+.5)]);g,h=_ball(x,.0040+.0022*abs(math.sin(k*1.7)),A([.88,.82,.70]),.75,0.,7);g=np.array(g,np.float32);g[:,10]=.24;W.append((g,h))
+    C0=w.things.cap_[0].copy();sm=(np.hypot(C0[:,0],C0[:,2])<.036)&(C0[:,1]<.0465);C0[sm,10]=.10+.16*ss_(.0,.03,C0[sm,1]);V[:7*n,10]=.02;V[7*n:14*n,10]=.13                 # and a pale stem under warm gills
+    return moved(join([(C0,w.things.cap_[1]),(V,F),lip,*W]),at,rot(yaw) if R is None else R,size)
+LIP=.55
 def topcube(w,L,x,z):
     """how high the top of the uppermost block of size L is at a place"""
     C=w.blk[L];s=UNIT*2**L;g=w.y(x,z);m=(np.abs(C[:,0]-x)<=s*.5)&(np.abs(C[:,2]-z)<=s*.5)&(np.abs(C[:,1]-g)<s*1.1+.03);return float(C[m,1].max()+s*.5) if m.any() else g
@@ -219,7 +227,7 @@ class Wild(C3):
 class wild1(Wild):
     """it is so happy with this game that it goes wild, round and round him like a puppy, and the wood jumps up in cubes"""
     name,a,b='wild1',59.95,61.30
-    N=(59.95,60.30,60.47,60.65,60.82,60.94,61.15,61.30)
+    N=(59.95,60.30,60.47,60.65,60.82,60.94,61.15,61.30);FUR,SPOT=1.55,.62        # he is brighter than the ground: his fur takes in more light here, and the patch of sun is narrower, so that the ground round it is darker (a lamp only lights up the ground)
     def draw(s,T):
         s.haze(.8);w,c=s.w,s.c;p,g,n,v=s.ring(T);y=math.atan2(g[0],g[2]);th=math.atan2(n[0],n[2]);i=max(sum(t<=T for t in s.N)-1,0);u=(T-s.N[i])/(s.N[i+1]-s.N[i]) if i<7 else 1.;h=4*u*(1-u)*(.05+.05*(i in(1,5)));sq=1-.24*max(fall(T,t,.05) for t in s.N)
         at=A([c[0],s.y+h,c[2]]);yaw=-.15+.72*math.sin(th-.35)*ss(59.95,60.2,T);d=on(STAND,at,yaw,squash=sq*(1+.4*h),open=1.,spike=1.25+.5*h,smile=keys(T,(59.95,-.6),(60.5,-.3),(60.95,1.)),hands=A(_h(.165,.150+.9*h,.05)),feet=A(_h(.085,-.15*h,.04)),tilt=.10*(-1)**i*math.cos(math.pi*u),lean=.05);P=body(d,T,.4,look=p+A([0,.12,0]))
@@ -227,17 +235,24 @@ class wild1(Wild):
         for k in range(6):q=s.ring(max(T-.055*k,59.95))[0];E+=[(q,(.40-.045*k)*v,0.,4,.05,.04)]
         z=pulse(T,[(60.30,.75),(60.94,1.)],1.15,up=.09,stay=.14,heal=.46)
         if z>.1:E+=[(c+A([.15,0,-1.62]),z,0.,5,.10,.05)]
+        bh=ss_(.12,-.20,(p-c)[2])*(.22+.45*ss(.70,.92,float(n@A([.61,0,-.79]))))          # behind him it runs through the shade: there its three blades give a little light of their own, as they do by night. they stay as bright as in front
+        def pose(*a_,**k_):w.fr.shine=bh;return type(w.fr).pose(w.fr,*a_,**k_)
+        def furry(*a_,**k_):v_,f_=type(w.him).pose(w.him,*a_,**k_);v_=v_.copy();m_=v_[:,11]==15;v_[m_,6:9]=np.minimum(v_[m_,6:9]*s.FUR,.8);return v_,f_
         k=.02*settle(T,59.95)+.012*settle(T,60.30)+.015*settle(T,60.94);C=cam(c+mix((-.50,1.02+k,1.52),(-.25,1.26,1.62),ss(59.95,60.5,T)),c+A([.0,.05+k,-.02]),42,T);F=P.at+A([0,.17,0]);L=[]
         for j in range(26):
             t=60.02+.05*j
-            if t<=T<t+1.3:q,g2,n2,v2=s.ring(t);x=crumbs(T,t,q-g2*.10,7,.052 if j%3 else .085,.7,2.0,.14,.8,seed=j);L.append(x)
+            if t<=T<t+1.3:
+                q,g2,n2,v2=s.ring(t);o=[crumbs(T,t,q-g2*.10,k,.052 if j%3 else .085,.7,2.0,.14,.8,seed=j) for k in(4,7)];n3=len(o[0]);L.append(o[0]);x=o[1][n3:].copy();x[:,3:12]*=1-ss(60.52+.004*j,60.74+.004*j,T)
+                if t<60.62:L.append(x)                                    # after that only four where there were seven: one has to find his friend again
+        L=[x for x in L if len(x)]
+        for x in L:d_=np.hypot((x[:,0]-c[0])/.42,(x[:,2]-c[2]+.10)/.42);x[:,3:12]*=(1-ss(60.45,60.70,T)*(1-ss_(.65,1.25,d_)))[:,None]              # none round him and just behind him
         raw=type(w.fr).cubes
         def lit(h,fl_,u):       # its walls: the first two rows lie in the evening sun, further down it gets dark
             L_=raw(w.fr,h,fl_,u);n=4*max(int(round(.36/u)),2)*max(int(math.ceil(abs(fl_)/u)),1);W_=L_[-n:];rel=W_[:,:3]-h['c'];a=rel@h['x']/h['half'];b=rel@h['z']/h['half'];sd=np.abs(a)>np.abs(b);W_[:,:3]-=np.where(sd,np.sign(a),0)[:,None]*(h['x']/h['half']*.016)+np.where(sd,0,np.sign(b))[:,None]*(h['z']/h['half']*.016)       # a little further in than the round earth behind them
             dp=np.maximum(-rel@h['up'],0);k_=np.exp(-(dp/.095)**2)[:,None];W_[:,12:15]=W_[:,12:15]*(1+2.4*k_);W_[:,15:18]=A([.30,.130,.045])*k_*(.55+.9*DICE[:n,1:2]);fr_=L_[:-n];lo=(fr_[:,:3]-h['c'])@h['up']<fl_*.6;fr_[lo,:3]+=h['up']*.016;return L_
-        w.fr.cubes=lit
-        show(w,T,P,friend=dict(x=p[0],z=p[2],yaw=y,floor=-.21,cubes=.06,at=(-.35,-.95),size=1.45,fall=-g-n*.55,droop=[.30*v]*3,wag=.18*math.sin(T*31)),crush=E,loose=clean(clean(L,C[:3],F),F+A(list(w.S.sun))*1.3,F,.17),key=.5,gaps=[(WI,0.,1.0,.35,.25),((.9,.6),.55,.6)])
-        del w.fr.cubes;return C
+        w.fr.cubes=lit;w.fr.pose=pose;w.him.pose=furry
+        show(w,T,P,friend=dict(x=p[0],z=p[2],yaw=y,floor=-.21,cubes=.06,at=(-.35,-.95),size=1.45,fall=-g-n*.55,droop=[.30*v]*3,wag=.18*math.sin(T*31)),crush=E,loose=clean(clean(L,C[:3],F),F+A(list(w.S.sun))*1.3,F,.17),key=.5,gaps=[(WI,0.,s.SPOT,.35,.25),((.9,.6),.55,.6)])
+        del w.fr.cubes,w.fr.pose,w.him.pose;return C
 class wild2(Wild):
     """he is left on one thin pillar in a ring of nothing. bounce, bounce, bounce, bounce! he did it. arms up, and two more for joy. crack, says the pillar"""
     name,a,b='wild2',61.30,63.15

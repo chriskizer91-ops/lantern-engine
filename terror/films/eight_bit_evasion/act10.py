@@ -36,25 +36,26 @@ class home(Home):
         d=keys(T,(162.31,{**SIT,'gaze':(0,-.55)}),(162.50,{**SIT,'gaze':(0,.0),'squash':.96,'spike':1.0}),(162.65,{**SIT,'gaze':(0,.0),'squash':.94,'spike':.9}),(162.92,{**B,'gaze':(0,.0)},'out'),(163.25,{**B,'open':.60,'gaze':(.55,.15),'tilt':-.05}),(163.95,{**B,'open':.42,'gaze':(.50,.18),'tilt':-.07}));tap=.030*(ss(163.05,163.22,T)-ss(163.25,163.36,T));f=A(d['feet']).copy();f[1,1]+=tap;d['feet']=f
         P=posed(alive(d,T,.5),c+A([0,.004+fl,0])-fwd(w.fr.frame(*SEAT,SY))*.015*ss(162.65,162.9,T),SY);k=ss(162.75,163.2,T)
         show(w,T,P,things=[on_head(w,P,T)],friend=dict(**s.h,floor=min(fl,-.001),wag=.10*math.sin(T*2.1)+.25*settle(T,162.35)+.25*settle(T,162.69),look=P.at+A([0,.1+.06*ss(162.31,162.6,T),0]),droop=[.16*k,.20*k,.16*k]),loose=[crumbs(T,t,c,14,.007,.35,.5,.2,.7) for t in(162.32,162.66)]+[act1.carpet(w,*SEAT,SY,fl)],key=KEY(T),**s.sunny);w.fr.inside.rocks=keep;return lens_of(s,T)
-def leaning(w,T,hole,sink,wag=0.,size=1.):
-    """his friend's three blades, bending over the edge of its own hole, side by side like three children looking into a well. sink: 0 upright … 1 hanging over"""
+def leaning(w,T,hole,sink,wag=0.,size=1.,dim=1.):
+    """his friend's three blades, bending over the edge of its own hole, like three children looking into a well: one straight ahead, one to each side of it, so that three tips can be told apart. sink: 0 upright … 1 hanging over. dim: how bright they are"""
     h=w.fr.frame(*SEAT,SY);X,F=side(h),fwd(h);k=ss(0,1,sink);V,Q=[],[]
-    for j,(a,d) in enumerate(((.62,.52),(.27,.56),(-.10,.54))):
-        v,f,_=w.fr.pose(*SEAT,SY,floor=0.,only=True,at=act1.BLADES,look=hole,fall=-X*math.cos(a)+F*math.sin(a),wag=wag,droop=[mix(.12,d,k)+.025*math.sin(T*1.6+j*.9)]*3,size=size,T=T);n=len(v)//3;m=len(f)//3;V.append(v[j*n:(j+1)*n]);Q.append(f[:m]+j*n)
-    return np.concatenate(V),np.concatenate(Q).astype(np.uint32)
+    for j,(a,d,x,z) in enumerate(((.0,.54,0.,.010),(.31,.56,.0,.018),(-.13,.54,-.065,-.022))):
+        v,f,_=w.fr.pose(*SEAT,SY,floor=0.,only=True,at=act1.BLADES,look=hole,fall=-X*math.cos(a)+F*math.sin(a),wag=wag,droop=[mix(.12,d,k)+.025*math.sin(T*1.6+j*.9)]*3,size=size,T=T);n=len(v)//3;m=len(f)//3;v=v[j*n:(j+1)*n].copy();v[:,:3]+=X*x+F*z;V.append(v);Q.append(f[:m]+j*n)
+    V=np.concatenate(V);V[:,6:9]*=dim;return V,np.concatenate(Q).astype(np.uint32)
 DEEP=1.72                                       # how far down his bed is: there lie the moss and the red cap
 class gone(Home):
-    """the floor is gone and so is he, hands open, two red eyes going down and looking up at us, and one slow happy blink. far down, in the last warm light, lie his moss and his red cap: he is at home. his friend's three blades lean in over the edge and look after him, to the very end. the feather goes down beside him"""
+    """the floor is gone and so is he, hands open, two red eyes going down and looking up at us, and one slow happy blink. in the last second they close, slowly: a line of light, then dark. far down, in the last warm light, lie his moss and his red cap: he is at home. his friend's three blades lean in over the edge and look after him, to the very end. the feather goes down beside him"""
     name,a,b,ex='gone',163.95,168.4,1.15
     def draw(s,T):
         w,c=s.w,s.c;t=T-163.95;h=w.fr.frame(*SEAT,SY,deep=DEEP+.1);up=h['up'];F=fwd(h);X=side(h);th=w.things;bed=c-up*(DEEP+.09);ln=ss(163.95,165.7,T)
         dp=.13+(DEEP-.13)*(lambda u:u*u*(3-2*u)*.55+.45*u)(min(t/2.35,1.));d={**FALL,'smile':1.,'hands':A(_h(.185,.215,.04)),'pitch':-1.32,'gaze':(0,.05),'spike':.85,'open':1.};d['tilt']=.10*math.sin(T*2.4)*(1-ss(165.6,166.3,T));d['roll']=.10*math.sin(T*1.7)*(1-ss(165.6,166.3,T));d['open']=1-.97*(ss(164.72,165.02,T)-ss(165.14,165.46,T))-.12*ss(166.4,166.9,T)
+        z=ss(167.15,168.05,T);d['open']*=keys(T,(167.10,1.),(167.44,.50),(167.70,.24),(167.92,.18),(168.12,0.));d['spike']-=.40*z;d['squash']=d['squash']*(1-.05*z)          # good night: slowly, a line of light, then dark
         P=posed(d,down(h,dp)+F*mix(.05,.065,ln)-X*.02*ln,SY+.25*math.sin(T*.9)*(1-ss(165.6,166.3,T)));P.squash*=1-.10*fall(T,166.28,.12);v=ss(164.3,166.6,T)
         g=min(max((T-164.7)/2.6,0),1);g=g*g*(3-2*g);sw=1-.75*g;at=c+up*(.12-.04*math.sin(t*1.6)*sw-(DEEP+.02)*g)-F*.10+X*(.10*math.cos(t*1.9)*sw-.125*g);R=rot(SY+1.2+t*.55*(1-.5*g),.35*math.cos(t*1.9)*sw,.40*math.sin(t*1.9+.6)*sw)
         eye=c+up*mix(1.02,.62,v)+F*mix(.12,-.045,v);to=c-up*1.4+F*mix(-.10,-.060,v);dusk=ss(164.6,167.4,T);spot=c+A([0,.06+.06*dusk,0])+(X*.25-F*.09)*dusk          # the patch of sun wanders on, until only the three blades have it
-        lamp=[(P.at+up*.33+X*.02-F*mix(.03,.12,ss(165.2,166.2,T)),.06,A([.38,.235,.100])*ss(164.9,166.0,T)*(1-.15*ss(165.7,166.6,T)),0.),          # the last warm light goes down with him
+        lamp=[(P.at+up*.33+X*.02-F*mix(.03,.12,ss(165.2,166.2,T)),.06,A([.38,.235,.100])*ss(164.9,166.0,T)*(1-.15*ss(165.7,166.6,T))*(1-.5*ss(167.7,168.2,T)),0.),          # the last warm light goes down with him
               (P.at+up*.45,.06,A([.055,.045,.035])*max(1-t*.4,0.),0.)]
-        I=w.fr.inside;keep=I.rocks,I.roots;I.rocks,I.roots=[],[r for r in I.roots if not 1.45<r[0]<3.5];show(w,T,P,things=[th.feather(at,R=R,T=T,size=.70),th.cushion(bed-X*.085+F*.03+up*.05,R=rot(.6,.15,-.25)),th.cap(bed+X*.105-F*.115+up*.07,R=rot(.4,.35,-.40)),leaning(w,T,c-up*.3,ln,.06*math.sin(T*2),1.+.32*ln)],friend=dict(**s.h,floor=-DEEP-.1,blades=False),eyes=.030-.012*v,glow=.6+1.3*ss(0,2.4,t),more=lamp,gaps=[(SEAT,0.,.60)],far=[roof(w,spot,.23-.05*dusk)]);I.rocks,I.roots=keep          # no stones, and no roots where the name will stand
+        I=w.fr.inside;keep=I.rocks,I.roots;I.rocks,I.roots=[],[r for r in I.roots if not 1.45<r[0]<3.5];show(w,T,P,things=[th.feather(at,R=R,T=T,size=.70),th.cushion(bed-X*.085+F*.03+up*.05,R=rot(.6,.15,-.25)),th.cap(bed+X*.105-F*.115+up*.07,R=rot(.4,.35,-.40)),leaning(w,T,c-up*.3,ln,.06*math.sin(T*2),1.+.32*ln,1-.66*ss(165.8,166.7,T))],friend=dict(**s.h,floor=-DEEP-.1,blades=False),eyes=.030-.012*v,glow=(.6+1.3*ss(0,2.4,t))*(1+.9*ss(167.5,167.8,T))*(1-.86*ss(167.98,168.20,T)),more=lamp,gaps=[(SEAT,0.,.60)],far=[roof(w,spot,.23-.05*dusk)]);I.rocks,I.roots=keep          # no stones, and no roots where the name will stand
         s.ex=1.15*(1-.34*ss(165.2,167.6,T));return cam(eye,to,46,T,near=.03,focus=.9+dp*.6,up=-F)
 ALL=[last,home,gone]
 BLOW=[]
