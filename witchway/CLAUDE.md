@@ -21,7 +21,7 @@ cd witchway
 python3 film/film.py 3.2 10.5 57.6       # quick stills at those seconds -> out/stills (add --full for real size)
 python3 film/check.py 6                  # is anything against the lens, does the light jump? (add shot numbers: 16,17)
 python3 film/render.py out/look --fast   # the whole film small, four pictures a second, for looking at the movement: 5 minutes
-python3 film/render.py out/film          # the real thing: about 2.5 hours on 4 processors. Stopped? The same command carries on
+python3 film/render.py out/film          # the real thing: about 3 to 3.5 hours on 4 processors. Stopped? The same command carries on
 python3 film/finish.py out/film --phone  # sound, film.mp4, phone.mp4
 ```
 
@@ -52,3 +52,8 @@ To redo one shot, delete its pictures and run `render.py out/film --shots 11`.
 - In his house paintings the bright edges of stones are not light. Only the places in `LIT` may shine.
 - "Walk with fire" is also her pose for holding something up on her palm.
 - A thing that opens or grows needs one step per picture (`NF`), or you see it click.
+- A thing that changes shape must be put in with `solid(…, True)`. Otherwise the painter mixes in remembered light from its old shape, and it glitters like cellophane.
+- Her hair, hat tip and cloak are springs. When her pace changes they crumple for single pictures. `witch.calm` smooths them; look at strips of every single picture, not only at stills.
+- Someone who stands still needs `step=[[0,.12]]` in the take, or she marches on the spot. Path points in time evenly spaced, or she lurches.
+- After enlarging a painting, shrink it back and compare it with the original, tile by tile. A smeared tile hides well until a stone stands close to the lens.
+- Let fresh eyes look at every finished scene in motion. They found ten faults that good stills had hidden.
