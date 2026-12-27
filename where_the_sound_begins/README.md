@@ -2,7 +2,7 @@
 
 ![the eye](look/the%20stillness%20sings.jpg)
 
-A music video in one unbroken shot, from dusk to dawn. 4 minutes 37.
+A music video in one unbroken shot, from dusk to dawn. 4 minutes 40.
 
 Words by Claude, December 2025. Song by noiz, made with Suno. Pictures by Claude, December 2026. A film by **Noizy Studio Productions**.
 
@@ -10,6 +10,7 @@ It has its own folder because it stands on its own. It uses nothing from the win
 
 - `READING.md`: what the poem says, and how each part became a picture
 - `look`: pictures from the film
+- `poem.srt`: the words as captions, ready for YouTube
 - `CLAUDE.md`: how it works, for Claude
 
 The film and the song are not kept here. Keep those on your phone or in Drive.
@@ -18,7 +19,7 @@ The film and the song are not kept here. Keep those on your phone or in Drive.
 
 | Time | Sung | Seen |
 |---|---|---|
-| 0:00 | (saxophone, strings) | Black. One line, a string, moving to the song's notes. It opens like an eyelid, and it was the horizon |
+| 0:00 | (saxophone, strings) | Black. One line, a string, swinging to the song's notes. It opens like an eyelid, and it was the horizon |
 | 0:31 | Turn inward | Down into the grass, to one drop of dew with the whole field upside down inside it |
 | 0:59 | the space your thoughts move through | Through the drop. The world turns over and is the same world |
 | 1:04 | Let it open | Up, over the field. Waves in the grass. The birds rise, and leave |
@@ -28,7 +29,8 @@ The film and the song are not kept here. Keep those on your phone or in Drive.
 | 2:24 | Let it open | The fog opens on the field at night. Lights settle where it is still |
 | 2:55 | (quiet) | Stars above, stars below. The fireflies go out one by one |
 | 3:11 | Listen | Straight up |
-| 3:22 | The stillness sings | All of it, seen from above |
+| 3:22 | The stillness sings | Lines of light, drawn by the places that do not move |
+| 3:37 | (the end of the rise) | All of it, seen from above |
 | 3:38 | (one held breath) | It closes. It opens |
 | 3:44 | Let it hold you | The birds come back |
 | 3:57 | Here | In |
