@@ -23,6 +23,7 @@ python3 film/check.py 6                  # is anything against the lens, does th
 python3 film/render.py out/look --fast   # the whole film small, four pictures a second, for looking at the movement: 5 minutes
 python3 film/render.py out/film          # the real thing: about 3 to 3.5 hours on 4 processors. Stopped? The same command carries on
 python3 film/finish.py out/film --phone  # sound, film.mp4, phone.mp4
+python3 film/finish.py out/film --sound  # only new sound under the finished films, half a minute
 ```
 
 To redo one shot, delete its pictures and run `render.py out/film --shots 11`.
@@ -40,7 +41,7 @@ To redo one shot, delete its pictures and run `render.py out/film --shots 11`.
 | `engine/plants.py`, `props.py`, `shapes.py` | Leaves, the moonpetal (opens 0…1), lanterns, railings, anvil |
 | `engine/look.py` | The lens: focus, movement blur, glow, sparks, flames, colour, lettering |
 | `film/film.py` | **The film**: `TAKES` (her moves), `CUT` (when the shots change, on the bars), `Film.shot` (one short block per shot) |
-| `film/music.py`, `finish.py` | His song cut on its bars; footsteps placed where her boots land; forge, wind, crickets |
+| `film/music.py`, `finish.py` | His song cut on its bars; forge, wind, crickets, chimes. Footsteps (placed where her boots land) and the hammer exist too, but Christopher wanted them out of this film: `SILENT` in `finish.py` |
 
 ## Learned the hard way
 
