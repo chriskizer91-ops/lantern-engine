@@ -19,6 +19,7 @@
      shut  .35   .1..1     for how much of the time the camera's shutter is open the water is smeared: .8 soft and streaky, .2 frozen like a photograph
      dirt        0..1      how much mud is in the thrown water, when it should be another number than the ground's own mud (left out: the same)
      glass       0..1      how clear the sheets are: 0 white with air, as rushing water is, 1 glass with holes growing in it. Left out: glass below a quarter of the speed, white at full speed
+     ropes       0..1.6    how many strings of water, when it should be another number than fine (in slow motion many of them look like scratches)
      fine  1     .3..2     how many drops are drawn against the everyday number: 1.6 for a hero in slow motion, .5 to save time
    K.floodHit(x,z,strength,at,[vx,vz])    (salt.js) a crown where something fell: 1 a wheel from 3 m; the water goes on with a bit of vx,vz (m/s).
                              .004 to .02 one drop of water, to be seen from a hand away: a cup 2 to 4 cm high, a column that rises out of it and lets a bead go, over in half a second
@@ -136,14 +137,16 @@ vec3 pS(float t0,float e,float t){E q=em(t0);int ly=int(uLy.x);vec3 v=ly==2?vTai
 vec3 pC(float w,float e){float q=uHit.z,sq=sqrt(q),sd=uHiv.z*97.,ph=w*6.2831853,L=uLy.w,c=cos(ph),d=sin(ph),ph2=ph+.7*sin(ph*2.+sd)*.3;float f=ph2*(5.+4.*sq)/6.2831853*2.,fi=floor(f);
   float nn=clamp(.52+.20*sin(ph*3.+sd+L)+.12*sin(ph*7.+sd*1.7+L*2.),0.,1.),x=ph*(9.+floor(sq*5.))+sd+.8*sin(ph*4.+sd);nn+=.10*(.5+.5*sin(x))*e*e+.04*sin(x*2.7+1.)*e;
   float t=uHit.w-(1.-e)*.11*sq-L*.03,o=(1.4+2.9*sq)*(L>.5?.52:1.)*(.50+.50*e)*(.72+.55*nn),u=(1.2+3.9*sq)*(L>.5?1.15:.74)*(.28+.72*e)*(.55+.80*nn);vec3 p=vec3(uHit.x+c*.16*sq,uLev,uHit.y+d*.16*sq);if(t<=0.)return p-vec3(0.,.02,0.);return fly(p,vec3(c*o+uHiv.x,u,d*o+uHiv.y),1.2,t);}
-void main(){int i=gl_VertexID/uGr.y,j=gl_VertexID-i*uGr.y;float e=float(j)/float(uGr.y-1),t0,t,am,m;vec3 a,b;vR=0.;
+void main(){int i=gl_VertexID/uGr.y,j=gl_VertexID-i*uGr.y;float e=float(j)/float(uGr.y-1),t0,t,am,m,lh=.05;vec3 a,b;vR=0.;
   if(uLy.x>2.5){float w=float(i)/float(uGr.x-1),q=min(uHit.z,4.),e1=e*1.06;t=uHit.w;vP=pC(w,e1);a=pC(w+.004,e1)-vP;b=pC(w,e1+.02)-vP;am=min(1.,q*1.6);m=abs(2.*w-1.)*4.6*sqrt(q)+uHiv.z*7.;e*=1.06;vQ=vec4(m,e,t/(.36+.17*sqrt(q)),am);vR=uDt*4.;}
   else{t0=(floor(uS/uLy.y)-float(i)+1.)*uLy.y;t0=min(t0,uS);t=uS-t0;E q=em(t0);int ly=int(uLy.x);am=ly==2?wetT(q)*.8:wetS(q)*(ly==1?.8:1.);e*=1.10;
     /* vR: how far the water runs past the lens while the shutter is open */
     {float ld=leadOf(q);vec2 g=(ly==2?q.V*.62-q.h*(.25*q.v+.4*q.sp):q.V*mix(.30,.85,ld))-uVcam.xz;vR=(length(g)+2.)*uDt;}
+    /* where a sheet comes down on the water again it is torn already: it thins out over a hand to a forearm, never along a line */
+    lh=mix(.05,.14+.42*N1(q.m*1.9,int(uWh.w)*20+ly*3+9),smoothstep(.05,.30,t));
     vP=pS(t0,e,t);a=pS(t0-uLy.y*.5,e,t+uLy.y*.5)-vP;b=pS(t0,e+.05,t)-vP;m=q.m;vQ=vec4(m,e,t*uLy.z,am);}
   vN=cross(a,b);float l=length(vN);vN=l>1e-7?vN/l:vec3(0.,1.,0.);
-  vQ.w*=smoothstep(-.01,.05,vP.y-uLev)*(uLy.x>2.5?1.:smoothstep(0.,.016,t))*(uLy.x>2.5?1.:smoothstep(1.,.72,vQ.z));vP.y=max(vP.y,uLev-.02);
+  vQ.w*=smoothstep(-.01,lh,vP.y-uLev)*(uLy.x>2.5?1.:smoothstep(0.,.016,t))*(uLy.x>2.5?1.:smoothstep(1.,.72,vQ.z));vP.y=max(vP.y,uLev-.02);
 #ifndef TAU
   vec3 V=normalize(uCam-vP);light(vP,V,vA,vF);vG=glowC(glowAt(t)*(uLy.x>2.5?1.:1.35-.75*min(e,1.)));
 #endif
@@ -157,7 +160,7 @@ void main(){float m=vQ.x,e=vQ.y,u=vQ.z,fa=vQ.w;if(fa<.004||fa>1.05||e<-.01||e>1.
   vec3 V=normalize(uCam-vP),N0=normalize(vN);if(dot(N0,V)<0.)N0=-N0;vec3 N=N0;float sd=soft(vZ,.12);if(sd<=0.)discard;
   /* jets run up the sheet from the wheel to the crest; what the shutter smears runs along it */
   float lj=log2(max(max(fm,vR*.6)*512.*.13,1.)),lc=log2(max(max(fm,vR*.6)*512.*.17,1.));
-  float cu=cr>.5?.46+.58*cutR(m*1.6,wn,max(lc,3.)):mix(cutR(m,wn,max(lc,3.2)),cutR(m,wn,lc),soft_);if(e>cu*1.02+soft_*.50)discard;
+  float cu=cr>.5?.46+.58*cutR(m*1.6,wn,max(lc,3.)):mix(cutR(m,wn,max(lc,3.2)),cutR(m,wn,lc),soft_);if(e>cu*1.02+min(1.,soft_*1.4)*.50)discard;
   vec2 J2=textureLod(uNoi,vec2(e*.16+wn*.137,mt*.13+e*.05),lj).rg,S2=textureLod(uNoi,vec2(mt*.045+wn*.21,e*.62+wn*.37),log2(max(fp*512.*.6,1.))).rg,C2=textureLod(uNoi,vec2(mt*.16+wn*.21,e*.34+mt*.02),log2(max(fp*512.*.3,1.))).ba;
   float J3=textureLod(uNoi,vec2(e*.31+wn*.21,mt*.37-e*.04),lj+1.5).r,jet=smoothstep(.26,.74,J2.x*.34+J2.y*.38+J3*.28),st=smoothstep(.25,.75,S2.x*.5+S2.y*.5),clump=smoothstep(.25,.75,C2.x*.6+C2.y*.4),comb=mix(jet,st,run*.5)*.62+clump*.38,rope=comb,body=0.,rim=0.,lip=0.;
   float th=mix(-.04,1.0,smoothstep(.05,.92,u+.16*(e-.5)));
@@ -169,8 +172,9 @@ void main(){float m=vQ.x,e=vQ.y,u=vQ.z,fa=vQ.w;if(fa<.004||fa>1.05||e<-.01||e>1.
   /* smeared, or far away: thick at the wheel, torn into jets towards the crest */
   float ds=(cu-e)*1.25+(comb-.52)*1.15-th*.62,bs=smoothstep(-.05,.42,ds)*mix(.14+.36*far,1.,smoothstep(.12,.74,comb))*(uLy.x>1.5&&uLy.x<2.5?.70:1.);body=mix(body,bs,soft_);rim*=shp;
   /* no straight cuts: a tail frays out below as it does above, a smeared sheet thins out before its last row, and none reaches the glass of the lens */
-  float ta=step(1.5,uLy.x)*step(uLy.x,2.5),lo=smoothstep(0.,mix(.05,.46,ta),e-ta*.30*(1.-comb)),hi=1.-soft_*smoothstep(.80,1.07-.03*cr,e+.12*(1.-comb));
-  float al=min(body*lo*hi*fa*sd*uFade*(1.+.45*uMd),1.)*(uIn>.5?1.:smoothstep(.30,1.40,vZ));if(al<.003)discard;
+  float ta=step(1.5,uLy.x)*step(uLy.x,2.5),lo=smoothstep(0.,mix(mix(.05,.30,(1.-cr)*soft_),.46,ta),e-mix(.16*(1.-cr)*soft_,.30,ta)*(1.-comb)),hi=1.-min(1.,soft_*1.4)*smoothstep(.80,1.07-.03*cr,e+.12*(1.-comb));
+  float al=min(body*lo*hi*fa*sd*uFade*(1.+.45*uMd),1.)*(uIn>.5?1.:smoothstep(.30,1.40,vZ));al*=mix(1.,smoothstep(.02,.38,abs(dot(N0,V))),min(1.,soft_*1.4));   /* where a rushing sheet folds away from the eye it thins out: else its fold is a line drawn with a ruler */
+  if(al<.003)discard;
   float nv=max(dot(N,V),.02),n0=max(dot(N0,V),.05),F=p5(nv);
   /* what is white in it: ropes, bubbles, everything that rushes; the skin itself is glass */
   float air=clump;float foam=mix(.05+.42*smoothstep(.45,.92,rope)+.26*smoothstep(.50,.95,air)*(1.-.5*rim)+.14*rim+.22*smoothstep(.45,.95,u),.62+.55*smoothstep(.25,.75,rope),soft_)*mix(1.,.72,smoothstep(.2,.9,u)*soft_);foam=clamp(foam*(1.+.6*uMd),0.,1.);
@@ -459,7 +463,7 @@ const drops=(p,U,VP,inM,w,h)=>{const sm=W.dt;
       gl.bindVertexArray(pt?X.vao:X.quad.vao);for(let i=0;i<4;i++){wheel(P,q,i);if(pt)gl.drawArrays(gl.POINTS,0,c);else gl.drawElements(gl.TRIANGLES,c*6,gl.UNSIGNED_INT,0);}}}
   if(X.ne&&!(X.now&&X.now.length)){const P=common(prog('drops by hand',DXV,DRF,{}),p,U,VP,inM,w,h);inM||hazed(P);G.uni(P,'uFade',1);gl.bindVertexArray(X.quad.vao);gl.drawElements(gl.TRIANGLES,X.ne*6,gl.UNSIGNED_INT,0);}
   gl.bindVertexArray(null);};
-const ropes=(p,U,VP,inM,w,h)=>{for(const q of X.now||X.list){if(q.ppm<45||W.dt>.013)continue;const P=common(prog('ropes',ROV,ROF),p,U,VP,inM,w,h);lampsOf(P,q);const rate=900*Math.min(1.6,X.p.fine),life=.62,c=Math.min(RMAX,Math.ceil(rate*life));G.uni(P,'uFade',ss(45,110,q.ppm)*Math.min(1,.5+.5*p.spray));G.uni(P,'uRate',rate);G.uni(P,'uLife',life);G.uni(P,'uSt',1);G.uni(P,'uOdd',1);G.uni(P,'uN0',Math.floor(K.s*rate));gl.bindVertexArray(X.rope.vao);for(let i=0;i<4;i++){wheel(P,q,i);gl.drawElements(gl.TRIANGLES,c*(J-1)*6,gl.UNSIGNED_INT,0);}}gl.bindVertexArray(null);};
+const ropes=(p,U,VP,inM,w,h)=>{for(const q of X.now||X.list){if(q.ppm<45||W.dt>.013)continue;const P=common(prog('ropes',ROV,ROF),p,U,VP,inM,w,h);lampsOf(P,q);const rate=900*Math.min(1.6,p.ropes??X.p.fine),life=.62,c=Math.min(RMAX,Math.ceil(rate*life));G.uni(P,'uFade',ss(45,110,q.ppm)*Math.min(1,.5+.5*p.spray));G.uni(P,'uRate',rate);G.uni(P,'uLife',life);G.uni(P,'uSt',1);G.uni(P,'uOdd',1);G.uni(P,'uN0',Math.floor(K.s*rate));gl.bindVertexArray(X.rope.vao);for(let i=0;i<4;i++){wheel(P,q,i);gl.drawElements(gl.TRIANGLES,c*(J-1)*6,gl.UNSIGNED_INT,0);}}gl.bindVertexArray(null);};
 const clods=(p,U,VP,inM,w,h)=>{if(!X.lump.some(l=>l.n.some(n=>n)))return;const P=common(prog('clods',CLV,CLF),p,U,VP,inM,w,h);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);for(const l of X.lump){gl.bindVertexArray(l.vao);for(let k=0;k<NSH;k++)if(l.n[k]){gl.bindBuffer(gl.ARRAY_BUFFER,l.buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,l.D[k].subarray(0,l.n[k]*16));for(let a=0;a<4;a++)gl.vertexAttribPointer(2+a,4,gl.FLOAT,false,64,a*16);gl.drawElementsInstanced(gl.TRIANGLES,l.each,gl.UNSIGNED_SHORT,k*l.each*2,l.n[k]);}}gl.bindVertexArray(null);gl.disable(gl.CULL_FACE);};
 const ones=(p,U,VP,inM,w,h)=>{if(!X.tiny.length)return;const P=common(prog('one drop',ONV,ONF),p,U,VP,inM,w,h);gl.bindVertexArray(X.go.vao);for(const q of [...X.tiny].sort((a,b)=>b.d-a.d)){const lp=lampsFor(R.U,[q.h.x-RO[0],p.lev,q.h.z-RO[2]]);lampsOf(P,lp);G.uni(P,'uD',[q.h.x-RO[0],q.h.z-RO[2],q.L,q.t]);const k=Math.sqrt(q.L/.05);
     for(const m of [0,1,2]){if(m!==1&&q.t>.135*k)continue;if(m===1&&q.t<.070*k)continue;/* the cup's far half, the column, the cup's near half */for(const sg of [1,-1]){G.uni(P,'uD2',[q.sd,m===1?1:0,sg,1]);if(m===1)gl.drawElements(gl.TRIANGLES,X.go.n,gl.UNSIGNED_INT,0);else{const n=X.go.n/2;gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,m?n*4:0);}}}}
