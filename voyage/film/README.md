@@ -16,6 +16,9 @@
 | `lib/look.js`, `lib/cloud.js` | evenings and nights; the sea of cloud |
 | `lib/ship-in-film.js`, `lib/witch.js`, `lib/castpaint.py` | the airship and the captured people, in the page and in the light painter (`cast-README.txt`) |
 | `lib/tower/` | the Honeysuckle Tower as a film set |
+| `lib/divelight.js`, `lib/deck-page.js`, `lib/isle-page.js` | page sets built close to the lens: blue evening cliffs and a lagoon, the ship's deck with burning crystal lamps, carved floating rock |
+| `lib/fallset.py`, `lib/fallwater.cpp` | a waterfall made of single drops, for the light painter (`shots/d3.py`) |
+| `lib/foxwood/` | the light painter with a real fur coat, for the sleeping fox (`build.sh` makes `wood.cpp` out of the painter's own) |
 | `finish.py`, `grade.json` | colour, glow, grain, title, credit, the quarter-second low-bit blink on the five biggest booms, sound |
 | `final.py`, `final.json` | draws every shot in full size one after another, carries on where it stopped |
 | `cuts.py`, `sheet.py`, `steady.py` | both sides of every cut, contact sheets, a finder of jumps |
@@ -31,3 +34,5 @@ Not here, because it belongs to other repositories: the page itself, the airship
 - A title goes where nothing solid passes. Over cloud it needs shade underneath.
 - Every region gets its own colour, or everything turns orange and violet.
 - Stills hide jumps. Run `steady.py` on every finished shot.
+- Close to the lens the game's own models look like toys. What fills the picture has to be built anew for that one shot.
+- `steady.py` also reports every blink of his eyes and every very fast camera swing. Look at the two pictures before calling it a fault.

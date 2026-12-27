@@ -9,7 +9,12 @@ LOG=open('out/final.log','a')
 def have(k):return len(glob.glob(f"{a['out']}/{k}/[0-9]*.jpg"))
 def run(cmd,t):
     t0=time.time();p=subprocess.run('nice -n 19 timeout -k 10 %d %s'%(t,cmd),shell=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True);return p.returncode,time.time()-t0,p.stdout[-600:]
-for k in (a['only'].split(',') if a['only'] else P['order']):
+done=set()
+def nxt():
+    for k in (a['only'].split(',') if a['only'] else json.load(open('final.json'))['order']):
+        if k not in done and not(k in S and have(k)>=S[k]['f1']-S[k]['f0']):return k
+for k in iter(nxt,None):
+    done.add(k);P=json.load(open('final.json'))
     q=P['shots'].get(k);
     if not q:continue
     N=S[k]['f1']-S[k]['f0'];bad=0

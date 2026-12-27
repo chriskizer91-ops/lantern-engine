@@ -1,26 +1,30 @@
-"""d6, hush: the fallen giant in the pine wood, a fox asleep against it. Light painter; nothing moves but mist, light and a very slow camera."""
-import sys,os;H_=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,H_+'/lib')
-from paintcli import *
-from wpaint import *;import pinekind,re
-OUT=re.compile(r'Wineberry|Silver spleenwort|Lantern beds|Seed portraits',re.I)
-import json;_J=json.load(open(H_+'/work/wonders/cap/fox2/scene.json'));_f=_J['extra']['fox'];FOX=(_f[0]-_J['eye'][0],_J['extra']['gF']-_J['eye'][1],_f[1]-_J['eye'][2]);NEAR=re.compile(r'/rush|Wood rushes|/cap\||/chanterelle|/violet|/toadstool|/tuft|/seedling|/sorrel|/wintergreen|/sprout|^\? <',re.I)
-def what(o):
-    k=pinekind.kind(o,lambda n,o:None if OUT.search(n) else False)
-    if k is not None and NEAR.search(o['name']):k['drop']=lambda P,r=.95 if o['name'][0]=='?' else .52:clumps_near(P,FOX,r,cell=50)          # nothing stands in front of him
-    if k is not None and o['name'].startswith('Nurse log'):k['col']=(.40,.66,.66)          # its red wood shouted louder than the fox
-    return k
-P=Place(H_+'/work/wonders/cap/fox2',what,lift=6.);w=P.w;J=P.J['extra'];s_=J['s'];c,d=math.cos(s_['turn']),math.sin(s_['turn'])
-def Lo(x,z,h):return P.at((s_['x']+x*c+z*d,J['gF']+h,s_['z']-x*d+z*c))
-def Ld(x,y,z):return (x*c+z*d,y,-x*d+z*c)
-fx=(.67,.173);SUN=Ld(-.75,.36,-1.)
-def sd(az,el):a,b=math.radians(az),math.radians(el);return Ld(math.sin(a)*math.cos(b),math.sin(b),math.cos(a)*math.cos(b))
-w.mood(dict(sun=sd(-58,17),sunc=(27.,11.5,4.6),sunr=.02,sky=(.62,.86,1.85),gnd=(.16,.17,.30),fogc=(.20,.22,.42),sig=.010,fogh=.02,g=.7,skyglow=.12));w.S.spare[0]=.55;w.S.spare[1]=.5
-P.light('d6e',int(os.environ.get('RAYS','6')),2)
-MIST=dict(y=5.58,h=.34,k=.60,size=2.4,sun=(3.0,1.40,.62),amb=(.15,.19,.38),far=60.,deep=.018,v=(.20,.08),reach=40.)
-GRADE=dict(ex=1.22,sat=.92,con=1.14)
-def V_(az,r,h,t_,f,**k):a=math.radians(az);return look(Lo(fx[0]+r*math.sin(a),fx[1]+r*math.cos(a),h),Lo(*t_),f,near=.12,**k)
-def cam(s):
-    u=s/2.52;k=u+.04*math.sin(2*math.pi*u)/math.pi;return V_(-36+9*k,2.22-.36*k,.80-.08*k,(fx[0]-.12+.06*k,fx[1],.285-.045*k),45,lens=.006,focus=1.95-.32*k)
+"""d6, hush: a fox asleep against the cut end of a fallen giant, one warm beam through the leaves. Light painter with real fur, moss and needles (lib/foxwood).
+He breathes once, dust drifts in the beam, one leaf comes down, the camera leans in slowly."""
+import sys,os;H_=os.environ.get('FILM') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path[:0]=[H_+'/lib',H_+'/lib/foxwood']
+import math,time,numpy as np
+from foxset import *;from fox import Fox;from wpaint import grade2
+SUN=(.90,.37,-.16)
+MOOD=dict(sun=SUN,sunc=(22.,9.6,3.6),sunr=.02,sky=(.60,.74,1.28),gnd=(.12,.11,.19),fogc=(.036,.049,.117),sig=.092,fogh=.05,g=.30,skyglow=.10)
+GRADE=dict(ex=1.40)
+LAMPS=[((-.55,.12,.36),.05,(.16,.052,.014),.0)]
+def mixv(a,b,k):return tuple(np.asarray(a,float)*(1-k)+np.asarray(b,float)*k)
+def cam(s,lens=.006):
+    u=s/2.52;k=u+.04*math.sin(2*math.pi*u)/math.pi;e=mixv((-.24,.285,1.96),(-.11,.252,1.59),k);t=mixv((.045,.185,0),(.015,.158,0),k);return look(e,t,40-1.5*k,lens=lens,focus=float(np.linalg.norm(np.array(e)-[.0,.10,.10])),near=.1)
+class Set:
+    def __init__(s,q=1.,hairs=430000):
+        s.P=P=Place(q=q,sun=SUN);s.w=w=P.w;w.strands(1,P.cv,P.at);s.F=Fox(hairs=hairs);s.v,s.f,s.c=leaf(np.random.default_rng(8),.060,.017,(.46,.24,.045),(.62,.40,.10),.5,9,17);s.t0=None;w.lamps(LAMPS)
+    def put(s,t):
+        """everything that moves, at second t of the shot"""
+        w=s.w;S={**MOOD,'sun':tuple(un(A(SUN)+A([.0,.0035,.0070])*math.sin(t*1.1-.6)))};w.mood(S);w.S.spare[3]=.8;w.S.time=t
+        b=-math.cos(2*math.pi*(t+.12)/2.9)*.95
+        v,f=s.F.things(b);w.thing(0,v,f);cv,at=s.F.fur(b);w.strands(0,cv,at if s.t0 is None else None)
+        w.strands(2,*s.P.motes(t));s.t0=t
+        # the leaf that comes down through the light, further back
+        a=1.25*t+.4;p=A([.43+.045*math.sin(a*1.25)-.022*t,.385-.105*t-.014*math.sin(a*2.5),-.02+.03*math.cos(a)]);tl=.75*math.sin(a*1.25+1.2);n=un(A([math.sin(tl),math.cos(tl),.35]));P=place(s.v,p,n,yaw=.6+.55*t);N=normals(P,s.f);o=np.zeros((len(P),12),np.float32);o[:,:3]=P;o[:,3:6]=N;o[:,6:9]=s.c;o[:,9]=.55;o[:,10]=.55;w.thing(1,o,s.f);w.commit()
+    def draw(s,t,W,H,n,q=6,c=None,**k):
+        s.put(t);return grade2(s.w.shot(cam(t) if c is None else c,W,H,n,q,1),**{**GRADE,**k})
 if __name__=='__main__':
-    import time
-    for k,s,file in frames('d6'):t=time.time();save(file,draw(P,cam,s,W,H,N,MIST,**GRADE));print(k,'%.1f s'%(time.time()-t),flush=True)
+    from paintcli import *
+    S=None
+    for k,t,file in frames('d6'):
+        S=S or Set();t0=time.time();save(file,S.draw(t,W,H,N));print(k,'%.1f s'%(time.time()-t0),flush=True)
