@@ -99,6 +99,9 @@ The same with the slow camera (below): `node drive/render.js apesanteur_slow out
 | `films/*.js` | A film: `K.LOOKS` (light), then `shot(id, from, to, {look, trucks, each, cam, key, warp})`. `s` is the stunt clock, 0 at `key`; `warp` slows time down without moving the landing |
 | `render.js`, `finish.py` | Pictures, then the film |
 | `films/hollow_creek.js`, `hollow_creek_ideas.md` | First stills and three written plans for the film that goes with the game |
+| `films/high_country.js` | The serene film to "Harp and Flute" (below) |
+| `films/views.js` | 32 calm views in the game, lens, truck and light, each checked against the ground. Copy from here |
+| `looks.js`, `nature.js`, `rings.js`, `plucks.js`, `speed.js`, `patches.json` | Light, living air, rings on water, the harp's notes, the quick hands (below) |
 | `set.js` | Keeps a set open on a port, for trying things: opening takes a minute, a picture less than a second |
 
 ### The slow camera (`slow.js`)
@@ -115,6 +118,21 @@ Ribbons of light: in `each`, `const p=K.lamps3(truck)` says where its lamps are 
 - The game counts in steps of 1/240 s and a moment is shorter. Whatever a film reads from a truck (`K.lamps3`) must come through `K.asDrawn`, or it lags behind the picture. Dust thrown loosely in `each` counts once per picture, in `K.once` always.
 - After changing `kit.js`, `slow.js` or `studio.js`, close the set and open a new one.
 
+### Serene films (`films/high_country.js`)
+
+Christopher wants these "absolutely beautiful scenic and Serene": no jumps, no hits, no flashes, no shaking lens. The picture that comes back is **the portrait: the whole SUV**, always the same size, place and lens, muddier each time, in another landscape (they did not like coming back to the door).
+
+- `portrait(id,a,b,x,z,yaw,{look,dirt})` in the film does that picture. The sun belongs at the truck's side, or it becomes a black shape and the mud is lost.
+- Mud: `dirt:[[amount, wet, colour, sand], tread, wheel wet]`; colour +1 red clay, -1 black peat. Clean is `[[0,0,0,0],0,0]`.
+- Light: `look:{like:'hc_rose',sunDir:[yaw,height]}`. Eight looks from night blue to night blue: hc_blue rose morning noon gold copper dusk night. `looks.js` says what every number does and how far it may go.
+- `harp:{eye,at,fov,far}` in a shot lets a ring open on the water for every pluck of the harp (`plucks.js`, made for this one song). Best with the lens 1.5 to 3 m over the water and the rings 4 to 20 m away. `calm:.9` takes the wind off the water.
+- `K.birds`, `K.motes`, `K.mist`, `K.snowfall`, `K.spindrift` are explained at the top of `nature.js`. Seeds shine only towards the sun.
+- `fade:1.1` in a shot melts it into the next one. `render.js` draws the extra pictures into `tails`, `finish.py` melts them. `lines:[…]` in `K.WORDS` is quiet lettering, `open` and `close` the seconds of dark at both ends.
+- `K.fast` leaves out what the adding hides, about twice as quick. `--piece 120` shares long shots among the workers and lets a stopped shot go on in the middle.
+- Look at the beginning and the end of every scene, not only its middle (`fade` lets a scene run on longer than its bars). Reeds stand in front of the lens there, trucks lean, tracks begin in the open.
+- Night into day needs a long melt (2.9 s); 1.1 s feels like a hit.
+- To redo a scene, delete its pictures in `pictures` and in `tails`.
+
 Learned the hard way:
 
 - `K.rehearse(shot)` drives a shot without painting and reports crashes, trucks through the ground, a hidden or tiny truck. All 75 shots take 11 seconds. Always do it first.
@@ -122,9 +140,10 @@ Learned the hard way:
 - Put landings on real drums: compare them with `hits` in `song.json`, not only with the beat grid.
 - Trucks coming at the lens need thin air (`fogDen` about .0004), or their own headlights turn the fog into a pale film over them.
 - At night keep `LOOK.con` under 1.05, or the shadows go black.
-- Trucks clear bushes and yuccas from their own path by themselves. `clear:[[x,z,r]]` also keeps plants out from in front of the lens.
+- Trucks clear bushes and yuccas from their own path by themselves. `clear:[[x,z,r]]` also keeps plants and shore reeds out from in front of the lens: close up a reed is a brown block.
 - Lightning (`strobe` in the film) flickers twice. Two strikes within a second make four flashes: give the second one `again=0`.
 - After big landings trucks hug the ground (`hug:0` turns that off).
+- From straight above, tracks begin where the truck was put down: give the shot enough `pre` seconds to drive in from outside the picture.
 
 ## Tests
 

@@ -1,0 +1,107 @@
+[
+ {
+  "name": "light 1: switch, afterglow, rose belt",
+  "old": "uniform float uCloud;uniform float uStars;uniform float uSunSize;",
+  "new": "uniform float uCloud;uniform float uStars;uniform float uSunSize;\nbool evOn(){return uSkyGlow.r+uSkyGlow.g+uSkyGlow.b>1e-5;}\n/* light from under the edge of the earth: warm where the sun is, and across from it the earth's own blue shadow with a rose belt on top */\nvec3 evGlow(vec3 c,vec3 d){\n  float h=max(d.y,0.),t=dot(d.xz,uSunDir.xz)/max(1e-4,length(d.xz)*length(uSunDir.xz)),w=min(.5+.5*t,1.),e=(1.-w)*sqrt(1.-w);\n  c+=uSkyGlow*w*w*w*(.74*exp(-7.*h)+.20*exp(-2.6*h));\n  float s=h/.085,b=(h-.17)/.075;\n  c*=mix(vec3(1.),vec3(.60,.62,.76),exp(-s*s)*e);\n  return c+uSkyGlow*vec3(1.,.8,1.5)*.30*exp(-b*b)*e;}"
+ },
+ {
+  "name": "light 2: stars, veil, light of the clouds",
+  "old": "float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}",
+  "new": "float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\n/* one layer of stars: a few bright ones, many faint, cold white to amber, breathing slowly */\nvec3 evLayer(vec3 d,float s,float th){\n  vec3 g=d*s,v=floor(g),p=fract(g)-.5;float z=h13(v);\n  if(z<th)return vec3(0.);\n  float a=h13(v+7.3),b=h13(v+19.7),m=(z-th)/(1.-th);\n  p-=(vec3(a,b,fract(a*7.+b*3.))-.5)*.34;\n  return mix(vec3(.72,.86,1.25),vec3(1.30,.92,.62),smoothstep(.35,.95,b))*(.16+2.9*m*m*m*m*m)*(1.-smoothstep(.03,.31,length(p)))*(.88+.12*sin(uTime*(.6+1.4*a)+b*40.));}\n/* the Milky Way: a wide soft band with a warm heart, dark lanes and its own dust of stars. It turns with the light: the\n   heart stands 2.0 radians to the right of the moon or the sunset (yaw of sunDir minus 2.0), 14 degrees up, and the band climbs to the right */\nvec3 evStars(vec3 d){\n  vec2 k=normalize(uSunDir.xz+vec2(1e-6,0.));vec3 p=vec3(dot(d.xz,k),d.y,k.x*d.z-k.y*d.x);\n  float r=dot(p,vec3(-.7488,-.6405,-.1703)),u=dot(p,vec3(-.5252,.7303,-.4369)),l=dot(p,vec3(-.4042,.2377,.8832));\n  float core=exp(-5.5*(1.-l));\n  vec2 g=vec2(u,r)+.10*(vec2(fbm(vec2(u*3.1,r*4.7)+5.),fbm(vec2(u*3.1,r*4.7)+17.))-.5);\n  float n=fbm(g*vec2(5.,8.)+3.),f=fbm(g*vec2(13.,19.)+8.),q=g.y;\n  float band=exp(-q*q*(52.-24.*core)),x=(q-.012)/(.030+.022*core);\n  float lane=1.-.80*exp(-x*x)*smoothstep(.34,.60,f*.6+n*.4);\n  vec3 c=mix(vec3(.011,.020,.042),vec3(.068,.062,.064),core*.80)*band*(.22+1.25*smoothstep(.22,.78,n*.45+f*.55))*lane;\n  c+=evLayer(p,168.,.9875)*1.5+evLayer(p.zxy,268.,.974)*.62+evLayer(p.yzx,415.,mix(.972,.80,band*lane))*.26;\n  return c*smoothstep(.03,.20,d.y);}\n/* mares' tails: how much of them there is in a direction */\nfloat evVeil(vec3 d){\n  vec2 q=mat2(.86,.51,-.51,.86)*d.xz/(max(d.y,0.)+.20)+vec2(uTime*.0006,0.);\n  float n=fbm(q*vec2(.62,1.5)),f=fbm(q*vec2(1.5,7.6)+n*2.6);\n  return smoothstep(.40,.80,n*.55+f*.52)*smoothstep(.05,.21,d.y)*smoothstep(.02,.20,uCloud);}\n/* what lights a cloud when the sun is low: the sun's own colour and the glow; its shaded side takes the colour of the sky */\nvec3 evLit(){return uSkyGlow*1.9+uSunCol*.07;}"
+ },
+ {
+  "name": "light 3: sky base",
+  "old": "return mix(c,uAmbDn*.88,1.-smoothstep(-.14,-.01,d.y));",
+  "new": "if(evOn())c=evGlow(c-vec3(.21,.055,.028)*amber*exp(-59.*(h-.13)*(h-.13))*cover,d);\n  return mix(c,uAmbDn*.88,1.-smoothstep(-.14,-.01,d.y));"
+ },
+ {
+  "name": "light 4: stars and veil behind the clouds",
+  "old": "  if(lunar>.01)c=longLight(d,c,lunar);",
+  "new": "  if(lunar>.01||uStars>.003&&evOn())c=longLight(d,c,lunar);\n  if(evOn()){float vl=evVeil(d);c=mix(c,mix(uSkyHor*1.12,evLit()*.52+uSkyHor*.35,dusk)+uSunCol*.05*pow(sd,8.)*day,vl*(.42-.20*lunar));}"
+ },
+ {
+  "name": "light 5: stars drawn",
+  "old": "col+=light*(dust+ff*vec3(1.,.95,.87)*1.65)",
+  "new": "col+=(evOn()?evStars(d)*min(1./max(smoothstep(.05,.36,d.y),.02),50.):light*(dust+ff*vec3(1.,.95,.87)*1.65))"
+ },
+ {
+  "name": "light 6: clouds colour at dusk",
+  "old": "    vec3 silver=mix(vec3(1.41,1.38,1.33),vec3(1.42,.54,.185),dusk);",
+  "new": "    vec3 silver=mix(vec3(1.41,1.38,1.33),vec3(1.42,.54,.185),dusk);\n    if(evOn()){silver=mix(silver,evLit(),dusk*.85);shadow=mix(shadow,uAmbUp*.60,dusk*.85);}"
+ },
+ {
+  "name": "light 7: clouds drift",
+  "old": "    vec2 uv=vec2(rangeU(v.xz),asin(clamp(v.y,0.,1.))*.63661977);",
+  "new": "    vec2 uv=vec2(rangeU(v.xz)+(evOn()?uTime*.00046:0.),asin(clamp(v.y,0.,1.))*.63661977);"
+ },
+ {
+  "name": "light 8: shafts, halo at the horizon",
+  "old": "    c+=uSunCol*(pow(sd,460.)*.23+pow(sd,2460.)*.62)*(1.-.70*opacity)*day;",
+  "new": "    c+=uSunCol*(pow(sd,460.)*.23+pow(sd,2460.)*.62)*(1.-.70*opacity)*day*(evOn()?smoothstep(.025,.055,d.y):1.);\n    if(evOn()&&dusk>.01&&sd>.55){\n      float shut=0.;\n      for(int i=1;i<9;i++){\n        vec3 s=normalize(mix(d,uSunDir,float(i)*.11));float e=max(0.,s.y);\n        s=normalize(vec3(s.x,1.06*s.y,s.z));s.xz+=breeze*(.93*e+.084);\n        shut+=textureLod(uCumulus,vec2(rangeU(s.xz)+uTime*.00046,asin(clamp(normalize(s).y,0.,1.))*.63661977),3.).r*smoothstep(.03,.12,e);\n      }\n      c*=1.+.62*dusk*pow(sd,5.)*(exp(-.30*shut)-.42)*smoothstep(.025,.11,d.y);\n    }"
+ },
+ {
+  "name": "light 9: mirror: the sky origin given",
+  "old": "if (this.seenRanges) G.tex(Pr, {uCumulus: this.seenRanges.uCumulus});",
+  "new": "if (this.seenRanges) {G.uni(Pr, 'uVistaOrigin', E.skyGlow[0] + E.skyGlow[1] + E.skyGlow[2] > 1e-5 ? this.panAnchor : [0, 0, 0]);G.tex(Pr, {uCumulus: this.seenRanges.uCumulus});}"
+ },
+ {
+  "name": "light 10: mirror: the sky origin taken",
+  "old": "uniform int uSteps;uniform sampler2D uCumulus;",
+  "new": "uniform int uSteps;uniform sampler2D uCumulus;uniform vec3 uVistaOrigin;"
+ },
+ {
+  "name": "light 11: mirror: glow, stars, veil",
+  "old": "  vec3 air=c;\n  if(d.y>.025){vec3 v=",
+  "new": "  if(evOn()){c=evGlow(c-vec3(.21,.055,.028)*amber*exp(-59.*(h-.13)*(h-.13))*cover,d);if(uStars>.003)c+=evStars(d)*uStars;\n    c=mix(c,mix(uSkyHor*1.12,evLit()*.52+uSkyHor*.35,dusk)+uSunCol*.05*pow(sd,8.)*day,evVeil(d)*(.42-.20*lunar));}\n  vec3 air=c;\n  if(d.y>.025){vec3 v="
+ },
+ {
+  "name": "light 12: mirror: clouds in place",
+  "old": "v.xz+=(vec2(sin(uTime*.0098),sin(uTime*.005+.2)-.2)*.39+uCam.xz/5700.)*(.93*h+.084);v=normalize(v);",
+  "new": "v.xz+=(vec2(sin(uTime*.0098),sin(uTime*.005+.2)-.2)*.39+(uCam+uVistaOrigin).xz/5700.)*(.93*h+.084);v=normalize(v);"
+ },
+ {
+  "name": "light 13: mirror: clouds drift",
+  "old": "vec2(atan(v.z,v.x+.0000001)*.1591549431,asin(clamp(v.y,0.,1.))*.63661977),1.).rgb;",
+  "new": "vec2(atan(v.z,v.x+.0000001)*.1591549431+(evOn()?uTime*.00046:0.),asin(clamp(v.y,0.,1.))*.63661977),1.).rgb;"
+ },
+ {
+  "name": "light 14: mirror: clouds colour",
+  "old": "vec3(.064,.083,.141),lunar);\n    c=c*(1.-op)+sh*op",
+  "new": "vec3(.064,.083,.141),lunar);\n    if(evOn()){si=mix(si,evLit(),dusk*.85);sh=mix(sh,uAmbUp*.60,dusk*.85);}\n    c=c*(1.-op)+sh*op"
+ },
+ {
+  "name": "light 15: flag R.evening",
+  "old": "R.panAnchor=new Float32Array(3);",
+  "new": "R.panAnchor=new Float32Array(3);R.evening=1;"
+ },
+ {
+  "name": "rings 1: words for the water",
+  "old": "uniform float uHC;uniform vec4 uRiver,uSilt,uSheet;",
+  "new": "uniform float uHC;uniform vec4 uRing[48];uniform int uRingN;uniform float uCalm;uniform vec4 uRiver,uSilt,uSheet;"
+ },
+ {
+  "name": "rings 2: calm: wind",
+  "old": "float wind=.24+.78*smoothstep(.20,.78,ch)+.37*uRain;",
+  "new": "float wind=(.24+.78*smoothstep(.20,.78,ch)+.37*uRain)*(1.-.85*uCalm);"
+ },
+ {
+  "name": "rings 3: calm and the rings",
+  "old": "slope*=ed/(1.+fp*2.8)*(1.-.86*max(mir,brine*.7));",
+  "new": "slope*=ed/(1.+fp*2.8)*(1.-.86*max(mir,brine*.7))*(1.-uCalm);\n        if(uRingN>0){vec2 rgS=vec2(0.);\n          for(int i=0;i<24;i++){if(i>=uRingN)break;\n            vec4 rgA=uRing[2*i],rgB=uRing[2*i+1];vec2 rgD=vP.xz-rgA.xy;float rgR=dot(rgD,rgD),rgO=rgA.z+rgB.x;if(rgR>=rgO*rgO)continue;\n            rgR=sqrt(rgR);float rgX=(rgR-rgA.z)/rgB.x;if(rgX<=-1.)continue;\n            rgD/=max(rgR,1e-4);float rgE=1.-rgX*rgX,rgK=(rgB.y-2.*rgB.z*rgX)/rgB.x,rgF=length(vec2(dot(rgD,dPx.xz),dot(rgD,dPy.xz)));\n            rgS+=rgD*(rgA.w*rgE*rgE*sin(rgX*(rgB.y-rgB.z*rgX)+rgB.w)*smoothstep(0.,2.,rgR*rgK)*smoothstep(1.5,4.,6.2831853/max(rgK*rgF,1e-5)));}\n          slope+=rgS*ed;}"
+ },
+ {
+  "name": "rings 4: calm: no foam",
+  "old": "float scum=wash+line*.13*",
+  "new": "float scum=wash*(1.-uCalm)+line*.13*"
+ },
+ {
+  "name": "rings 5: calm: sharper mirror",
+  "old": "s.rough=mix(min(s.rough,.168+.11*(1.-waterK)),.72,bubbles);",
+  "new": "s.rough=mix(min(s.rough,.168-.09*uCalm+.11*(1.-waterK)),.72,bubbles);"
+ },
+ {
+  "name": "mirror: no nick north of a ring",
+  "old": "vec2 uv=vT;vec4 nr=texture(uNrm,uv);",
+  "new": "vec2 uv=vT;vec4 nr=texture(uNrm,uv);\n  if(evOn()){ivec2 nz=textureSize(uNrm,0);vec2 np=uv*vec2(nz)-.5,nf=fract(np);ivec2 nk=ivec2(floor(np));vec3 nm=vec3(0.);\n    for(int i=0;i<4;i++){ivec2 no=ivec2(i&1,i>>1);vec4 nt=texelFetch(uNrm,clamp(nk+no,ivec2(0),nz-1),0);if(nt.w>0.)nm+=octDec(nt.xy)*(no.x>0?nf.x:1.-nf.x)*(no.y>0?nf.y:1.-nf.y);}\n    if(dot(nm,nm)>1e-4)nr.xy=octEnc(nm);}"
+ }
+]

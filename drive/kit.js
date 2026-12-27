@@ -138,6 +138,8 @@ K.settle=eye=>{let n=0;do{worldUpdate(eye,GAME.car);n++;}while(WORLD.st.queue&&n
 /* no plant in front of the lens: a shot can keep circles free of them, clear:[[x,z,radius],...] */
 rcLifePlot=function(i,j){const q=O.rcLifePlot(i,j),C=K.clear||[],R=(K.road||[]).filter(c=>c[0]>i*16-3&&c[0]<i*16+19&&c[1]>j*16-3&&c[1]<j*16+19);if(!C.length&&!R.length)return q;const d=q.d,o=[];
   for(let k=0;k<d.length;k+=10){const x=d[k],z=d[k+2],kind=d[k+5];if(!C.some(c=>Math.hypot(x-c[0],z-c[1])<c[2])&&(kind===0||kind===5||kind===6||!R.some(c=>Math.hypot(x-c[0],z-c[1])<1.9)))for(let n=0;n<10;n++)o.push(d[k+n]);}q.d=new Float32Array(o);return q;};
+/* the same for the reeds and grasses on the water's edge, which the game keeps in a list of their own */
+{const v0=O.mlVergePlot||(O.mlVergePlot=mlVergePlot);mlVergePlot=function(i,j,key){const q=v0(i,j,key),C=K.clear||[];if(!C.length)return q;const d=q.d,o=[];for(let k=0;k<d.length;k+=12)if(!C.some(c=>Math.hypot(d[k]-c[0],d[k+2]-c[1])<c[2]))for(let n=0;n<12;n++)o.push(d[k+n]);q.d=new Float32Array(o);return q;};}
 /* nor under a truck: where each one drives (not where it flies), bushes and yuccas are taken away; grass may stay */
 const road=(S,list)=>{const o=[],s0=clock(S,S.a)-.8,s1=clock(S,S.b)+.1;for(const d of list){const F=new Stunt(d);for(let s=s0;s<s1;s+=.04){if(F.air.some(a=>s>a.a+.2&&s<a.b-.12))continue;const p=F.path(s),l=o[o.length-1];if(!l||Math.hypot(p[0]-l[0],p[1]-l[1])>.8)o.push([p[0],p[1]]);}}return o;};
 
@@ -160,12 +162,13 @@ const speedAt=(S,T)=>{const w=S.warp;if(!w)return 1;if(typeof w==='number')retur
 const clock=(S,T)=>{const n=Math.max(1,Math.ceil(Math.abs(T-S.key)*240)),h=(T-S.key)/n;let a=0;for(let i=0;i<n;i++)a+=speedAt(S,S.key+(i+.5)*h)*h;return a;};
 K.clock=clock;K.speedAt=speedAt;
 K.pre=(dt)=>{for(let k=dt;k>1e-9;){const h=Math.min(k,.045);K.hs=h;step(h);k-=h;}};
-K.begin=(S,T0)=>{K.shot=S;K.moment=K.was=null;K.lastT=undefined;if(K.rib)K.rib.clear();K.near=S.near||0;K.shutter=S.shutter;K.flash=0;K.expo=1;K.lampK=1;K.lamps=[];K.env=null;K.done={};seed(S.seed||7);
+K.begin=(S,T0)=>{K.shot=S;if(typeof mlUploadCap!=='undefined')mlUploadCap=K.dry?4:1e9;   /* the fine ground round the truck comes all at once, not square by square while we look */
+  K.moment=K.was=null;K.lastT=undefined;if(K.rib)K.rib.clear();K.near=S.near||0;K.shutter=S.shutter;K.flash=0;K.expo=1;K.lampK=1;K.lamps=[];K.env=null;K.done={};seed(S.seed||7);
   K.look(S.look);APP.t=100+T0;const list=S.trucks(K,S);GAME.car.film=null;for(const o of K.A)if(o)o.film=null;
   K.list=[];const cars=list.map((d,i)=>{const t=i?K.A[i]:GAME.car;if(i)K.list.push(t);t.dark=!!d.dark;t.lampK=1;t.fx=null;K.paint(t,d.paint?{paint:d.paint,rim:d.rim||'#121214',clad:d.clad||'#0d0d0f'}:K.PAINT[i]);return t;});
   const pre=S.pre??2,warm=S.warm??9,s0=clock(S,T0-warm/30)-pre;K.F=list.map(d=>new Stunt(d));
-  const c=K.F[0].at(s0);placeCar(c.x,c.z,c.yaw);WORLD.rush=1e9;MLR.off=true;mlRake();FX.length=0;HCS.n=0;HCS.air=0;HCS.vy=0;HCS.lastC=null;MLWK.fx.length=0;GAME.voice.flame=0;HCdive.drops=0;
-  K.clear=S.clear||null;K.road=road(S,list);for(const q of RCLIFE.plots.values())rcSolidDrop(q);RCLIFE.plots.clear();
+  const c=K.F[0].at(s0);placeCar(c.x,c.z,c.yaw);WORLD.rush=1e9;MLR.off=true;mlRake();MLS.wc=[NaN,NaN];/* all the fine ground anew: after a rake the game itself only brings back the squares that had tracks */FX.length=0;HCS.n=0;HCS.air=0;HCS.vy=0;HCS.lastC=null;MLWK.fx.length=0;GAME.voice.flame=0;HCdive.drops=0;
+  K.clear=S.clear||null;K.road=road(S,list);for(const q of RCLIFE.plots.values())rcSolidDrop(q);RCLIFE.plots.clear();if(K.clear||K.wasClear)MLVERGE.plots.clear();K.wasClear=!!K.clear;
   const E=K.F[0].at(clock(S,T0));if(!K.dry)K.settle([E.x,K.gy(E.x,E.z)+3,E.z]);
   cars.forEach((t,i)=>{K.dirt(t,...(list[i].dirt||S.dirt||[]));start(t,K.F[i],s0);});GAME.acc=0;K.s=s0;K.cs={};K.T=T0-warm/30;S.init&&S.init(K);
   /* drive in: dust in the air, springs settled, nothing drawn */

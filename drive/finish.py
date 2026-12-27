@@ -46,14 +46,39 @@ def words(a,T):
         w,L=letters('c',q['text'],'SemiBold',int(H*.041),.40);k=ss(q['a'],q['a']+.7,T)*(1-ss(q['b']-.6,q['b'],T))
         d=ss(q['a']-.5,q['a']+.8,T)*(1-ss(q['b'],q['b']+.6,T))*q.get('dim',1);a[:]=255*np.clip(a/255,0,1)**(1+1.1*d)*(1-.14*d)      # the light goes down as the name comes up, shadows first, so the sun keeps its colour
         for x,im in L:put(a,im,W/2+x*(1+.02*(T-q['a'])),H*q.get('y',.5),k*.92)
+def lines(a,T):
+    """quiet words: S['lines']=[{text,y,size,track,a,b,in,out,col,k,serif}]. The letters light up one after the other, slowly, and go together"""
+    W,H=G['W'],G['H']
+    for n,q in enumerate(G['show'].get('lines',[])):
+        if not q['a']<T<q['b']:continue
+        key='l%d'%n
+        if key not in G['letters']:
+            f=ImageFont.truetype(f"{HERE}/../data/fonts/{q.get('font','cg600')}.ttf",int(H*q['size']));x=0;o=[];pad=int(H*q['size']*.5)
+            for c in q['text']:
+                w=f.getlength(c)
+                if c!=' ':
+                    im=Image.new('L',(int(w)+2*pad,int(H*q['size']*1.4)+2*pad));ImageDraw.Draw(im).text((pad,pad),c,font=f,fill=255);o.append((x+w/2,im))
+                x+=w+H*q['size']*q.get('track',.3)
+            x-=H*q['size']*q.get('track',.3);G['letters'][key]=(x,[(c-x/2,im) for c,im in o])
+        w,L=G['letters'][key];m=len(L);i,o=q.get('in',1.6),q.get('out',1.6);gone=1-ss(q['b']-o,q['b'],T)
+        for j,(x,im) in enumerate(L):
+            d=q.get('sweep',.9)*j/max(1,m-1);u=ss(q['a']+d,q['a']+d+i,T)
+            if u*gone>.002:put(a,im,W/2+x*(1+q.get('grow',.004)*(T-q['a'])),H*q['y'],u*gone*q.get('k',.94),col=q.get('col',(1,.965,.90)))
 def bars(T):
     for a,b in G['show'].get('silences',[]):
         if a-.05<T<b+.3:return ss(a-.05,min(a+1.1,b-.15),T)*(1-ss(b-.10,b+.02,T))
     return 0
 def one(i):
-    T=i/FPS;a=np.asarray(Image.open(f"{G['d']}/{i:05d}.jpg").convert('RGB'),np.float32).copy();H,W=a.shape[:2]
+    T=i/FPS;a=np.asarray(Image.open(f"{G['d']}/{i:05d}.jpg").convert('RGB'),np.float32).copy();H,W=a.shape[:2];S=G['show']
+    for q in S.get('shots',[]):                                # one scene melts into the next, as light: the old one's last pictures lie in 'tails'
+        n0=int(np.ceil(q[2]*FPS-1e-6));m=round((q[3] if len(q)>3 else 0)*FPS)
+        if n0<=i<n0+m:
+            k=ss(-.5,m-.5,i-n0);o=np.asarray(Image.open(f"{G['d']}/../tails/{i:05d}.jpg").convert('RGB'),np.float32);a=((a/255)**2.2*k+(o/255)**2.2*(1-k))**(1/2.2)*255
+    z=ss(S.get('start',0),S.get('start',0)+S.get('open',0),T) if S.get('open') else 1
+    if S.get('close'):z*=1-ss(S['end']-S['close'],S['end']-.1,T)
+    if z<1:a*=z**.8
     r=np.random.default_rng(i);y,x=r.integers(0,256,2);l=a@np.array([.3,.6,.1],np.float32);a+=(G['grain'][y:y+H,x:x+W]*(.6+1.0*np.clip(l/70,0,1)*(1-l/330)))[...,None]
-    words(a,T);b=bars(T)*H*G['show'].get('bar',.115)
+    words(a,T);lines(a,T);b=bars(T)*H*G['show'].get('bar',.115)
     if b>.01:
         n=int(b);a[:n]=0;a[H-n:]=0;a[n]*=1-(b-n);a[H-1-n]*=1-(b-n)
     return np.clip(a+.5,0,255).astype(np.uint8).tobytes()
@@ -61,14 +86,17 @@ if __name__=='__main__':
     A=P.parse_args();show=json.load(open(f'{A.dir}/show.json'));d=f'{A.dir}/pictures';W,H=Image.open(f"{d}/{(round(float(A.part.split(':')[0])*FPS) if A.part else int(np.ceil(show.get('start',0)*FPS-1e-6))):05d}.jpg").size;n0,n1=int(np.ceil(show.get('start',0)*FPS-1e-6)),int(np.ceil(show['end']*FPS-1e-6)) if 'start' in show else round(show['end']*FPS)
     if A.part:n0,n1=(round(float(x)*FPS) for x in A.part.split(':'))
     gone=[i for i in range(n0,n1) if not os.path.exists(f'{d}/{i:05d}.jpg')]
+    gone+=[i for q in show.get('shots',[]) for i in range(int(np.ceil(q[2]*FPS-1e-6)),int(np.ceil(q[2]*FPS-1e-6))+round((q[3] if len(q)>3 else 0)*FPS)) if n0<=i<n1 and not os.path.exists(f'{A.dir}/tails/{i:05d}.jpg')]
     if gone:sys.exit(f'{len(gone)} pictures are missing, the first is {gone[0]}')
-    name=A.name or show['name'];out=f'{A.dir}/{name}.mp4';wav=f'{A.dir}/song.wav'
+    name=A.name or show['name']+(f" ({A.part.replace(':','-')})" if A.part else '');out=f'{A.dir}/{name}.mp4';wav=f'{A.dir}/song.wav'
     if not os.path.exists(wav):subprocess.run(['ffmpeg','-v','error','-y','-i',A.song,'-ar','48000','-ac','2',wav],check=True)
     x=['-c:v','libx264','-preset','medium','-crf',str(A.crf),'-maxrate','14M','-bufsize','28M','-tune','film','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-g','60','-c:a','aac','-b:a','256k','-movflags','+faststart']
-    f=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(n0/FPS),'-t',str((n1-n0)/FPS),'-i',wav,'-map','0:v','-map','1:a',*(['-af',f'afade=t=in:d=.05,afade=t=out:st={max(0,(n1-n0)/FPS-.4)}:d=.4'] if n0 or n1<round(show['end']*FPS) else []),'-vf','scale=out_color_matrix=bt709:out_range=tv',*x,out+'.new.mp4'],stdin=subprocess.PIPE)
+    f=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(n0/FPS),'-t',str((n1-n0)/FPS),'-i',wav,'-map','0:v','-map','1:a',*(['-af',f'afade=t=in:d=0.05,afade=t=out:st={max(0,(n1-n0)/FPS-.4)}:d=0.4'] if n0 or n1<round(show['end']*FPS) else []),'-vf','scale=out_color_matrix=bt709:out_range=tv',*x,out+'.new.mp4'],stdin=subprocess.PIPE)
     with Pool(os.cpu_count(),setup,(d,show,W,H)) as p:
-        for k,b in enumerate(p.imap(one,range(n0,n1),4)):
-            f.stdin.write(b)
+        q=[];i=n0      # at most 48 finished pictures wait for the film: each is 5 MB, and the workers are quicker than ffmpeg
+        for k in range(n1-n0):
+            while i<n1 and len(q)<48:q.append(p.apply_async(one,(i,)));i+=1
+            f.stdin.write(q.pop(0).get())
             if k%300==0:print(f'{k}/{n1-n0}',flush=True)
     f.stdin.close()
     if f.wait():sys.exit('the film did not come together')
