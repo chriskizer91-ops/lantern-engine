@@ -85,9 +85,10 @@ class Town:
         for x,y,z,r in s.clear: near|=((P-np.array([x,y,z]))**2).sum(1)<r*r
         if not (soft&near[F].any(1)).any(): return o
         E=F[soft]; g=connected_components(coo_matrix((np.ones(len(E)*2),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,2]])),(len(P),)*2),False)[1]; bad=np.zeros(g.max()+1,bool); bad[np.unique(g[E[near[E].any(1)]])]=1; k=~(soft&bad[g[F[:,0]]]); return P,N,U,C,F[k],Mt[k]
-    def solid(s,o):
+    def solid(s,o,dyn=False):
+        """dyn: it moves in the film, so its light is made fresh for every picture and never remembered from where it was"""
         o=o if isinstance(o,tuple) else o.out(); o=s.clearing(o) if len(s.clear) else o
-        P,N,U,C,F,Mt=o if isinstance(o,tuple) else o.out(); names,i=np.unique(Mt.astype(str),return_inverse=True); return s.m.mesh(P,N,U,C,F,np.array([s.m.mid[k] for k in names])[i])
+        P,N,U,C,F,Mt=o if isinstance(o,tuple) else o.out(); names,i=np.unique(Mt.astype(str),return_inverse=True); return s.m.mesh(P,N,U,C,F,np.array([s.m.mid[k] for k in names])[i],dyn=dyn)
     def walls(s,fine):
         W=game.walls(); P0,F0,k,N0=W['P'],W['F'],W['kind'],unit(W['N'].astype(float)); U0=W['UV'].astype(float); fk=k[F0[:,0]]; s.flowers=[]
         def part(sel): f=F0[sel]; v,i=np.unique(f,return_inverse=True); return P0[v].astype(float),N0[v],U0[v],i.reshape(-1,3)
