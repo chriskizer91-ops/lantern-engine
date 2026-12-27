@@ -11,7 +11,9 @@ name.bin   8192 x 1024 dots, half floats, red green blue and how much of what is
 name.json  the light that belongs to it, in the game's units (see light() below).
 
 A sky is a function further down: the sun's height, what is in the air, and which clouds stand where. air.c works out the
-air, clouds.c the clouds, galaxy.c the Milky Way."""
+air, clouds.c the clouds, galaxy.c the Milky Way of the first five skies.
+stars, moon, storm and stormlit are one tropical night in four lights: the same place to the dot (PLACE says what stands where).
+milky.c is their Milky Way, as it stands over the tropics, range.c their islands. Bake one at a time: about a minute and 0.9 GB each."""
 import ctypes as ct,json,os,subprocess,sys,time
 import numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(os.path.dirname(HERE));OUT=os.path.join(ROOT,'out','skies');TAU=2*np.pi
@@ -22,7 +24,7 @@ def build():
         subprocess.check_call(['gcc','-O3','-march=native','-ffast-math','-fopenmp','-shared','-fPIC','-w','-o',so+'.new',src[1],'-lm','-lmvec']);os.replace(so+'.new',so)
     C=ct.CDLL(so);f,i,p=ct.c_float,ct.c_int,ct.c_void_p
     C.heap_add.argtypes=[f,f,p,i]+[f]*7+[ct.c_uint];C.sheet_add.argtypes=[i,p,i]+[f]*6;C.sheet_tint.argtypes=[f]*3;C.picture.argtypes=[p,i,i,i,p,f];C.air_make.argtypes=[p,i];C.streaks.argtypes=[p,p,p,p,i,i,f];C.air_sun.argtypes=[f,p]
-    C.milky.argtypes=[p,p,i,i,p];C.milky_axes.argtypes=[p,p];C.grain.argtypes=[p,i,i,p,ct.c_double]+[f]*4+[ct.c_uint];C.range_make.argtypes=[p,i,i,i,p,i,p];C.lamp_set.argtypes=[f,f,p,p,f,f];C.bolts_set.argtypes=[p,i];C.sheet_where.argtypes=[f]*4
+    C.milky.argtypes=[p,p,i,i,p];C.milky_axes.argtypes=[p,p];C.grain.argtypes=[p,i,i,p,ct.c_double]+[f]*4+[ct.c_uint];C.range_make.argtypes=[p,i,i,i,p,i,p];C.lamp_set.argtypes=[f,f,p,p,f,f];C.bolts_set.argtypes=[p,i];C.sheet_where.argtypes=[f]*4;C.phase_blunt.argtypes=[f]
     if hasattr(C,'galaxy'):C.galaxy.argtypes=[p,i,i,p];C.air_night.argtypes=[p]
     return C
 C=None;KEEP=[]
@@ -85,7 +87,7 @@ def sheet(kind,tex,size,h,thick,sig,turn,far=420.,tint=(1.,1.,1.)):KEEP.append(t
 # air: the sun's height in degrees; haze: how much, and how high it reaches (km); dust: the thin veil 19 km up that turns twilights rose;
 # ozone (x normal); warm: how much of the evening's yellow the film stock keeps out; teal: how far orange leans to coral and blue to teal; rich: how strong the colours are
 def air(sun,haze=.06,high=1.4,dust=.01,ozone=1.2,ground=.35,thin=1.,warm=-.4,teal=.6,rich=1.2,g=(.72,.92,.2)):
-    C.heaps_clear();C.sheets_clear();C.beams(0);C.bolts_set(None,0);KEEP.clear();p=np.array([np.radians(sun),haze,high,g[0],g[1],g[2],dust,ozone,ground,thin,warm,teal,rich],np.float32);C.air_make(P(p),512);C.air_clear()
+    C.heaps_clear();C.sheets_clear();C.beams(0);C.bolts_set(None,0);C.phase_blunt(0);KEEP.clear();p=np.array([np.radians(sun),haze,high,g[0],g[1],g[2],dust,ozone,ground,thin,warm,teal,rich],np.float32);C.air_make(P(p),512);C.air_clear()
 def line(r,n,near=95,far=175,w=(6,16),h=(1.4,4.6),base=1.5):
     """a broken line of far clouds along the edge of the world"""
     for i in range(n):stand(r,r.uniform(-180,180),r.uniform(near,far),r.uniform(*w),r.uniform(*h),base,turrets=7,gens=1)
@@ -147,20 +149,26 @@ def grade(o):
     l=o@rgb(.25,.6,.15);l=l[...,None];o=np.maximum(l+(o-l)*1.9,0);return o*(l/(l+.012))**.85*1.75
 def milky_way():
     """the Milky Way and the faint stars, without the air before them: kept in build/, because it takes a minute"""
-    W,H=SIZE;par=rgb(np.pi+np.radians(PLACE['milky']+MW[0]),np.radians(MW[1]),np.radians(MW[2]));import hashlib;k=hashlib.md5(open(os.path.join(HERE,'milky.c'),'rb').read()+par.tobytes()+b'8').hexdigest()[:8];f=os.path.join(ROOT,'build',f'milky-{W}-{k}.npy')
+    W,H=SIZE;par=rgb(np.pi+np.radians(PLACE['milky']+MW[0]),np.radians(MW[1]),np.radians(MW[2]));import hashlib;k=hashlib.md5(open(os.path.join(HERE,'milky.c'),'rb').read()+par.tobytes()+b'a').hexdigest()[:8];f=os.path.join(ROOT,'build',f'milky-{W}-{k}.npy')
     if os.path.exists(f):return np.load(f).astype(np.float32)
     o=np.zeros((H,W,3),np.float32);d=np.zeros((H,W),np.float32);C.milky(P(o),P(d),W,H,P(par));o=grade(o*.052)
-    g=np.zeros((H,W,3),np.float32);C.grain(P(g),W,H,P(d),2.4e6,np.radians(.028),.006,.80,34.,5);o+=g*.00090;np.save(f+'.new.npy',o.astype(np.float16));os.replace(f+'.new.npy',f);return o
+    g=np.zeros((H,W,3),np.float32);C.grain(P(g),W,H,P(d),2.4e6,np.radians(.028),.0006,.80,34.,5);o+=g*.00045;np.save(f+'.new.npy',o.astype(np.float16));os.replace(f+'.new.npy',f)
+    for n in os.listdir(os.path.dirname(f)):   # what an older milky.c left behind
+        if n.startswith(f'milky-{W}-') and n!=os.path.basename(f):os.remove(os.path.join(os.path.dirname(f),n))
+    return o
 def behind(k=1.):
     """what stands behind the air: the thick low air dims it and warms it"""
     o=milky_way();s=np.sin(rows())[:,None,None];o*=k*np.exp(-.105/(s+.040))*np.exp(-rgb(0,.012,.042)/(s+.035));return o
+def broken(seed,cover=0.,n=2048):
+    """low cloud torn into rags and islands of every size, thick in the middle and thin at the edges"""
+    r=np.random.default_rng(seed);f=field(r,n,2,8,1.6)*.58+field(r,n,8,44,1.0)*.62+field(r,n,30,200,1.05)*.30;return np.ascontiguousarray((sm(.10,2.7,f+cover)**.78*1.15).astype(np.float32))
 def far_heaps(r,skip=()):
     """tropical cumulus along the edge of the world, 60 to 150 km off, some of them towering"""
     for az,d,w,h in [(-41,92,20,6.6),(-33,120,16,5.2),(21,112,18,5.4),(31,84,11,3.9),(83,104,21,6.8),(74,132,15,5.0),(136,96,18,6.2),(151,126,20,6.4),(-74,108,19,6.3),(-88,88,12,4.3),(-168,98,20,6.6),(172,124,15,5.2)]:
-        if not any(abs(az-b)<c for b,c in skip):stand(r,az,d,w,h,.9,turrets=10,spread=.62)
+        if not any(abs(az-b)<c for b,c in skip):stand(r,az,d,w,h,.9,.72,turrets=10,spread=.62)
     for i in range(40):   # and low banks of small ones, long and flat-footed
         az=r.uniform(-180,180);d=r.uniform(84,170);w=r.uniform(9,24);h=r.uniform(.8,2.1)
-        if not any(abs(az-b)<c for b,c in skip):stand(r,az,d,w,h,.9,turrets=9,gens=2 if h>1.4 else 1,squash=.8,spread=.45)
+        if not any(abs(az-b)<c for b,c in skip):stand(r,az,d,w,h,.9,.72,turrets=9,gens=2 if h>1.4 else 1,squash=.8,spread=.45)
 # land: az, distance, half width, half depth, height (km), volcano or chain, roughness, number
 def LAND():
     c=PLACE['cone'];i=PLACE['isles'];A=lambda a:float((np.pi+np.radians(a))%TAU)
@@ -184,9 +192,9 @@ def isles(o,sky,moon=None,glow=0.):
                     for I in range(int(x)-3,int(x)+4):b[J*W+I%W]+=cc*np.exp(-.5*(((I+.5-x)/sx)**2+((J+.5-y_)/sy)**2))
     o[:n,:,:3]+=b.reshape(n,W,3);return o
 def stars():
-    r=np.random.default_rng(12);c=night_air();lamp(*ROSE);far_heaps(r,[(PLACE['cone'],6)])
+    r=np.random.default_rng(12);c=night_air();lamp(*ROSE);C.phase_blunt(.5);far_heaps(r,[(PLACE['cone'],6)])
     return dict(NIGHT,back=behind(),after=lambda o:isles(o,c))
-NIGHT=dict(fix=1,night=1.,level=.0075,key=.060,stars=1.,starry=1,fogDen=.00022,cloud=.12,expoRange=[2.,14.],marks=PLACE)
+NIGHT=dict(fix=1,night=1.,level=.0075,key=.085,stars=1.5,starry=1,fogDen=.00022,cloud=.12,expoRange=[2.,14.],marks=PLACE)
 ROSE=(np.pi,np.radians(1.2),rgb(.05,.010,.016),rgb(.44,.115,.150),.004,.032)
 def lamp(az,el,lo,hi,a,b):C.lamp_set(float(az),float(el),P(lo),P(hi),a,b)
 def ang(az,el):
@@ -199,34 +207,35 @@ def gap(tex,size,turn,x,z,r0,r1):
 MOON=(np.radians(13.),rgb(.86,.93,1.12))
 def moon():
     """an hour later: the last glow is gone, a big moon low over the islands, broken cloud round it"""
-    r=np.random.default_rng(12);el,col=MOON;az=np.pi+np.radians(PLACE['moon']);c=night_air(rose=.13,lift=1.12);lamp(az,el,col*.20,col*.40,-.02,.03);far_heaps(r,[(PLACE['cone'],6)])
+    r=np.random.default_rng(12);el,col=MOON;az=np.pi+np.radians(PLACE['moon']);c=night_air(rose=.13,lift=1.12);lamp(az,el,col*.07,col*.17,-.02,.03);C.phase_blunt(1.);far_heaps(r,[(PLACE['cone'],6)])
     def at(h):q=h/np.tan(el);return float(q*np.cos(az)),float(q*np.sin(az))
-    x,z=at(3.3);sheet(1,gap(cells(9,per=40,cover=-.18),30,.6,x,z,.55,2.8),30,3.3,.30,8.,.6,150.);C.sheet_where(x*1.25,z*1.25,8.,27.)
-    x,z=at(9.);sheet(0,cirrus(23,cover=-.3,n=2048),70,9.,.07,1.1,.9,300.);C.sheet_where(x,z,14.,60.)
+    x,z=at(3.3);sheet(1,gap(broken(9,-.35),38,.6,x,z,1.45,4.6),38,3.3,.50,8.5,.6,150.);C.sheet_where(x*1.3,z*1.3,9.,34.)
+    x,z=at(9.);sheet(0,cirrus(23,cover=-.7,n=2048),70,9.,.07,.42,2.6,300.);C.sheet_where(x,z,14.,50.)
     a=np.degrees(ang(az,el));halo=lambda:rgb(.0060,.0075,.0125)*np.exp(-a/16)+rgb(.022,.025,.033)*np.exp(-(a/5.)**.9)
     def after(o):
         # the corona: thin cloud before the moon rings it, white inside, then faint brown and blue
         T=o[...,3:];thin=np.clip(T*(1-T)*4,0,1);ring=rgb(.9,.95,1.)*np.exp(-(a/1.3)**2)+rgb(.75,.42,.22)*np.exp(-((a-1.9)/.55)**2)*.55+rgb(.25,.38,.60)*np.exp(-((a-2.9)/.6)**2)*.30;o[...,:3]+=thin*ring*.10+.35*halo()
         isles(o,c,(az,el,col*.55))
-    return dict(NIGHT,key=.066,stars=.62,back=behind(.42)*(1-.75*np.exp(-a/28))+halo(),after=after,lim=.34,lamp=dict(at=PLACE['moon'],el=float(el),sun=[float(v) for v in col*.30],soft=.003,disc=[2.2,2.15,1.95]),sunSize=.0135,lunar=1)
+    return dict(NIGHT,key=.088,stars=.95,back=behind(.42)*(1-.75*np.exp(-a/28))+halo(),after=after,lim=.26,spp=5,lamp=dict(at=PLACE['moon'],el=float(el),sun=[float(v) for v in col*.30],soft=.003,disc=[.36,.342,.30]),sunSize=.0135,lunar=1)
 def thunder(r):
     """the great cloud: towers that climb behind one another, a dome that breaks through, and the wide flat top the wind draws out"""
-    az,d=PLACE['storm'],66.;a=float((np.pi+np.radians(az))%TAU);L=[heap(r,9.5,13.2,.9,turrets=9,gens=2,flare=.25,spread=.45)]
-    for z,w,h in [(-8.6,6.5,8.6),(7.4,6.,9.6),(-13.2,5.,5.6),(12.4,5.,6.2),(17.5,5.,3.6),(-18.,5.,2.9)]:
-        b=heap(r,w,h,.9,turrets=6,gens=2,spread=.5);b[:,2]+=z;b[:,0]+=r.uniform(-3,2);L.append(b)
-    B=np.concatenate(L).astype(np.float32);C.heap_add(a,d,P(np.ascontiguousarray(B)),len(B),.150,1.25,.55,40.,.075,.9,.35,41)
-    Q=[]
-    for i in range(150):   # the anvil: flat discs, thin at the rim, drawn out to the right
-        t=r.uniform(0,TAU);q=np.sqrt(r.uniform(0,1));z=2.5+q*np.cos(t)*(17. if np.cos(t)>0 else 12.);x=q*np.sin(t)*10;k=1-q*q*.75;Q.append([x,12.9+r.normal()*.18-.35*q,z,(1.5+2.2*k)*r.uniform(.7,1.2),.16+.16*k])
-    for i in range(26):t=r.uniform(0,TAU);q=r.uniform(0,2.1);Q.append([q*np.cos(t),13.4+.6*(1-q/2.1)+r.normal()*.1,q*np.sin(t),r.uniform(.5,1.1),.8])
-    Q=np.ascontiguousarray(np.array(Q,np.float32));C.heap_add(a,d,P(Q),len(Q),.150,.95,.42,16.,.22,11.6,.9,43);return a,d
+    az,d=PLACE['storm'],66.;a=float((np.pi+np.radians(az))%TAU);L=[]
+    for z,x,w,h,n,f in [(0,0,12.,12.6,16,.35),(-5.5,-1.5,8.,11.2,9,.2),(5.,-1.,8.5,11.8,9,.25),(-11.,-1,7.,8.,8,0),(10.5,-2,7.,8.8,8,0),(-16.5,0,6.,4.8,6,0),(16.,-1,6.5,5.6,6,0),(-22.,1,6.,2.9,6,0),(22.,0,7.,3.3,6,0)]:
+        b=heap(r,w,h,.5,turrets=n,gens=2,flare=f,spread=.30);b[:,2]+=z;b[:,0]+=x;L.append(b)
+    for i in range(130):   # where the towers meet the roof of the weather they flow apart: the foot of the anvil, one with the body
+        t=r.uniform(0,TAU);q=np.sqrt(r.uniform(0,1));z=1+q*np.cos(t)*9.5;x=q*np.sin(t)*6.5;y=12.7-2.6*q**.7*r.uniform(.2,1);L.append(np.array([[x,y,z,r.uniform(.8,1.9)*(1.15-.4*q),.55]],np.float32))
+    for i in range(34):t=r.uniform(0,TAU);q=2.6*np.sqrt(r.uniform(0,1));L.append(np.array([[q*np.cos(t),13.1+1.3*(1-(q/2.6)**2),q*np.sin(t)-.8,r.uniform(.5,1.0),.9]],np.float32))   # the dome that breaks through
+    B=np.concatenate(L).astype(np.float32);C.heap_add(a,d,P(np.ascontiguousarray(B)),len(B),.150,1.30,.60,40.,.085,.5,.35,41);Q=[]
+    for i in range(420):   # the anvil: thin discs drawn out by the wind, far to the right, ragged at the rim
+        t=r.uniform(0,TAU);q=np.sqrt(r.uniform(0,1));e=(1+.22*np.sin(3*t+1)+.14*np.sin(7*t+2.)+.10*np.sin(13*t));z=3.+q*e*np.cos(t)*(20. if np.cos(t)>0 else 11.5);x=q*e*np.sin(t)*9.;k=1-q;Q.append([x,12.85+r.normal()*.10-.25*q,z,(.55+2.0*k)*r.uniform(.7,1.3),.10+.20*k])
+    Q=np.ascontiguousarray(np.array(Q,np.float32));C.heap_add(a,d+.5,P(Q),len(Q),.150,.75,.62,7.,.30,11.4,.9,43);return a,d
 def spot(a,d,x,y,z):
     """a place in the great cloud (km: away from us, up, to the right) in the world"""
     f=d/6363.65;ca,sa,sf,cf=np.cos(a),np.sin(a),np.sin(f),np.cos(f);X=np.array([cf*ca,-sf,cf*sa]);Y=np.array([sf*ca,cf,sf*sa]);Z=np.array([-sa,0,ca]);return Y*6363.65-np.array([0,6363.65,0])+X*x+Y*y+Z*z
 def storm(lit=0):
-    r=np.random.default_rng(12);c=night_air();lamp(*ROSE);far_heaps(r,[(PLACE['cone'],6),(PLACE['storm'],15)]);a,d=thunder(np.random.default_rng(5));az=np.pi+np.radians(PLACE['storm'])
+    r=np.random.default_rng(12);c=night_air();lamp(*ROSE[:2],ROSE[2]*.4,ROSE[3]*.27,*ROSE[4:]);far_heaps(r,[(PLACE['cone'],6),(PLACE['storm'],19)]);a,d=thunder(np.random.default_rng(5));az=np.pi+np.radians(PLACE['storm'])
     if lit:
-        col=rgb(.62,.70,1.15);b=[[*spot(a,d,x,y,z),*(col*p*t),rc] for x,y,z,p,rc,t in [(-1.5,6.2,1.6,300,1.3,rgb(1,1,1)),(-.5,10.6,-1.5,170,1.2,rgb(.95,.98,1)),(-1.8,3.2,-5.5,120,1.0,rgb(1.15,.95,.95)),(-1.,7.0,8.,70,.9,rgb(1,1,1))]];b=np.ascontiguousarray(np.array(b,np.float32));C.bolts_set(P(b),len(b))
+        col=rgb(.62,.70,1.15);b=[[*spot(a,d,x,y,z),*(col*p*t),rc] for x,y,z,p,rc,t in [(-2.6,6.0,2.2,95,.9,rgb(1,1,1)),(-1.6,11.0,-2.4,60,.9,rgb(.95,.98,1)),(-2.6,3.4,-6.5,26,.7,rgb(1.12,.96,.95)),(-1.5,12.6,9.,22,.9,rgb(.95,1,1.05))]];b=np.ascontiguousarray(np.array(b,np.float32));C.bolts_set(P(b),len(b))
     def after(o):
         if lit:g=np.degrees(ang(az,np.radians(5.)));o[...,:3]+=(rgb(.0062,.0066,.0120)*np.exp(-g/15)+rgb(.012,.013,.022)*np.exp(-g/6))*(.35+.65*o[...,3:])   # the damp air round it lights up too
         isles(o,c)
@@ -257,10 +266,11 @@ def main():
     a=sys.argv[1:];look='--look' in a;small='--small' in a;names=[n for n in a if not n.startswith('--')] or list(SKIES);C=build();C.noise_make();os.makedirs(OUT,exist_ok=True)
     for n in names:
         t=time.time();f,sun=SKIES[n];W,H=SIZE=(4096,512) if small else (8192,1024);say=lambda s:print(f'{n}: {s} ({time.time()-t:.0f} s)',flush=True)
-        t0=time.time();J=f();say(f'{C.heaps()} heaps of cloud');C.heaps_light();say('lit');o=np.zeros((H,W,4),np.float32);back=J.pop('back',None);C.picture(P(o),W,H,1 if small else 3,P(back) if back is not None else None,1e9);say('drawn')
+        t0=time.time();J=f();say(f'{C.heaps()} heaps of cloud');C.heaps_light();say('lit');o=np.zeros((H,W,4),np.float32);back=J.pop('back',None);C.picture(P(o),W,H,1 if small else J.get('spp',3),P(back) if back is not None else None,1e9);del back;C.heaps_clear();say('drawn')
         # brightness: the game wants a dusk of about .1 to 1 and a night of .005 to .05; the middle brightness of the lower sky is set to level
         L=o[...,:3]@np.array([.2126,.7152,.0722],np.float32);v=(np.arange(H)+.5)/H;b=v<.62;say(f"middle brightness {float(np.exp(np.log(np.maximum(L[b],1e-12)).mean())):.5f}");k=1. if J.pop('fix',0) else J['level']/float(np.exp(np.log(np.maximum(L[b],1e-12)).mean()));o[...,:3]*=k;m=o[...,:3].max(-1,keepdims=True);lim=J.pop('lim',60*.0075 if n.startswith('storm') else 60*J['level']);x=np.maximum(m/lim-1,0);o[...,:3]*=(1+x/(1+x))/(1+x)
         if 'after' in J:J.pop('after')(o)
+        J.pop('spp',0)
         # film: a very pure red leans to coral, as it does on film. veil: the last haze over the horizon, lit from all round
         kg,kb=J.pop('film',(0.,0.))
         def film(c):r,g,b=c[...,0].copy(),c[...,1].copy(),c[...,2].copy();c[...,1]=g+kg*np.maximum(r-g,0);c[...,2]=b+kb*np.maximum(r-b,0);return c

@@ -26,7 +26,8 @@ static inline float vol(const float*V,float x,float y,float z){x*=16;y*=16;z*=16
 
 /* ---------- light in cloud droplets: how much goes on forward (a fit to true droplets, its needle blunted) ---------- */
 static float P1T[1025];
-static void phase_make(void){double t=0;for(int i=0;i<=1024;i++){float x=i/1024.f,c=1-2*x*x;P1T[i]=.55f*hg(c,.93f)+.33f*hg(c,.72f)+.12f*hg(c,-.25f);}}
+static float Blunt=0;void phase_blunt(float b){Blunt=b;} /* 0 as it is; 1 the needle is gone: for a moon, whose glare would burn every edge near it white */
+static void phase_make(void){double t=0;for(int i=0;i<=1024;i++){float x=i/1024.f,c=1-2*x*x;P1T[i]=.55f*(Blunt>0?mixf(hg(c,.93f),hg(c,.78f),Blunt):hg(c,.93f))+.33f*hg(c,.72f)+.12f*hg(c,-.25f);}}
 static inline float ph1(float c){float x=sqrtf(cl((1-c)*.5f,0,1))*1024;int i=x;if(i>1023)i=1023;return P1T[i]+(P1T[i+1]-P1T[i])*(x-i);}
 static inline float ph2(float c){return .7f*hg(c,.55f)+.3f*hg(c,-.12f);}
 /* what a grain of cloud gives off, for each unit of sunlight, under t of cloud on the sun's side: straight on, a few bounces, many */
@@ -96,7 +97,7 @@ static void heap_ray(const Heap*H,const float*d,float c,float px,float jit,float
     float am[4],E[3];grid4(H,q,am);sunOn(q[1],H->mu,E);float g=glow(c,ts)*am[3],ds=in,x=expf(-sg*ds),k=T*(1-x);for(int i=0;i<3;i++)col[i]+=k*(E[i]*g+am[i]*2.15f*ao);w+=k*t;
     /* light from inside: it wanders out from lump to lump, and what lies in its way holds it back */
     for(int b=0;b<nBolt;b++){float v[3]={BL[b][0]-q[0],BL[b][1]-q[1],BL[b][2]-q[2]},r=sqrtf(dot3(v,v))+1e-4f,rc=Bolt[b][6];if(r>30)continue;float tb=0,l=0,dl=mn*1.5f,ir=1/r;for(int m=0;m<9&&l<r;m++){float g_=l+dl*.5f,p[3]={q[0]+v[0]*ir*g_,q[1]+v[1]*ir*g_,q[2]+v[2]*ir*g_},sd_=grid(H->sd,H->n,H->lo,ih,p);tb+=(m<4?soft(H,carve(H,p,sd_,3,0)):soft(H,sd_))*fminf(dl,r-l);l+=dl;dl*=1.7f;}
-      float f=k*expf(-.030f*tb)/(1+.05f*tb)*expf(-r/6.5f)/(r*r+rc*rc)*(.55f+.45f*ao);for(int i=0;i<3;i++)col[i]+=f*Bolt[b][3+i]*expf(-r*(i==0?.045f:i==1?.028f:.0f));}T*=x;t+=ds;in=fminf(in*1.22f,H->h*1.2f);}
+      float f=k*expf(-.034f*tb)/(1+.05f*tb)*expf(-r/3.2f)/(r*r+rc*rc)*(.55f+.45f*ao);for(int i=0;i<3;i++)col[i]+=f*Bolt[b][3+i]*expf(-r*(i==0?.045f:i==1?.028f:.0f));}T*=x;t+=ds;in=fminf(in*1.22f,H->h*1.2f);}
   *Tr=T;*tm=T<1?w/(1-T):t0;}
 
 /* ---------- sheets ---------- */
