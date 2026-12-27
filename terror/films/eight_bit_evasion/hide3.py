@@ -30,7 +30,7 @@ def pupils(k):
 # ---------------------------------------------------------------- down the red hill
 STEP=(9.76,9.84,9.99,10.17,10.33)          # he touches the fur, is deepest in it on the second soft step, and is down on the fifth
 AIRY=P_(squash=1.07,feet=_h(.090,-.030,.050),hands=_h(.180,.245,.035),lean=.08,spike=1.35,smile=.2)          # falling, as the shot before leaves him
-SUNKEN=P_(squash=.72,lift=-.030,feet=_h(.112,-.002,.122),hands=_h(.192,.175,.030),lean=-.02,spike=.85,smile=1.6)          # deep in the fur
+SUNKEN=P_(squash=.72,lift=-.030,feet=_h(.060,-.010,.030),hands=_h(.192,.175,.030),lean=-.02,spike=.85,smile=1.6)          # deep in the fur, the feet under him
 RIDE=P_(squash=.96,lift=-.020,feet=_h(.088,-.030,.128),hands=_h(.192,.232,.030),lean=-.02,spike=1.05,smile=1.7)          # sitting, feet first and low, hands high and wide: again!
 SEATED=P_(squash=.90,lift=-.026,feet=_h(.080,.010,.120),hands=_h(.115,.050,.105),lean=.02,spike=.75,smile=.8,open=.95)
 NOSE=add(SEATED,dict(lean=.22,squash=.06,spike=.25,smile=.4));SUNK={**SEATED,'lean':-.24,'squash':.86,'feet':A(_h(.098,.008,.125)),'spike':.6,'smile':-.2,'open':1.}
@@ -62,16 +62,16 @@ class Slide(Clearing):
         """where he sits: out of the air into the fur, and then from step to step: up over the bulge, and down. and how hard the last one still squashes him. air=False: only the way, for the camera"""
         i=int(np.clip(sum(t<=T for t in STEP)-1,0,3));u=float(np.clip((T-STEP[i])/(STEP[i+1]-STEP[i]),0,1));a,b=s.P5[i],s.P5[i+1];q=mix(a,b,u)
         if i:q[1]=a[1]+(b[1]-a[1])*u**1.7+(.11,.15,.13)[i-1]*u*(1-u)
-        if air:q[1]+=-s.DEEP*ss(9.75,9.83,T)*(1-ss(9.85,9.93,T))+(.235*max((9.765-T)/.065,0)**.92 if T<9.765 else 0.)
+        if air:q[1]+=float(np.interp(T*30,[290,291,292,293,294,295],[.180,.062,.004,-.028,-.049,-s.DEEP]))*(1-ss(9.85,9.93,T))          # picture by picture: his toes brush the fur in the first one, he is in it in the second, deepest on 9.833
         return q,max(fall(T,t,.070) for t in STEP[1:])
     def lens(s,T):
         """the camera goes down in ONE long even curve, never more than 26 dots of 480 in a picture; the bobbing is his alone. (his way, averaged over a third of a second: all four hops are gone from it)"""
-        x=np.linspace(-.35,.45,41);w=np.exp(-(x/.09)**2/2);c=sum(k*s.seat(max(T-q,9.68),False)[0] for k,q in zip(w,x))/w.sum();high=1-ss(9.72,10.02,T)
+        x=np.linspace(-.35,.45,41);w=np.exp(-(x/.09)**2/2);c=sum(k*s.seat(max(T-q,9.68),False)[0] for k,q in zip(w,x))/w.sum();high=.60*(1-ss(9.72,10.02,T))
         eye=mix(A([-.20,.80,2.72]),on(s.w,-.05,2.66,.125),ss(9.78,10.60,T));return eye,c+mix(A([.0,.105,0]),A([.004,.138,.10]),ss(9.80,10.55,T))+A([0,.140*high,0])
     def him(s,T):
-        w=s.w;at,hit=s.seat(T);d=keys(T,(9.70,AIRY),(9.755,{**AIRY,'feet':A(_h(.098,-.005,.095)),'smile':.6},'line'),(9.835,SUNKEN,'out'),(9.92,RIDE),(10.20,RIDE),(10.27,{**mix2(RIDE,NOSE,.45),'hands':A(_h(.185,.080,.030))},'line'),(10.33,NOSE,'line'),(10.55,add(NOSE,dict(lean=.03))),(10.67,SUNK,'hit'),(10.80,add(SUNK,dict(lean=.03))),(11.08,CLOSER),(11.24,add(CLOSER,dict(lean=.03,tilt=-.03))),(11.33,AHA,'hit'),(11.55,add(AHA,dict(squash=.02))))
+        w=s.w;at,hit=s.seat(T);d=keys(T,(9.675,AIRY),(9.735,{**AIRY,'feet':A(_h(.080,-.012,.040)),'smile':.6},'line'),(9.835,SUNKEN,'out'),(9.92,RIDE),(10.20,RIDE),(10.27,{**mix2(RIDE,NOSE,.45),'hands':A(_h(.185,.080,.030))},'line'),(10.33,NOSE,'line'),(10.55,add(NOSE,dict(lean=.03))),(10.67,SUNK,'hit'),(10.80,add(SUNK,dict(lean=.03))),(11.08,CLOSER),(11.24,add(CLOSER,dict(lean=.03,tilt=-.03))),(11.33,AHA,'hit'),(11.55,add(AHA,dict(squash=.02))))
         if 9.86<T<10.45:air=max(math.sin(math.pi*np.clip((T-a)/(b-a),0,1)) for a,b in zip(STEP[1:],STEP[2:]));d=add(d,dict(squash=-.21*hit+.07*air*(T<10.17),lean=.07*hit,hands=A([[-.012,-.075,.02],[.012,-.075,.02]])*(hit*1.5-.5*air)*ss(10.36,10.26,T)))          # every step: a soft plump, the arms fly up in between and flop down
-        d['pitch']=keys(T,(9.70,.06),(9.76,-.08,'line'),(9.84,-.14),(9.99,-.34),(10.17,-.30),(10.33,0.,'hit'),(10.55,0.),(10.67,-.16,'hit'),(10.90,-.14),(11.10,0.))
+        d['pitch']=keys(T,(9.67,.06),(9.735,-.08,'line'),(9.84,-.14),(9.99,-.34),(10.17,-.30),(10.33,0.,'hit'),(10.55,0.),(10.67,-.16,'hit'),(10.90,-.14),(11.10,0.))
         for n,t in(('hands',11.67),('feet',11.72),('squash',11.77),('lean',11.83),('lift',11.77),('tilt',11.83),('smile',11.83),('spike',11.77)):          # zip: claws, arms, tummy, head
             if T>t-.16:d[n]=keys(T,(t-.16,d[n]),(t-.07,d[n]+(A(_h(.02,.02,.0)) if n=='hands' else .03 if n=='squash' else 0)),(t,BUN[n],'hit'))
         d=awake(d,T,.6);at=at-A([0,.014,.068])*keys(T,(10.55,0.),(10.67,1.,'hit'),(10.90,.9),(11.10,.25),(11.33,.4));yaw=keys(T,(9.68,-.30),(10.17,-.26),(10.33,-.10));return posed(d,at,yaw,look=s.eyeto(T),much=.85)
@@ -90,10 +90,11 @@ class Slide(Clearing):
     def draw(s,T):
         w=s.w;P=s.him(T);v,f=s.thicker(*s.slope(T))
         out=A([-.10,.62,.78]);out/=np.linalg.norm(out)
-        c=s.P5[0]+A([0,.02,0]);z=ss(9.75,9.83,T)*(1-ss(9.86,10.10,T))+.18*math.exp(-max(T-9.95,0)/.10)*math.cos(2*math.pi*3.0*(T-9.95))*ss(9.95,10.05,T);up=A([0,1.,.1])/math.hypot(1,.1)          # the first landing: he goes in deep, and all round him the fur bulges up
+        c=s.P5[0]+A([0,.02,0]);z=ss(9.695,9.83,T)*(1-ss(9.86,10.10,T))+.18*math.exp(-max(T-9.95,0)/.10)*math.cos(2*math.pi*3.0*(T-9.95))*ss(9.95,10.05,T);up=A([0,1.,.1])/math.hypot(1,.1)          # the first landing: he goes in deep, and all round him the fur bulges up
         dent(v,c,up,.24,-.050*z);dent(v,c,up,.115,.135*z)
         for i,t in list(enumerate(STEP))[2:]:          # every place he has sat on goes in under him and comes up again behind him, with a little swing
             if T>t-.03:u=1-ss(STEP[min(i+1,4)]-.02,STEP[min(i+1,4)]+.24,T) if i<4 else 1.;n=out if i<4 else A([0,.25,.97]);dent(v,s.P5[i]+n*.02+(A([0,.10,-.09]) if i==4 else 0),n/np.linalg.norm(n),.085,.060*ss(t-.04,t+.03,T)*(u-.22*(1-u)*settle(T,STEP[min(i+1,4)]+.16,1.,3.4,.2)*(i<4))*(1. if i<4 else .5+.5*ss(10.55,10.67,T)))
+        s.ex=LIT8[s.light]*(1-.13*ss(9.76,9.90,T)*(1-ss(10.33,10.57,T)))          # while the camera travels the lens closes a hair: with that the flash test needs only a tenth of the mixing (SOFT)
         eye,to=s.lens(T)          # the third gap in the leaves: up there in the air he falls through the same sun that lies on the hill
         pupils(1+.42*ss(11.445,11.512,T)*(1-ss(11.74,11.87,T)))          # 11.50: the idea arrives
         try:s.show(T,P,things=[s.snail(T,P),w.things.cushion(on(w,*s.SN,-.01),.4,size=.95)],far=[(v,f),s.sway.mesh(T,wind=.4)],gaps=[((SX-.05,SZ+.1),0,1.05),((.36,1.95),.35,.75),((.30,1.42),.95,.50)],key=mix(12.,.6,ss(9.71,9.87,T)),more=[s.air(T,P)])
@@ -153,7 +154,7 @@ def puff(w,T,t0,at,n=40,seed=1,out=.75,up=1.1,size=.030):
 class Blade(Clearing):
     "he hides behind one thin blade of grass; behind him everybody comes out to look: the hill, the bird, the little fox"
     name,a,b='blade',11.97,16.31
-    BIRD=(SX-.360,SZ+.10);TURN=.70;THUD=13.17;LANDS=(-.124,.060);HIGH=.045;FRONT=(.55,.38,.95,2.6)
+    BIRD=(SX-.385,SZ+.12);TURN=.70;THUD=13.17;LANDS=(-.124,.060);HIGH=.045;FRONT=(.55,.38,.95,2.6)
     RUST=np.float32(FX.RUST/FX.CREAM)
     ZIP=(12.667,12.700,12.767,12.833)          # four quick taps, each with a stop behind it: claws, arms, tummy, quills and chin
     def setup(s):s.wind=dict(strength=.4,gusts=[(12.95,.5)])
@@ -186,7 +187,7 @@ class Blade(Clearing):
         # he turns to her: past the blade in one go
         x=.012*ss(15.0,15.2,T);yaw=0.;z=0.;y=0.;pitch=0.
         if T>15.10:q={**STARE,'lean':.10,'tilt':-.05};d=keys(T,(15.10,d),(15.20,{**d,'squash':d['squash']-.03}),(15.31,q,'hit'),(15.62,q),(15.672,{**q,'lean':.125},'hit'),(15.775,{**q,'lean':.12}),(15.81,JOLT,'line'),(15.845,add(JOLT,dict(squash=.07,lean=-.04,spike=.1,hands=A(_h(.008,.070,.000)))),'line'));x=keys(T,(15.10,x),(15.31,.036,'hit'));yaw=keys(T,(15.18,0.),(15.31,s.TURN,'hit'))
-        x+=.010*ss(15.62,15.672,T)
+        x+=.004*ss(15.62,15.672,T)
         if T>15.78:
             X,Z=s.LANDS;q=d;d=keys(T,(15.845,q),(15.875,AIR,'line'),(15.910,OVER,'line'),(15.950,{**SMACK,'squash':.86},'line'),(15.980,SMACK,'line'),(16.060,LEGS),(16.140,{**mix2(LEGS,GLAD,.6),'squash':.86,'smile':.8}),(16.22,GLAD),(16.31,add(GLAD,dict(squash=.03))));u=min(max((T-15.85)/.10,0),1)
             x=float(np.interp(T*30,[473.4,474,475,476,477,478,479,480],[x,x+.004,.052,-.021,-.097,X+.004,X+.001,X]));          # picture by picture: the blade is beside his eyes, then exactly between them, then beside them
@@ -204,18 +205,19 @@ class Blade(Clearing):
         glad=K(**{**FX.SIT,**FX.CURIOUS,'pitch':-.03,'front':.97,'free':(.6,.6,0,0),'paws':[(-.012,.010,.030),(.012,.010,.030),(-.028,0,.088),(.028,0,.088)],'neck':(-.10,.26),'head':(-.20,.02,.17),'gaze':(-.62,.0),'smile':.5,'tailside':.9,'tail':.6})
         L=keys(T,(14.26,K(**low)),(14.38,K(**{**low,'ears':-.15}),'out'),(14.49,K(**{**low,'ears':-.15})),(14.64,K(**cur)),(15.24,K(**cur)),(15.32,K(**wow),'hit'),(15.72,K(**wow)),(15.775,K(**{**wow,'front':.94,'ears':.45})),(15.84,up_,'line'),(15.865,up_,'line'),(15.905,hit,'line'),(15.925,hit),(15.985,legs),(16.07,sits),(16.13,add(sits,dict(tail=-.06))),(16.235,glad),(16.40,add(glad,dict(tail=-.12))))
         u=min(max((T-15.79)/.10,0),1);at=mix(mix(W(.060,0,-.29),W(.165,0,-.190),ss(14.12,14.34,T)),W(.196,0,-.080),u);at[1]=w.y(at[0],at[2]);sit=A(at);at=at+A([.030*4*u*(1-u),.034*4*u*(1-u)+.012*math.sin(math.pi*min(max((T-15.92)/.10,0),1)),0]);yaw=.10-.28*u;own=ss(15.80,15.895,T)
-        H=keys(T,(14.10,W(.040,.070,-.36)),(14.26,W(.095,.100,-.29)),(14.38,W(.122,.158,-.27),'out'),(14.49,W(.124,.156,-.27)),(14.55,W(.190,.185,-.200)),(14.645,W(.250,.208,-.050)),(14.90,W(.246,.204,-.038)),(15.05,W(.240,.200,-.025)),(15.22,W(.240,.200,-.025)),(15.315,W(.258,.206,.0),'hit'),(15.62,W(.256,.205,.002)),(15.672,W(.245,.204,.004),'hit'),(15.77,W(.245,.202,.002)),(15.835,W(.262,.252,-.050),'line'),(15.87,W(.240,.255,-.080),'line'))
+        H=keys(T,(14.10,W(.040,.070,-.36)),(14.26,W(.095,.100,-.29)),(14.38,W(.122,.158,-.27),'out'),(14.49,W(.124,.156,-.27)),(14.55,W(.190,.185,-.200)),(14.645,W(.250,.208,-.050)),(14.90,W(.246,.204,-.038)),(15.05,W(.240,.200,-.025)),(15.22,W(.240,.200,-.025)),(15.315,W(.268,.206,.0),'hit'),(15.61,W(.273,.205,.0)),(15.672,W(.267,.204,.002),'hit'),(15.77,W(.267,.202,.002)),(15.835,W(.270,.252,-.050),'line'),(15.87,W(.240,.255,-.080),'line'))
         face=keys(T,(14.26,(-.10,.50,0.)),(14.49,(-.10,.20,0.)),(14.64,(-.62,.02,-.03)),(14.76,(-.62,.02,-.03)),(14.98,(-.66,.04,-.20)),(15.22,(-.66,.04,-.20)),(15.315,(-.80,-.05,.0),'hit'),(15.75,(-.80,-.04,.0)),(15.87,(-.50,-.06,.10),'line'),(15.98,(-.42,-.16,.13)),(16.12,(-.52,-.03,.12)),(16.30,(-.66,.02,.17)))
         H=A(H);H[1]+=.0025*settle(T,14.82,1.,5.,.1)+.0025*settle(T,14.97,1.,5.,.1);L['gaze']=keys(T,(14.49,(-.2,.5)),(14.64,(-.75,.05)),(15.31,(-.60,.05)),(15.80,(-.60,.05)))*(1-own)+L['gaze']*own
-        L=FX.living(L,T,.5,seed=1.,blink=False);L['open']=L['open']*(1-.93*max(math.exp(-((T-t)/.045)**2) for t in(14.88,15.467)));return puppet(m,at,yaw,L,H,face,s.tell,own)
+        L=FX.living(L,T,.5,seed=1.,blink=False);L['open']=L['open']*(1-.93*math.exp(-((T-14.88)/.045)**2)-float(np.interp(T*30,[461,462,463,464,465,466,467],[0,.18,.66,.94,.64,.18,0])))          # the second blink: half shut, shut, half shut
+        return puppet(m,at,yaw,L,H,face,s.tell,own)
     tell=None
     # ---- the bird
     def birdie(s,T):
         """three hops: in from the left, beside him, and one ear to the shoulder: what is he doing there? it dips in the limp of the song. at the fright it is off at once, up and away to the left"""
-        w=s.w;a,b,c,d=on(w,SX-.86,SZ+.10),on(w,SX-.56,SZ+.12),on(w,*s.BIRD),on(w,SX-1.0,SZ+.12)
+        w=s.w;a,b,c,d=on(w,SX-.86,SZ+.10),on(w,SX-.58,SZ+.12),on(w,*s.BIRD),on(w,SX-1.0,SZ+.12)
         h=Q.hop(T,15.876,c,d,dur=.24,high=.30,yaw=(1.15,-1.0),ready=.04) if T>15.6 else Q.hop(T,13.38,b,c,yaw=(1.57,1.15)) if T>13.30 else Q.hop(T,13.03,a,b,yaw=1.57)
         v=Q.quick(T,(-9e9,A([.0,0.,0.])),(13.850,A([.35,.05,.72])),(14.44,A([.55,-.05,-.40])),(14.70,A([.62,-.18,.05])),(15.02,A([.45,-.12,.40])),(15.35,A([.65,-.10,-.15])),d=.11 if T>14. else .060);j=max(ss(t-.070,t,T)*(1-ss(t+.015,t+.095,T)) for t in(13.97,14.16,14.32));dip=dict(crouch=.72*j,lean=.10*j,flick=.35*j,nod=-.10*j);fr=ss(15.825,15.872,T);k=ss(15.862,15.915,T)
-        g=Q.fidget(T,2.,.35,look=.3,home=0.);return w.bird.pose(ground=w.y,**Q.mixed(h,g,dip,dict(turn=v[0],nod=v[1],tilt=v[2],stretch=.5*ss(14.55,14.66,T)*(1-fr)+.9*fr*(1-k),thin=.7*fr*(1-k),wings=.25*fr+.65*k,flap=.5*k*math.sin(2*math.pi*9*(T-15.93)),fan=.6*k,wide=.6*ss(14.6,14.7,T))))
+        g=Q.fidget(T,2.,.35,look=.3,home=0.);return w.bird.pose(ground=w.y,**Q.mixed(h,g,dip,dict(turn=v[0],nod=v[1],tilt=v[2],crouch=.26*ss(14.32,14.48,T)*(1-fr),lean=.10*ss(14.50,14.66,T)*(1-fr),stretch=.9*fr*(1-k),thin=.7*fr*(1-k),wings=.25*fr+.65*k,flap=.5*k*math.sin(2*math.pi*9*(T-15.93)),fan=.6*k,wide=.6*ss(14.6,14.7,T))))
     def corners(s,T):
         """the moss and the red cap feel the thud too"""
         w=s.w;r=settle(T,s.THUD+.01,1.,5.5,.13);return [w.things.cushion(on(w,*PERCH,-.006),.4,size=.80,squash=1-.07*r),w.things.cap(on(w,*TOAD,.03),R=rot(.3,.045*r,.03*r),size=1.)]
@@ -238,4 +240,4 @@ class Blade(Clearing):
         return home(w,T)
 ALL=[Slide,Blade]
 BLOW=[(13.17,.012,2.5),(15.94,.022,4.)]
-SOFT=[(9.85,10.72,.25),(15.86,15.94,.20)]
+SOFT=[(9.85,9.87,.10),(9.92,10.29,.10),(10.36,10.45,.10),(15.86,15.94,.10)]          # not where his eyes jump further than they are wide (9.90, 10.30, 10.33): there one would see a second pair
