@@ -16,7 +16,7 @@ exports.patched=()=>{const f=exports.findGame(),o=path.join(os.tmpdir(),'drive-s
   /* no stars in front of the moon */
   r("*smoothstep(.05,.36,d.y)*uStars;","*smoothstep(.05,.36,d.y)*uStars*smoothstep(uSunSize*1.34,uSunSize*1.36,length(d-uSunDir));");
   /* a mirrored bank goes on to the left and right edge of the picture; the game lets it fade there, which looks like glass laid too short */
-  r("vec2 e=smoothstep(0.0,.08,puv)*smoothstep(1.0,.92,puv);","vec2 e=smoothstep(vec2(0.),vec2(.01,.08),puv)*smoothstep(vec2(1.),vec2(.99,.92),puv);");
+  r("vec2 e=smoothstep(0.0,.08,puv)*smoothstep(1.0,.92,puv);","vec2 e=smoothstep(vec2(0.),vec2(.002,.08),puv)*smoothstep(vec2(1.),vec2(.998,.92),puv);");
   /* reflections in finer steps than a game can afford: without this a mirrored truck is made of dots */
   r("for(int i=0;i<56;i++){if(i>=uSteps)break;","for(int i=0;i<150;i++){if(i>=uSteps)break;");
   r("dt=max(.2,t*(flat_?(uSteps>40?.13:.24):uSteps>40?.105:.16));","dt=max(.2,t*(uSteps>100?.045:flat_?(uSteps>40?.13:.24):uSteps>40?.105:.16));");

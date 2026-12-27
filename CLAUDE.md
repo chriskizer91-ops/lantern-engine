@@ -133,6 +133,16 @@ Christopher wants these "absolutely beautiful scenic and Serene": no jumps, no h
 - Night into day needs a long melt (2.9 s); 1.1 s feels like a hit.
 - To redo a scene, delete its pictures in `pictures` and in `tails`.
 
+**Close scenes are what they love most** ("very high detailed shots of the SUV doing SUV things which is what the game is about"): lens .5 to 2 m over the ground, 3 to 7 m away, wheel, spring and water or sand at work, slow (`warp` .4 to .6), and a wide quiet landscape behind. Put one between every two or three big views. Six to copy from in `high_country.js`: `creek` and `wade` (bow wave, spray), `black` and `grip` (water running off, a wheel climbing or dropping while the body stays level), `rise` (out of the lake), `bite` (sand off the tread).
+
+- `mirror:1` in a shot gives the truer mirror: sun, mountains, dunes and spray stand upside down in the water, wheel arches are dark. The game itself only mirrors what is near. Use it wherever still water fills the picture (not where silver water should stand out against a golden dune, as in `rise`). Its code stands before `creek`, with `crest` (foam on the bow wave), `inside` (a small lamp in the wheel arch) and `slide` (the lens gives way slowly).
+- The ground keeps real tracks only within about 819 m of the middle of the map (x and z). Further out the wheels leave nothing.
+- `init` in a shot may dig a rut or wipe moss from the ground before the truck comes (`grip`, `rise`). It stays for the rest of that worker's set.
+- Judge stills at full size. Fine stripes in water, woven dots in mirrors and trembling ripples do not show on a sheet. Trembling shows only in a run of pictures: draw 16 in a row.
+- Stripes in calm water come from three places: lapping rows by the shore, sand ripples on the lake bed (two separate painters, 17 cm apart), and the mirror's search. `patches.json` calms all of them; the ripples only under the big lake at (470,-265). To see which it is, draw once without water (`hcWaterDraw=()=>{}`) and measure the distance between the stripes.
+- Patches are put in when a set or a worker opens. After changing `patches.json`, open a new set.
+- A long drawing: three workers draw about 7 pictures a minute, the whole film takes most of a day. `eye.txt` belongs to `pictures`: throw both away or neither. To stop `render.js`, end node first (`kill -9`), then its browsers, or it opens new ones.
+
 Learned the hard way:
 
 - `K.rehearse(shot)` drives a shot without painting and reports crashes, trucks through the ground, a hidden or tiny truck. All 75 shots take 11 seconds. Always do it first.

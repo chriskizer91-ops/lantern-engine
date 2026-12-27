@@ -103,5 +103,45 @@
   "name": "mirror: no nick north of a ring",
   "old": "vec2 uv=vT;vec4 nr=texture(uNrm,uv);",
   "new": "vec2 uv=vT;vec4 nr=texture(uNrm,uv);\n  if(evOn()){ivec2 nz=textureSize(uNrm,0);vec2 np=uv*vec2(nz)-.5,nf=fract(np);ivec2 nk=ivec2(floor(np));vec3 nm=vec3(0.);\n    for(int i=0;i<4;i++){ivec2 no=ivec2(i&1,i>>1);vec4 nt=texelFetch(uNrm,clamp(nk+no,ivec2(0),nz-1),0);if(nt.w>0.)nm+=octDec(nt.xy)*(no.x>0?nf.x:1.-nf.x)*(no.y>0?nf.y:1.-nf.y);}\n    if(dot(nm,nm)>1e-4)nr.xy=octEnc(nm);}"
+ },
+ {
+  "name": "calm: no even rows of lapping waves by the shore",
+  "old": "float run=lake*(1.-smoothstep(.07,.39,dep));",
+  "new": "float run=lake*(1.-smoothstep(.07,.39,dep))*(1.-smoothstep(.0,.5,uCalm));"
+ },
+ {
+  "name": "mirror: the search does not stumble over the water itself, and looks a little behind what it meets (no woven dots, no bright rims)",
+  "old": "th=flat_?max(.3,dt*1.15):max(.25,t*.06);\n    if(rz>sz+.02&&rz-sz<th){",
+  "new": "th=flat_?max(uSteps>80?.4+.05*length(P-uCam):.3,dt*1.15):max(.25,t*.06);\n    if(rz>sz+.02&&rz-sz<th&&(uSteps<=80||!flat_||X.y-P.y>.02+.0009*length(P-uCam))){"
+ },
+ {
+  "name": "mirror: a low bank far away is mirrored whole",
+  "old": "if(N.y>.9&&abs(Xh.y-P.y)<.12+.012*length(P-uCam)&&",
+  "new": "if(N.y>.9&&(uSteps<=80||!flat_)&&abs(Xh.y-P.y)<.12+.012*length(P-uCam)&&"
+ },
+ {
+  "name": "lake bed 1: no neat sand ridges under the big lake (they read as blinds)",
+  "old": "vec3 hcRip(vec3 sd,vec2 wp,float ny,inout vec2 rg){",
+  "new": "float hcLk(vec2 wp){vec2 q=wp-vec2(819.2+470.,819.2-265.);q=vec2(q.x*.913-q.y*.408,q.x*.408+q.y*.913);return smoothstep(1.12,1.3,length(q/vec2(235.,135.)));}\nfloat hcLkG=1.;\nvec3 hcRip(vec3 sd,vec2 wp,float ny,inout vec2 rg){"
+ },
+ {
+  "name": "lake bed 2: the small ones",
+  "old": "float str=(.3+1.*vn(wp*.19+vec2(7.3,2.1)))*smoothstep(.80,.9,ny)*f1;rg=",
+  "new": "float str=(.3+1.*vn(wp*.19+vec2(7.3,2.1)))*smoothstep(.80,.9,ny)*f1*hcLkG;rg="
+ },
+ {
+  "name": "lake bed 3: the big ones",
+  "old": "vec2 q=hcRidge(wp,cr)*smoothstep(.72,.9,ny);rg+=q;",
+  "new": "vec2 q=hcRidge(wp,cr)*smoothstep(.72,.9,ny)*hcLkG;cr*=hcLkG;rg+=q;"
+ },
+ {
+  "name": "lake bed 4: where the smooth bed lies, the same for every sand painter",
+  "old": "vec2 mlUV=(vP.xz-uMLo.xy)*uMLo.z,mlW=fract((vP.xz-uMLo.xy)*uMLw.z);vec2 rcT=",
+  "new": "hcLkG=hcLk(vP.xz-uMLo.xy);vec2 mlUV=(vP.xz-uMLo.xy)*uMLo.z,mlW=fract((vP.xz-uMLo.xy)*uMLw.z);vec2 rcT="
+ },
+ {
+  "name": "lake bed 5: the ripples of the white sand (a painter of its own)",
+  "old": "float str=(.3+1.*vn(wp*.19+vec2(7.3,2.1)))*smoothstep(.83,.9,N.y)*f1;",
+  "new": "float str=(.3+1.*vn(wp*.19+vec2(7.3,2.1)))*smoothstep(.83,.9,N.y)*f1*hcLkG;"
  }
 ]
