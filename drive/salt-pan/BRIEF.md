@@ -78,7 +78,7 @@ Today there are three fixed lights (`TOD.day`, `TOD.golden`, `TOD.night`, copied
 | Picture | Top of the sky | Half way up | Low sky | Water near the lens | Blue glow |
 |---|---|---|---|---|---|
 | `dawn-1-first-violet` | `#212563` | `#584e9b` | `#8d7cb3` | `#342d60` |  |
-| `dawn-2-rose` | `#322f70` | `#594c95` | `#6d5f94` | `#2c2855` |  |
+| `dawn-2-rose` | `#383065` | `#564675` | `#6b536f` | `#342641` |  |
 | `day-1-sunrise` | `#92627f` | `#a66c87` | `#c27783` | `#694159` |  |
 | `day-2-palm-road` | `#465878` | `#6f7f97` | `#96a1a5` | `#b0a79d` |  |
 | `day-3-wheel-deep` | `#667890` | `#7286a2` | `#aeb3b7` | `#2facca` |  |
