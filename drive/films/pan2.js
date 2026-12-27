@@ -175,7 +175,7 @@ shot('sleep',t(52),t(54),{look:glass(st(PI/2+.42)),pre:1.2,trail:0,set:()=>palms
 /* the drone looks down: a truck in the sky */
 shot('space',t(54),109.30,{trail:{life:6,k:.9},look:top(st(PI/2+.4,{flood:{ripple:.06,swell:.2,spray:.3}}),14),trucks:()=>[{path:go(-5,Z+1,.25,3.0),spin:0}],each:(K,s,T)=>{K.lampK=.25;},cam:(K,T,s)=>Object.assign(down(-1+.6*s,17+3.2*s,Z,.25+.10*s),{fov:.86})});
 const LT=[109.34,109.66,109.84,110.15];
-shot('five lamps',109.30,t(56),{trail:0,set:()=>palms({box:[-60,60,Z-110,Z-78],n:24,seed:72}),look:to(PI/2+.12,{film:{glare:1}}),pre:1,trucks:()=>[0,1,2,3,4].map(i=>{const a=PI/2+(i-2)*.42;return {path:still(cos(a)*22,Z+sin(a)*22-44),face:-PI/2+(i-2)*.25,lift:pump([110.15-109.30],.6)};}),each:(K,s,T)=>{K.lampK=.3;const on=[LT[3],LT[1],LT[0],LT[2],LT[3]];[GAME.car,...K.list].forEach((c,i)=>{c.lampK=.28*ss(on[i]-.04,on[i]+.02,T);});},cam:(K,T,s)=>({eye:[-1.6+.6*s,.9,Z-5-1.2*s],at:[-.6,3.4+.4*s,Z-24],fov:.78})});
+shot('five lamps',109.30,t(56),{trail:0,set:()=>palms({box:[-60,60,Z-110,Z-78],n:24,seed:72}),look:to(PI/2+.12,{film:{glare:1}}),pre:1,trucks:()=>[0,1,2,3,4].map(i=>{const a=PI/2+(i-2)*.42;return {path:still(cos(a)*22,Z+sin(a)*22-44),face:-PI/2+(i-2)*.25,lift:pump([110.15-109.30],.2)};}),each:(K,s,T)=>{K.lampK=.3;const on=[LT[3],LT[1],LT[0],LT[2],LT[3]];[GAME.car,...K.list].forEach((c,i)=>{c.lampK=.28*ss(on[i]-.04,on[i]+.02,T);});},cam:(K,T,s)=>({eye:[-1.6+.6*s,.9,Z-5-1.2*s],at:[-.6,3.4+.4*s,Z-24],fov:.78})});
 
 /* ==== 1:50  everything at once. A storm far off, five flares, five trucks ==== */
 const FIVE=()=>[0,1,2,3,4].forEach(i=>{const a=.63+i*2*PI/5;flare(cos(a)*14,Z+sin(a)*14);});
@@ -229,7 +229,7 @@ shot('eight2',156.55,t(80),{key:G13,look:top(st(PI/2),6),trail:{life:7,k:1.4},tr
 shot('whole',t(80),t(82),{key:t(74),look:st(PI/2,{flood:{mirror:3}}),trail:0,set:()=>{art(undefined,{k:1.5});palms({box:[-300,300,Z-460,Z-300],n:60,seed:91});},trucks:()=>runs(),each:K=>{},cam:(K,T,s)=>{const q=s-6*BAR,a=PI/2+.10*q;return {eye:[cos(a)*330,96+26*s5(q/4),Z+sin(a)*330],at:[0,12,Z-20],fov:.80,free:true};}});
 
 /* ==== 2:41  the first light. The last drops ==== */
-shot('rest',t(82),t(84),{look:glass(bl(PI/2+.25)),pre:1.2,trail:0,trucks:()=>PARK.map(([x,z,f],i)=>({path:still(x*.8+2,Z+z*.55),face:f-PI/2+.5,dark:i>0})),set:()=>{palms({box:[-30,-12,Z-48,Z-22],n:6,seed:12});palms({box:[16,44,Z-60,Z-36],n:7,seed:15});},each:(K,s,T)=>{K.sky.mix('blue','dawn',.6*s5(s/4.2));K.lampK=.4*(1-ss(1.4,3.2,s));K.drips&&K.drips({car:0,k:1.4,at:t(82)-.6});},cam:(K,T,s)=>({eye:[-6.5+.5*s,.8+.05*s,Z-3],at:[0,1.9,Z-16],fov:.74})});
+shot('rest',t(82),t(84),{look:glass(bl(PI/2+.25)),pre:1.2,trail:0,trucks:()=>PARK.map(([x,z,f],i)=>({path:still(x*.8+2,Z+z*.55),face:f-PI/2+.5,dark:i>0})),set:()=>{palms({box:[-30,-12,Z-48,Z-22],n:6,seed:12});palms({box:[16,44,Z-60,Z-36],n:7,seed:15});},each:(K,s,T)=>{K.sky.mix('blue','dawn',.6*s5(s/4.2));K.lampK=.035*(1-ss(1.4,3.2,s));K.drips&&K.drips({car:0,k:1.4,at:t(82)-.6});},cam:(K,T,s)=>({eye:[-6.5+.5*s,.8+.05*s,Z-3],at:[0,1.9,Z-16],fov:.74})});
 shot('end',t(84),K.END,{near:.012,pre:.8,trail:0,look:glass(da(PI/2+.18)),trucks:()=>[{path:still(1.4,Z-4.6),face:PI-.5,dark:true}],set:()=>dropsAt([t(84)-.2,K.END-1],i=>[[-.10,-.62],[.16,-.80],[.02,-1.05],[-.24,-.92],[.28,-.60],[.10,-.70]][i%6].map((v,j)=>v+(j?Z:0))),
   each:(K,s,T)=>{lens([0,W0,Z-.8],mix(7,5,ss(0,4,s)));},cam:(K,T,s)=>({eye:[-.10+.022*s,.115+.012*s,Z+.03*s],at:[.02+.02*s,-.09+.02*s,Z-1.05],fov:.60,free:true})});
 
