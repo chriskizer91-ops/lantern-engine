@@ -26,7 +26,9 @@ class Folk:
         V=[]
         for i,me in enumerate(J['meshes']):
             if me['name'] not in parts: continue
-            p=me['primitives'][0]; a=p['attributes']; P,Nn,U,Jn,W=[acc(a[q]).astype(float) for q in('POSITION','NORMAL','TEXCOORD_0','JOINTS_0','WEIGHTS_0')]; F=acc(p['indices']).reshape(-1,3).astype(np.int64); W=W/np.maximum(W.sum(1,keepdims=True),1e-9); V.append((me['name'],)+s._rounder(P,unit(Nn),U,Jn.astype(int),W,F))
+            p=me['primitives'][0]; a=p['attributes']; P,Nn,U,Jn,W=[acc(a[q]).astype(float) for q in('POSITION','NORMAL','TEXCOORD_0','JOINTS_0','WEIGHTS_0')]; F=acc(p['indices']).reshape(-1,3).astype(np.int64); W=W/np.maximum(W.sum(1,keepdims=True),1e-9)
+            if name=='hilde' and 'face' in me['name']: P[:,2]+=(.013*np.exp(-((P[:,1]-1.3215)/.0045)**2)+.007*np.exp(-((P[:,1]-1.314)/.0045)**2))*np.exp(-(P[:,0]/.024)**2)   # under her nose: a slope, not a shelf that throws a moustache
+            V.append((me['name'],)+s._rounder(P,unit(Nn),U,Jn.astype(int),W,F))
         n=0; out=[[] for _ in range(6)]; s.facev=None; mats=[]
         for nm,P,Nn,U,Jn,W,F in V:
             fc='face' in nm

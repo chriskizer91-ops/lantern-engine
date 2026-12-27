@@ -99,8 +99,8 @@ def nz(u,v):
     global _N
     if _N is None: r=np.random.default_rng(4); f=np.fft.fft2(r.normal(0,1,(512,512))); q=np.hypot(*np.meshgrid(np.fft.fftfreq(512)*512,np.fft.fftfreq(512)*512)); _N=np.real(np.fft.ifft2(f*np.where((q>1.5)&(q<26),1/np.maximum(q,1)**1.7,0))).astype(np.float32); _N/=_N.std()
     return cv2.remap(_N,((u%1)*511).astype(np.float32),((v%1)*511).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
-def flame(img,c,z,p,size,t,col=((1.,.30,.05),(1.,.62,.20),(1.,.92,.70)),power=2.4,seed=0,focus=3.,ap=.01,sway=1.):
-    """one living flame standing on p. size: its height in metres. col: rim, body, heart"""
+def flame(img,c,z,p,size,t,col=((1.,.30,.05),(1.,.62,.20),(1.,.92,.70)),power=2.4,seed=0,focus=3.,ap=.01,sway=1.,foot=.35):
+    """one living flame standing on p. size: its height in metres. foot: how bright it is where it stands. col: rim, body, heart"""
     H,W=z.shape; x,y,d=project(c,np.asarray(p,float)[None],W,H); x,y,d=float(x[0]),float(y[0]),float(d[0])
     if d<.08: return
     h=size/d*H/2/c[12]; b=min(abs(coc(d,focus,ap,H)),.016*W)
@@ -110,7 +110,7 @@ def flame(img,c,z,p,size,t,col=((1.,.30,.05),(1.,.62,.20),(1.,.92,.70)),power=2.
     k=max(1,int(160/max(h,1))) if h<60 else 1; k=min(k,4); Y,X=np.mgrid[y0:y1:1/k,x0:x1:1/k].astype(np.float32); u=(X-x)/h; v=(y-Y)/h   # v: 0 at the wick, 1 at the tip
     up=np.clip(v,0,1.4); u=u+sway*(nz(v*.22-t*.55+seed*.37,np.full_like(v,.13+seed*.71))*.030*up**1.4+.020*math.sin(t*5.1+seed)*up*up); u=u+nz(u*.5+seed*.3,v*.45-t*.9)*.010*up
     ht=1.+.10*math.sin(t*7.3+seed*2)+.06*math.sin(t*12.7+seed); vv=np.clip((v+.10)/(ht+.10),0,1); w=.205*np.clip(vv/.24,0,1)**.55*(1-vv)**.72*(1+.35*(1-vv))+1e-4; q=np.abs(u)/w; ins=(v>-.10)&(v<ht); body=np.clip(1-q,0,1)*ins; rim=ss(0,.35,body); heart=ss(.30,.85,body)*ss(.95,.25,vv); base=ss(.02,.22,vv)
-    a=(np.array(col[0],np.float32)*(rim*.55)[...,None]+np.array(col[1],np.float32)*(ss(.10,.65,body)*.9)[...,None]+np.array(col[2],np.float32)*(heart*1.3)[...,None])*(.35+.65*base)[...,None]*power
+    a=(np.array(col[0],np.float32)*(rim*.55)[...,None]+np.array(col[1],np.float32)*(ss(.10,.65,body)*.9)[...,None]+np.array(col[2],np.float32)*(heart*1.3)[...,None])*(foot+(1-foot)*(base if foot else ss(.06,.42,vv)))[...,None]*power
     if k>1: a=cv2.resize(a,(x1-x0,y1-y0),interpolation=cv2.INTER_AREA)
     if b>1.: a=cv2.filter2D(a,-1,disc(b),borderType=cv2.BORDER_CONSTANT)
     a=a[:y1-y0,:x1-x0]; zz=z[Y0:Y1,X0:X1]; vis=cv2.GaussianBlur(np.clip((zz-d)/.04+1,0,1).astype(np.float32),(0,0),.8)[...,None]; img[Y0:Y1,X0:X1]+=(a[Y0-y0:Y1-y0,X0-x0:X1-x0]*vis).astype(np.float32)

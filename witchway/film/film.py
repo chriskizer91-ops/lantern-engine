@@ -73,7 +73,7 @@ class Film:
     def flames(s,t,near=30.):
         for i,(p,z,k) in enumerate(s.T.flames):
             if k=='candle': s.fx.append(lambda img,c,zz,fo,ap,p=p,i=i: K.flame(img,c,zz,p,.075,t,power=2.2,seed=i,focus=fo,ap=ap,sway=.7))
-        for i,(dx,h,dz) in enumerate(((0,.62,0),(.20,.46,.06),(-.22,.50,.05),(.09,.38,.12),(-.10,.34,.14))): s.fx.append(lambda img,c,zz,fo,ap,q=np.array([-4.60+dx,1.04+dz*.4,-8.40+dz]),h=h,i=i: K.flame(img,c,zz,q,h*(1+.12*math.sin(t*3+i*2)),t*1.25,((.95,.18,.02),(1.,.42,.08),(1.,.80,.42)),power=1.3,seed=10+i,focus=fo,ap=ap,sway=1.8))
+        for i,(dx,h,dz) in enumerate(((0,.62,0),(.20,.46,.06),(-.22,.50,.05),(.09,.38,.12),(-.10,.34,.14))): s.fx.append(lambda img,c,zz,fo,ap,q=np.array([-4.60+dx,.96+dz*.4,-8.40+dz]),h=h,i=i: K.flame(img,c,zz,q,h*(1+.12*math.sin(t*3+i*2)),t*1.25,((.95,.18,.02),(1.,.42,.08),(1.,.80,.42)),power=1.3,foot=0,seed=10+i,focus=fo,ap=ap,sway=1.8))
     # ---- the film
     def shot(s,n,t,q):
         """n: which shot, t: seconds since the cut, q 0..1. -> eye, target, field of view, sharp at (a place or metres), softness"""
