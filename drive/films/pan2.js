@@ -68,7 +68,7 @@ const W0=-.06;
 /* ==== 0:00  a steel drum, alone. Every note is a drop that falls from the truck into still water ==== */
 const dropsAt=(list,spot)=>put((K,s,T)=>NOTES().forEach(([d,k],i)=>{if(d<list[0]||d>list[1])return;const p=spot(i),sd=K.clock(K.shot,d);if(s>=sd)K.floodHit(p[0],p[1],.006+.010*k,sd);K.drop&&K.drop({p:[p[0],p[1]],at:sd,r:.0045+.002*k});}));
 shot('drops',0,t(2),{near:.012,pre:.8,look:glass(du(PI/2+.18)),grime:0,trucks:()=>[{path:still(1.4,Z-4.6),face:PI-.5,dark:true}],set:()=>dropsAt([.2,t(2)],i=>[[-.10,-.62],[.16,-.80],[.02,-1.05],[-.24,-.92],[.28,-.60],[.10,-.70]][i%6].map((v,j)=>v+(j?Z:0))),
-  each:(K,s,T)=>{K.expo=ss(0,.45,T);lens([0,W0,Z-.8],16);},cam:(K,T,s)=>({eye:[-.10+.030*s,.115+.006*s,Z],at:[.02+.02*s,-.09,Z-1.05],fov:.60,free:true})});
+  each:(K,s,T)=>{K.expo=ss(0,.45,T);lens([0,W0,Z-.8],7);},cam:(K,T,s)=>({eye:[-.10+.030*s,.115+.006*s,Z],at:[.02+.02*s,-.09,Z-1.05],fov:.60,free:true})});
 shot('bumper',t(2),t(3),{near:.02,pre:.8,look:glass(du(PI/2-.12)),grime:0,trucks:()=>[{path:still(1.9,Z-1.6),face:PI-.05,dark:true}],set:()=>dropsAt([t(2)-.3,t(3)],i=>[-.52+.16*(i%3),Z-1.55+.22*((i*2)%3)]),
   each:(K,s,T)=>{lens([-.45,.1,Z-1.6],11);},cam:(K,T,s)=>({eye:[-1.75+.05*s,.36,Z+.62-.04*s],at:[.1,.42,Z-1.7],fov:.62,free:true})});
 shot('name',t(3),t(4),{look:glass(du(PI/2+.10)),grime:0,set:()=>{palms({box:[-34,-15,Z-74,Z-48],n:7,seed:3});palms({box:[21,40,Z-90,Z-56],n:6,seed:8});},trucks:()=>[{path:still(-7.5,Z-64),face:.0,dark:true}],each:K=>{},cam:(K,T,s)=>({eye:[-.5+.25*s,1.0+.12*s,Z],at:[2.0,6.4,Z-64],fov:.40})});
@@ -231,7 +231,7 @@ shot('whole',t(80),t(82),{key:t(74),look:st(PI/2,{flood:{mirror:3}}),trail:0,set
 /* ==== 2:41  the first light. The last drops ==== */
 shot('rest',t(82),t(84),{look:glass(bl(PI/2+.25)),pre:1.2,trail:0,trucks:()=>PARK.map(([x,z,f],i)=>({path:still(x*.8+2,Z+z*.55),face:f-PI/2+.5,dark:i>0})),set:()=>{palms({box:[-30,-12,Z-48,Z-22],n:6,seed:12});palms({box:[16,44,Z-60,Z-36],n:7,seed:15});},each:(K,s,T)=>{K.sky.mix('blue','dawn',.6*s5(s/4.2));K.lampK=.4*(1-ss(1.4,3.2,s));K.drips&&K.drips({car:0,k:1.4,at:t(82)-.6});},cam:(K,T,s)=>({eye:[-6.5+.5*s,.8+.05*s,Z-3],at:[0,1.9,Z-16],fov:.74})});
 shot('end',t(84),K.END,{near:.012,pre:.8,trail:0,look:glass(da(PI/2+.18)),trucks:()=>[{path:still(1.4,Z-4.6),face:PI-.5,dark:true}],set:()=>dropsAt([t(84)-.2,K.END-1],i=>[[-.10,-.62],[.16,-.80],[.02,-1.05],[-.24,-.92],[.28,-.60],[.10,-.70]][i%6].map((v,j)=>v+(j?Z:0))),
-  each:(K,s,T)=>{lens([0,W0,Z-.8],mix(16,10,ss(0,4,s)));},cam:(K,T,s)=>({eye:[-.10+.022*s,.115+.012*s,Z+.03*s],at:[.02+.02*s,-.09+.02*s,Z-1.05],fov:.60,free:true})});
+  each:(K,s,T)=>{lens([0,W0,Z-.8],mix(7,5,ss(0,4,s)));},cam:(K,T,s)=>({eye:[-.10+.022*s,.115+.012*s,Z+.03*s],at:[.02+.02*s,-.09+.02*s,Z-1.05],fov:.60,free:true})});
 
 /* what the last step writes over the pictures, and where the black bars close in */
 K.WORDS={name:'PAN 2',end:K.END,title:{text:'PAN 2',a:t(3,.4),b:t(4)-.50,out:t(4)+.03,y:.30},credit:{text:'NOIZY STUDIO PRODUCTIONS',a:168.4,b:171.6,y:.24},fade:[K.END-1.3,K.END-.12],mix:[],silences:[[68.28,E1],[139.6,G11]],bar:.115};

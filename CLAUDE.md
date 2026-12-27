@@ -76,13 +76,13 @@ In `blender/` (needs `pip install bpy pyoidn OpenEXR`): copy `sK.py`, build with
 
 ## Driving films (`drive/`)
 
-Same listener, different painter: Christopher's driving game (the `Hollow-Creek-` repo, version 11) runs without a screen as a film set, and the trucks do exactly what the choreography says. First film: `films/apesanteur.js` ("Apesanteur", dark French rap, 95 bpm, desert, storm). Second: `films/pan.js` ("Pan", steel drum and deep bass, 122 bpm: trucks play a steel pan the size of a valley, on flooded salt).
+Same listener, different painter: Christopher's driving game (the `Hollow-Creek-` repo, version 11) runs without a screen as a film set, and the trucks do exactly what the choreography says. First film: `films/apesanteur.js` ("Apesanteur", dark French rap, 95 bpm, desert, storm). Second: `films/pan.js` ("Pan", steel drum and deep bass, 122 bpm: trucks play a steel pan the size of a valley, on flooded salt). Third: `films/pan2.js` ("Pan 2", the same song as a night-time tropical drift: palms, mud and water, stars, road flares, no drum, no ramps, and neon blue tracks that light up on the drum at 1:11).
 
 Needs the `Hollow-Creek-` repo beside this one (or `HOLLOW_CREEK=` its folder), Playwright with Chromium, and `apt-get update; apt-get install -y libegl1 libgles2 libegl-mesa0 libgl1-mesa-dri` (Mesa draws about five times faster than Chrome's own software renderer; if one of the four is missing it is not used, and the log says "slow renderer"). The game itself is never changed: a patched copy goes to the temp folder.
 
 ```
 python3 lantern.py listen song.mp3
-python3 drive/sky/make.py                                                         # once per machine, before a film with painted skies: 5 skies, 67 MB each, ten minutes
+python3 drive/sky/make.py                                                         # once per machine, before a film with painted skies: about 70 MB each, two minutes a sky
 node drive/render.js apesanteur out/song/song.json out/apesanteur --workers 3     # pictures, 1920x864, 30 a second; carries on where it stopped
 python3 drive/finish.py out/apesanteur song.mp3 --phone                           # title, bars, sound, film.mp4 and a phone copy
 ```
@@ -97,11 +97,11 @@ python3 drive/finish.py out/apesanteur song.mp3 --phone                         
 | `render.js`, `finish.py` | Pictures, then the film |
 | `set.js` | Keeps a set open on a port, for trying things: opening takes a minute, a picture less than a second |
 | `models.js` | The model shop: meshes from code (`K.tube`, `K.lathe`, `K.join`…), materials (`K.mat`), things in the scene (`K.props`), lamps (`K.lamps`), ground of our own (`K.grounds`). Emptied and filled again for every picture |
-| `parts/*.js` | Things a film can switch on; each file begins with its own list of what it can do. `sky` five real skies (`look:{sky:'dusk',sunAz}`), `salt` the flooded plain and its mirror (`flood:1`), `pan` the steel drum, hand size and valley size, `light` halos, crystal towers, light on the water, trails, `isle` palms, rocks, the player, birds, `lens` film camera and depth of field (`film:1`, `K.lens`), `ramp` chrome ramps and whole jumps (`K.jump`). `*.patch.js` beside them change the game's own shaders |
+| `parts/*.js` | Things a film can switch on; each file begins with its own list of what it can do. `sky` five real skies (`look:{sky:'dusk',sunAz}`), `salt` the flooded plain and its mirror (`flood:1`), `pan` the steel drum, hand size and valley size, `light` halos, crystal towers, light on the water, trails, `isle` palms, rocks, the player, birds, `lens` film camera and depth of field (`film:1`, `K.lens`), `ramp` chrome ramps and whole jumps (`K.jump`), `race` drifts and duels said the way a stunt coordinator says them (`K.drive({at,yaw,V,turn})`, `K.after`), `spray` curtains, ropes, drops, clods and haze off the wheels (`flood:{spray,big,mist,dirt}`), `shore` palms, reeds, posts, road flares, torches, fog, `glass` water on the lens (`K.wetLens`), mud on trucks (`K.mudDirt`). Mud flat, tyre tracks and neon tracks are in `salt` (`flood:{mud}`, `K.tracks`). `*.patch.js` beside them change the game's own shaders |
 
 Learned the hard way:
 
-- `K.rehearse(shot)` drives a shot without painting and reports crashes, trucks through the ground, a hidden or tiny truck. All 75 shots take 11 seconds. Always do it first.
+- `K.rehearse(shot)` drives a shot without painting and reports crashes, trucks through the ground, a hidden or tiny truck. All shots of a film take 10 to 40 seconds. Always do it first.
 - The game's eye adapts to brightness. The picture maker starts it fresh at every cut. A lone still drawn on an open set carries over the brightness of the picture before, and lies.
 - Put landings on real drums: compare them with `hits` in `song.json`, not only with the beat grid.
 - Trucks coming at the lens need thin air (`fogDen` about .0004), or their own headlights turn the fog into a pale film over them.
@@ -124,6 +124,14 @@ Learned the hard way:
 - Run `tests/flash.py` on the full-size film too: a small rough one hides flicker.
 - Six reviewers with one skeptic each, on the finished pictures, found 26 real faults in a film that looked done. Worth it every time, before the last render.
 - A film that needs skies says so: `K.open=()=>K.sky.load([...])`. Every worker holds its own copy, about 2.5 GB each with all parts: three workers on 16 GB, no more.
+- **Night over wet mud:** headlights make flat beige pools on the ground. `K.lampK` .1 to .3, `film:{glare:1.4}` or less.
+- Night skies are placed by what is in them: `look.skyAt:{milky:yaw}` (or `moon`, `storm`). Look where the camera points, then put the Milky Way there.
+- Straight down at dusk is murky brown. A slanting view from above keeps the burning sky in the water. At night straight down works: the trucks drive among the stars.
+- `K.wetLens` runs on the stunt clock: never use it in or just before slow motion (a brown smear hangs over the picture), and keep its mud near 0 at night.
+- `K.flood.mist` above .5 with several trucks one behind the other turns into smog with a hard edge: .3 there.
+- A wave of light over a whole valley needs a short tail (`tail:5`), or it fills up and looks like a ball.
+- Rough things must not mirror sharp clouds: streaks of sunset on a flat bumper look like planks of wood (`lnEnv` in `lens.js` blurs them now).
+- `K.tracks` are emptied at every cut, `K.flood` is not.
 
 ## Tests
 
