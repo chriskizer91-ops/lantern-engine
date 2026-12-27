@@ -49,9 +49,15 @@ class Witch:
         k=(round(lid,2),round(look[0],2),round(look[1],2),round(smile,2),round(talk,2),round(brow,2))
         if k==s.last: return
         s.last=k; s.m.retex('face',paintface(*k[:1],(k[1],k[2]),*k[3:]))
-def paintface(lid=0.,look=(0.,0.),smile=.45,talk=0.,brow=0.,S=1040):
+def paintface(*a,S=1040,n=8):
+    """her face, painted in strips by several hands at once"""
+    global HANDS
+    if HANDS is None: from concurrent.futures import ThreadPoolExecutor; HANDS=ThreadPoolExecutor(4)
+    return np.vstack(list(HANDS.map(lambda i: paintstrip(*a,S=S,rows=(i*S//n,(i+1)*S//n)),range(n))))
+HANDS=None
+def paintstrip(lid=0.,look=(0.,0.),smile=.45,talk=0.,brow=0.,S=1040,rows=None):
     """eyes, brows, nose and mouth, drawn fresh at 20 dots for every dot of her drawing. Places and colours are read off the drawing"""
-    y,x=np.mgrid[0:S,0:S].astype(np.float32); x=(x+.5)*208/S; y=(y+.5)*208/S; px=208/S; C=np.zeros((S,S,3),np.float32); A=np.zeros((S,S),np.float32); H=lambda h: np.array([int(h[i:i+2],16) for i in(0,2,4)],np.float32)/255.
+    r0,r1=rows or (0,S); y,x=np.mgrid[r0:r1,0:S].astype(np.float32); x=(x+.5)*208/S; y=(y+.5)*208/S; px=208/S; C=np.zeros((r1-r0,S,3),np.float32); A=np.zeros((r1-r0,S),np.float32); H=lambda h: np.array([int(h[i:i+2],16) for i in(0,2,4)],np.float32)/255.
     def over(c,a): nonlocal C,A; a=np.clip(a,0,1); c=np.asarray(c,np.float32); na=a+A*(1-a); C[:]=np.where(na[...,None]>1e-4,(c*a[...,None]+C*(A*(1-a))[...,None])/np.maximum(na,1e-4)[...,None],C); A=na
     aa=lambda d,w=1.2: np.clip(.5-d/(px*w),0,1); soft=lambda d,w: 1-ss(-w,w,d)
     over(H('ef7d6a'),.30*np.exp(-(((x-47)/15)**2+((y-140)/8)**2))); over(H('ef7d6a'),.30*np.exp(-(((x-160)/11)**2+((y-140)/8)**2)))   # warm cheeks

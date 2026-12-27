@@ -8,7 +8,7 @@ def steps():
     """(film time, loudness, left..right) of every footfall, from the rig itself"""
     class Q: pass
     R=witch.record(film.TAKES); ids=witch.bones(); o=[]
-    for shot,name,off,g in((1,'boots',.10,.55),(2,'gate',0.,.42),(3,'west',0.,.30),(4,'pass',0.,.16),(11,'arrive',0.,.26),(16,'away',0.,.36)):
+    for shot,name,off,g in((1,'boots',.10,.62),(2,'gate',0.,.48),(3,'west',0.,.36),(4,'pass',0.,.20),(11,'arrive',0.,.32),(16,'away',0.,.42)):
         J=R[name][0].reshape(-1,79,3,4)
         for k,side in enumerate('LR'):
             y=J[:,ids['ft'+side],1,3]; p=J[:,ids['ft'+side],:,3]; lo=y.min(); v=np.r_[0,np.linalg.norm(np.diff(p[:,[0,2]],axis=0),axis=1)]*FPS
@@ -19,8 +19,8 @@ def steps():
     o=[q for q in sorted(o) if not q[0]>C[16]+2.5]; return [q for i,q in enumerate(o) if i==0 or q[0]-o[i-1][0]>.28]
 def cues():
     a=[(t,'step',g,p) for t,g,p in steps()]
-    a+=[(0.,'wind',.035,9.5),(0.,'crickets',.010,18.),(8.5,'wind',.020,18.),(24.,'crickets',.008,16.),(39.,'fire',.075,15.2),(53.8,'wind',.030,16.5),(54.,'crickets',.010,15.),
-        (39.04,'anvil',.16,None),(40.55,'anvil',.05,None),(24.9,'chime',.030,[1864.7,2349.3,2793.8]),(35.2,'chime',.045,[1396.9,1864.7,2349.3,2793.8]),(48.75,'chime',.050,[1174.7,1396.9,1864.7,2349.3,2793.8]),(62.5,'chime',.035,[932.3,1174.7,1396.9,1864.7])]
+    a+=[(0.,'wind',.11,9.5),(0.,'crickets',.034,18.),(8.5,'wind',.055,18.),(24.,'crickets',.030,16.),(39.,'fire',.21,15.2),(53.8,'wind',.085,16.5),(54.,'crickets',.032,15.),
+        (39.04,'anvil',.23,None),(40.55,'anvil',.08,None),(24.9,'chime',.060,[1864.7,2349.3,2793.8]),(35.2,'chime',.085,[1396.9,1864.7,2349.3,2793.8]),(48.75,'chime',.085,[1174.7,1396.9,1864.7,2349.3,2793.8]),(62.5,'chime',.060,[932.3,1174.7,1396.9,1864.7])]
     return a
 def run(*a): subprocess.run(['ffmpeg','-v','error','-y',*map(str,a)],check=True)
 if __name__=='__main__':

@@ -62,17 +62,18 @@ static void filt(const RTCFilterFunctionNArguments*a){if(!a->valid[0])return;Wor
     if(MODE==1&&(m.kind==GLASS||m.kind==GHOST||m.kind==WATER||m.kind==GLOW)){a->valid[0]=0;return;}
     if(m.cut>0&&m.map>=0){const uint32_t*q=&M.F[(size_t)h->primID*3];float u=h->u,v=h->v,k=1-u-v;const float*A=&M.U[q[0]*2],*B=&M.U[q[1]*2],*C=&M.U[q[2]*2];if(w->tx[m.map].alpha(A[0]*k+B[0]*u+C[0]*v,A[1]*k+B[1]*u+C[1]*v)<m.cut)a->valid[0]=0;}}
 extern "C"{
-World*moon_new(int threads){for(int i=0;i<256;i++){float x=i/255.f;LIN[i]=x<=.04045f?x/12.92f:powf((x+.055f)/1.055f,2.4f);}World*w=new World;w->dev=rtcNewDevice("");w->top=rtcNewScene(w->dev);rtcSetSceneFlags(w->top,RTC_SCENE_FLAG_DYNAMIC);w->T=threads>0?threads:max(1u,std::thread::hardware_concurrency());memset(&w->s,0,sizeof(Set));return w;}
+World*moon_new(int threads){for(int i=0;i<256;i++){float x=i/255.f;LIN[i]=x<=.04045f?x/12.92f:powf((x+.055f)/1.055f,2.4f);}World*w=new World;w->dev=rtcNewDevice("");w->top=rtcNewScene(w->dev);rtcSetSceneBuildQuality(w->top,RTC_BUILD_QUALITY_MEDIUM);w->T=threads>0?threads:max(1u,std::thread::hardware_concurrency());memset(&w->s,0,sizeof(Set));return w;}
 int moon_setsize(){return sizeof(Set);}
 void moon_set(World*w,const Set*s){w->s=*s;}
 int moon_tex(World*w,int W,int H,const uint8_t*p,int wrap){w->tx.emplace_back();w->tx.back().make(W,H,p,wrap);return w->tx.size()-1;}
 void moon_retex(World*w,int k,int W,int H,const uint8_t*p,int wrap){w->tx[k].make(W,H,p,wrap);}
 void moon_mats(World*w,int n,const Mat*m){w->mt.assign(m,m+n);}
 void moon_io(World*w,const float*ramp,int face,int shutface,float shut){if(ramp)memcpy(w->ramp,ramp,sizeof(w->ramp));w->face=face;w->faceShut=shutface;w->shut=shut;}
-static void build(World*w,Mesh&M,bool dyn){size_t nv=M.P.size()/3,nf=M.F.size()/3;M.P.resize(nv*3+4);if(!M.sc){M.sc=rtcNewScene(w->dev);if(dyn)rtcSetSceneFlags(M.sc,RTC_SCENE_FLAG_DYNAMIC);rtcSetSceneBuildQuality(M.sc,dyn?RTC_BUILD_QUALITY_LOW:RTC_BUILD_QUALITY_MEDIUM);M.g=rtcNewGeometry(w->dev,RTC_GEOMETRY_TYPE_TRIANGLE);
+static void build(World*w,Mesh&M,bool dyn){size_t nv=M.P.size()/3,nf=M.F.size()/3;M.P.resize(nv*3+4);if(!M.sc){M.sc=rtcNewScene(w->dev);rtcSetSceneBuildQuality(M.sc,dyn?RTC_BUILD_QUALITY_MEDIUM:RTC_BUILD_QUALITY_HIGH);   // slower to build, quicker to search
+        M.g=rtcNewGeometry(w->dev,RTC_GEOMETRY_TYPE_TRIANGLE);
         rtcSetSharedGeometryBuffer(M.g,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT3,M.P.data(),0,12,nv);rtcSetSharedGeometryBuffer(M.g,RTC_BUFFER_TYPE_INDEX,0,RTC_FORMAT_UINT3,M.F.data(),0,12,nf);rtcSetGeometryUserData(M.g,w);
         bool need=false;for(uint16_t q:M.fm){const Mat&m=w->mt[q];if((m.cut>0&&m.map>=0)||m.kind==GLASS||m.kind==GHOST||m.kind==WATER||m.kind==GLOW){need=true;break;}}
-        if(need){rtcSetGeometryIntersectFilterFunction(M.g,filt);rtcSetGeometryOccludedFilterFunction(M.g,filt);}if(dyn)rtcSetGeometryBuildQuality(M.g,RTC_BUILD_QUALITY_LOW);rtcCommitGeometry(M.g);rtcAttachGeometry(M.sc,M.g);}
+        if(need){rtcSetGeometryIntersectFilterFunction(M.g,filt);rtcSetGeometryOccludedFilterFunction(M.g,filt);}rtcCommitGeometry(M.g);rtcAttachGeometry(M.sc,M.g);}
     else{rtcUpdateGeometryBuffer(M.g,RTC_BUFFER_TYPE_VERTEX,0);rtcCommitGeometry(M.g);}rtcCommitScene(M.sc);M.P.resize(nv*3);}
 // a shape. P N 3, U 2, C 4, A 4 (or none), R 3 (or none)
 int moon_mesh(World*w,int nv,const float*P,const float*N,const float*U,const float*C,const float*A,const float*R,int nf,const uint32_t*F,const uint16_t*fm,int dyn){Mesh*M=new Mesh;M->dyn=dyn;M->P.reserve((size_t)nv*3+8);M->P.assign(P,P+(size_t)nv*3);M->N.assign(N,N+(size_t)nv*3);M->U.assign(U,U+(size_t)nv*2);M->C.assign(C,C+(size_t)nv*4);if(A)M->A.assign(A,A+(size_t)nv*4);if(R)M->R.assign(R,R+(size_t)nv*3);M->F.assign(F,F+(size_t)nf*3);M->fm.assign(fm,fm+nf);M->fuv.resize(nf);
