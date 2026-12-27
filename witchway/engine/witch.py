@@ -22,6 +22,7 @@ class Witch:
         s.P[s.part==2,1]+=.026   # the shells on her hat sit in the brim, not through it
         i=(s.part==13)&(A['at'][:,1]==21)&(s.P[:,0]>.415)&(s.P[:,2]<.1); k=np.clip((.1-s.P[i,2])/.02,0,1); s.loose=np.flatnonzero(i),np.c_[-.022*k,0*k,.020*k]; s.grow=False   # grow: her left first finger is pushed into the palm. Only for the one shot that sees the gap: from above, its end would come out through the back of her hand
         a=np.c_[A['at'][:,2]/255.,A['nr'][:,3]/127.,A['at'][:,3]/16.,A['position'][:,3]/8.]; C=np.c_[key//256,key%256,s.jewels(N,U),np.ones(len(key))]
+        w=np.where(s.bi==s.id['thR'],s.bw,0).sum(1); i=np.flatnonzero((s.part==11)&(w>.3)); s.thigh=i,s.N[i]*(.020*np.clip((w[i]-.3)/.4,0,1))[:,None]; s.slim=False   # slim: kneeling, her right thigh stays under the skirt
         pal=np.array([[int(c[i:i+2],16) for i in(0,2,4)] for c in U['pal']])/255.; r=game.b64(N['ramp'],np.uint8).reshape(-1,32); R=np.zeros((32,32,3),np.float32); R[:len(r)]=lin(pal[np.minimum(r,50)]); s.ramp=R; s.pal=pal
         # the heels are open just above the shoe: a small dark egg inside closes them
         E,FE=egg(); boot=np.where(s.part==12)[0]
@@ -37,6 +38,7 @@ class Witch:
         if s.dry: return at
         T=np.einsum('vk,vkij->vij',s.bw,J[s.bi]); R=s.P
         if s.grow: R=R.copy(); R[s.loose[0]]+=s.loose[1]
+        if s.slim: R=R.copy(); R[s.thigh[0]]-=s.thigh[1]
         P=np.einsum('vij,vj->vi',T[:,:,:3],R)+T[:,:,3]; N=unit(np.einsum('vij,vj->vi',T[:,:,:3],s.N))
         # the cloak gives way to a lowered arm: the game's own rule, read from his game. In a walk it would pinch at every swing, so `give` turns it down
         q=P[s.cloak]
@@ -86,11 +88,12 @@ def paintstrip(lid=0.,look=(0.,0.),smile=.45,talk=0.,brow=0.,nose=1.,S=1040,rows
     if talk>.02: over(H('3a0d10'),np.clip(np.minimum(y-line,line+op-y)/(px*2)+.5,0,1)*inl*(op>.3)); over(H('f4e7dc'),np.clip(np.minimum(y-line,line+op*.32-y)/(px*2)+.5,0,1)*(np.abs(u)<.62)*(op>1.2)); over(H('b8433f'),np.clip(np.minimum(y-line-op*.66,line+op-y)/(px*3)+.5,0,1)*(np.abs(u)<.55)*(op>1.2))
     over(H('35100f'),aa(np.abs(y-line)-.55*(1-.6*u*u),2.)*inl*(1-min(talk*3,1))); [over(H('35100f'),.8*np.exp(-(((x-mx-sg*mw)/1.8)**2+((y-my+smile*2.6)/1.2)**2))) for sg in(-1,1)]
     return np.dstack([np.clip(C*255+.5,0,255),np.clip(A*255+.5,0,255)]).astype(np.uint8)
-def calm(J,h,I,s=2.5):
+CLOAK=(('neck',tuple(f'ck{a}_{i}' for a in('R1','R0','L1','L0','B0','B1','B2') for i in(1,2))),)
+def calm(J,h,I,s=2.5,G=(('head',('pony_1','pony_2','pony_3')),('hatb',('hat_1','hat_2','hat_3')))):
     """her ponytail and the tip of her hat are springs in the game: a sudden change of pace crumples them for single pictures.
     Averaged over a few pictures, seen from her head, they only swing. J: pictures x 79 x 12"""
     J=J.reshape(-1,79,3,4).astype(float); g=np.exp(-.5*(np.arange(-8,9)/s)**2); g/=g.sum(); f=lambda a: np.stack([np.convolve(np.pad(v,8,'edge'),g,'valid') for v in a.T],1)
-    for r,B in(('head',('pony_1','pony_2','pony_3')),('hatb',('hat_1','hat_2','hat_3'))):
+    for r,B in G:
         H=J[:,I[r],:,:3].copy(); o=J[:,I[r],:,3].copy()
         for k in(I[b] for b in B):
             u,_,v=np.linalg.svd(f((H.transpose(0,2,1)@J[:,k,:,:3]).reshape(-1,9)).reshape(-1,3,3)); q=f(np.einsum('tji,tj->ti',H,J[:,k,:,:3]@h[k]+J[:,k,:,3]-o)); R=H@(u@v); J[:,k,:,3]=np.einsum('tij,tj->ti',H,q)+o-R@h[k]; J[:,k,:,:3]=R

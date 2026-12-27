@@ -35,7 +35,7 @@ def lines():
 SAY=lines()
 class Film:
     def __init__(s,fine=1.,say=False,size=(W,H)):
-        s.W,s.H=size; s.m=m=M.Moon(); M.D.moon_tune(2,5); s.T=T=town.Town(m,fine,say=say,clear=LENS,paths=[[p[1:] for p in k['path']] for k in TAKES if k['name'].split('@')[0] in('boots','gate','away')]); s.io=witch.Witch(m); s.R={k:(witch.calm(J,s.io.h,s.io.id),E) for k,(J,E) in witch.record(TAKES).items()}; s.hil=folk.hilde(m); s.ag=folk.Folk(m,'agnes',('body','before_face','hair','before_brow','hat'),ghost=True); s.br=folk.Folk(m,'bram',('body','before_face','hair','cap','moth'),ghost=True)
+        s.W,s.H=size; s.m=m=M.Moon(); M.D.moon_tune(2,5); s.T=T=town.Town(m,fine,say=say,clear=LENS,paths=[[p[1:] for p in k['path']] for k in TAKES if k['name'].split('@')[0] in('boots','gate','away')]); s.io=witch.Witch(m); s.R={k:(witch.calm(J,s.io.h,s.io.id),E) for k,(J,E) in witch.record(TAKES).items()}; s.R['kneel']=(witch.calm(s.R['kneel'][0],s.io.h,s.io.id,1.5,witch.CLOAK),s.R['kneel'][1]); s.hil=folk.hilde(m); s.ag=folk.Folk(m,'agnes',('body','before_face','hair','before_brow','hat'),ghost=True); s.br=folk.Folk(m,'bram',('body','before_face','hair','cap','moth'),ghost=True)
         m.mat('moonpetal',M.LEAF,rough=.42,spec=.03,trans=.75,em=(.012,.016,.030),grain=.05,gscale=400.); s.fl=[]; y=float(T.ground(HERB[:1],HERB[2:])[0]); s.herb=np.array([HERB[0],y+.005,HERB[2]])
         for i in range(NF+1): s.fl.append(m.put(T.solid(plants.moonpetal(1,i/NF),i<NF),place(s.herb,.35))); m.move(s.fl[-1],on=0)
         s.cutf=m.put(T.solid(plants.moonpetal(1,1.,skip=(0,))),place(s.herb,.35)); m.move(s.cutf,on=0); s.sp=m.put(T.solid(plants.sprig(),True),np.eye(4)[:3]); m.move(s.sp,on=0); s.other=[m.put(T.solid(plants.moonpetal(6+i,o)),place((p[0],float(T.ground(np.array([p[0]]),np.array([p[2]]))[0]),p[2]),(i+3)*1.7)) for i,(p,o) in enumerate((((-5.0,0,6.85),.35),((-3.05,0,6.35),.2),((-5.35,0,6.0),.6)))]
@@ -44,7 +44,7 @@ class Film:
     # ---- small tools for the shots
     def io_(s,name,t,lift=.012,knife=True,turn=0.,**face):
         """turn: her head and everything on it, in radians, to her left"""
-        J,E=s.R[name]; f=np.clip(t*FPS,0,len(J)-1.001); i=int(f); k=f-i; J=J[i]*(1-k)+J[i+1]*k; e=E[i]*(1-k)+E[min(i+1,len(E)-1)]*k; J=J.reshape(79,3,4).copy(); J[:,1,3]+=lift; s.turned(J,turn); s.io.give=GIVE.get(name,1.); s.io.grow=name=='share'; s.at=s.io.pose(J); s.e=e; 
+        J,E=s.R[name]; f=np.clip(t*FPS,0,len(J)-1.001); i=int(f); k=f-i; J=J[i]*(1-k)+J[i+1]*k; e=E[i]*(1-k)+E[min(i+1,len(E)-1)]*k; J=J.reshape(79,3,4).copy(); J[:,1,3]+=lift; s.turned(J,turn); s.io.give=GIVE.get(name,1.); s.io.grow=name=='share'; s.io.slim=name=='kneel'; s.at=s.io.pose(J); s.e=e; 
         if not s.dry: s.io.show(1,knife); s.io.face(**face)
         s.shown['io']=1; s.palm=s.at('haL',np.array([.062,.034,.030])); return s.palm
     def turned(s,J,turn):
@@ -104,11 +104,11 @@ class Film:
         if n==10:   # it is quiet. she holds it up
             p=io('hold',t,smile=.7,look=(mix(.6,.1,ss(.35,.6,q)),mix(.35,-.15,ss(.35,.6,q))),lid=max(.06,s.blink(t,1.15)),knife=False); h=s.at('head'); w=s.walks(); s.hand(p+[0,.02,0],.24,w+[.36,.7,1.35]); l=s.lamps[-1]; s.lamps[-1]=(l[0]+np.array([0,.08,.03]),)+tuple(l[1:]); s.motes(w+[.1,1.05,.3],(.8,.6,.5),100,t,(.5,.7,1.5),size=.0013,up=.05); lamp(w+[1.2,1.0,1.3],(.30,.20,.14),.2); return w+mix((.42,.66,1.42),(.30,.70,1.28),q),w+mix((.02,1.03,.0),(.0,1.05,.0),q),39,h+[.04,.05,.15],.014
         if n==11:  # the forge
-            p=io('arrive',t,smile=.6,knife=False); s.hand(p+[0,.02,0],.20,(-1.5,1.2,-2.6)); s.smith('emote',t+.25,0.,look=(.0,0.),smile=.6); s.sparks((-4.6,1.25,-8.2),t,-.10,n=230,v=1.55,power=1.4,dur=2.); s.sparks((-4.6,1.25,-8.2),t+3.,0,n=70,v=1.,every=1.9,seed=5,dur=1.7); b=1+1.5*math.exp(-max(t-.02,0)*1.8)*ss(-.05,.12,t); s.forge=b; lamp((-2.4,1.9,-3.9),(.50,.30,.17),.3); lamp((-3.0,1.7,-4.2),(.92,.70,.56),.2); return mix((-1.35,1.02,-2.35),(-1.62,1.08,-2.72),q),mix((-3.75,1.20,-5.55),(-3.85,1.20,-5.45),q),37,(-4.0,1.2,-5.75),.0025
+            p=io('arrive',t,smile=.6,knife=False); s.hand(p+[0,.02,0],.20,(-1.5,1.2,-2.6)); s.smith('emote',t+3.25,0.,look=(.0,0.),smile=.6); s.sparks((-4.6,1.25,-8.2),t,-.10,n=230,v=1.55,power=1.4,dur=2.); s.sparks((-4.6,1.25,-8.2),t+3.,0,n=70,v=1.,every=1.9,seed=5,dur=1.7); b=1+1.5*math.exp(-max(t-.02,0)*1.8)*ss(-.05,.12,t); s.forge=b; lamp((-2.4,1.9,-3.9),(.50,.30,.17),.3); lamp((-3.0,1.7,-4.2),(.92,.70,.56),.2); return mix((-1.35,1.02,-2.35),(-1.62,1.08,-2.72),q),mix((-3.75,1.20,-5.55),(-3.85,1.20,-5.45),q),37,(-4.0,1.2,-5.75),.0025
         if n in(12,15):   # Hilde
             io('listen' if n==12 else 'share',t+(.3 if n==12 else 2.9),knife=False,smile=.8); 
             if n==12: s.hand(s.palm+[0,.02,0],.22,(-3.5,1.2,-3.5)); tk=.55*math.sin(t*10)**2*(.8+.2*math.sin(t*4.1))*(ss(.15,.27,t)-ss(1.35,1.5,t)+ss(1.85,1.97,t)-ss(2.9,3.,t)); s.smith('talk',t+.1,tk,look=(.35,.55),smile=.75,lid=s.blink(t,1.6))
-            else: s.hand(s.palm+[0,.02,0],.22,(-3.5,1.2,-3.5)); l=.5+.5*math.sin(t*13); s.smith('happy',t+.35,(.45+.45*l)*(ss(.05,.25,t)-ss(2.2,2.7,t)),look=(0,.3),smile=1.,lid=ss(.02,.16,t)*(1-ss(2.35,2.6,t))); s.petals(t+3.,1.)
+            else: s.hand(s.palm+[0,.02,0],.22,(-3.5,1.2,-3.5)); l=.5+.5*math.sin(t*13); s.smith('happy',t+.35,(.45+.45*l)*(ss(.05,.25,t)-ss(2.2,2.7,t)),look=(0,.3),smile=1.,lid=ss(.02,.16,t)*(1-ss(2.35,2.6,t))); s.petals(t+3.,1.,(-3.55,1.22,-4.42))
             s.sparks((-4.6,1.25,-8.2),t+3.,0,n=60,v=1.,every=1.9,seed=5,dur=1.7); s.forge=.42; lamp((-3.15,1.70,-4.35),np.array([.82,.66,.55])*(1.05 if n==12 else 1.3),.2); a=(-3.38,1.20,-4.32) if n==12 else (-3.55,1.22,-4.42); return mix(a,np.array(a)+[.02,.01,-.14],q),mix((-3.93,1.17,-5.75),(-3.95,1.24 if n==15 else 1.20,-5.75),q),37 if n==15 else 35,(-3.95,1.32,-5.62),.012
         if n==13:   # she listens
             p=io('listen',t+3.3,knife=False,smile=mix(.45,.75,ss(.4,.9,q)),look=(-.12,-.55),lid=s.blink(t,.9),brow=.5); s.hand(p+[0,.02,0],.25,(-4.45,1.4,-5.7),.28); s.smith('talk',t+3.1,.5*max(0,math.sin(t*10)),smile=.3); s.motes((-4,1.1,-3.9),(.9,.6,.6),60,t,(.9,.6,.4),size=.0014); lamp((-4.6,1.6,-5.0),(.42,.24,.12),.25); return mix((-4.50,1.42,-5.72),(-4.44,1.40,-5.62),q),(-3.99,1.02,-4.0),31,(-4.0,1.05,-4.18),.015
@@ -122,9 +122,9 @@ class Film:
         if s.dry: return
         s.hil.pose(clip,t); s.hil.stand((SMITH[0],float(s.T.ground(np.array([SMITH[0]]),np.array([SMITH[1]]))[0])+.01,SMITH[1]),.10); s.shown['hil']=1; k=tuple(round(float(v),2) for v in(lid,*look,smile,talk,brow))
         if k!=getattr(s,'hk',None): s.hk=k; s.m.retex('hilde_face',folk.hildeface(s.hil.skin,k[0],(k[1],k[2]),k[3],k[4],k[5]))
-    def petals(s,t,k):
+    def petals(s,t,k,eye=None):
         """moonlight goes from the flower to the smith's heart"""
-        r=np.random.default_rng(6); n=150; a=r.uniform(0,1,(n,6)); u=((t*.36+a[:,0])%1); A=getattr(s,'flower',np.array([-3.8,1.4,-4.3])); B=np.array([SMITH[0],1.08,SMITH[1]+.25]); e=u*u*(3-2*u); th=a[:,1]*6.283+u*5.5+t*.4; R=.30*np.sin(np.pi*u)**.8*(.4+a[:,2]); d=unit(B-A); sx=unit(np.cross(d,[0,1,0])); up=np.cross(sx,d); P=A+(B-A)*e[:,None]+sx*(np.cos(th)*R)[:,None]+up*(np.sin(th)*R+.18*np.sin(np.pi*u))[:,None]; s.dots.add(P,.0030*(.5+a[:,3]),np.array([1.5,2.0,4.2])*(np.sin(np.pi*u)**.6*(.4+.6*np.sin(t*5+a[:,4]*20)**2)*k)[:,None])
+        r=np.random.default_rng(6); n=150; a=r.uniform(0,1,(n,6)); u=((t*.36+a[:,0])%1); A=getattr(s,'flower',np.array([-3.8,1.4,-4.3])); B=np.array([SMITH[0],1.08,SMITH[1]+.25]); e=u*u*(3-2*u); th=a[:,1]*6.283+u*5.5+t*.4; R=.30*np.sin(np.pi*u)**.8*(.4+a[:,2]); d=unit(B-A); sx=unit(np.cross(d,[0,1,0])); up=np.cross(sx,d); P=A+(B-A)*e[:,None]+sx*(np.cos(th)*R)[:,None]+up*(np.sin(th)*R+.18*np.sin(np.pi*u))[:,None]; k=k if eye is None else k*K.ss(.70,1.05,np.linalg.norm(P-np.asarray(eye),axis=1)); s.dots.add(P,.0030*(.5+a[:,3]),np.array([1.5,2.0,4.2])*(np.sin(np.pi*u)**.6*(.4+.6*np.sin(t*5+a[:,4]*20)**2)*k)[:,None])
     def wisps(s,t,wake=None):
         """wake: from this moment they come on, one after another"""
         for i,p in enumerate(((1.2,1.5,-1.5),(-1.8,1.1,2.4),(6.8,1.3,1.4),(2.2,1.0,-6.2),(-6.,1.6,1.5),(4.9,1.7,-3.4),(.2,2.0,-9.))): q=np.array(p)+[.5*wob(t*.6,i),.22*wob(t*.8,i+9),.5*wob(t*.55,i+4)]; k=(.6+.4*math.sin(t*1.3+i*2))*(1. if wake is None else ss(wake+.28*(o:=(1,4,2,0,5,3,6).index(i)),wake+.28*o+.6,t)); s.lamps.append((q,.05,np.array([.10,.55,.62])*(.5*k),.8)); s.dots.add(q,.030,np.array([.5,2.6,2.9])*k); s.dots.add(q,.085,np.array([.05,.30,.36])*k)
