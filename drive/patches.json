@@ -143,5 +143,10 @@
   "name": "lake bed 5: the ripples of the white sand (a painter of its own)",
   "old": "float str=(.3+1.*vn(wp*.19+vec2(7.3,2.1)))*smoothstep(.83,.9,N.y)*f1;",
   "new": "float str=(.3+1.*vn(wp*.19+vec2(7.3,2.1)))*smoothstep(.83,.9,N.y)*f1*hcLkG;"
+ },
+ {
+  "name": "clear glass: with the slow camera a window is there as a whole or not at all in each moment (no grain of dots)",
+  "old": "if(ign(gl_FragCoord.xy,uFrame)>op*(1.-uSeeX))discard;em=0.;}",
+  "new": "if((uFrame>65535?fract(.5+.618034*float(uFrame&63)):ign(gl_FragCoord.xy,uFrame))>op*(1.-uSeeX))discard;em=0.;}"
  }
 ]
