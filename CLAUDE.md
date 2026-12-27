@@ -76,7 +76,7 @@ In `blender/` (needs `pip install bpy pyoidn OpenEXR`): copy `sK.py`, build with
 
 ## Driving films (`drive/`)
 
-Same listener, different painter: Christopher's driving game (the `Hollow-Creek-` repo, version 11) runs without a screen as a film set, and the trucks do exactly what the choreography says. First film: `films/apesanteur.js` ("Apesanteur", dark French rap, 95 bpm, desert, storm). Second: `films/pan.js` ("Pan", steel drum and deep bass, 122 bpm: trucks play a steel pan the size of a valley, on flooded salt). Third: `films/pan2.js` ("Pan 2", the same song as a night-time tropical drift: palms, mud and water, stars, road flares, no drum, no ramps, and neon blue tracks that light up on the drum at 1:11).
+Same listener, different painter: Christopher's driving game (the `Hollow-Creek-` repo, version 11) runs without a screen as a film set, and the trucks do exactly what the choreography says. First film: `films/apesanteur.js` ("Apesanteur", dark French rap, 95 bpm, desert, storm). Second: `films/pan.js` ("Pan", steel drum and deep bass, 122 bpm: trucks play a steel pan the size of a valley, on flooded salt). Third: `films/pan2.js` ("Pan 2", the same song as a night-time tropical drift: palms, mud and water, stars, road flares, no drum, no ramps, and neon blue tracks that light up on the drum at 1:11). Fourth: `films/saltpan.js` ("Salt Pan", 30 seconds for the release of the game of that name: one whole day on the pan, and five trucks write the name in blue light). Its music is cut out of "Pan" by `films/saltpan.py`.
 
 Needs the `Hollow-Creek-` repo beside this one (or `HOLLOW_CREEK=` its folder), Playwright with Chromium, and `apt-get update; apt-get install -y libegl1 libgles2 libegl-mesa0 libgl1-mesa-dri` (Mesa draws about five times faster than Chrome's own software renderer; if one of the four is missing it is not used, and the log says "slow renderer"). The game itself is never changed: a patched copy goes to the temp folder.
 
@@ -98,6 +98,8 @@ python3 drive/finish.py out/apesanteur song.mp3 --phone                         
 | `set.js` | Keeps a set open on a port, for trying things: opening takes a minute, a picture less than a second |
 | `models.js` | The model shop: meshes from code (`K.tube`, `K.lathe`, `K.join`…), materials (`K.mat`), things in the scene (`K.props`), lamps (`K.lamps`), ground of our own (`K.grounds`). Emptied and filled again for every picture |
 | `parts/*.js` | Things a film can switch on; each file begins with its own list of what it can do. `sky` five real skies (`look:{sky:'dusk',sunAz}`), `salt` the flooded plain and its mirror (`flood:1`), `pan` the steel drum, hand size and valley size, `light` halos, crystal towers, light on the water, trails, `isle` palms, rocks, the player, birds, `lens` film camera and depth of field (`film:1`, `K.lens`), `ramp` chrome ramps and whole jumps (`K.jump`), `race` drifts and duels said the way a stunt coordinator says them (`K.drive({at,yaw,V,turn})`, `K.after`), `spray` curtains, ropes, drops, clods and haze off the wheels (`flood:{spray,big,mist,dirt}`), `shore` palms, reeds, posts, road flares, torches, fog, `glass` water on the lens (`K.wetLens`), mud on trucks (`K.mudDirt`). Mud flat, tyre tracks and neon tracks are in `salt` (`flood:{mud}`, `K.tracks`). `*.patch.js` beside them change the game's own shaders |
+
+`drive/salt-pan/` is the hand-over for the game **Salt Pan** (Hollow Creek 11 made into a flooded salt flat with a tropical island, built in another session): `PROMPT.md` to paste, `BRIEF.md` for the builder, `pictures/` to match, `skies/` the film's skies packed for a phone (`pack.py`).
 
 Learned the hard way:
 
@@ -144,6 +146,10 @@ Learned the hard way:
 - A whip pan into a dark sky needs `K.expo` to rise with it. Two shots of the same movement need the same light: measure the mean brightness on both sides of the cut.
 - Far palms vanish at 900 m: `palms({...,far:2000})` when the camera pulls back.
 - First review of PAN 2: 56 faults, all real. The second, after fixing them: 29 more. Plan for two rounds. `K.rehearse` and stills find none of these.
+- By day water is a lagoon only with `scat` (`salt.js`: what deep water gives back) and a bed of white sand; without it it goes green. `reef()` in `films/saltpan.js` paints depth on two centimetres of water, `pool()` is really knee deep.
+- Low sun turns shadows brown. `film:{shade:[1.02,.80,1.55]}` makes them plum.
+- The eye adapts slowly inside a shot: a sunrise in one take gets darker instead of brighter. Lift `K.expo` with the sun.
+- Writing with trucks: letters of single lines, kern L and T, round every sharp corner by hand (two wheel lines cross at a point).
 - Stopping `set.js` takes `kill`, then `kill -9`: the browser closes at the first, but the port stays taken until the second.
 
 ## Tests

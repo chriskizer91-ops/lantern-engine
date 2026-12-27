@@ -44,8 +44,12 @@ def words(a,T):
     q=S.get('credit')
     if q and q['a']-.5<T:
         w,L=letters('c',q['text'],'SemiBold',int(H*.041),.40);k=ss(q['a'],q['a']+.7,T)*(1-ss(q['b']-.6,q['b'],T))
-        d=ss(q['a']-.5,q['a']+.8,T);a[:]=255*np.clip(a/255,0,1)**(1+1.1*d)*(1-.14*d)      # the light goes down as the name comes up, shadows first, so the sun keeps its colour
+        d=ss(q['a']-.5,q['a']+.8,T)*q.get('dim',1);a[:]=255*np.clip(a/255,0,1)**(1+1.1*d)*(1-.14*d)      # the light goes down as the name comes up, shadows first, so the sun keeps its colour
         for x,im in L:put(a,im,W/2+x*(1+.02*(T-q['a'])),H*q.get('y',.5),k*.92)
+    for j,q in enumerate(S.get('lines',[])):      # more lines, standing still: {text,a,b,y, size .06, track .3, weight, col}
+        if q['a']<T<q['b']:
+            w,L=letters(f'l{j}',q['text'],q.get('weight','SemiBold'),int(H*q.get('size',.06)),q.get('track',.3));k=ss(q['a'],q['a']+.35,T)*(1-ss(q['b']-.5,q['b'],T))
+            for x,im in L:put(a,im,W/2+x*(1+.02*(T-q['a'])),H*q['y'],k*.96,col=q.get('col',(1,1,1)))
 def bars(T):
     for a,b in G['show'].get('silences',[]):
         if a-.05<T<b+.3:return ss(a-.05,min(a+1.1,b-.15),T)*(1-ss(b-.10,b+.02,T))

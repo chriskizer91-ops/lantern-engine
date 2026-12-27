@@ -5,6 +5,8 @@
    await K.sky.load(['dusk','night'])   once, before the shots that use them (about 1 s and 89 MB each). K.sky.load() loads all that are there: nine are 800 MB, better name them.
         K.sky.load(['stars','moon'],{half:['dusk','ember','blue','dawn']})   those in half: at half the size, 22 MB instead of 89 (soft skies hardly show it; never the four nights)
         K.sky.drop('dusk') gives its room back.  K.sky.size() how many MB are taken
+   A whole day at the place of the four nights: day-10 day-7 day-4.5 day-2 day0.7 day4 day12 day35 day78, named by the sun's height in degrees (first violet, purple, rose, sunrise, gold, day, noon). They are
+        baked only when named (make.py). To run through them see hour(e) in films/saltpan.js: mix the two neighbours, then set the sun itself to the exact height.
    look:{like:'sea', sky:'dusk', sunAz:1.2}   a look with a sky. sunAz: where its sun stands, as a yaw (0 east, + toward north, default PI/2: north).
         The whole picture is turned so that the sun stands there. With 'night' there is no sun: the Milky Way stands on the other side, at sunAz+PI.
         The sky brings its own sunDir sunCol ambUp ambDn skyZen skyHor fogCol fogAmb fogDen night key stars... ; what the look itself says still wins

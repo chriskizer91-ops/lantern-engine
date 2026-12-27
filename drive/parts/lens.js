@@ -15,6 +15,7 @@
      hal .22    halCol   warm ring round the very bright           streak .035 streakCol   thin sideways line on the brightest lamps
      keep .85   how much bright colours keep their colour (0 the game's: they go white)
      fill .07   lifts what is dark      toe .10  the deepest black is not quite black      vig .22  darker corners
+     shade [1,1,1]  a colour for everything that is not bright: [1.02,.80,1.5] turns the brown of a sunset into plum
      grain .012   sharp .25   flare .5 (sun)   ghosts 0   glare 1 (stars round lamps that look into the lens; they grow with the angle)
      The look's own contrast (LOOK.con) bends here instead of cutting, so the shadows keep their detail
    K.glares=[{p:[x,y,z],L:[r,g,b],r:.05,dir:[..]}]    other lamps that should dazzle (r: their size in metres; dir: they shine one way). Set in each()
@@ -98,7 +99,7 @@ const lensNow=S=>{const q=K.lens;if(!q||!(q.blur>0||q.near>0))return [1,0,0,0];c
 K.sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 /* ---------- 3. THE GLASS IN FRONT AND THE FILM BEHIND IT ---------- */
 /* what K.film={} means until a film says otherwise; K.film=null is the game's own picture */
-const FILM={glow:.15,veil:.010,hal:.22,halCol:[1,.30,.10],streak:.035,streakCol:[.35,.85,1],keep:.85,fill:.07,toe:.10,vig:.22,grain:.012,sharp:.25,flare:.5,glare:1};
+const FILM={glow:.15,veil:.010,hal:.22,halCol:[1,.30,.10],streak:.035,streakCol:[.35,.85,1],keep:.85,fill:.07,toe:.10,vig:.22,shade:[1,1,1],grain:.012,sharp:.25,flare:.5,glare:1};
 const filmNow=()=>{const q=K.film??(K.L&&K.L.film);if(!q)return null;return Object.assign({},FILM,typeof q==='object'?q:{});};
 /* the longest sideways smear of the very brightest things: a squeezed lens does that */
 const STR0=prog('streak in',LUM+`in vec2 vT;out vec4 o;uniform sampler2D uSrc;uniform sampler2D uExpo;uniform vec2 uPx;void main(){float ex=texture(uExpo,vec2(.5)).r;vec3 c=vec3(0.);for(int i=0;i<8;i++){vec3 s=texture(uSrc,vT+uPx*vec2(float(i)*1.-3.5,(i&1)==0?-.5:.5)).rgb*ex;float l=max(max(s.r,s.g),s.b);c+=s*smoothstep(7.,26.,l)*min(1.,60./max(l,1.));}o=vec4(c*.125,1.);}`);
@@ -122,13 +123,13 @@ const glare=function(rr,f,i,n){const gw=rr.W>>2,gh=rr.H>>2,t=need('gla',gw,gh,'r
   G.use(GLA);G.bind(t.fb);G.set(GLA,{uL:a,uVPnj:rr.U.uVPnj,uNear:rr.near,uFar:rr.far,uOut:[gw,gh],uK:f.glare*.0035/n,uFl:rr.U.uView&&gh*.5/Math.tan(rr.fov/2)});G.tex(GLA,{uDepth:rr.dT,uExpo:rr.expo[rr.expoI]});gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.bindVertexArray(G.empty);gl.drawArraysInstanced(gl.TRIANGLES,0,6,list.length);gl.disable(gl.BLEND);};
 const film0=R.P.final.film?R.P.final.base:R.P.final;X.final=film0;
 const FILMP=(()=>{let s=film0.srcF;const r=(a,b)=>{if(s.split(a).length!==2){console.warn('lens: the film cannot find '+a);return;}s=s.replace(a,()=>b);};
-  r('void main(){\n  vec2 uv=vT;','uniform sampler2D uStr;uniform sampler2D uB1;uniform sampler2D uB3;uniform sampler2D uGla;uniform vec4 uF0;uniform vec4 uF1;uniform vec4 uF2;uniform vec4 uHalC;uniform vec3 uStrC;\n'+
+  r('void main(){\n  vec2 uv=vT;','uniform sampler2D uStr;uniform sampler2D uB1;uniform sampler2D uB3;uniform sampler2D uGla;uniform vec4 uF0;uniform vec4 uF1;uniform vec4 uF2;uniform vec4 uHalC;uniform vec3 uStrC;uniform vec3 uShade;\n'+
     '/* bright light rolls off towards its own colour, not towards white; only the very brightest goes pale in the middle */\n'+
     'vec3 roll(vec3 c){vec3 a=aces(c);float m=max(max(c.r,c.g),c.b);if(m<1e-5)return a;vec3 h=c/m;float t=aces(vec3(m)).g;float pale=smoothstep(1.,5.5,log2(max(m,1e-3)))*.62;vec3 k=mix(h,vec3(1.),pale*pale);k=pow(k,vec3(mix(1.,.80,smoothstep(.2,2.5,m))));return mix(a,k*t,uF0.w*smoothstep(.12,.9,m));}\n'+
     'void main(){\n  vec2 uv=vT;');
   r('(4.*c-a-b-d-e)*.45','(4.*c-a-b-d-e)*uF2.y');
   r('c=c+b*uBloomK;','{/* the glow is light that was taken from somewhere: the picture gives what the glow gets */vec3 wide=texture(uB3,uv).rgb*(1./3.);c=mix(c,b*(1./6.),uF0.x)+wide*uF0.y+texture(uGla,uv).rgb;\n   vec3 hb=texture(uB1,uv).rgb*.2;float hl=max(max(hb.r,hb.g),hb.b);c+=uHalC.rgb*hb*uHalC.w*smoothstep(1.2,9.,hl*ex);\n   /* a little light is let into the dark parts, as a printer does with a hand under the lamp */float yl=max(dot(c,vec3(.25,.65,.1))*ex,1e-5);if(yl<.2)c*=min(pow(.2/yl,uF1.x),3.2);}');
-  r('c=aces(c);','c+=texture(uStr,uv).rgb*uStrC;{vec2 v=cq*vec2(1.,.82);float e2=dot(v,v);c*=mix(1.,1./pow(1.+2.6*e2,2.),uF1.z);}c=roll(c);c+=uF1.y*vec3(.0075,.0085,.0105)*exp(-c*26.);');
+  r('c=aces(c);','c+=texture(uStr,uv).rgb*uStrC;{vec2 v=cq*vec2(1.,.82);float e2=dot(v,v);c*=mix(1.,1./pow(1.+2.6*e2,2.),uF1.z);}c=roll(c);if(uShade.r!=1.||uShade.g!=1.||uShade.b!=1.){const vec3 lw=vec3(.25,.65,.1);float ys=dot(c,lw);c=mix(c*uShade/dot(uShade,lw),c,smoothstep(.04,.62,ys));}c+=uF1.y*vec3(.0075,.0085,.0105)*exp(-c*26.);');
   r('float e=dot(cq,cq);c*=1.0-e*uVig;','');
   /* the game's contrast is a straight line that cuts everything dark to black; film bends instead: the same number, but dark keeps its detail */
   r('c=clamp((c-.5)*uGrade.y+.5,0.,1.);','{c=clamp(c,0.,1.);float y=max(dot(c,vec3(.2126,.7152,.0722)),1e-5),x=pow(y,.4545),g=1.+(uGrade.y-1.)*1.25,n=x<.45?.45*pow(x/.45,g):1.-.55*pow((1.-x)/.55,g);c=min(c*pow(n/x,2.2),vec3(1.));}');
@@ -137,7 +138,7 @@ const FILMP=(()=>{let s=film0.srcF;const r=(a,b)=>{if(s.split(a).length!==2){con
   const p=prog('film',s,film0.srcV,film0.defs);p.film=true;p.base=film0;return p;})();
 const film=function(rr){const f=filmNow();rr.P.final=f?FILMP:film0;if(!f)return;const ps=X.pass||{n:1};if(ps.n===1&&!X.glDone)glare(rr,f,0,1);X.glDone=false;const w=rr.W,h=rr.H,a=need('st0',w>>3,h>>1,'rgba16f'),b=need('st1',w>>3,h>>1,'rgba16f');
   if(f.streak>0){run(STR0,a.fb,{uPx:[1/w,1/h]},{uSrc:rr.mbT,uExpo:rr.expo[rr.expoI]});run(STR1,b.fb,{uStep:1/a.w},{uSrc:a});run(STR1,a.fb,{uStep:3.2/a.w},{uSrc:b});run(STR1,b.fb,{uStep:9.5/a.w},{uSrc:a});}
-  G.use(FILMP);G.set(FILMP,{uF0:[f.glow,f.veil,0,f.keep],uF1:[f.fill,f.toe,f.vig,f.grain],uF2:[f.flare,f.sharp,f.ghosts??0,0],uHalC:[...f.halCol,f.hal],uStrC:f.streak>0?f.streakCol.map(v=>v*f.streak):[0,0,0]});
+  G.use(FILMP);G.set(FILMP,{uF0:[f.glow,f.veil,0,f.keep],uF1:[f.fill,f.toe,f.vig,f.grain],uF2:[f.flare,f.sharp,f.ghosts??0,0],uHalC:[...f.halCol,f.hal],uShade:f.shade,uStrC:f.streak>0?f.streakCol.map(v=>v*f.streak):[0,0,0]});
   Object.assign(rr.po.finTex,{uStr:b,uB1:rr.bl[1].t,uB3:rr.bl[3].t,uGla:need('gla',w>>2,h>>2,'rgba16f')});};
 /* the renderer calls this when the light of the picture is finished, before the glow. true: not yet, there are more to add */
 R.lens=function(S){if(gather.call(this,S))return true;

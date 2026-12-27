@@ -13,7 +13,10 @@ name.json  the light that belongs to it, in the game's units (see light() below)
 A sky is a function further down: the sun's height, what is in the air, and which clouds stand where. air.c works out the
 air, clouds.c the clouds, galaxy.c the Milky Way of the first five skies.
 stars, moon, storm and stormlit are one tropical night in four lights: the same place to the dot (PLACE says what stands where).
-milky.c is their Milky Way, as it stands over the tropics, range.c their islands. Bake one at a time: about a minute and 0.9 GB each."""
+milky.c is their Milky Way, as it stands over the tropics, range.c their islands. Bake one at a time: about a minute and 0.9 GB each.
+day-10 day-7 day-4.5 day-2 day0.7 day4 day12 day35 day78 are the same place through one day (DAY): the number is the sun's height in degrees, the clouds stand still. Made only when named:
+    python3 drive/sky/make.py day-10 day-7 day-4.5 day-2 day0.7 day4 day12 day35 day78 --small      four minutes; small is enough for them. The film SALT PAN slides through them.
+day12plain day35plain day78plain: without the glow round the sun.  --game: for the game Salt Pan (see drive/salt-pan/pack.py)."""
 import ctypes as ct,json,os,subprocess,sys,time
 import numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(os.path.dirname(HERE));OUT=os.path.join(ROOT,'out','skies');TAU=2*np.pi
@@ -162,6 +165,7 @@ def behind(k=1.):
 def broken(seed,cover=0.,n=2048):
     """low cloud torn into rags and islands of every size, thick in the middle and thin at the edges"""
     r=np.random.default_rng(seed);f=field(r,n,2,8,1.6)*.58+field(r,n,8,44,1.0)*.62+field(r,n,30,200,1.05)*.30;return np.ascontiguousarray((sm(.10,2.7,f+cover)**.78*1.15).astype(np.float32))
+GAME=False     # --game: skies for the game Salt Pan. No islands in them and no light round the moon, because there the sun, the moon and the land each stand where they want; they go to out/skies/game
 def far_heaps(r,skip=()):
     """tropical cumulus along the edge of the world, 60 to 150 km off, some of them towering"""
     for az,d,w,h in [(-41,92,20,6.6),(-33,120,16,5.2),(21,112,18,5.4),(31,84,11,3.9),(83,104,21,6.8),(74,132,15,5.0),(136,96,18,6.2),(151,126,20,6.4),(-74,108,19,6.3),(-88,88,12,4.3),(-168,98,20,6.6),(172,124,15,5.2)]:
@@ -175,12 +179,13 @@ def LAND():
     return np.array([[A(c),62,15.,14,3.7,1,1,3],[A(c-7.5),86,11,9,1.7,1,1,5],[A(c+8.5),64,7,4,.62,0,1.2,8],[A(c-14),98,13,5,1.0,0,1.,2],[A(c+16),110,9,5,.95,0,1.,12],
                      [A(i),58,8,4,.80,0,1.1,4],[A(i+11),92,13,10,2.3,1,1,9],[A(i-10),74,9,4,.85,0,1.,6],[A(i+25),120,14,6,1.25,0,1.,14],
                      [A(88),104,12,5,1.05,0,1.,7],[A(70),82,6,3,.55,0,1.3,16],[A(128),66,6,4,.72,0,1.1,11],[A(178),100,14,6,1.3,0,1.,13]],np.float32)
-def isles(o,sky,moon=None,glow=0.):
+def isles(o,sky,moon=None,glow=0.,lamps=1.,body=(.055,.060,.052)):
     """the islands, over the finished picture. sky: the clear air (night_air); moon: (az, el, light); lamps of a few villages at their feet"""
+    if GAME:return o
     W,H=SIZE;L=LAND();n=int(np.sqrt(5/90)*H);q=np.zeros((n,W,5),np.float32);az,el,li=moon or (np.pi,.3,rgb(0,0,0));d=rgb(np.cos(el)*np.cos(az),np.sin(el),np.cos(el)*np.sin(az));C.range_make(P(q),W,H,n,P(np.ascontiguousarray(L)),len(L),P(d))
     k,t,nl,up,_=[q[...,i:i+1] for i in range(5)];e=rows()[:n][:,None,None];y=np.maximum(np.tan(e)*t+t*t/(2*7325),.01);hs=.75;tau=t/95*hs/y*(1-np.exp(-y/hs))+t/600;T=np.exp(-tau*rgb(.92,1.,1.12))   # the damp air lies low: their feet drown in it
     j=int(np.sqrt(.5/90)*512);a=off(0.)/np.pi*360;i=np.clip(a.astype(int),0,359);f=(a-i)[:,None];hz=(sky[j,i]*(1-f)+sky[j,i+1]*f)[None]   # the air's own light down there
-    amb=sky[200:].mean((0,1))[None,None];body=rgb(.055,.060,.052)*(amb*up+li*nl/np.pi);c=body*T+hz*(1-T)*.86;o[:n,:,:3]=o[:n,:,:3]*(1-k)+c*k;o[:n,:,3:]*=1-k
+    amb=sky[200:].mean((0,1))[None,None];body=rgb(*body)*(amb*up+li*nl/np.pi);c=body*T+hz*(1-T)*.86;o[:n,:,:3]=o[:n,:,:3]*(1-k)+c*k;o[:n,:,3:]*=1-k
     # villages: a handful of warm points at the water's edge, never in a row
     r=np.random.default_rng(6);b=np.zeros((n*W,3),np.float32)
     for m in (0,1,2,5,6,7,9,11):
@@ -190,7 +195,7 @@ def isles(o,sky,moon=None,glow=0.):
                 a_=L[m,0]+np.arctan(L[m,2]*(u0+r.normal()*.05)/L[m,1]);x=(a_%TAU)/TAU*W;h_=max(.012,abs(r.normal())*.05);el_=np.degrees(np.arctan2(h_+.02,L[m,1]*.93))+.03+r.uniform(0,.05);y_=np.sqrt(el_/90)*H;f=r.uniform(.35,1.)*(70/L[m,1])**2*.16;cc=[rgb(1.,.52,.20),rgb(1.,.66,.36),rgb(1.,.80,.60)][r.integers(3)]*f;sx=.62*W/8192 if W>=8192 else .5;sy=max(.62*TAU/W/(np.pi*(y_+.5)/H/H),.5)
                 for J in range(max(0,int(y_-3*sy)),min(n,int(y_+3*sy)+2)):
                     for I in range(int(x)-3,int(x)+4):b[J*W+I%W]+=cc*np.exp(-.5*(((I+.5-x)/sx)**2+((J+.5-y_)/sy)**2))
-    o[:n,:,:3]+=b.reshape(n,W,3);return o
+    o[:n,:,:3]+=b.reshape(n,W,3)*lamps;return o
 def stars():
     r=np.random.default_rng(12);c=night_air();lamp(*ROSE);C.phase_blunt(.5);far_heaps(r,[(PLACE['cone'],6)])
     return dict(NIGHT,back=behind(),after=lambda o:isles(o,c))
@@ -211,10 +216,10 @@ def moon():
     def at(h):q=h/np.tan(el);return float(q*np.cos(az)),float(q*np.sin(az))
     x,z=at(3.3);sheet(1,gap(broken(9,-.35),38,.6,x,z,1.45,4.6),38,3.3,.50,8.5,.6,150.);C.sheet_where(x*1.3,z*1.3,9.,34.)
     x,z=at(9.);sheet(0,cirrus(23,cover=-.7,n=2048),70,9.,.07,.42,2.6,300.);C.sheet_where(x,z,14.,50.)
-    a=np.degrees(ang(az,el));halo=lambda:rgb(.0060,.0075,.0125)*np.exp(-a/16)+rgb(.022,.025,.033)*np.exp(-(a/5.)**.9)
+    a=np.degrees(ang(az,el));halo=lambda:(0 if GAME else 1)*(rgb(.0060,.0075,.0125)*np.exp(-a/16)+rgb(.022,.025,.033)*np.exp(-(a/5.)**.9))
     def after(o):
         # the corona: thin cloud before the moon rings it, white inside, then faint brown and blue
-        T=o[...,3:];thin=np.clip(T*(1-T)*4,0,1);ring=rgb(.9,.95,1.)*np.exp(-(a/1.3)**2)+rgb(.75,.42,.22)*np.exp(-((a-1.9)/.55)**2)*.55+rgb(.25,.38,.60)*np.exp(-((a-2.9)/.6)**2)*.30;o[...,:3]+=thin*ring*.10+.35*halo()
+        T=o[...,3:];thin=np.clip(T*(1-T)*4,0,1);ring=rgb(.9,.95,1.)*np.exp(-(a/1.3)**2)+rgb(.75,.42,.22)*np.exp(-((a-1.9)/.55)**2)*.55+rgb(.25,.38,.60)*np.exp(-((a-2.9)/.6)**2)*.30;o[...,:3]+=(0 if GAME else 1)*thin*ring*.10+.35*halo()
         isles(o,c,(az,el,col*.55))
     return dict(NIGHT,key=.088,stars=.95,back=behind(.42)*(1-.75*np.exp(-a/28))+halo(),after=after,lim=.26,spp=5,lamp=dict(at=PLACE['moon'],el=float(el),sun=[float(v) for v in col*.30],soft=.003,disc=[.36,.342,.30]),sunSize=.0135,lunar=1)
 def thunder(r):
@@ -244,6 +249,28 @@ def storm(lit=0):
     return J
 def stormlit():return storm(1)
 
+# ---------- one day at the same place: the sun climbs out of the middle of the picture, right over where the last glow stood ----------
+# sun's height: brightness, night, key, how violet (the rose and purple before sunrise), high dust, haze
+DAY={-10:(.024,.88,.100,1.,.05,.05),-7:(.060,.74,.112,1.,.06,.05),-4.5:(.125,.56,.125,.85,.06,.05),-2:(.21,.42,.138,.55,.05,.045),0.7:(.31,.30,.150,.28,.04,.04),4:(.60,.14,.20,.10,.02,.03),12:(1.2,.04,.27,.0,.01,.024),35:(2.1,.0,.33,.0,.0,.020),78:(2.8,.0,.35,.0,.0,.020)}
+def kept(n,make):
+    """the same clouds stand in all nine: worked out once, kept in build/ (delete the file after changing them)"""
+    f=os.path.join(ROOT,'build',f'day-{n}.npy')
+    if not os.path.exists(f):np.save(f+'.new.npy',make());os.replace(f+'.new.npy',f)
+    return np.ascontiguousarray(np.load(f))
+def day(e,plain=False):
+    """plain: the same sky without the bright glow round the sun, for something that draws the sun itself and moves it (the game)"""
+    level,night_,key,violet,dust,haze=DAY[e];r=np.random.default_rng(12);low=float(np.clip((12-e)/12,0,1))
+    air(e,haze=haze,high=1.4,dust=dust,ozone=1.35,warm=-.45*low+.65*(1-low),rich=1.08+.20*(1-low),teal=.62*low+.22*(1-low),**(dict(g=(.25,.25,0.)) if plain else {}))
+    far_heaps(r,[(PLACE['cone'],6)]);sheet(0,kept('threads',lambda:cirrus(4,cover=-.35,n=3072)) if e<8 else kept('wisps',lambda:cirrus(4,cover=-1.15,n=3072)),98,11.6,.09,1.5 if e<8 else 1.0,.5,tint=(1.12+.23*low,1.12-.22*low,1.12-.47*low))
+    if e>8:families(np.random.default_rng(17),16,near=22,far=62,w=(1.6,6.),clear=4,flat=(.30,.55),base=.9)     # by day the trade wind's own clouds: small white heaps
+    sheet(1,kept('lumps',lambda:cells(6,per=64,cover=-1.05)),30,5.2,.12,4.0,.9,150.,tint=(1+.2*low,1-.06*low,1-.18*low))
+    c=np.zeros((512,361,3),np.float32);C.air_get(P(c));su=np.zeros(3,np.float32);C.air_sun(.01,P(su))
+    def after(o,k):
+        isles(o,c*k,(np.pi,np.radians(max(e,.5)),su*k),lamps=float(np.clip(-e/6,0,1))*.35,body=(.050,.072,.046) if e>8 else (.055,.060,.052))
+        if violet:   # what is teal in clean air is violet in the tropics' damp one: a little red and blue in, green out, most where it is dark
+            q=o[...,:3];l=q@rgb(.30,.59,.11);b=np.clip((q[...,2]-q[...,0])/(l+1e-6),0,1)[...,None]*violet;q*=(1+b*rgb(.62,-.34,.30))*(1+violet*rgb(.05,-.13,.05))
+    return dict(night=night_,level=level,key=key,stars=0.,fogDen=.00026,cloud=.12,after=after,scaled=1,marks=PLACE,film=(.05+.05*float(np.clip((1.5-e)/5,0,1)),.08+.19*float(np.clip((2.5-e)/5,0,1)) if e<8 else .02))   # red leans to rose while the sun is under the edge
+
 # ---------- the light that belongs to a sky ----------
 def light(o,sun,scale,film=lambda c:c):
     """o: the picture. What lights the ground and the trucks under it, in the game's own units: radiance as it stands; ambUp is light
@@ -259,17 +286,17 @@ def light(o,sun,scale,film=lambda c:c):
     zen=(q*(el>1.0)[:,None,None]*dw).sum((0,1))/(((el>1.0)*dw[:,0,0]).sum()*w);b=(el<.14)&(el>.004);hor=np.median(q[b].mean(0),0);hs=q[b].mean(0);low=(el<.25)[:,None,None]*dw;fog=(q*low).sum((0,1))/(low.sum()*w)
     gnd=.35;dn=(up+su*max(np.sin(el_),0)*(r['soft']<.1))/np.pi*gnd*.5+hor*.18;mean=(q*dw).sum((0,1))/TAU
     r.update({k:[round(float(x),6) for x in a] for k,a in dict(sunCol=su,ambUp=up/np.pi,ambDn=dn,skyZen=zen,skyHor=hor,fogCol=fog*.8,fogAmb=(mean+dn)*.32,glow=hs[w//2-w//40:w//2+w//40].mean(0)).items()});return r
-SKIES=dict(dusk=(dusk,1.7),ember=(ember,-1.35),blue=(blue,-7.6),night=(night,-16),dawn=(dawn,3.1),stars=(stars,-16),moon=(moon,-16),storm=(storm,-16),stormlit=(stormlit,-16));SIZE=(8192,1024)
+SKIES=dict(dusk=(dusk,1.7),ember=(ember,-1.35),blue=(blue,-7.6),night=(night,-16),dawn=(dawn,3.1),stars=(stars,-16),moon=(moon,-16),storm=(storm,-16),stormlit=(stormlit,-16));SKIES.update({f'day{e:g}':((lambda e=e:day(e)),e) for e in DAY});SKIES.update({f'day{e:g}plain':((lambda e=e:day(e,True)),e) for e in DAY if e>8});SIZE=(8192,1024)
 
 def main():
-    global C,SIZE
-    a=sys.argv[1:];look='--look' in a;small='--small' in a;names=[n for n in a if not n.startswith('--')] or list(SKIES);C=build();C.noise_make();os.makedirs(OUT,exist_ok=True)
+    global C,SIZE,GAME,OUT
+    a=sys.argv[1:];GAME='--game' in a;OUT=os.path.join(OUT,'game') if GAME else OUT;look='--look' in a;small='--small' in a;names=[n for n in a if n[:2]!='--'] or [n for n in SKIES if not n.startswith('day')];C=build();C.noise_make();os.makedirs(OUT,exist_ok=True)
     for n in names:
         t=time.time();f,sun=SKIES[n];W,H=SIZE=(4096,512) if small else (8192,1024);say=lambda s:print(f'{n}: {s} ({time.time()-t:.0f} s)',flush=True)
         t0=time.time();J=f();say(f'{C.heaps()} heaps of cloud');C.heaps_light();say('lit');o=np.zeros((H,W,4),np.float32);back=J.pop('back',None);C.picture(P(o),W,H,1 if small else J.get('spp',3),P(back) if back is not None else None,1e9);del back;C.heaps_clear();say('drawn')
         # brightness: the game wants a dusk of about .1 to 1 and a night of .005 to .05; the middle brightness of the lower sky is set to level
         L=o[...,:3]@np.array([.2126,.7152,.0722],np.float32);v=(np.arange(H)+.5)/H;b=v<.62;say(f"middle brightness {float(np.exp(np.log(np.maximum(L[b],1e-12)).mean())):.5f}");k=1. if J.pop('fix',0) else J['level']/float(np.exp(np.log(np.maximum(L[b],1e-12)).mean()));o[...,:3]*=k;m=o[...,:3].max(-1,keepdims=True);lim=J.pop('lim',60*.0075 if n.startswith('storm') else 60*J['level']);x=np.maximum(m/lim-1,0);o[...,:3]*=(1+x/(1+x))/(1+x)
-        if 'after' in J:J.pop('after')(o)
+        if 'after' in J:J.pop('after')(o,k) if J.pop('scaled',0) else J.pop('after')(o)
         J.pop('spp',0)
         # film: a very pure red leans to coral, as it does on film. veil: the last haze over the horizon, lit from all round
         kg,kb=J.pop('film',(0.,0.))

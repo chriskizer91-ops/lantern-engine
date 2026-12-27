@@ -36,7 +36,7 @@ static struct{float R0,Rg,Rt,H;          /* sea level, our ground (the salt lies
 #define MH 48
 static S *Ttab,*Mtab;
 static float *Etab;                       /* sunlight at a height under a sun angle, red green blue */
-#define EW 512
+#define EW 2048
 #define EH 128
 static float *Clear;static int CW=361,CHh;       /* the clear sky: half way round, the rest is its mirror image */
 static float *Per;static int PW=181,PH=192,PN=40;  /* air between the eye and a cloud: light added and light left, by distance */
@@ -81,10 +81,10 @@ void air_make(const float*p,int rows){
       L+=l;F+=f;}
     Mtab[j*MW_+i]=A.sun*(L/(float)ND)/(1-F/(float)ND);}
 #pragma omp parallel for
-  for(int j=0;j<EH;j++)for(int i=0;i<EW;i++){float h=14.f*j/(EH-1),mu=mixf(-.07f,.12f,i/(EW-1.f));float*o=Etab+(j*EW+i)*3;rgb(A.sun*sunAt(A.Rg+h+.0005f,mu),o);gamut(o);}
+  for(int j=0;j<EH;j++)for(int i=0;i<EW;i++){float h=14.f*j/(EH-1),u=i/(EW-1.f),mu=-.07f+1.07f*u*u;float*o=Etab+(j*EW+i)*3;rgb(A.sun*sunAt(A.Rg+h+.0005f,mu),o);gamut(o);}
   CHh=rows;Clear=realloc(Clear,(size_t)CW*CHh*12);Per=realloc(Per,(size_t)PW*PH*(PN+1)*24);for(int k=0;k<=PN;k++)perT[k]=1.2f*powf(500.f/1.2f,(float)k/PN);}
 /* sunlight on a cloud: km above our ground, sine of the sun's height seen from there */
-static inline void sunOn(float h,float mu,float*o){float y=cl(h/14,0,1)*(EH-1),x=cl((mu+.07f)/.19f,0,1)*(EW-1);int i=x,j=y;if(i>EW-2)i=EW-2;if(j>EH-2)j=EH-2;x-=i;y-=j;const float*q=Etab+(j*EW+i)*3,*w=q+EW*3;for(int k=0;k<3;k++)o[k]=(q[k]*(1-x)+q[k+3]*x)*(1-y)+(w[k]*(1-x)+w[k+3]*x)*y;}
+static inline void sunOn(float h,float mu,float*o){float y=cl(h/14,0,1)*(EH-1),x=sqrtf(cl((mu+.07f)/1.07f,0,1))*(EW-1);int i=x,j=y;if(i>EW-2)i=EW-2;if(j>EH-2)j=EH-2;x-=i;y-=j;const float*q=Etab+(j*EW+i)*3,*w=q+EW*3;for(int k=0;k<3;k++)o[k]=(q[k]*(1-x)+q[k+3]*x)*(1-y)+(w[k]*(1-x)+w[k+3]*x)*y;}
 
 /* along one line of sight. shade(t,arg): how much of the sun gets past the clouds to that place; perO: light so far and light left at the nat distances at[] */
 typedef float (*Shade)(float,void*);

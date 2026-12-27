@@ -51,6 +51,8 @@ K.FLOOD={on:1,
   rims:1,              /* how high the rims are: 0 a smooth floor, 1.5 a rough one */
   clear:1,             /* how clear the water is; .3 is milky */
   tint:[1.5,.22,.34],    /* what a metre of it swallows of red, green and blue (it is only centimetres) */
+  scat:[0,0,0],        /* what the water itself gives back by day, once it is deep enough to swallow the floor: [.01,.20,.36] is a lagoon */
+  caus:1,              /* the bright threads of light on the floor; painted shallows (a strong tint in a finger of water) want 10 to 20 */
   salt:[.88,.86,.82],  /* the colour of the crust */
   mirror:1,            /* 1 real water; more keeps the mirror when looking down */
   wake:1,              /* the wheels' ripples */
@@ -422,7 +424,7 @@ layout(location=1) out vec4 oNrm;layout(location=2) out vec2 oVel;
 #endif
 uniform float uY;uniform vec4 uA;      /* water over the pans, how uneven the ground, ripples, what is left between the paws */
 uniform vec4 uB;                       /* rims, clearness, mirror, swell */
-uniform vec3 uTint,uSalt;uniform vec2 uOrgW,uC0,uR0,uR1,uG0;uniform vec4 uWind;uniform vec3 uRG;uniform float uMirOn,uShut;
+uniform vec3 uTint,uSalt;uniform vec4 uScat;uniform vec2 uOrgW,uC0,uR0,uR1,uG0;uniform vec4 uWind;uniform vec3 uRG;uniform float uMirOn,uShut;
 uniform sampler2D uCA,uCB,uGr,uRip0,uRip1,uWake,uMir,uMirV;
 #ifdef RICH
 uniform highp sampler2DArray uMT,uMF,uRut;   /* the mud by the metre and by the hand; what the wheels did, and light */
@@ -542,7 +544,7 @@ void main(){if(uPanV.w>0.&&length(vP.xz-uPanV.xz)<uPanV.w-2.)discard;   /* the s
     Nc=normalize(vec3(-cs.x,1.,-cs.y));ao=mix(1.,ao,.8);
     /* where a dot covers many little slopes the shine is broad, not a spark that comes and goes */
     {vec3 nx=dFdx(Nc),ny=dFdy(Nc);float r2=rgM*rgM;rgM=sqrt(sqrt(min(r2*r2+min(.40*(dot(nx,nx)+dot(ny,ny)),.16)+.06*smoothstep(.004,.03,fp),1.)));}
-    float cau=1./clamp(1.+cu*max(dep,0.)*1.6,.45,2.2);alb*=mix(1.,cau,(1.-cover)*(1.-.7*mm));dep=max(dep,0.);
+    float cau=1./clamp(1.+cu*max(dep,0.)*1.6*uScat.w,.45,2.2);alb*=mix(1.,cau,(1.-cover)*(1.-.7*mm));dep=max(dep,0.);
     /* bubbles */
     float fa=uMb.w*smoothstep(.25,.75,vn(wp*1.3)*.6+vn(wp*4.1+5.)*.4)*1.3*min(pow(max(wk.b,0.),.6)*.95,1.)*mix(1.-cover,1.-.8*ru1.g,min(ru0.a*1.3,1.))*(1.-smoothstep(16.,34.,dist));if(fa>.02){float lf=max(0.,log2(fp/.00029));vec2 a=rafts(X+uFo.xy,.21,3.,fa,lf),b=rafts(X+uFo.zw,.12,37.,fa*.9,lf);foam=clamp(max(a.x,b.x)*1.35,0.,1.)*.88;foamG=max(a.y,b.y);foamA=mix(uSalt*.8,uMDry*1.15+vec3(.10),mm)*(.45+.95*foamG);alb=mix(alb,foamA,foam);}
   }
@@ -571,7 +573,7 @@ void main(){if(uPanV.w>0.&&length(vP.xz-uPanV.xz)<uPanV.w-2.)discard;   /* the s
     alb*=mix(1.05,.74,wetK);vec2 cs=(b.rg-.5)*2.5*uB.x*(1.-.55*run);cs+=(gr.rg-.5)*gk*mix(.28,2.6,cover);if(cover>0.&&dist<6.&&run<1.)cs+=(1.-run)*(textureGrad(uGr,(X+uG0+off).yx/.155,gx.yx/.155,gy.yx/.155).rg-.5)*1.6*cover*(1.-smoothstep(2.5,6.,dist));Nc=normalize(vec3(-cs.x,1.,-cs.y));ao=mix(1.,b.b,.8);
     spark=gk*cover*(1.-wetK)*step(.90,gr.a);
     /* a finger of water gathers what light falls through it into bright threads on the floor */
-    float cau=1./clamp(1.+cu*max(dep,0.)*1.6,.45,2.2);alb*=mix(1.,cau,1.-cover);
+    float cau=1./clamp(1.+cu*max(dep,0.)*1.6*uScat.w,.45,2.2);alb*=mix(1.,cau,1.-cover);
     dep=max(dep,0.);}
 #endif
   /* the wheels stir the bottom up and push the water aside: for a moment the crust shows wet and bare */
@@ -583,11 +585,11 @@ void main(){if(uPanV.w>0.&&length(vP.xz-uPanV.xz)<uPanV.w-2.)discard;   /* the s
   float road=dep*(1.+1./max(V.y,.25));vec3 thru=exp(-uTint*road*2.2)*mix(1.,exp(-road*22.),1.-uB.y);
 #ifdef RICH
   /* mud hangs in the water: it takes the floor away and is itself a brown a little paler than the wet ground */
-  float mk=mm*(1.-exp(-road*mix(60.,16.,uB.y)*(1.+2.*min(ch,1.))));vec3 body=alb*thru*(1.-mk)+mix(uMWet,uMDry,.42)*mk;body=mix(body,foamA,foam);
+  float mk=mm*(1.-exp(-road*mix(60.,16.,uB.y)*(1.+2.*min(ch,1.))));vec3 body=(alb*thru+uScat.rgb*(1.-thru.r))*(1.-mk)+mix(uMWet,uMDry,.42)*mk;body=mix(body,foamA,foam);
 #endif
   /* ---- light on both */
   Surf s;s.P=vP+vec3(0.,.05*step(.01,cover),0.);s.V=V;s.ao=ao;s.clear=0.;s.clearR=.05;s.trans=0.;
-  s.N=normalize(mix(N,Nc,cover));s.Nc=Nc;s.diff=alb*mix(thru,vec3(1.),cover);s.F0=vec3(mix(.02,.035,cover));
+  s.N=normalize(mix(N,Nc,cover));s.Nc=Nc;s.diff=mix(alb*thru+uScat.rgb*(1.-thru.r),alb,cover);s.F0=vec3(mix(.02,.035,cover));
 #ifdef RICH
   s.diff=mix(body,alb,cover);
 #endif
@@ -645,7 +647,7 @@ const sheet=()=>{if(W.sheet)return W.sheet;const vao=gl.createVertexArray(),n=24
   gl.bindVertexArray(vao);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(id),gl.STATIC_DRAW);gl.bindVertexArray(null);return W.sheet={vao,n:id.length};};
 const md=(x,m)=>((x%m)+m)%m;
 const uniforms=(P,p,t)=>{const x=RO[0],z=RO[2],w=K.nrm([p.wind[0],0,p.wind[1]]),dm=Math.sqrt(RIP.length);G.uni(P,'uY',p.lev);G.uni(P,'uBox',[p.box[0]-x,p.box[1]-x,p.box[2]-z,p.box[3]-z]);G.uni(P,'uA',[p.depth*p.on,p.vary*p.on,p.ripple,p.calm]);G.uni(P,'uB',[p.rims,p.clear,p.mirror,p.swell]);
-  G.uni(P,'uTint',p.tint);G.uni(P,'uSalt',p.salt);G.uni(P,'uOrgW',[x,z]);G.uni(P,'uC0',[md(x,CRL),md(z,CRL)]);G.uni(P,'uG0',[md(x,.62),md(z,.62)]);G.uni(P,'uR1',[md(x,RIP[1].L),md(z,RIP[1].L)]);
+  G.uni(P,'uTint',p.tint);G.uni(P,'uScat',[...p.scat,p.caus]);G.uni(P,'uSalt',p.salt);G.uni(P,'uOrgW',[x,z]);G.uni(P,'uC0',[md(x,CRL),md(z,CRL)]);G.uni(P,'uG0',[md(x,.62),md(z,.62)]);G.uni(P,'uR1',[md(x,RIP[1].L),md(z,RIP[1].L)]);
   /* (the second look into the fine ripples is turned and scaled: its corner may only move in whole steps of both, so the fine ones count from the origin itself) */
   G.uni(P,'uR0',[0,0]);G.uni(P,'uWind',[w[0],w[2],t%4096,0]);G.uni(P,'uRG',[RIP[0].L,RIP[1].L,1]);G.uni(P,'uShut',K.shutter??.5);G.uni(P,'uMirOn',W.mir?1:0);G.tex(P,{uCA:W.crA,uCB:W.crB,uGr:W.grain,uRip0:W.rip[0].T,uRip1:W.rip[1].T,uWake:W.wkT,uMir:W.mT,uMirV:W.mV,uSkyTex:K.skyTex});
   if(W.rich){const M=K.MUD,g=p.glow>0?p.glow*shine()*.8:0;G.uni(P,'uMu',[p.mud,W.ruOn?1:0,W.glOn?1:0,(K.s||0)%4096]);G.uni(P,'uMb',[.036*p.bars,.0085*p.bars*p.on,p.grit,p.foam]);G.uni(P,'uOver',[W.ruW/W.ruT.w,W.ruH/W.ruT.h]);G.uni(P,'uMarg',W.ruM);G.uni(P,'uBar',p.shift);G.uni(P,'uR2',[md((x*.6632-z*.2650)/RIP[1].L,1),md((x*.2650+z*.6632)/RIP[1].L,1)]);G.uni(P,'uMWet',M.wet);G.uni(P,'uMDry',M.dry);G.uni(P,'uGlowC',p.glowCol.map(v=>v*g));
