@@ -5,6 +5,15 @@
    v,f=fox.pose(at,yaw,**STAND)         # like Cub.pose: goes into show(things=[(v,f)])
    v,f=fox.pose(**fox.trot(T,...))      # what moves gives at and yaw too
 
+   poses    STAND SIT CROUCH(play bow) STALK POUNCE TUCK LAND LIE CHIN SNIFF CURLED, and K_(knob=...) for your own; {**SIT,'jaw':.7} changes one
+   between  change(T,(t,pose),(t,pose)...) with little steps · flow(T,...) without stopping · fox.laid(at,yaw,CURLED) on uneven ground
+   her face    open 0..1 · smile 0..1 (cheeks and lower lids up; 1: laughing, eyes shut in two arcs) · jaw tongue brow gaze · open=0,smile=.5: smiles in her sleep · seen=the lens, when she is seen from the side
+   on her way  fox.trot fox.walk fox.run fox.sneak (T,way,yaw,t0=,to=(t1,metres)) · fox.pounce(T,t0,a,b,land=) · wiggle(T)
+   the mother  fox.getup(u) · fox.stood(at,yaw) how to go on from there · fox.lower(u,at,yaw,to)
+   him on her  fox.rider(fn,T,at,yaw,to=the lens) gives his whole Pose for show(him): he holds on to her real skin with hands and feet and comes a little late. on='head': at the edge of her brow · stiff, for stills: ride(P,fox.saddle(...)) or ride(P,fox.crown(...,fore=1))
+   last     lag(fn,T) tail and ears come after · living(d,T) breath, blinks, ears · breathing(T) asleep
+   where    fox.nose fox.eyes fox.face (at,yaw,**knobs). another size: fox.size=4.6 right after making her
+
    lengths are in the cub's metres and grow with size (the mother's 1 cm is 4 cm). angles in radians. yaw 0 looks at the camera (+z), +90 degrees looks to +x. of two (ears, eyes) and of four (front, front, hind, hind) the one at -x comes first."""
 import sys,os,math;HERE=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[HERE,HERE+'/../engine']
 import numpy as np
@@ -18,7 +27,7 @@ H0=A([-.088,.121,.056])          # the middle of the old cub's head
 RUST,CREAM,SOCK=A([.596,.123,.022]),A([.807,.605,.385]),A([.050,.024,.016])
 # ---------------------------------------------------------------- how the two are built
 KIND=dict(cub=dict(size=1.,leg=1.,long=1.,girth=1.,neck=1.,head=1.,tail=.255,fat=1.,hairs=36000,face=1.,sides=4,parts=4,fur=1.),
-          mother=dict(size=4.,leg=1.34,long=1.22,girth=1.10,neck=1.45,head=.90,tail=.330,fat=1.08,hairs=104000,face=1.8,sides=3,parts=3,fur=.92))
+          mother=dict(size=4.,leg=1.34,long=1.22,girth=1.10,neck=1.45,head=.90,tail=.330,fat=1.08,hairs=104000,face=1.8,sides=3,parts=3,fur=.92,calm=.24))
 B=['pelvis','loin','back','chest','neck','head']+[f'{n}{s}' for s in 'lr' for n in('arm','fore','hand')]+[f'{n}{s}' for s in 'lr' for n in('thigh','shin','hock','foot')]+[f'tail{k}' for k in range(5)]+['earl','earr','jaw']
 BI={n:i for i,n in enumerate(B)}
 UP=[-1,0,1,2,3,4]+[q for _ in 'lr' for q in(3,None,None)]+[q for _ in 'lr' for q in(0,None,None,None)]+[0]+[None]*4+[5,5,5];UP=[i-1 if q is None else q for i,q in enumerate(UP)]          # which bone hangs on which
@@ -66,13 +75,16 @@ def _skin(kind):
         for m,lo_ in(('arm',-.034),('thigh',-.026)):y0=R.J[m+c][1];D[:,BI[m+c]]+=.05*ss(lo_,lo_+.034,v[:,1]-y0)+.03*ss(.020,.008,v[:,0]*sg)          # the back belongs to the trunk, not to the legs
     near=D.argmin(1);dist=np.maximum(T[np.arange(len(v)),near],.006)
     E=v[q];W=[]
-    for a in range(3):b,c=(a+1)%3,(a+2)%3;x,y=E[:,b]-E[:,a],E[:,c]-E[:,a];W.append((q[:,b],q[:,c],np.clip((x*y).sum(1)/(np.linalg.norm(np.cross(x,y),axis=1)+1e-14)*.5,.02,8.)))
-    I=np.concatenate([w[0] for w in W]);K=np.concatenate([w[1] for w in W]);X=np.concatenate([w[2] for w in W]);m=len(v);La=coo_matrix((np.r_[X,X],(np.r_[I,K],np.r_[K,I])),shape=(m,m)).tocsr();La=diags(np.asarray(La.sum(1)).ravel())-La;ar=np.zeros(m);fa=np.linalg.norm(np.cross(E[:,1]-E[:,0],E[:,2]-E[:,0]),axis=1)/6;[np.add.at(ar,q[:,k],fa) for k in range(3)]
+    for a in range(3):b,c=(a+1)%3,(a+2)%3;x,y=E[:,b]-E[:,a],E[:,c]-E[:,a];W.append((q[:,b],q[:,c],np.clip((x*y).sum(1)/(np.linalg.norm(cross(x,y),axis=1)+1e-14)*.5,.02,8.)))
+    I=np.concatenate([w[0] for w in W]);K=np.concatenate([w[1] for w in W]);X=np.concatenate([w[2] for w in W]);m=len(v);La=coo_matrix((np.r_[X,X],(np.r_[I,K],np.r_[K,I])),shape=(m,m)).tocsr();La=diags(np.asarray(La.sum(1)).ravel())-La;ar=np.zeros(m);fa=np.linalg.norm(cross(E[:,1]-E[:,0],E[:,2]-E[:,0]),axis=1)/6;[np.add.at(ar,q[:,k],fa) for k in range(3)]
     Hh=ar*.30/dist**2;lu=splu((La+diags(Hh)).tocsc());P=np.zeros((m,len(S)));P[np.arange(m),near]=1;w=np.clip(lu.solve(P*Hh[:,None]),0,None)
     z=[R.J[n][2] for n in('loin','back','chest')];wd=(z[2]-z[0])*.55;c=np.stack([ss(-wd,wd,v[:,2]-a) for a in z],1);tr=w[:,:4].sum(1);w[:,:4]=np.stack([1-c[:,0],c[:,0]-c[:,1],c[:,1]-c[:,2],c[:,2]],1).clip(0)*tr[:,None]          # the back bends evenly
     i,w=_few(w)
-    np.savez_compressed(f,key=key,v=v.astype(np.float32),n=np.round(g*127).astype(np.int8),f=q.astype(np.uint16 if m<65535 else np.uint32),i=i.astype(np.uint8),w=np.round(w*255).astype(np.uint8));return _skin(kind)
+    g_=f'{f[:-4]}.{os.getpid()}.npz';np.savez_compressed(g_,key=key,v=v.astype(np.float32),n=np.round(g*127).astype(np.int8),f=q.astype(np.uint16 if m<65535 else np.uint32),i=i.astype(np.uint8),w=np.round(w*255).astype(np.uint8));os.replace(g_,f);return _skin(kind)
 # ---------------------------------------------------------------- turning things
+def cross(a,b):
+    if a.ndim==1 and b.ndim==1:x,y,z=a.tolist();u,v,w=b.tolist();return A([y*w-z*v,z*u-x*w,x*v-y*u])
+    return np.cross(a,b)
 def quat(R):
     """from a turned frame (3x3) to four numbers"""
     m=R;t=m[0,0]+m[1,1]+m[2,2]
@@ -85,12 +97,12 @@ def qmul(a,b):
     w,x,y,z=a[...,0],a[...,1],a[...,2],a[...,3];W,X,Y,Z=b[...,0],b[...,1],b[...,2],b[...,3];return np.stack([w*W-x*X-y*Y-z*Z,w*X+x*W+y*Z-z*Y,w*Y-x*Z+y*W+z*X,w*Z+x*Y-y*X+z*W],-1)
 def frame(a,b,side):
     """a frame along a bone: its second axis runs along it, its first stays as near to `side` as it can"""
-    y=unit(b-a);x=unit(side-y*(side@y));return np.stack([x,y,np.cross(x,y)],1)
+    y=unit(b-a);x=unit(side-y*(side@y));return np.stack([x,y,cross(x,y)],1)
 def axis(u,a):
     u=u/np.linalg.norm(u);K=A([[0,-u[2],u[1]],[u[2],0,-u[0]],[-u[1],u[0],0]]);return np.eye(3)+math.sin(a)*K+(1-math.cos(a))*(K@K)
 def bend(a,c,l1,l2,to,out,low=-9.,rad=0.):
     """the joint between a and c. `to`: which way it points; if it would go into the ground (low+rad) it swings out to the side instead. longer than the leg: the leg stretches a little"""
-    d=c-a;L=np.linalg.norm(d)+1e-9;Lm=(l1+l2)*.998;k=Lm*.07;st=L/(Lm-k*math.exp(-(L-Lm+k)/k)) if L>Lm-k else 1.;l1,l2=l1*st,l2*st;u=d/L;x=(l1*l1-l2*l2+L*L)/(2*L);x=np.clip(x,-l1,l1);h=math.sqrt(max(l1*l1-x*x,0.));m=a+u*x;e=unit(to-u*(to@u));v=np.cross(u,e);v=v*(1 if v@out>=0 else -1);p=m+e*h;g=low+rad
+    d=c-a;L=np.linalg.norm(d)+1e-9;Lm=(l1+l2)*.998;k=Lm*.07;st=L/(Lm-k*math.exp(-(L-Lm+k)/k)) if L>Lm-k else 1.;l1,l2=l1*st,l2*st;u=d/L;x=(l1*l1-l2*l2+L*L)/(2*L);x=np.clip(x,-l1,l1);h=math.sqrt(max(l1*l1-x*x,0.));m=a+u*x;e=unit(to-u*(to@u));v=cross(u,e);v=v*(1 if v@out>=0 else -1);p=m+e*h;g=low+rad
     if p[1]<g and h>1e-5:
         R_=math.hypot(e[1],v[1])
         if R_>1e-6:
@@ -98,7 +110,7 @@ def bend(a,c,l1,l2,to,out,low=-9.,rad=0.):
     return p,st
 # ---------------------------------------------------------------- hair
 def _onskin(V,N,F,n,r,w=None):
-    ar=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1)
+    ar=np.linalg.norm(cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1)
     if w is not None:ar=ar*w
     k=r.choice(len(F),n,p=ar/ar.sum());b=r.dirichlet([1,1,1],n);return k,b,(V[F[k]]*b[:,:,None]).sum(1),unit((N[F[k]]*b[:,:,None]).sum(1))
 def _dye(c,r):
@@ -115,7 +127,7 @@ class Fox:
         if w is None:w=np.tile(np.eye(NW)[0],(n,1))
         s.G.append(dict(o=o,f=np.asarray(f)+s.nv,root=np.asarray(root,np.float64).reshape(n,3),b=bone.astype(np.int64),w=w,per=per,tag=np.broadcast_to(tag,n),soft=soft,nm=np.zeros((n,3)) if nm is None else nm));s.nv+=len(o)
     def _hair(s,p,d,L,rad,bd,col,tip,bone,w=None,tag=0,r=None,rough=.42,n=None,m=None,nm=None):
-        n=n or s.k['sides'];m=m or s.k['parts'];sd=unit(np.cross(d,r.normal(size=d.shape)));g,f=_cones(p,d,sd,L,rad,bd,col,tip,rough,FURK,n,m);s._add(g,f,p,bone,w,(m+1)*n,tag,soft=(np.repeat(np.linspace(0,1,m+1)**2,n)[None]*L[:,None]).astype(np.float32),nm=nm)
+        n=n or s.k['sides'];m=m or s.k['parts'];sd=unit(cross(d,r.normal(size=d.shape)));g,f=_cones(p,d,sd,L,rad,bd,col,tip,rough,FURK,n,m);s._add(g,f,p,bone,w,(m+1)*n,tag,soft=(np.repeat(np.linspace(0,1,m+1)**2,n)[None]*L[:,None]).astype(np.float32),nm=nm)
     def _region(s,p):
         """what colour the fur has here (standing pose)"""
         J=s.R.J;R=s.R;g=s.k['girth'];r=np.random.default_rng(8);n=len(p);j=(r.random(n)-.5);x,y,z=p.T;c=np.tile(RUST,(n,1));mix=lambda k,to:c*(1-k[:,None])+to*k[:,None]
@@ -141,78 +153,124 @@ class Fox:
         o=np.zeros((len(V),12),np.float32);o[:,:3]=to(V-N*.0015);o[:,3:6]=N;o[:,6:9]=C*A([.55,.55,.6]);o[:,9]=.6;nose=L==6;o[nose,6:9]=[.012,.010,.012];o[nose,9]=.16;o[nose,:3]=to(V[nose])
         def chin(p,l):
             x,y,z=(p-H0).T;k=ss(-.0365,-.0425,y)*ss(.010,.040,z)*ss(.062,.036,np.abs(x))*(l==2);n=len(p);b=np.tile([hb,BI['jaw']]+[hb]*(NW-2),(n,1));return b,np.stack([1-k,k]+[0*k]*(NW-2),1),k
-        bb,bw,_=chin(V,L);s._add(o,F,to(V),bb,bw,tag=np.where(L==7,7,0))
-        n=int(27000*q);lf=L[F[:,0]];k,b,p,nm=_onskin(V,N,F,n,r,(lf!=6)*1.);c=(C[F[k]]*b[:,:,None]).sum(1);l=lf[k];from scipy.spatial import cKDTree;keep=np.ones(n,bool)
+        bb,bw,_=chin(V,L);s._add(o,F,to(V),bb,bw,tag=np.where(np.isin(L,(3,7)),L,0))
+        n=int(27000*q);lf=L[F[:,0]];k,b,p,nm=_onskin(V,N,F,n,r,(lf!=6)*1.+(lf==7)*1.5);c=(C[F[k]]*b[:,:,None]).sum(1);l=lf[k];from scipy.spatial import cKDTree;keep=np.ones(n,bool)
         for g in(2,3,4,5):
             a=L==g;d,i=cKDTree(V[a]).query(p+nm*.004);keep&=~((((p+nm*.004-V[a][i])*N[a][i]).sum(1)<-.003)&(l!=g)&(d<.05))
-        for e in EYES:keep&=np.linalg.norm(p-e-H0,axis=1)>ER*1.02
-        jaw=np.linalg.norm((p-H0-JAW)/A([.019,.012,.024]),axis=1)<1.;keep&=~(jaw&(l==4)&(nm[:,1]<-.75));bb,bw,ck=chin(p,l);keep&=~((l==2)&(p[:,1]-H0[1]<-.030)&(p[:,1]-H0[1]>-.0405)&(p[:,2]-H0[2]>.035)&(np.abs(p[:,0]-H0[0])<.024));bb,bw=bb[keep],bw[keep];p,nm,c,l=p[keep],nm[keep],c[keep],l[keep];n=len(p)
-        lg=A([0,0,.010,.013,.005,.0045,0,.006,0])[l]*(.7+.6*r.random(n))*(1 if q<1.5 else .9);comb=(p-A([-.09,.105,.175]))/.09;comb=comb-nm*(comb*nm).sum(1,keepdims=True);comb/=np.linalg.norm(comb,axis=1,keepdims=True)+1e-6;d=unit(nm*.55+comb*.85+r.normal(size=(n,3))*.16);col,tip=_dye(c,r)
-        s._hair(to(p),d,lg*hs,(.00055+.00035*r.random(n))*hs*(1 if q<1.5 else .8),nm*-.35+A([0,-.12,0])+r.normal(size=(n,3))*.12,col,tip,bb,bw,np.where(l==7,7,0),r,nm=nm)
-        s._ears(r);s._whisk(r);s._jaw(r)
+        for e in EYES:keep&=(np.linalg.norm(p-e-H0,axis=1)>ER*1.02)|(l==7)
+        jaw=np.linalg.norm((p-H0-JAW)/A([.019,.012,.024]),axis=1)<1.;keep&=~(jaw&(l==4)&(nm[:,1]<-.75));bb,bw,ck=chin(p,l);keep&=~((l==2)&(p[:,1]-H0[1]<-.030)&(p[:,1]-H0[1]>-.0405)&(p[:,2]-H0[2]>.035)&(np.abs(p[:,0]-H0[0])<.024));bb,bw=bb[keep],bw[keep];p,nm,c,l=p[keep],nm[keep],c[keep],l[keep].copy();n=len(p);a=L==7;d_,i_=cKDTree(V[a]).query(p);m=(l==2)&(d_<.0046);c[m]=C[a][i_[m]];l[m]=7
+        lg=A([0,0,.010,.013,.005,.0045,0,.0085,0])[l]*(.7+.6*r.random(n))*(1 if q<1.5 else .9);comb=(p-A([-.09,.105,.175]))/.09;comb=comb-nm*(comb*nm).sum(1,keepdims=True);comb/=np.linalg.norm(comb,axis=1,keepdims=True)+1e-6;d=unit(nm*.55+comb*.85+r.normal(size=(n,3))*.16);col,tip=_dye(c,r)
+        s._hair(to(p),d,lg*hs,(.00055+.00035*r.random(n))*hs*(1 if q<1.5 else .8),nm*-.35+A([0,-.12,0])+r.normal(size=(n,3))*.12,col,tip,bb,bw,np.where(np.isin(l,(3,7)),l,0),r,nm=nm)
+        s._ears(r);s._whisk(r)
     def _ears(s,r):
         to,hs=s.to,s.R.hs;s.ear=[]
         for sg,bn in((-1,'earl'),(1,'earr')):
-            base,tip=H0+A([sg*.0435,.048,-.013]),H0+A([sg*.0640,.127,-.013]);ax=tip-base;h=np.linalg.norm(ax);ax/=h;fw=A([sg*.10,.10,1.]);fw=unit(fw-ax*(fw@ax));x=np.cross(ax,fw);s.ear.append((to(base-ax*.006),ax,fw,x,h*hs));nu,nv=15,13;u=np.linspace(-1,1,nu);v=np.linspace(-.10,1,nv);UU,VV=np.meshgrid(u,v);v1=np.clip(VV,0,1);w=.034*(1-v1**1.7)*(1+.25*np.sin(v1*3.1));P=(base+ax*(VV*h)[...,None]+x*(UU*w)[...,None]+fw*((UU**2*w*.62)-.012*np.sin(v1*3.14)-.004)[...,None]).reshape(-1,3);i=np.arange((nv-1)*nu).reshape(nv-1,nu)[:,:-1].ravel();F=np.concatenate([np.stack([i,i+1,i+nu],1),np.stack([i+1,i+nu+1,i+nu],1)]);Nn=np.zeros_like(P);fn=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]);[np.add.at(Nn,F[:,k],fn) for k in range(3)];Nn=unit(Nn);Nn*=np.sign((Nn@fw).mean())
+            base,tip=H0+A([sg*.0435,.048,-.013]),H0+A([sg*.0640,.127,-.013]);ax=tip-base;h=np.linalg.norm(ax);ax/=h;fw=A([sg*.10,.10,1.]);fw=unit(fw-ax*(fw@ax));x=cross(ax,fw);s.ear.append((to(base-ax*.006),ax,fw,x,h*hs));nu,nv=15,13;u=np.linspace(-1,1,nu);v=np.linspace(-.10,1,nv);UU,VV=np.meshgrid(u,v);v1=np.clip(VV,0,1);w=.034*(1-v1**1.7)*(1+.25*np.sin(v1*3.1));P=(base+ax*(VV*h)[...,None]+x*(UU*w)[...,None]+fw*((UU**2*w*.62)-.012*np.sin(v1*3.14)-.004)[...,None]).reshape(-1,3);i=np.arange((nv-1)*nu).reshape(nv-1,nu)[:,:-1].ravel();F=np.concatenate([np.stack([i,i+1,i+nu],1),np.stack([i+1,i+nu+1,i+nu],1)]);Nn=np.zeros_like(P);fn=cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]);[np.add.at(Nn,F[:,k],fn) for k in range(3)];Nn=unit(Nn);Nn*=np.sign((Nn@fw).mean())
             for side,cc in((1,A([.62,.36,.24])),(-1,A([.50,.11,.025]))):
                 o=np.zeros((len(P),12),np.float32);o[:,:3]=to(P+Nn*side*.0012);o[:,3:6]=Nn*side;dk=np.clip((v1.ravel()-(.62 if side>0 else .30))/.3,0,1)[:,None];o[:,6:9]=cc*(1-dk*(.95 if side<0 else .55));o[:,9]=.7;s._add(o,F,to(P),BI[bn],tag=10)
                 n=int((2600 if side<0 else 1500)*(1 if s.k['face']<1.5 else 1.8));k,b,p,nn=_onskin(P,Nn,F,n,r);nn=nn*side;vv=((p-base)@ax/h);d=unit(nn*.45+ax*.75+(x*np.sign((p-base)@x)[:,None])*.25+r.normal(size=(n,3))*.18);dk=np.clip((vv-(.55 if side>0 else .25))/.3,0,1)[:,None];c=(A([.45,.09,.02]) if side<0 else A([.75,.62,.48]))*(1-dk*(.96 if side<0 else .35));L=(.008 if side<0 else .013*np.clip(1.1-vv,.25,1)+.003)*(.7+.6*r.random(n));s._hair(to(p),d,L*hs,np.full(n,.00055*hs),nn*-.2,c,np.clip(c*1.5,0,.95),BI[bn],None,10,r,.45)
     def _whisk(s,r):
-        n=16;sg=np.repeat([-1,1],n//2);p=H0+A([.0,-.014,.102])+np.stack([sg*(.018+.008*r.random(n)),-.006+.012*r.random(n),-.004*np.ones(n)],1);d=unit(np.stack([sg*.9,.05+.35*(r.random(n)-.5),.35*np.ones(n)],1));hs=s.R.hs;s._hair(s.to(p),d,(.045+.02*r.random(n))*hs,np.full(n,.00034*hs),np.tile(A([0,-.35,-.1]),(n,1)),np.tile(A([.55,.5,.45]),(n,1)),np.tile(A([.9,.88,.85]),(n,1)),BI['head'],None,0,r,.3,4,8)
-    def _jaw(s,r):
-        """the lower jaw: a small white chin, tucked away under the muzzle until it opens"""
-        o,f=_ball(H0+JAW,1.,CREAM*A([.55,.55,.6]),.6,PLAINK,14,(.0195,.0095,.0245));P=o[:,:3].astype(float);N=o[:,3:6].astype(float);o[:,:3]=s.to(P);b=BI['jaw'];s._add(o,f,s.to(P),b);n=int(1500*(1 if s.k['face']<1.5 else 1.8));k,_,p,nm=_onskin(P,N,f,n,r);c=np.tile(CREAM,(n,1));m=(nm[:,1]<.35);p,nm,c=p[m],nm[m],c[m];n=len(p);comb=A([0,-.3,-1.]);d=unit(nm*.5+(comb-nm*(nm@comb)[:,None])*.8+r.normal(size=(n,3))*.15);col,tip=_dye(c,r);s._hair(s.to(p),d,.0050*(.7+.6*r.random(n))*s.R.hs,np.full(n,.0006*s.R.hs),nm*-.3,col,tip,b,None,0,r)
+        """a fan on each side, from a little up to a little down, rooted in two rows, bent down at their ends"""
+        big=s.kind=='mother';m=5 if big else 7;n=2*m;sg=np.repeat([-1,1],m);k=np.tile(np.linspace(-1,1,m),2);row=np.tile(np.arange(m)%2,2);p=H0+A([.0,-.014,.102])+np.stack([sg*(.0195+.0055*row),-.0010-.0055*k,-.004-.005*row],1);a=-.10-.43*k+r.normal(size=n)*.035;d=unit(np.stack([sg*np.cos(a),np.sin(a),.30-.16*row+.05*r.normal(size=n)],1));hs=s.R.hs;s.wh0=sum(len(g['root']) for g in s.G);s._hair(s.to(p),d,(.050+.012*r.random(n)-.010*np.abs(k))*hs,np.full(n,(.00019 if big else .00030)*hs),np.tile(A([0,-.30,-.10]),(n,1)),np.tile(A([.55,.5,.45]),(n,1)),np.tile(A([.9,.88,.85]),(n,1)),BI['head'],None,0,r,.3,4,8)
     def _close(s):
         """everything in one row, ready to be moved quickly"""
         q=s.G;s.root=np.concatenate([g['root'] for g in q]);s.b=np.concatenate([g['b'] for g in q]);s.w=np.concatenate([g['w'] for g in q]).astype(np.float32);s.tag=np.concatenate([g['tag'] for g in q]);s.nm=np.concatenate([g['nm'] for g in q]).astype(np.float32);s.V0=np.concatenate([g['o'] for g in q]);s.F0=np.concatenate([g['f'] for g in q]).astype(np.uint32);a=v=0;s.runs=[]
         for g in q:n=len(g['root']);p=g['per'];off=(g['o'][:,:3].reshape(n,p,3)-g['root'][:,None].astype(np.float32));s.runs.append((slice(a,a+n),slice(v,v+n*p),p,off,g['o'][:,3:6].reshape(n,p,3).copy(),g['soft']));a+=n;v+=n*p
         s.nm_=s.runs[0][4][:,0].astype(float);s.sad={};del s.G;s.er=[]
         for bn,(o,ax,fw,x,h) in zip(('earl','earr'),s.ear):m=np.flatnonzero(s.b[:,0]==BI[bn]);m=m[s.tag[m]==10];s.er.append((m,np.clip((s.root[m]-o)@ax/h,0,1)))
-        s.brow=np.flatnonzero(s.tag==7)
+        s.brow=np.flatnonzero(s.tag==7);s.browx=1-1.7*np.clip((np.abs(s.root[s.brow,0]/s.R.hs)-.026)/.016,0,1);s.cheek=np.flatnonzero(s.tag==3);s.cheekx=np.sign(s.root[s.cheek,0])[:,None]*A([.0016,0,0])
         # where the breath goes, and how much each root belongs to the trunk
         J=s.R.J;c=(J['back']+J['chest'])/2+A([0,-.012,0]);s.br=(np.exp(-(((s.root-c)/A([.07,.07,.085*s.R.L]))**2).sum(1))*np.isin(s.b[:,0],(0,1,2,3)))[:,None]*(s.root-c-A([0,.03,0]))
         zp,zc=J['pelvis'][2],J['chest'][2];c=(J['pelvis']+J['chest'])/2;d=s.root-c;W=np.zeros((len(s.root),len(B)),np.float32);[np.add.at(W,(np.arange(len(W)),s.b[:,j]),s.w[:,j]) for j in range(NW)];tr=W[:,:4].sum(1);k=ss(zp-.06,zp-.01,s.root[:,2])*ss(zc+.055,zc+.01,s.root[:,2])*(tr+W[:,4]+.6*(W[:,BI['thighl']]+W[:,BI['thighr']]+W[:,BI['arml']]+W[:,BI['armr']]));s.pl=np.stack([d[:,0]*.36,d[:,1]*.34,0*d[:,2]],1)*k[:,None]
-        fr=W[:,[i for i in range(4,len(B)) if FORE[i]]].sum(1);s.lz=np.zeros((len(s.root),3));s.lz[:,2]=tr*np.clip(s.root[:,2]-zp,0,zc-zp)+fr*(zc-zp)
-        r=np.random.default_rng(1);m=620 if s.k['face']<1.5 else 900;s.lid=[(r.random(m),r.random(m),r.normal(size=(m,3))) for _ in range(4)];s.lash=[(np.repeat(np.linspace(-1,1,22),6)+r.normal(size=132)*.02,r.normal(size=(132,3))) for _ in range(2)];s.Fx=None
+        s.bl=np.stack([np.exp(-(((s.root-(J['arm'+c]*A([.80,1,1])+A([0,.026,-.004])))/A([.017,.030,.026]))**2).sum(1))*ss(J['back'][1]-.02,J['back'][1]+.02,s.root[:,1]) for c in 'lr'],1)*np.isin(s.b[:,0],(2,3,4,BI['arml'],BI['armr']))[:,None];fr=W[:,[i for i in range(4,len(B)) if FORE[i]]].sum(1);s.lz=np.zeros((len(s.root),3));s.lz[:,2]=tr*np.clip(s.root[:,2]-zp,0,zc-zp)+fr*(zc-zp)
+        r=np.random.default_rng(1);m=620 if s.k['face']<1.5 else 900;s.lid=[(r.random(m),r.random(m),r.normal(size=(m,3))) for _ in range(4)];s.lash=[(np.repeat(np.linspace(-1,1,22),6)+r.normal(size=132)*.02,r.normal(size=(132,3))) for _ in range(2)];m=620 if s.k['face']<1.5 else 1000;s.jr=(r.random(m),r.random(m),r.normal(size=(m,3)));s.Fx=None
 # ---------------------------------------------------------------- the face
-ER=.0185
-EYES=[A([-.0345,.0115,.0595]),A([.0345,.0115,.0595])]          # seen from the middle of the head
-JAW=A([0,-.0355,.0560]);HINGE=A([0,-.030,.024])
+ER=.0185;RL=ER*1.065                 # the eyeball, and the lids over it
+EYES=[A([-.0345,.0115,.0583]),A([.0345,.0115,.0583])]          # seen from the middle of the head
+HINGE,JAW=A([0,-.030,.024]),A([0,-.0355,.0560])
+_skull=lambda x,y:.0765*np.sqrt(np.clip(1-(x/.0845)**2-(y/.0760)**2,.02,1))          # how far in front the forehead is, there
+_snout=lambda x,y:.066+.0315*np.sqrt(np.clip(1-(x/.034)**2-((y+.015)/.026)**2,0,1))
+_COMB=A([-.002,-.016,.119])
 def _grid(n,m,off=0):i=(np.arange(n-1)[:,None]*m+np.arange(m-1)[None]).ravel()+off;return np.concatenate([np.stack([i,i+1,i+m],1),np.stack([i+1,i+m+1,i+m],1)])
 def _tube(e,rr,col,rough,n=6):
-    tg=unit(np.gradient(e,axis=0));u=unit(np.cross(tg,A([0,.1,1.])));w=np.cross(tg,u);an=np.arange(n)/n*2*np.pi;m=len(e);g=np.zeros((n*m,12),np.float32);g[:,:3]=np.concatenate([e+(u*np.cos(q)+w*np.sin(q))*rr[:,None] for q in an]);g[:,3:6]=np.concatenate([u*np.cos(q)+w*np.sin(q) for q in an]);g[:,6:9]=col;g[:,9]=rough;i=np.arange(m-1);return g,np.concatenate([np.concatenate([np.stack([j*m+i,j*m+i+1,(j+1)%n*m+i],1),np.stack([j*m+i+1,(j+1)%n*m+i+1,(j+1)%n*m+i],1)]) for j in range(n)])
+    tg=unit(np.gradient(e,axis=0));u=unit(cross(tg,A([0,.1,1.])));w=cross(tg,u);an=np.arange(n)/n*2*np.pi;m=len(e);g=np.zeros((n*m,12),np.float32);g[:,:3]=np.concatenate([e+(u*np.cos(q)+w*np.sin(q))*rr[:,None] for q in an]);g[:,3:6]=np.concatenate([u*np.cos(q)+w*np.sin(q) for q in an]);g[:,6:9]=col;g[:,9]=rough;i=np.arange(m-1);return g,np.concatenate([np.concatenate([np.stack([j*m+i,j*m+i+1,(j+1)%n*m+i],1),np.stack([j*m+i+1,(j+1)%n*m+i+1,(j+1)%n*m+i],1)]) for j in range(n)])
 def _iris(p):
     """amber: gold in the middle, a dark rim, fine threads. p: places on a ball that looks to +z"""
     th=np.arctan2(np.hypot(p[:,0],p[:,1]),p[:,2]);an=np.arctan2(p[:,1],p[:,0]);fb=.5+.5*np.sin(an*41+3*np.sin(an*11))*np.sin(an*23+1.7);c=np.tile(A([.030,.014,.008]),(len(p),1));k=lambda a,b:np.clip((b-th)/(b-a),0,1)[:,None];q=np.clip((th-.49)/.40,0,1)[:,None];ir=(A([.66,.33,.045])*(1-q)+A([.42,.150,.014])*q)*(.80+.36*fb[:,None]);c=c*(1-k(.88,.94))+ir*k(.88,.94);return c*(1-k(.475,.505))+A([.004,.003,.003])*k(.475,.505)
 _EB=_ball(A([0,0,0.]),1.,(1,1,1),.10,PLAINK,56);_EB[0][:,6:9]=_iris(_EB[0][:,:3].astype(float))
+def _lids(op,smile,squint,soft,sg):
+    """the two edges of the lids over the round of the eye: functions of x (-1..1 across it), y -1..1; and how closed (cl), how flat (fl) it all is"""
+    cl=1-min(op,1.);c=math.sin(-.40+1.86*op);w=soft*float(ss(.0,.22,op)*ss(1.02,.72,op));kk=float(ss(.64,1.,cl));b=max(smile,.85*squint)*(1-kk*(1-float(ss(.60,1.,smile))));lift=-1.12+1.50*b**.72;meet=float(ss(.74,1.,smile))
+    def low(x):          # the lower lid: comes up to meet a closing eye, or rises as an arch when she smiles
+        a=-1.12*(1-cl*cl)+cl*cl*(-.44+.42*x*x);return np.maximum(a,lift-(.22+.36*b)*x*x-.05*b*x*sg)
+    def up(x):           # the upper lid: round and heavy when sleepy, its outer corner lowest; asleep it hangs in a bow
+        y=(c+.13*w-(.46*c+.52*w)*x*x-.17*w*x*sg*(1-.35*x*sg))*(1-kk)+(-.40+.42*x*x)*kk;return np.maximum(y*(1-meet)+low(x)*meet,low(x)+.012)
+    return up,low,cl,max(kk,float(ss(.80,1.,smile))),b
 def _face(s,o):
-    """what changes with every look: two eyes with lids and lashes, the inside of the mouth, the tongue. gives v,f (f counts from 0)"""
-    q=o.q;V,F,b=[],[],0;hs=s.R.hs;Rh=o.Rh;out=lambda x:o.out(o.hw(x));tn=lambda n:(n@Rh.T)@o.Y.T
-    def add(g,f,to=out,n=tn):
-        nonlocal b;g=np.array(g,np.float32);g[:,3:6]=n(g[:,3:6].astype(float));g[:,:3]=to(g[:,:3].astype(float));V.append(g);F.append(np.asarray(f)+b);b+=len(g)
-    gx,gy=np.clip(o.gaze,-1.15,1.15);r=np.random.default_rng(2)
+    """what changes with every look: two eyes with lids and lashes, the lower jaw, the inside of the mouth, the tongue. gives v,f (f counts from 0)"""
+    q=o.q;V,F,b=[],[],0;hs=s.R.hs;Rh=o.Rh;out=lambda x:o.out(o.hw(x));tn=lambda n:(n@Rh.T)@o.Y.T;big=s.kind=='mother';thin=.8 if big else 1.
+    def add(g,f):
+        nonlocal b;g=np.array(g,np.float32);g[:,3:6]=tn(g[:,3:6].astype(float));g[:,:3]=out(g[:,:3].astype(float));V.append(g);F.append(np.asarray(f)+b);b+=len(g)
+    gx,gy=np.clip(o.gaze,-1.15,1.15);smile=float(np.clip(q['smile'],0,1));sq=float(np.clip(q['squint'],0,1));sm=float(np.clip(q['soft'],0,1))
     for j,E in enumerate(EYES):
-        sg=-1 if j==0 else 1;op=float(np.clip(q['open'][j],0,1.08));cl=1-min(op,1.);E=E-A([0,0,.0060])*cl**2;G=rot(gx*.40,-gy*.34);g=_EB[0].copy();p=g[:,:3].astype(float)@G.T;hl=np.linalg.norm(p-A([-.28,.42,.86]),axis=1);h2=np.linalg.norm(p-A([.30,-.34,.89]),axis=1);k=np.clip((.185-hl)/.03,0,1)[:,None];k2=np.clip((.085-h2)/.03,0,1)[:,None]*.35;g[:,6:9]=(g[:,6:9]*(1-k2)+A([.8,.7,.5])*k2)*(1-k)+A([.95,.95,.9])*k;g[:,:3]=p*ER+E;g[:,3:6]=g[:,3:6]@G.T;g[:,9]=s.shine;add(g,_EB[1])
-        up=-.40+1.86*op;lo=-1.62+1.21*max(0,1-op)**2+q['squint']*1.62*min(op*2,1);lo=min(lo,up-.02);RL=ER*1.065
-        on=lambda u,f,r=RL:np.stack([np.sin(u),np.sin(f)*np.cos(u),np.cos(f)*np.cos(u)],-1)*r+E
-        for w,(f0,f1) in enumerate(((up,1.95),(-1.95,lo))):
-            f1=max(f1,f0+.02) if w==0 else f1;fa,ua=np.meshgrid(np.linspace(f0,f1,14),np.linspace(-1.5,1.5,24),indexing='ij');P=on(ua.ravel(),fa.ravel());g=np.zeros((len(P),12),np.float32);g[:,:3]=P;g[:,3:6]=unit(P-E);side=CREAM if w else RUST;g[:,6:9]=side*A([.42,.42,.46]);g[:,9]=.7;add(g,_grid(14,24))
-            a1,a2,rn=s.lid[j*2+w];u=(a1-.5)*2.7;f=f0+(f1-f0)*a2;P=on(u,f);nr=unit(P-E);dn=A([0,1. if w==0 else -1.,0])+np.stack([np.sin(u)*.7,0*u,0*u],1);dn=unit(dn-nr*(nr*dn).sum(1,keepdims=True));d=unit(nr*.42+dn*.8+rn*.16);sd=unit(np.cross(d,rn+.01));n=len(P);k=a1[:,None];c0=np.tile(side*A([.60,.62,.7]),(n,1))*(.75+.5*k);c1=np.clip(side*A([1.25,1.55,1.7])+A([.05,.035,.02])*k,0,.92);L=(.0052+.003*rn[:,:1].clip(-1,1).ravel()*.5)*(1 if s.k['face']<1.5 else .9);g,ff=_cones(P,d,sd,L,np.full(n,.0006),nr*-.3,c0,np.broadcast_to(c1,(n,3)),.42,FURK,3,3);add(g,ff)
-        # the lash line: asleep it is the old arc
-        u=np.linspace(-1,1,26);e=on(u*1.42,np.full(26,up),RL+.0012);ac=lambda u:np.stack([sg*.0355+u*.0195,.0118-.0082*(1-u*u),.0815+.003*(1-u*u)-.0065*np.abs(u)**2],1);kk=ss(.72,1.,cl);e=e*(1-kk)+ac(u)*kk;rr=.0017*(.62+.38*cl)*np.clip(np.minimum(np.linspace(0,1,26),np.linspace(1,0,26))*8,.15,1);add(*_tube(e,rr,A([.012,.008,.008]),.35))
-        uu,rn=s.lash[j];n=len(uu);P=(on(uu*1.40,np.full(n,up),RL+.0010))*(1-kk)+ac(uu)*kk+rn*.0004;a=up-.22;d=unit(A([0,math.sin(a),math.cos(a)])+np.stack([uu*.8,0*uu,0*uu],1)+rn*.12);sd=unit(np.cross(d,rn+.01));g,ff=_cones(P,d,sd,np.full(n,.0045+.0030*cl),np.full(n,.00070),np.tile(A([0,.5,.1]),(n,1)),np.tile(A([.010,.007,.007]),(n,1)),np.tile(A([.02,.012,.01]),(n,1)),.3,FURK,3,3);add(g,ff)
-    # the mouth: a dark red pocket between the upper lip and the jaw, and a tongue
-    jw=float(q['jaw']);t=np.linspace(-1,1,21)*1.42;U=o.hw(np.stack([.0235*np.sin(t),-.0325-.0045*np.cos(t)+.0045*np.abs(np.sin(t))**3,.050+.0330*np.cos(t)],1));Lw=o.jaw(np.stack([.0205*np.sin(t),-.0345+.0050*np.abs(np.sin(t))**3,.047+.0320*np.cos(t)],1));inn=o.hw(A([0,-.040,.054]));T_=np.linspace(0,1,9);P=[]
-    for x in T_:m=U*(1-x)+Lw*x;dp=math.sin(math.pi*x)**.7*.42;P.append(m*(1-dp)+(inn*.75+m*.25)*dp)
-    P=np.stack(P);n0=unit(np.cross(np.gradient(P,axis=0),np.gradient(P,axis=1)));face=unit(o.hw(A([0,-.03,.3]))-inn);n0*=np.where((n0@face)[...,None]<0,-1,1);g=np.zeros((P.size//3,12),np.float32);g[:,:3]=P.reshape(-1,3);g[:,3:6]=n0.reshape(-1,3);dk=np.sin(np.pi*T_)[:,None,None]*np.ones((9,21,1));g[:,6:9]=(A([.17,.018,.020])*(1-dk*.80)).reshape(-1,3);g[:,9]=.40;add(g,_grid(9,21),o.out,lambda n:n@o.Y.T)
-    tg=float(q['tongue']);k=float(ss(.02,.30,jw));g,f=_ball(A([0,0,0.]),1.,A([.62,.13,.14]),.22,PLAINK,14);x=g[:,:3].astype(float);z=(x[:,2]+1)/2;y=x[:,1]*.0032-(x[:,0]**2<.04)*(x[:,1]>0)*.0006;P=np.stack([x[:,0]*.0118*(1+.10*z),-.0285+y-.0135*tg*np.clip(z-.55,0,1)**1.4*3.2+.0022*np.sin(np.pi*z),.040+.0375*z*(1+.20*tg)],1);P=A([0,-.031,.045])+(P-A([0,-.031,.045]))*max(k,.02);g[:,:3]=P;g[:,3:6]=unit(x*A([.4,1.,.4]));Rj=o.M[BI['jaw']];add(g,f,lambda x:o.out(o.jaw(x)),lambda n:(n@Rj.T)@o.Y.T);return np.concatenate(V),np.concatenate(F)
+        sg=-1 if j==0 else 1;op=float(np.clip(q['open'][j]*(1-s.k.get('calm',0.)*(1-.0*smile)),0,1.08));up,low,cl,fl,bs=_lids(op,smile,sq,sm,sg)
+        G=rot(gx*.40*(1+.40*max(0.,sg*gx))+sg*o.wide[j],-gy*.34);g=_EB[0].copy();p=g[:,:3].astype(float)@G.T;hy=min(.42,max(float(up(-.28))-.17,-.30));hl=np.linalg.norm(p-unit(A([-.28,hy,.86])),axis=1);h2=np.linalg.norm(p-A([.30,-.34,.89]),axis=1);k=np.clip((.185-hl)/.03,0,1)[:,None]*float(ss(.12,.32,op));k2=np.clip((.085-h2)/.03,0,1)[:,None]*.35;g[:,6:9]=(g[:,6:9]*(1-k2)+A([.8,.7,.5])*k2)*(1-k)+A([.95,.95,.9])*k;g[:,:3]=p*ER+E-A([0,0,.0140])*fl;g[:,3:6]=g[:,3:6]@G.T;g[:,9]=s.shine;add(g,_EB[1])
+        edge=lambda u,y:np.arcsin(np.clip(y(np.sin(u))/np.maximum(np.cos(u),1e-3),-1,1))
+        def on(u,f,r=RL,h=.0006):          # a place on the lid: over the eyeball, or (closed) flat on the face
+            P=np.stack([np.sin(u),np.sin(f)*np.cos(u),np.cos(f)*np.cos(u)],-1)*r+E
+            if fl>0:P=P*(1-fl)+np.stack([P[...,0],P[...,1],_skull(P[...,0],P[...,1])+h],-1)*fl
+            return P
+        def nrm(u,f):
+            n=np.stack([np.sin(u),np.sin(f)*np.cos(u),np.cos(f)*np.cos(u)],-1)
+            if fl>0:P=on(u,f);n=unit(n*(1-fl)+unit(P/A([.0845,.0760,.0765])**2)*fl)
+            return n
+        def dye(P,wh):          # the lower lid has the colour of the cheek under it; at the line itself it is rust, so that no white patch is left between the lids
+            if not wh:return np.tile(RUST,(len(P),1))
+            y=(P[:,1]-E[1])/RL;x=(P[:,0]-E[0])*sg/RL;k=(1-ss(-.55,.05,y-low((P[:,0]-E[0])/RL)*0+.30*x*x-.22*x)*float(ss(.66,.95,smile)))*float(ss(.0,.25,bs))*(1-float(ss(.55,.95,cl))*(1-bs));return RUST*(1-k[:,None])+CREAM*k[:,None]
+        for w in(0,1):
+            ua=np.linspace(-1.5,1.5,24);e0=edge(ua,low if w else up);t=np.linspace(0,1,14)[:,None];fa=(e0+(1.57-e0)*t if w==0 else e0+(-1.57-e0)*t);uu=np.broadcast_to(ua,fa.shape);P=on(uu.ravel(),fa.ravel());g=np.zeros((len(P),12),np.float32);g[:,:3]=P;g[:,3:6]=nrm(uu.ravel(),fa.ravel());g[:,6:9]=dye(P,w)*A([.42,.42,.46]);g[:,9]=.7;add(g,_grid(14,24))
+            a1,a2,rn=s.lid[j*2+w];u=np.arcsin(np.clip((a1-.5)*1.99,-1,1));e0=edge(u,low if w else up);f=e0+((1.52 if w==0 else -1.52)-e0)*a2;P=on(u,f);nr=nrm(u,f);dn=A([0,1. if w==0 else -1.,0])+np.stack([np.sin(u)*.7,0*u,0*u],1);dn=unit(dn-nr*(nr*dn).sum(1,keepdims=True));d=nr*.42+dn*.8
+            lie=np.maximum(fl,(.95*ss(-.35,.35,np.sin(u)*sg+.55*(a2-.25)) if w==0 else 0*u))[:,None];cb=(P-_COMB)/.09;cb=unit(cb-nr*(cb*nr).sum(1,keepdims=True));d=d*(1-lie)+(nr*(.40+.15*fl)+cb*.85)*lie          # closed, and always beside the eye: its hair lies like the hair of the forehead
+            d=unit(d+rn*.16);sd=unit(cross(d,rn+.01));n=len(P);k=np.abs(rn[:,:1]*7)%1.;k1=np.abs(rn[:,1]*7)%1.;sc=dye(P,w);c0=sc*A([.60,.62,.7])*(.75+.5*k);c1=np.clip(sc*A([1.25,1.55,1.7])+A([.05,.035,.02])*k,0,.92);L=(.0052+.0015*rn[:,0].clip(-1,1)+.0042*lie[:,0])*(1-fl)+(.0100*(.7+.6*k1))*fl;L[1::2]*=1-.8*fl;g,ff=_cones(P,d,sd,L*(.9 if big else 1.),(.0006*(1-fl)+(.00055+.00035*k[:,0])*fl)*thin,nr*-.33,c0,c1,.42,FURK,3,3);add(g,ff)
+        # the lash line: asleep it is the old arc, laughing the same arc the other way up
+        def line(u,y,z=.0012):
+            x=np.sin(u*1.42);P=on(u*1.42,edge(u*1.42,y),RL+z)
+            if fl>0:lx=sg*.0355+u*.0195;ly=E[1]+RL*y(u);P=P*(1-fl)+np.stack([lx,ly,_skull(lx,ly)+.0078+.0012*(1-u*u)+.0012*u*sg],1)*fl          # shut: it lies on the fur, round the side of the head
+            return P
+        u=np.linspace(-1,1,26);t=np.linspace(0,1,26);t=t if sg>0 else t[::-1];nose=np.clip(t*(8*fl+2.2*(1-fl)),.12,1);ends=np.clip((1-t)*8,.15,1);add(*_tube(line(u,up),.0017*(.42+.58*fl)*np.minimum(nose,ends),A([.012,.008,.008])*fl+A([.045,.016,.008])*(1-fl),.35))
+        rim=float(ss(.04,.35,bs)*(1-ss(.85,1.,fl)))
+        if rim>.02:add(*_tube(line(u,low,.0006),.0009*rim*np.minimum(np.clip(t*6,.1,1),ends),A([.030,.016,.010]),.45))
+        uu,rn=s.lash[j];n=len(uu);P=line(uu,up,.0010)+rn*.0004;a=np.minimum(edge(uu*1.40,up)-.22,1.35)*(1-fl)-.62*fl;d=unit(np.stack([uu*.8,np.sin(a),np.cos(a)],1)+rn*.12);sd=unit(cross(d,rn+.01));tt=np.clip((uu*sg+1)/2,0,1);g,ff=_cones(P,d,sd,(.0040+.0035*fl)*(np.clip(.35+1.6*tt,0,1)*(1-fl)+fl),np.full(n,.00060+.0001*fl),np.tile(A([0,.5,.1]),(n,1)),np.tile(A([.010,.007,.007]),(n,1)),np.tile(A([.02,.012,.01]),(n,1)),.3,FURK,3,3);add(g,ff)
+    # the mouth. the upper lip runs under the snout from cheek to cheek and its corners go up when she smiles; the lower jaw hangs between the same two corners
+    jw=float(np.clip(q['jaw'],0,1.1));tg=float(np.clip(q['tongue'],0,1));am=max(float(ss(0,.35,smile)),float(ss(0,.18,jw)))
+    if am<.01:return np.concatenate(V),np.concatenate(F)
+    th=jw*.62;Rj=rot(0,th);J=lambda x:HINGE+A([0,-.004,-.001])*jw+(np.asarray(x)-HINGE)@Rj.T;m=33;t=np.linspace(-1,1,m);sn,cs=np.sin(t*np.pi/2),np.cos(t*np.pi/2);ab=np.abs(sn)
+    def lip(e):x=(.0310+.0050*smile)*sn;y=-.0350+(.0050+.0150*smile-.002*jw)*ab**2.6-.0015*smile*np.sin(ab*np.pi);return np.stack([x,y,np.maximum(_snout(x,y),_skull(x,y)+.0012)+e],1)
+    U=lip(.0002);ln=lip(.0034*(1-float(ss(.05,.25,jw))));tp=np.clip((1-np.abs(t))*9,.25,1);add(*_tube(ln,.00125*am*tp,A([.020,.010,.010]),.45))
+    ph=np.linspace(0,1,8)[:,None];add(*_tube(A([0,-.0275,.1040])*(1-ph)+(ln[m//2])*ph+A([0,0,.0012])*np.sin(ph*np.pi),np.full(8,.0011*am),A([.020,.010,.010]),.45))
+    if jw>.004:
+        w=float(ss(0,.22,jw));c=ss(.60,1.,np.abs(t))[:,None];rim=J(np.stack([(.0200+.0070*w)*sn,-.0360-.0*cs,.0500+.0320*cs],1));Lw=U*c+rim*(1-c);inn=A([0,-.0400-.014*jw,.050]);T_=np.linspace(0,1,9);P=np.stack([(U*(1-x)+Lw*x)*(1-math.sin(math.pi*x)**.7*.45)+(inn*.8+(U*(1-x)+Lw*x)*.2)*math.sin(math.pi*x)**.7*.45 for x in T_])
+        def sheet(P,towards,col,rough):
+            n0=unit(cross(np.gradient(P,axis=0),np.gradient(P,axis=1)));n0*=np.where((n0*towards).sum(-1,keepdims=True)<0,-1,1);g=np.zeros((P.size//3,12),np.float32);g[:,:3]=P.reshape(-1,3);g[:,3:6]=n0.reshape(-1,3);g[:,6:9]=col;g[:,9]=rough;add(g,_grid(P.shape[0],P.shape[1]));return n0
+        dk=np.repeat(np.sin(np.pi*T_)**.6,m)[:,None];sheet(P,A([0,.25,1.])[None,None],A([.150,.018,.020])*(1-dk*.86),.40)
+        # the jaw: from the lip round the chin back to the throat, short hair combed away from the mouth
+        bot=J(np.stack([(.0150+.0060*w)*sn,-.0420-.0060*w+0*cs,.0360+.0190*cs],1));mid=J(np.stack([(.0200+.0085*w)*sn,-.0385-.0105*w+0*cs,.0500+.0335*cs],1));mid=(U-A([0,.004,.004]))*c+mid*(1-c);bot=(U-A([0,.008,.012]))*c+bot*(1-c);S=np.linspace(0,1,8)[:,None,None];P=Lw*(1-S)**2+2*mid*S*(1-S)+bot*S*S;ax=unit(Lw-J(A([0,-.036,.045])))+A([0,-.9,.1]);sheet(P,ax[None],CREAM*A([.50,.50,.55]),.6)
+        a1,a2,rn=s.jr;i=np.clip((a1*(m-1)).astype(int),0,m-2);fr=(a1*(m-1)-i)[:,None];at=lambda C:C[i]*(1-fr)+C[i+1]*fr;x=a2[:,None]**1.1;l0,m0,b0=at(Lw),at(mid),at(bot);p=l0*(1-x)**2+2*m0*x*(1-x)+b0*x*x;ds=unit((m0-l0)*(1-x)+(b0-m0)*x);dt=unit(at(np.gradient(Lw,axis=0)));nm=unit(cross(ds,dt));nm*=np.where((nm*at(ax)).sum(1,keepdims=True)<0,-1,1);d=unit(nm*.38+ds*.9+rn*.13);sd=unit(cross(d,rn+.01));k=a1[:,None]*0+np.abs(rn[:,:1]).clip(0,1);n=len(p);L=(.0024+.0034*a2)*(.7+.6*np.abs(rn[:,1]).clip(0,1))*w;g,ff=_cones(p,d,sd,L,np.full(n,.00055*thin),nm*-.3,CREAM*A([.60,.62,.7])*(.75+.5*k),np.clip(CREAM*A([1.25,1.55,1.7])+A([.05,.035,.02])*k,0,.92),.42,FURK,3,3);add(g,ff)
+        add(*_tube(Lw+A([0,.0003,.0003]),.0010*w*np.clip((1-np.abs(t))*5,.2,1),A([.045,.014,.013]),.40))
+        # the tongue lies in the jaw; only its tip comes over the edge
+        g,f=_ball(A([0,0,0.]),1.,A([.62,.13,.14]),.22,PLAINK,30);x=g[:,:3].astype(float);z=np.repeat(np.linspace(1,0,31),61);x=np.stack([x[:,0],x[:,1],2*z-1],1);sc=1/np.maximum(np.hypot(x[:,0],x[:,1]),1e-6);sc[:61]=0;x[:,0]*=sc;x[:,1]*=sc;ov=np.clip(z-.70,0,1);wd=(.0125+.004*w)*np.sqrt(np.clip(1-(np.clip(z-.60,0,1)/.40)**2,.0,1))*np.clip(z*4,0,1)**.5+1e-5;sx=x[:,0];P=np.stack([sx*wd,-.0352+.0026*x[:,1]*np.sqrt(np.clip(1-(np.clip(z-.60,0,1)/.40)**2,.0,1))-.0013*np.exp(-(sx/.20)**2)*np.clip(x[:,1]*3,0,1)*np.clip((.92-z)*6,0,1)+.0030*np.sin(np.pi*np.clip(z*1.1,0,1))+.0016*sx*sx-.075*tg*ov**2,.0400+(.0420+.0100*tg)*z-.012*tg*ov],1);P=A([0,-.0375,.046])+(P-A([0,-.0375,.046]))*max(w,.02);g[:,:3]=J(P);h=31;K=P.reshape(h,-1,3);n0=unit(cross(np.gradient(K,axis=0),np.gradient(K,axis=1))+1e-12);n0*=np.where((n0*(K-K.mean(1,keepdims=True))).sum(-1,keepdims=True)<0,-1,1);g[:,3:6]=n0.reshape(-1,3)@Rj.T;add(g,f)
+    return np.concatenate(V),np.concatenate(F)
 Fox._face=_face;Fox.shine=.10
 Fox.to_in=lambda s,o,x:o.hw(x)
 # ---------------------------------------------------------------- what can be moved
 def K_(**k):
-    """a pose: every knob there is, at rest, changed by what you say. all numbers or small arrays, so keys() can go from one pose to another"""
-    o=dict(turn=0.,shift=(0,0),lift=0.,plump=0.,long=1.,height=1.,crouch=0.,hip=1.,front=1.,pitch=0.,roll=0.,bend=0.,arch=0.,twist=0.,squash=1.,stretch=1.,breath=.3,ruffle=0.,wind=(0,0,0),
-           neck=(0,0),head=(0,0,0),follow=0.,much=1.,ears=(0,0),earturn=(0,0),eartip=(0,0),open=(1,1),gaze=(0,0),squint=0.,brow=0.,jaw=0.,tongue=0.,
+    """a pose: every knob there is, at rest, changed by what you say. all numbers or small arrays, so keys() can go from one pose to another.
+    body   hip, front: how high the bottom and the chest are (1 standing, 0 on the belly) · crouch 0..1 · lift: off the ground, metres · turn: the body on its paws · shift (x,z) · bend: sideways, 2.45 is curled up · arch: + round back, - hollow · pitch (+ nose down) roll twist · squash stretch · long plump: as when asleep · breath 0..1 · ruffle 0..1 · wind (x,y,z) · elbow 0..1: the elbows stick out to the side (low on the ground) · blade: the two shoulder blades push up (.008 is much)
+    head   neck (yaw,nod) · head (yaw,nod,tilt): nod + is down · level 0..1: the neck keeps its angle to the horizon while the back rocks · look=point (in the world) and much 0..1 · ears 0 up .. 1 flat · earturn · eartip · open 0..1 · gaze (x,y) -1..1 · smile 0..1: cheeks and lower lids come up, the corners of the mouth too, at 1 the eyes are shut with joy · soft 1: half closed lids are round and kind (0 straight, cross) · squint · brow · jaw 0..1 · tongue 0..1 · whiskers (0 for wide shots) · seen=where the lens is: in profile the eye turns a little toward it
+    tail   tail: up + or down - · tailcurl: the tip up · tailside: whole tail to her +x side · tailbend: round her · wag · tails: five pieces (side, up)
+    paws   paws: four offsets from where they stand · pawturn · toe (+ on her toes) · hock 0..1: sits on the whole foot · free 1: the paw hangs on the body, not on the ground · world (x,y,z,yaw) and hold 0..1: the paw stays there whatever the body does"""
+    o=dict(turn=0.,shift=(0,0),lift=0.,plump=0.,long=1.,height=1.,crouch=0.,hip=1.,front=1.,pitch=0.,roll=0.,bend=0.,arch=0.,twist=0.,squash=1.,stretch=1.,breath=.3,ruffle=0.,wind=(0,0,0),elbow=0.,blade=(0,0),
+           neck=(0,0),head=(0,0,0),level=0.,follow=0.,much=1.,ears=(0,0),earturn=(0,0),eartip=(0,0),open=(1,1),gaze=(0,0),smile=0.,soft=1.,squint=0.,brow=0.,jaw=0.,tongue=0.,whiskers=1.,
            tail=0.,tailside=0.,tailcurl=0.,tailbend=0.,wag=0.,tails=np.zeros((5,2)),paws=np.zeros((4,3)),free=(0,0,0,0),toe=(0,0,0,0),pawturn=(0,0,0,0),hock=(0,0),world=np.zeros((4,4)),hold=(0,0,0,0))
     o.update(_fix(k));return {n:A(v,float) if np.ndim(v) else v for n,v in o.items()}
 def _fix(k):
@@ -226,16 +284,16 @@ _p=lambda x,y,z,X,Y,Z:[(-x,y,z),(x,y,z),(-X,Y,Z),(X,Y,Z)]          # paws, as st
 STAND=K_(tail=-.85,tailcurl=1.5,neck=(0,-.05))
 SIT=K_(hip=.16,front=1.03,shift=(0,.020),arch=.55,paws=_p(-.003,0,-.012,.014,0,.066),hock=1.,neck=(0,.30),tail=.3,tailcurl=.0,tailbend=1.7,tailside=.35)
 CROUCH=K_(hip=1.09,front=.24,shift=(0,.002),arch=.05,paws=_p(.008,0,.062,.006,0,-.004),neck=(0,-.55),head=(0,-.12,0),tail=.95,tailcurl=.7,ears=-.12)          # the play bow: chest down, bottom up
-STALK=K_(hip=.59,front=.33,arch=.15,shift=(0,.002),paws=_p(.004,0,.028,.010,0,.030),neck=(0,.35),head=(0,-.05,0),tail=.0,tailcurl=.25,ears=.12,hock=.3)          # flat to the ground, before the jump
+STALK=K_(elbow=.5,hip=.59,front=.33,arch=.15,shift=(0,.002),paws=_p(.004,0,.028,.010,0,.030),neck=(0,.35),head=(0,-.05,0),tail=.0,tailcurl=.25,ears=.12,hock=.3)          # flat to the ground, before the jump
 POUNCE=K_(lift=.05,pitch=-.20,arch=-.35,stretch=1.08,free=1.,paws=_p(.002,.052,.078,.004,.050,-.105),toe=(.3,.3,.5,.5),neck=(0,-.1),head=(0,.12,0),tail=.15,tailcurl=.3,ears=.45,eartip=.3)
 TUCK=K_(lift=.07,pitch=.15,arch=.75,free=1.,paws=_p(.002,.050,-.012,.004,.050,.050),toe=(.6,.6,.2,.2),neck=(0,-.1),head=(0,.18,0),tail=.45,tailcurl=.3,ears=.3)          # everything gathered under her
 LAND=K_(hip=1.14,front=.26,shift=(0,.004),squash=.93,arch=.15,paws=_p(.006,0,.030,.008,0,.052),neck=(0,-.35),head=(0,.05,0),tail=.75,tailcurl=.2,ears=.25,open=.8)
 LIE=K_(hip=.14,front=.27,shift=(0,-.004),arch=.1,paws=_p(-.004,0,.066,.020,0,.058),hock=1.,neck=(0,-.18),tail=.2,tailbend=1.9,tailside=.5)          # like a sphinx
 SNIFF=K_(front=.60,hip=1.0,shift=(0,.008),arch=.15,paws=_p(.004,0,.018,.002,0,0),neck=(0,1.05),head=(0,.62,0),tail=-.55,tailcurl=.7,ears=-.1)
-CURLED=K_(turn=-1.9,shift=(.012,-.048),hip=.05,front=.10,bend=2.45,roll=.42,plump=1.,long=1.38,paws=[(-.030,0,-.040),(-.070,0,-.030),(.085,0,.105),(-.030,0,.080)],hock=1.,pawturn=(-.7,-.5,-2.6,-2.2),neck=(-.25,.62),head=(.85,.12,0),tail=-.5,tailside=.62,tailbend=1.68,tailcurl=-.1,open=0.,breath=.4)
+CURLED=K_(turn=-1.98,shift=(.012,-.046),hip=.05,front=.10,bend=2.6,roll=.55,plump=1.5,long=1.38,paws=[(-.022,0,-.032),(-.062,0,-.012),(.085,0,.095),(-.080,0,.100)],hock=1.,pawturn=(-.7,-.5,-2.6,-2.2),neck=(-.25,.69),head=(.85,.12,0),tail=-.5,tailside=.52,tailbend=2.27,tailcurl=-.1,open=0.,breath=.4)          # asleep, a closed ring: the head on the tail
 class Rig:pass
 FORE=A([0. if n[:-1] in('thigh','shin','hock','foot','tail') else 1. for n in B])          # what is carried forward when the trunk grows longer
-def _rig(s,at=(0,0,0),yaw=0.,size=None,look=None,ground=None,**kn):
+def _rig(s,at=(0,0,0),yaw=0.,size=None,look=None,ground=None,trunk=False,seen=None,**kn):
     """from the knobs to the bones. everything is worked out in her own small world (at the origin, looking to +z, size 1) and put in its place at the end"""
     q={**STAND,**_fix(kn)};R=s.R;J=R.J;o=Rig();o.q=q;size=s.size if size is None else size;ground=s.ground if ground is None else ground;at=A(at,float)
     if len(at)==2:at=A([at[0],ground(*at) if callable(ground) else (ground or 0.),at[1]])
@@ -249,7 +307,7 @@ def _rig(s,at=(0,0,0),yaw=0.,size=None,look=None,ground=None,**kn):
             for j,b in enumerate(g):w=Y@A([a,0,b])*size+at;H[i,j]=(ground(w[0],w[2])-h)/size
         def gl(x,z,n=n,ex=ex,H=H):
             u=np.clip((np.asarray(x)+ex)/(2*ex)*(n-1),0,n-1.001);v=np.clip((np.asarray(z)+ex)/(2*ex)*(n-1),0,n-1.001);i=u.astype(int);j=v.astype(int);a,b=u-i,v-j;return (H[i,j]*(1-a)+H[i+1,j]*a)*(1-b)+(H[i,j+1]*(1-a)+H[i+1,j+1]*a)*b
-        XX,ZZ=np.meshgrid(g,g,indexing='ij');wt=np.exp(-(XX**2+ZZ**2)/.16**2);M_=np.stack([np.ones(n*n),XX.ravel(),ZZ.ravel()],1)*wt.ravel()[:,None]**.5;pl=np.linalg.lstsq(M_,H.ravel()*wt.ravel()**.5,rcond=None)[0];plane=lambda x,z,pl=pl:pl[0]+pl[1]*x+pl[2]*z
+        XX,ZZ=np.meshgrid(g,g,indexing='ij');cc=T@A([0,0,(J['pelvis'][2]+J['chest'][2])/2])+A([q['shift'][0],0,q['shift'][1]]);wt=np.exp(-((XX-cc[0])**2+(ZZ-cc[2])**2)/.16**2);M_=np.stack([np.ones(n*n),XX.ravel(),ZZ.ravel()],1)*wt.ravel()[:,None]**.5;pl=np.linalg.lstsq(M_,H.ravel()*wt.ravel()**.5,rcond=None)[0];plane=lambda x,z,pl=pl:pl[0]+pl[1]*x+pl[2]*z
     else:gl=lambda x,z:np.zeros(np.shape(x));plane=lambda x,z:0.
     o.gl=gl
     # the trunk: pelvis, loin, back, chest share the bend, the arch and the twist
@@ -263,12 +321,13 @@ def _rig(s,at=(0,0,0),yaw=0.,size=None,look=None,ground=None,**kn):
     for _ in range(5):          # how much she has to lean so that hip and chest are as high as asked
         e=(p[3]-p[0])[1]-(cy-hy);d=(chain(pt+.01)[1][3][1]-p[3][1])/.01;pt=float(np.clip(pt-e/(d if d<-.02 else -.02),-1.45,1.45));Rb,p=chain(pt)
     ch=p[3]-p[0];yw=math.atan2(ch[0],ch[2]);Q=T@rot(0,q['pitch'])@rot(-yw);c[1]=(hy+cy)/2+q['lift'];o.mid=c;p=[Q@(x-(p[0]+p[3])/2)+c for x in p];Rb=[Q@r for r in Rb];Q=T@rot(0,pt+q['pitch'],q['roll']);o.Q=Q
+    if trunk:o.p,o.Rb=p,Rb;return o
     M=np.zeros((len(B),3,3));O=np.zeros((len(B),3));C0=np.zeros((len(B),3))
     def put(n,Rn,pn,r0=None,R0=None):i=BI[n];M[i]=Rn if R0 is None else Rn@R0.T;O[i]=pn;C0[i]=J[n] if r0 is None else r0
     for n,r,x in zip(nm,Rb,p):put(n,r,x)
     Rp,Rc=Rb[0],Rb[3]
     # neck and head. the head keeps itself level: it does not nod with every step of the body
-    nb=p[3]+Rc@(J['neck']-J['chest']);fc=Rc[:,2]+Rc[:,1]*.0;hd=math.atan2(fc[0],fc[2]) if math.hypot(fc[0],fc[2])>.15 else turn;hy_,hn,ht=q['head'];ny,nn=q['neck'];gz=A(q['gaze'],float)
+    nb=p[3]+Rc@(J['neck']-J['chest']);fc=Rc[:,2]+Rc[:,1]*.0;hd=math.atan2(fc[0],fc[2]) if math.hypot(fc[0],fc[2])>.15 else turn;hy_,hn,ht=q['head'];ny,nn=q['neck'];nn=nn+q['level']*math.asin(np.clip(Rc[1,2],-1,1));gz=A(q['gaze'],float)
     def neck(ny,nn):Rn=Rc@rot(ny,nn);return Rn,nb+Rn@(J['head']-J['neck'])
     Rn,hp=neck(ny,nn);hc=J['head'];toH=R.H-J['head'];lk=None
     if look is not None and q['much']>0:
@@ -278,8 +337,9 @@ def _rig(s,at=(0,0,0),yaw=0.,size=None,look=None,ground=None,**kn):
         gz=gz+A([np.clip((wy-ty)/.5,-1,1),np.clip(-(wn-tn)/.5,-1,1)])*m
     Rh=rot(hd+ny+hy_,hn,ht)
     if q['follow']:u_,_,v_=np.linalg.svd(Rh*(1-q['follow'])+(Rc@rot(ny+hy_,hn,ht))*q['follow']);Rh=u_@v_
-    put('neck',Rn,nb);put('head',Rh,hp);o.Rh,o.hp,o.gaze=Rh,hp,gz;o.H=hp+Rh@toH;hw=lambda x:hp+(np.asarray(x)*R.hs+toH)@Rh.T;o.hw=hw
-    th=q['jaw']*.62;put('jaw',Rh@rot(0,th),hw(HINGE+A([0,-.004,-.001])*q['jaw']),HINGE*R.hs+R.H);o.jaw=lambda x:hw(HINGE+A([0,-.004,-.001])*q['jaw'])+((np.asarray(x)-HINGE)*R.hs)@(Rh@rot(0,th)).T
+    put('neck',Rn,nb);put('head',Rh,hp);o.Rh,o.hp,o.gaze=Rh,hp,gz;o.H=hp+Rh@toH;o.wide=(0.,0.)
+    if seen is not None:v=Rh.T@(Si@(Y.T@(A(seen,float)-at)/size)-o.H);a=math.atan2(v[0],v[2]);o.wide=tuple(.24*float(ss(.75,1.30,k*a)) for k in(-1,1))
+    hw=lambda x:hp+(np.asarray(x)*R.hs+toH)@Rh.T;o.hw=hw;th=q['jaw']*.62;put('jaw',Rh@rot(0,th),hw(HINGE+A([0,-.004,-.001])*q['jaw']),HINGE*R.hs+R.H)
     for i,(bn,sg) in enumerate((('earl',-1),('earr',1))):
         oe,ax,fw,x,h=s.ear[i];b=q['ears'][i];E=axis(fw,-sg*(.95*np.clip(b,0,1.3)))@axis(x,-.80*b)@axis(ax,sg*(q['earturn'][i]+.35*np.clip(b,0,1)));put(bn,Rh@E,hp+Rh@(oe-J['head']),oe)
     # paws, then legs
@@ -293,18 +353,18 @@ def _rig(s,at=(0,0,0),yaw=0.,size=None,look=None,ground=None,**kn):
     for i,(c_,sg) in enumerate((('l',-1),('r',1),('l',-1),('r',1))):
         g=float(gl(W[i][0],W[i][2]));up=W[i][1]-g*Si[1,1];X=(Rc if i<2 else Rp)[:,0];sd=X*sg;auto=.75*ss(.004,.040,up)*(1-fr[i])
         if i<2:
-            a0,b0,h0,t0=(J[n+c_] for n in('arm','fore','hand','toe'));a=p[3]+Rc@(a0-J['chest']);d=Rc.T@(W[i]-a);a=a+Rc@A([0,.10*np.clip(d[1]+.10,-.05,.08),np.clip((d[2]-.018)*.34,-.024,.022)]);v=W[i]-a;an=math.atan2(-(v@f),-v[1]);Rw=rot(yp[i],q['toe'][i]+auto+fr[i]*.55*np.clip(an,-1.6,1.6));h=W[i]+Rw@(h0-t0);l1,l2=np.linalg.norm(b0-a0),np.linalg.norm(h0-b0);b,o.stretch[i]=bend(a,h,l1,l2,np.cross(X,unit(h-a))+sd*.18,sd,g,.012)
+            a0,b0,h0,t0=(J[n+c_] for n in('arm','fore','hand','toe'));a=p[3]+Rc@(a0-J['chest']);d=Rc.T@(W[i]-a);a=a+Rc@A([0,.10*np.clip(d[1]+.10,-.05,.08),np.clip((d[2]-.018)*.34,-.024,.022)]);v=W[i]-a;an=math.atan2(-(v@f),-v[1]);Rw=rot(yp[i],q['toe'][i]+auto+fr[i]*.55*np.clip(an,-1.6,1.6));h=W[i]+Rw@(h0-t0);l1,l2=np.linalg.norm(b0-a0),np.linalg.norm(h0-b0);b,o.stretch[i]=bend(a,h,l1,l2,cross(X,unit(h-a))*(1-.75*q['elbow'])+sd*(.18+q['elbow']),sd,g,.012)
             for n,x,y,u,w in(('arm',a,b,a0,b0),('fore',b,h,b0,h0)):put(n+c_,frame(x,y,X),x,u,frame(u,w,A([1.,0,0])))
             put('hand'+c_,Rw,h,h0)
         else:
-            a0,b0,h0,q0,t0=(J[n+c_] for n in('thigh','shin','hock','foot','ball'));a=p[0]+Rp@(a0-J['pelvis']);d=Rp.T@(W[i]-a);a=a+Rp@A([0,.06*np.clip(d[1]+.10,-.05,.08),np.clip(d[2]*.10,-.008,.008)]);v=W[i]-a;an=math.atan2(-(v@f),-v[1]);Rw=rot(yp[i],q['toe'][i]+auto+fr[i]*.70*np.clip(an,-1.6,1.6));ft=W[i]+Rw@(q0-t0);lm=np.linalg.norm(h0-q0);bk=-rot(yp[i])[:,2]*(1-fr[i])-Rp[:,2]*fr[i];m=unit(a-ft)+bk*.42;m=unit(m);hk=q['hock'][i-2];m=unit(m*(1-hk)+(bk+A([0,.16,0]))*hk);h=ft+m*lm;l1,l2=np.linalg.norm(b0-a0),np.linalg.norm(h0-b0);b,o.stretch[i]=bend(a,h,l1,l2,np.cross(unit(h-a),X)+sd*.32,sd,g,.014)
+            a0,b0,h0,q0,t0=(J[n+c_] for n in('thigh','shin','hock','foot','ball'));a=p[0]+Rp@(a0-J['pelvis']);d=Rp.T@(W[i]-a);a=a+Rp@A([0,.06*np.clip(d[1]+.10,-.05,.08),np.clip(d[2]*.10,-.008,.008)]);v=W[i]-a;an=math.atan2(-(v@f),-v[1]);Rw=rot(yp[i],q['toe'][i]+auto+fr[i]*.70*np.clip(an,-1.6,1.6));ft=W[i]+Rw@(q0-t0);lm=np.linalg.norm(h0-q0);bk=-rot(yp[i])[:,2]*(1-fr[i])-Rp[:,2]*fr[i];m=unit(a-ft)+bk*.42;m=unit(m);hk=q['hock'][i-2];m=unit(m*(1-hk)+(bk+A([0,.16,0]))*hk);h=ft+m*lm;l1,l2=np.linalg.norm(b0-a0),np.linalg.norm(h0-b0);b,o.stretch[i]=bend(a,h,l1,l2,cross(unit(h-a),X)+sd*.32,sd,g,.014)
             for n,x,y,u,w in(('thigh',a,b,a0,b0),('shin',b,h,b0,h0),('hock',h,ft,h0,q0)):put(n+c_,frame(x,y,X),x,u,frame(u,w,A([1.,0,0])))
             put('foot'+c_,Rw,ft,q0)
     # the tail: each piece turns a little more than the one before, and it never goes into the ground
     t=p[0]+Rp@(R.t0-J['pelvis']);Mt=Rp;w1,w2,w3,w4,w5=(.55,.25,.15,.05,0),(.02,.13,.25,.30,.30),(.40,.30,.20,.10,0),(.10,.20,.25,.25,.20),(.40,.28,.18,.10,.04);rad=A([.016,.024,.028,.022,.009])*s.k['fat']
     for i in range(5):
         hx=Mt[:,0]*A([1,0,1]);Mt=axis(hx if hx@hx>1e-4 else X,q['tail']*w1[i]+q['tailcurl']*w2[i]+q['tails'][i][1])@rot(-(q['tailside']*w3[i]+q['tailbend']*w4[i]+q['wag']*w5[i]+q['tails'][i][0]))@Mt;d=Mt@R.td;l=R.tl[i];e=t+d*l;lo=float(gl(e[0],e[2]))*Si[1,1]+rad[i];x=e[1]-lo;k=.010;yy=lo+(x if x>4*k else k*math.log1p(math.exp(x/k)) if x>-9*k else 0.)
-        if yy-e[1]>1e-6:hz=math.hypot(d[0],d[2]);dy=np.clip((yy-t[1])/l,-.98,.98);hv=A([d[0],0,d[2]])/max(hz,1e-6);d2=hv*math.sqrt(1-dy*dy)+A([0,dy,0]);ax=np.cross(d,d2);sn=np.linalg.norm(ax);Mt=(axis(ax,math.atan2(sn,d@d2)) if sn>1e-7 else np.eye(3))@Mt
+        if yy-e[1]>1e-6:hz=math.hypot(d[0],d[2]);dy=np.clip((yy-t[1])/l,-.98,.98);hv=A([d[0],0,d[2]])/max(hz,1e-6);d2=hv*math.sqrt(1-dy*dy)+A([0,dy,0]);ax=cross(d,d2);sn=np.linalg.norm(ax);Mt=(axis(ax,math.atan2(sn,d@d2)) if sn>1e-7 else np.eye(3))@Mt
         put(f'tail{i}',Mt,t);t=t+Mt@R.td*l
     C0[:,2]+=(lg-1)*np.clip(C0[:,2]-J['pelvis'][2],0,2*hl/lg)*FORE;o.M,o.O,o.C0=M,O,C0;o.p,o.Rb=p,Rb;o.out=lambda x:(np.asarray(x)@S.T)@Y.T*size+at;o.turnout=Y;return o
 def _dq(M,O,C0,b,w):
@@ -317,7 +377,9 @@ def _dq(M,O,C0,b,w):
 def _pose(s,at=(0,0,0),yaw=0.,**kn):
     """the whole fox, ready to be shown: v (n,12), f"""
     o=_rig(s,at,yaw,**kn);q=o.q;X=s._rest(o)
-    if q['brow']:X[s.brow]+=A([0,.0058*q['brow'],-.0010*abs(q['brow'])],np.float32)*s.R.hs
+    op=min(float(np.mean(q['open'])),1.)*(1-s.k.get('calm',0.));br=.0058*q['brow']+.0022*(1-op)+.0020*q['smile']+.0052*q['soft']*float(ss(.02,.25,op)*ss(1.,.62,op))*s.browx
+    X[s.brow]+=(np.stack([0*br,br,-.32*br],1)*s.R.hs).astype(np.float32)
+    if q['smile']:X[s.cheek]+=((s.cheekx+A([0,.0048,.0012]))*q['smile']*s.R.hs).astype(np.float32)
     Rr,t=_dq(o.M,o.O,o.C0,s.b,s.w);P=np.einsum('nij,nj->ni',Rr,X)+t
     for i,(m,v) in enumerate(s.er):          # the tips of the ears trail behind
         e=q['eartip'][i]
@@ -327,6 +389,7 @@ def _pose(s,at=(0,0,0),yaw=0.,**kn):
     Yt=(o.Y.T*o.size).astype(np.float32);wi=(o.Y.T@A(q['wind'],float)).astype(np.float32);rf=float(q['ruffle']);at_=o.at.astype(np.float32)
     for a,b,per,off,nr,soft in s.runs:
         Rt=np.swapaxes(Rr[a],1,2);V=np.matmul(off,Rt)
+        if a.start==s.wh0 and q['whiskers']<1:V=V*float(max(q['whiskers'],1e-3))
         if per>1:
             if soft is not None and (rf or np.abs(wi).max()>0):
                 k=soft[:,:,None];V=V+k*wi
@@ -338,26 +401,81 @@ def _pose(s,at=(0,0,0),yaw=0.,**kn):
     return np.concatenate([S,v]),s.Fx
 Fox._rig=_rig;Fox.pose=_pose
 
+CHIN=K_(hip=.10,front=.10,shift=(0,-.006),arch=.05,paws=_p(.024,0,.074,.022,0,.058),hock=1.,neck=(0,1.12),head=(0,.03,0),tail=-.2,tailbend=1.9,tailside=.5,ears=.1)          # awake, the chin on the ground between the paws
 # ---------------------------------------------------------------- where things are
+def _laid(s,at,yaw,base=None,chin=None,**kn):
+    """CURLED (or base=CHIN, SNIFF ...) on uneven ground: the neck bends until the nose is as far above the ground under it as it would be on a floor. chin: or as far as you say (her own metres). gives the knobs"""
+    q={**STAND,**_fix(CURLED if base is None else base),**_fix(kn)};z=s.size;at=A(at,float);gr=s.ground if callable(s.ground) else (lambda x,z:s.ground or 0.);o=_rig(s,**{**q,'size':1.,'ground':0.});two=(o.hw(A([0,-.019,.110])),o.H);w=[p[1] for p in two];w=w if chin is None else [chin,chin+w[1]-w[0]];b=q['neck'].copy()
+    def F(x):o=_rig(s,at,yaw,**{**q,'neck':b+A([0,x])});return min((p[1]-gr(p[0],p[2]))/z-h for p,h in zip((o.out(o.hw(A([0,-.019,.110]))),o.out(o.H)),w))
+    lo,hi=-.9,1.3;flo,fhi=F(lo),F(hi)
+    for _ in range(14):
+        x=(lo+hi)/2;fx=F(x)
+        if (fx>0)==(flo>0):lo,flo=x,fx
+        else:hi=x
+    q['neck']=b+A([0,(lo+hi)/2]);return q
+Fox.laid=_laid
 def _saddle(s,at=(0,0,0),yaw=0.,deep=.45,level=.4,along=.45,**kn):
     """where he can sit on her back: (place, frame), taken from her real skin, so he goes wherever the skin goes. frame[:,0] to her +x side, [:,1] up out of her back, [:,2] toward her head. deep: how far he sinks into the fur (0 on the tips, 1 on the skin). level: how much he keeps himself upright when her back is steep (0 not at all, 1 quite). along: 0 at her hips, 1 at her shoulders"""
     o=_rig(s,at,yaw,**kn);J=s.R.J;z=J['pelvis'][2]+(J['chest'][2]-J['pelvis'][2])*along;n=s.runs[0][0].stop;k=s.sad.get(along)
     if k is None:X=s.root[:n];d=np.hypot(X[:,0]/.6,X[:,2]-z)+9*(s.nm_[:,1]<.6);k=s.sad[along]=np.argsort(d)[:24]
-    Rr,t=s._place(o,k);p=(np.einsum('nij,nj->ni',Rr,s._rest(o,k))+t).mean(0);u=unit(np.einsum('nij,nj->ni',Rr,s.nm_[k].astype(np.float32)).mean(0).astype(float));f=o.Rb[1][:,2]+o.Rb[2][:,2];w=unit(u*(1-level)+A([0,1.,0])*level);f=unit(f-w*(f@w));R=np.stack([np.cross(w,f),w,f],1);return o.out(p+u*.0135*s.k['fur']*(1-deep)),o.Y@R
+    Rr,t=s._place(o,k);p=(np.einsum('nij,nj->ni',Rr,s._rest(o,k))+t).mean(0);u=unit(np.einsum('nij,nj->ni',Rr,s.nm_[k].astype(np.float32)).mean(0).astype(float));f=o.Rb[1][:,2]+o.Rb[2][:,2];w=unit(u*(1-level)+A([0,1.,0])*level);f=unit(f-w*(f@w));R=np.stack([cross(w,f),w,f],1);return o.out(p+u*.0135*s.k['fur']*(1-deep)),o.Y@R
 Fox._place=lambda s,o,k:_dq(o.M,o.O,o.C0,s.b[k],s.w[k])
-def _restpos(s,o,k=slice(None)):q=o.q;return (s.root[k]+s.br[k]*(A([.10,.13,.06])*(q['breath']-.3))+s.pl[k]*q['plump']+s.lz[k]*(q['long']-1)).astype(np.float32)
+def _restpos(s,o,k=slice(None)):q=o.q;return (s.root[k]+s.br[k]*(A([.10,.13,.06])*(q['breath']-.3))+s.pl[k]*q['plump']+s.lz[k]*(q['long']-1)+(s.bl[k]@q['blade'])[...,None]*A([0,1.,-.12])).astype(np.float32)
 Fox._rest=_restpos
 def _nose(s,at=(0,0,0),yaw=0.,**kn):o=_rig(s,at,yaw,**kn);return o.out(o.hw(A([0,-.019,.110])))
 def _eyes(s,at=(0,0,0),yaw=0.,**kn):o=_rig(s,at,yaw,**kn);return [o.out(o.hw(E+A([0,0,ER]))) for E in EYES]
 def _middle(s,at=(0,0,0),yaw=0.,**kn):o=_rig(s,at,yaw,**kn);return o.out(o.H)
-Fox.saddle=_saddle;Fox.nose=_nose;Fox.eyes=_eyes;Fox.face=_middle          # face: the middle of her head
+def _crown(s,at=(0,0,0),yaw=0.,deep=.45,level=.25,back=.012,fore=0.,**kn):
+    """the place on top of her head, between the ears: (place, frame), used like saddle. fore 0..1: he comes forward to the edge of her brow, so that his mouth and claws show from below too (rider(on='head') holds on there)"""
+    back=round(back-.034*fore,4);deep=deep+(.10-deep)*fore;o=_rig(s,at,yaw,**kn);k=s.sad.get(('h',back))
+    if k is None:n=s.runs[0][0].stop;X=s.root[:n];d=np.hypot(X[:,0],X[:,2]-s.R.H[2]+back)+9*((s.nm_[:,1]<.8)|(X[:,1]<s.R.H[1]));k=s.sad['h',back]=np.argsort(d)[:16]
+    Rr,t=s._place(o,k);p=(np.einsum('nij,nj->ni',Rr,s._rest(o,k))+t).mean(0);w=unit(o.Rh[:,1]*(1-level)+A([0,1.,0])*level);f=o.Rh[:,2];f=unit(f-w*(f@w));w=unit(w+f*.17*fore);f=unit(f-w*(f@w));return o.out(p+w*(.0100*s.k['fur']*(1-deep)+.0135*fore)),o.Y@np.stack([cross(w,f),w,f],1)
+Fox.crown=_crown;Fox.saddle=_saddle;Fox.nose=_nose;Fox.eyes=_eyes;Fox.face=_middle          # face: the middle of her head
 def footing(turn=0.,shift=(0,0),kind='cub',out=0.):
     """the four paw steps that make her stand squarely when her body is turned and moved: K_(turn=t,shift=s,paws=footing(t,s,kind),pawturn=t)"""
     R=_REST.setdefault(kind,Rest(KIND[kind]));k=R.k;w=A(R.paw);w[:,0]*=1+out;p=w@rot(turn).T+A([shift[0],0,shift[1]])-R.paw;return p/A([k['girth'],k['leg'],k['leg']])
 _REST={}
 def ride(P,saddle,size=None):
-    """sets him (a Pose from posed(...)) on her back: his up is her back's up"""
+    """sets him (a Pose from posed(...)) on her back: his up is her back's up. stiff: for a still, or for somebody who only sits. rider() is the one who holds on"""
     at,R=saddle;z=P.size;B=rot(P.yaw).T@(P.R/z);P.at=at;P.R=R@rot(P.yaw)@B*z;return P
+def _grip(s,o,x,z,r=.011,head=False):
+    """a place on her back (or head) and which way it looks (her own small world). x to her +x side, z from hip to shoulder, as she stands. it glides, it does not go from hair to hair"""
+    if head not in s.sad:
+        q=s.runs[2 if head else 0];N=q[4][:,0].astype(float);X=s.root[q[0]];J=s.R.J;H=s.R.H;m=(N[:,1]>.15)&(X[:,1]>H[1])&(X[:,2]<H[2]+.066) if head else (N[:,1]>.25)&(X[:,2]>J['pelvis'][2]-.06)&(X[:,2]<H[2])&(X[:,1]>s.R.hipy*.8);m=np.flatnonzero(m);s.sad[head]=(m+q[0].start,X[m],N[m].astype(np.float32))
+    m,X,N=s.sad[head];d=(X[:,0]-x)**2+(X[:,2]-z)**2;r=max(r,1.6*math.sqrt(d.min()));k=d<r*r;i=m[k];w=(1-d[k]/r/r)**2;w/=w.sum();c=w@X[k];Rr,t=s._place(o,i);p=w@(np.einsum('nij,nj->ni',Rr,s._rest(o,i))+t)
+    M=np.einsum('n,nij->ij',w,Rr);return p+M@A([np.clip(x-c[0],-.01,.01),0,np.clip(z-c[2],-.01,.01)]),unit(np.einsum('nij,nj->ni',Rr,N[k]).T@w)
+def _rider(s,fn,T=None,at=(0,0,0),yaw=0.,to=None,turn=0.,hold=1.,along=.50,on='back',size=1.,look=None,late=1.,most=1.25,h=1/40,**kn):
+    """him on her back, holding on: his belly in her fur, both hands and both feet on her real skin, wherever it goes. he comes a little late: slips down when her front rises, is shaken off his seat a little when she stops. gives a Pose for show(him).
+       fn(t): her knobs at any time (with at and yaw if she travels), T: now. or fn: just the knobs (then nothing is late). to: a place he turns his face to (the lens), turn: or by how much (0 looks over her head, + to her +x side); most: how far he may turn. look: what his eyes look at (default: to). hold 1 lies close on a steep back, 0 sits up. on='head': at the edge of her brow, holding the fur over her eyes (along 0 between the ears, .5, 1 far in front). any of his own knobs too: open gaze smile spike squash jaw tilt"""
+    from terror8 import Pose
+    f=fn if callable(fn) else (lambda t:fn);T=0. if T is None else T;J=s.R.J;z0,z1=J['pelvis'][2],J['chest'][2];hd=on=='head';zs=s.R.H[2]-.012+.050*along if hd else z0+(z1-z0)*along;n=26 if callable(fn) and late else 1;S=[]
+    for i in range(n):
+        d=dict(f(T-(n-1-i)*h));a=A(d.pop('at',at),float);y=d.pop('yaw',yaw);o=_rig(s,a,y,**d);p,u=_grip(s,o,0.,zs,head=hd);w=o.Rh[:,2] if hd else unit(o.Rb[1][:,2]+o.Rb[2][:,2]);w=unit(w-u*(w@u));S.append(np.r_[o.out(p),o.Y@u,o.Y@w])
+    S=A(S);now=S[-1];P0=now[:3];u=now[3:6];w=now[6:9];r=cross(u,w);L=now.copy()
+    if n>1:
+        for lo,hi,fr,ze in((0,3,3.4,.34),(3,9,2.6,.45)):          # a soft spring runs after her back
+            X=S[:,lo:hi];om=2*math.pi*fr;x,v=X[0].copy(),(X[1]-X[0])/h
+            for g in X[1:]:
+                for _ in range(3):v=v+(om*om*(g-x)-2*ze*om*v)*h/3;x=x+v*h/3
+            L[lo:hi]=x
+    k=.62*late;d=(L[:3]-P0)*k;dz,dx,dy=float(np.clip(d@w,-.055,.035)),float(np.clip(d@r,-.030,.030)),float(d@u);u2=unit(u+(unit(L[3:6])-u)*k*1.1);w2=unit(w+(unit(L[6:9])-w)*k*1.1);slope=float(w[1]);st=float(ss(.15,.62,slope));wy=A([0,1.,0])
+    up_=unit(u2*(.62-.30*hold*st)+wy*(.38+.30*hold*st)+w2*(.10+.34*st)*hold);dz-=.028*st*hold*size;zf=unit(w2-up_*(w2@up_));xf=cross(up_,zf);ty=turn
+    if to is not None:v=A(to,float)-P0;ty=float(np.clip(math.atan2(v@xf,v@zf),-most,most))
+    p,_=_grip(s,o,0.,zs+dz/s.size,head=hd);e_=.012;g=lambda x,z:_grip(s,o,x,zs+z,head=hd)[0];lx,lz=[max(float(np.linalg.norm(g(a,b)-g(-a,-b)))/(2*e_),.5) for a,b in((e_,0),(0,e_))];seat=o.out(p)+r*dx*.7+u*(float(np.clip(dy,-.008,.045))+(.0035*s.k['fur']*s.size)*1.0);e={**dict(squash=.93-.05*hold+float(np.clip(dy,-.05,.03))*1.6,lift=-.030-.010*hold,lean=.10+.10*hold,tilt=float(np.clip(-dx*2.2,-.10,.10)),open=1.,gaze=(0.,0.),spike=.75,smile=.8,jaw=0.,wild=0.),**{a:b for a,b in kn.items() if a not in('hands','feet')}}
+    P=Pose(at=seat,yaw=0.,size=size,**e);B=np.stack([xf,up_,zf],1)@rot(ty);P.yaw=ty;P.R=B*size;inv=lambda x:(x-P.at)@P.R/size**2
+    c,sn=math.cos(ty),math.sin(ty)
+    def spot(x,z):          # his own x (side) and z (front) as a place on her skin
+        a,b=(x*c+z*sn)*size/s.size/lx,(-x*sn+z*c)*size/s.size/lz;p,u=_grip(s,o,float(np.clip(a,-.040,.040)),float(zs+dz/s.size+b),head=hd);return o.out(p),o.Y@u
+    H,F=[],[]
+    for sg in(-1,1):          # both hands dig into the fur on the side of her head, the feet are wide apart
+        a,m=spot(sg*(.088-.020*hold)-sn*.050*hold,.088+.045*c*hold);H.append(inv(a+m*.010*size));a,m=spot(sg*.092,.040);F.append(inv(a+m*.004*size)-A([0,.012,0]))
+    for k,sg in enumerate((-1,1)):          # no longer than his arms are
+        a=P.body([sg*.070,.155,.018]);v=H[k]-a;l=np.linalg.norm(v);H[k]=a+v*min(1.,.160/l)
+    P.hands=H if 'hands' not in kn else [A(x,float) for x in kn['hands']];P.feet=F if 'feet' not in kn else [A(x,float) for x in kn['feet']]
+    lk=look if look is not None else to
+    if lk is not None and 'gaze' not in kn:d=(A(lk,float)-P.out(P.body((0,.196,.06))))@P.R/size**2@P.B;d=d/(np.linalg.norm(d)+1e-9);P.gaze=(float(np.clip(math.asin(np.clip(d[0],-1,1))/.55,-1,1)),float(np.clip(math.asin(np.clip(d[1],-1,1))/.50,-1,1)))
+    return P
+Fox.rider=_rider
 # ---------------------------------------------------------------- alive
 def lag(fn,T,much=1.,n=40,h=1/50):
     """tail and ears come after the body and swing out. fn(t) gives the knobs (with at and yaw if she travels); returns the knobs at T with the swing added"""
@@ -388,49 +506,91 @@ def breathing(T,every=3.6):
 def _way(way,yaw=None):
     if hasattr(way,'at'):return way.at
     a=A(way,float);y=yaw or 0.;f=A([math.sin(y),0,math.cos(y)]);return lambda d:(a+f*d if len(a)>2 else A([a[0]+f[0]*d,a[1]+f[2]*d]),y)
-def _steps(s,at,dist,L,off,duty,lift,early,rise=None,lead=(0.,0.)):
-    """where the four paws are when she has come `dist` far. L: metres per full round of legs"""
-    R=s.R;z=s.size;W=np.zeros((4,4));toe=np.zeros(4);gr=lambda x,zz,y0:(s.ground(x,zz) if callable(s.ground) else y0);down=np.zeros(4);ph=dist/L
-    def spot(i,d,zz=0.,x=1.):
-        p,y=at(d);p=p if len(p)>2 else A([p[0],gr(p[0],p[1],s.ground or 0.),p[1]]);q=rot(y)@((R.paw[i]*A([x,1,1])+A([0,0,zz+lead[i//2]]))*z)+p;return A([q[0],gr(q[0],q[2],p[1]),q[2],y])
+def _steps(s,at,dist,L,off,duty,lift,early,rise=None,lead=(0.,0.),span=None,reach=(0.,0.)):
+    """where the four paws are when she has come `dist` far. L: metres per full round of legs. span (d0,d1,p0): she stands at d0 and stands again at d1"""
+    R=s.R;z=s.size;W=np.zeros((4,4));toe=np.zeros(4);gr=lambda x,zz,y0:(s.ground(x,zz) if callable(s.ground) else y0);down=np.zeros(4);D0,D1,p0=span or (-1e9,1e9,0.);o0=0. if span is None else D0;ph=(dist-o0)/L+p0
+    def spot(i,d,zz=0.,ld=1.):
+        p,y=at(d);p=p if len(p)>2 else A([p[0],gr(p[0],p[1],s.ground or 0.),p[1]]);q=rot(y)@((R.paw[i]+A([0,0,zz+lead[i//2]*ld]))*z)+p;return A([q[0],gr(q[0],q[2],p[1]),q[2],y])
+    def step(i,n,dt):          # the n-th place paw i stands on, and from where to where she is while it stands there. a paw that would have to step again at the very end stands where it shall stop already
+        a=(n-off[i]-p0)*L+o0;b=a+dt*L;last=b>D1-.06*L and a>=D0-1e-9;X=spot(i,D0,0,0) if a<D0-1e-9 else spot(i,D1,0,0) if last else spot(i,(a+b)/2);h=.6*dt*L;return X,(max(a,min(D1-h,b)) if last else a),(max(b,D1+1e-6) if last else min(b,max(D0+h,a)) if a<D0-1e-9 and b<=D1+1e-9 else b)
     for i in range(4):
-        p=ph+off[i];n=math.floor(p);p-=n;dt=duty[i//2];mid=(n-off[i]+dt/2)*L
-        if p<dt:W[i]=spot(i,mid);k=p/dt;toe[i]=-.22*(1-ss(0,.18,k))+.55*ss(.70,1.,k);down[i]=1
+        dt=duty[i//2];n=math.floor(ph+off[i]);X,b0,e0=step(i,n,dt)
+        if dist<b0:n-=1;X,b0,e0=step(i,n,dt)
+        if dist<e0:W[i]=X;k=(dist-b0)/(e0-b0);toe[i]=-.22*(1-ss(0,.18,k))+.55*ss(.70,1.,k);down[i]=1
         else:
-            k=(p-dt)/(1-dt);e=early[i//2];g=k**e[0]/(k**e[0]+(1-k)**e[1]*e[2]);a=dt/2*L/z;now=spot(i,dist,-a+2*a*g);s0=(n-off[i]+dt)*L;s1=(n+1-off[i])*L;d0=spot(i,mid)-spot(i,s0,-a);d1=spot(i,mid+L)-spot(i,s1,a);W[i]=now+d0*(1-g)+d1*g;h=lift[i//2]*math.sin(math.pi*k**.85)**1.1*z;W[i,1]+=h+(rise[i//2]*z*math.sin(math.pi*k) if rise else 0);toe[i]=.55*(1-ss(0,.5,k))-.22*ss(.55,1.,k)
+            X1,e1,_=step(i,n+1,dt);e0,e1=max(e0,D0),min(e1,D1);k=float(np.clip((dist-e0)/max(e1-e0,1e-9),0,1));e=early[i//2];g=k**e[0]/(k**e[0]+(1-k)**e[1]*e[2]);a=dt/2*L/z;now=spot(i,dist,-a+2*a*g);W[i]=now+(X-spot(i,e0,-a))*(1-g)+(X1-spot(i,e1,a))*g;x=reach[i//2]*z*math.sin(math.pi*(k*k if i<2 else k**.5));W[i,0]+=x*math.sin(now[3]);W[i,2]+=x*math.cos(now[3]);h=lift[i//2]*math.sin(math.pi*k**.85)**1.1*z;W[i,1]+=h+(rise[i//2]*z*math.sin(math.pi*k) if rise else 0);toe[i]=.55*(1-ss(0,.5,k))-.22*ss(.55,1.,k)
     return W,toe,down,ph
+def go(T,t0,t1,D,soft=.3,t_out=None):
+    """metres covered at T when she sets off at t0 and stops at t1, D metres on. soft: seconds to get going, and to stop (t_out: other seconds to stop)"""
+    a=min(soft,.45*(t1-t0));b=min(soft if t_out is None else t_out,.45*(t1-t0));I=lambda u:u**3-u**4/2;x=float(np.clip(T,t0,t1))-t0;N=t1-t0;v=D/(N-(a+b)/2);r=lambda x:a*I(x/a) if x<a else x-a/2;q=r(min(x,N-b));return v*(q+(b*(.5-I((N-x)/b)) if x>N-b else 0.))
+def _legs(s,T,t0,speed,dist,to,L,p0,half):
+    """how far she is, how long her steps are and how much of the gait there is (0 standing, 1 all of it)"""
+    if to is None:return (speed*(T-t0) if dist is None else dist),L,None,1.
+    t1,D=to[:2];N=max(1,round(D/L*half))/half;L=D/N;d=go(T,t0,t1,D,*to[2:]) if dist is None else dist;return d,L,(0.,D,p0),float(ss(0,.62*L,d)*ss(0,.62*L,D-d))
+def _soften(q,k,base):
+    if k>=1 and base is None:return q
+    b={**STAND,**_fix(base or {})};q=_fix(q)
+    for n in q:
+        if n not in('at','yaw','world','hold'):q[n]=_mixk(b[n],q[n],k)
+    return {**{n:v for n,v in b.items() if n not in q and base},**q}
 def _bow(at,dist,z):
     """how the way bends under her"""
     a,b=at(dist-.09*z)[1],at(dist+.09*z)[1];return (b-a+math.pi)%(2*math.pi)-math.pi
-def _trot(s,T,way=(0,0,0),yaw=None,speed=.55,t0=0.,dist=None,stride=.235,high=.026,bounce=1.,**kn):
-    """a springy trot. way: a Path (its .at(metres) gives place and direction), or a start place and yaw for a straight line. dist: how far she has come (else speed*(T-t0)); speed up and slow down as you like, the paws hold. gives at, yaw and all knobs: fox.pose(**fox.trot(T,...))"""
-    at=_way(way,yaw);z=s.size;L=stride*z*(s.k['leg']**.8);d=speed*(T-t0) if dist is None else dist;W,toe,_,ph=_steps(s,at,d,L,(0,.5,.5,0),(.50,.50),(high,high*.8),((1.6,1.6,1),(1.6,1.6,1)));p,y=at(d);cv=_bow(at,d,z);c2=math.cos(4*math.pi*(ph-.27));s1=math.sin(2*math.pi*(ph-.02));b=bounce;t=np.zeros((5,2))
+def _trot(s,T,way=(0,0,0),yaw=None,speed=.55,t0=0.,dist=None,to=None,base=None,stride=.235,high=.026,bounce=1.,**kn):
+    """a springy trot. to=(t1,metres): she stands at t0, sets off, and stands again at t1, that many metres on (to=(t1,metres,soft,soft_out): seconds to get going and to stop); base: the pose she begins and ends in. way: a Path (its .at(metres) gives place and direction), or a start place and yaw for a straight line. dist: how far she has come (else speed*(T-t0)); speed up and slow down as you like, the paws hold. gives at, yaw and all knobs: fox.pose(**fox.trot(T,...))"""
+    at=_way(way,yaw);z=s.size;d,L,sp,go_=_legs(s,T,t0,speed,dist,to,stride*z*(s.k['leg']**.8),.25,2);W,toe,_,ph=_steps(s,at,d,L,(0,.5,.5,0),(.50,.50),(high,high*.8),((1.6,1.6,1),(1.6,1.6,1)),span=sp);p,y=at(d);cv=_bow(at,d,z);c2=math.cos(4*math.pi*(ph-.27));s1=math.sin(2*math.pi*(ph-.02));b=bounce;t=np.zeros((5,2))
     for j in range(5):t[j]=[.10*b*math.sin(2*math.pi*(ph-.10-.07*j))*(.5+.2*j),.13*b*math.cos(4*math.pi*(ph-.30-.055*j))*(.4+.25*j)]
-    q=dict(at=p,yaw=y,world=W,hold=1.,toe=toe,hip=.98-.080*b*math.cos(4*math.pi*(ph-.25)),front=.96-.075*b*math.cos(4*math.pi*(ph-.235)),lift=.004*b,bend=.13*b*s1+cv*.9,roll=.045*b*math.sin(2*math.pi*(ph+.02))-.10*cv,twist=-.05*b*s1,neck=(.35*cv,-.02+.05*b*c2),head=(.35*cv,.02-.045*b*math.cos(4*math.pi*(ph-.20)),.035*b*s1),tail=-.30,tailcurl=.75,tailside=-.8*cv,tails=t,ears=.10+.05*b*c2,eartip=.12+.16*b*math.cos(4*math.pi*(ph-.33)),breath=.3+.3*math.sin(2*math.pi*ph));q.update(kn);return q
-def _walk(s,T,way=(0,0,0),yaw=None,speed=.28,t0=0.,dist=None,stride=.23,high=.020,bounce=1.,**kn):
-    """a walk, one paw after the other. for the mother, or for sneaking (add crouch=.5)"""
-    at=_way(way,yaw);z=s.size;L=stride*z*(s.k['leg']**.8);d=speed*(T-t0) if dist is None else dist;W,toe,_,ph=_steps(s,at,d,L,(.76,.26,0.,.5),(.64,.64),(high,high*.85),((1.7,1.7,1),(1.7,1.7,1)));p,y=at(d);cv=_bow(at,d,z);b=bounce;s1=math.sin(2*math.pi*(ph+.07));t=np.zeros((5,2))
-    for j in range(5):t[j]=[.09*b*math.sin(2*math.pi*(ph-.05-.08*j))*(.5+.2*j),.05*b*math.cos(4*math.pi*(ph-.2-.06*j))]
-    q=dict(at=p,yaw=y,world=W,hold=1.,toe=toe,hip=1.-.030*b*math.cos(4*math.pi*(ph-.10)),front=1.-.030*b*math.cos(4*math.pi*(ph-.36)),shift=(.0045*b*math.sin(2*math.pi*(ph+.05)),0),bend=.16*b*s1+cv*.9,roll=.05*b*math.sin(2*math.pi*(ph+.10)),twist=-.09*b*math.sin(2*math.pi*(ph+.16)),neck=(.3*cv-.06*b*s1,.06+.05*b*math.cos(4*math.pi*(ph-.42))),head=(.3*cv,.03-.03*b*math.cos(4*math.pi*(ph-.36)),.02*b*s1),tail=-.6,tailcurl=.9,tailside=-.8*cv,tails=t,breath=.3+.25*math.sin(2*math.pi*ph));q.update(kn);return q
-def _run(s,T,way=(0,0,0),yaw=None,speed=1.7,t0=0.,dist=None,stride=.56,high=1.,**kn):
+    q=dict(at=p,yaw=y,world=W,hold=1.,toe=toe,hip=.98-.080*b*math.cos(4*math.pi*(ph-.25)),front=.96-.075*b*math.cos(4*math.pi*(ph-.235)),lift=.004*b,bend=.13*b*s1+cv*.9,roll=.045*b*math.sin(2*math.pi*(ph+.02))-.10*cv,twist=-.05*b*s1,neck=(.35*cv,-.02+.05*b*c2),head=(.35*cv,.02-.045*b*math.cos(4*math.pi*(ph-.20)),.035*b*s1),tail=-.30,tailcurl=.75,tailside=-.8*cv,tails=t,ears=.10+.05*b*c2,eartip=.12+.16*b*math.cos(4*math.pi*(ph-.33)),breath=.3+.3*math.sin(2*math.pi*ph));q=_soften(q,go_,base);q.update(kn);return q
+def _walk(s,T,way=(0,0,0),yaw=None,speed=.28,t0=0.,dist=None,to=None,base=None,stride=.23,high=.020,bounce=1.,heavy=None,**kn):
+    """a walk, one paw after the other, with weight in it: chest and bottom go up and down in turn, sink on the side whose leg is in the air, and the shoulder blade over the standing leg pushes up. heavy: how much of all that (mother 1, cub .6). for sneaking: sneak()"""
+    at=_way(way,yaw);z=s.size;d,L,sp,go_=_legs(s,T,t0,speed,dist,to,stride*z*(s.k['leg']**.8),.35,2);W,toe,_,ph=_steps(s,at,d,L,(.76,.26,0.,.5),(.575,.63),(high*1.1,high*.9),((1.7,1.7,1),(1.9,1.6,1)),lead=(.004,-.006),span=sp);p,y=at(d);cv=_bow(at,d,z);b=bounce*((1. if s.kind=='mother' else .6) if heavy is None else heavy);C=lambda a,n=1:math.cos(2*math.pi*n*(ph-a));t=np.zeros((5,2))
+    for j in range(5):t[j]=[.15*b*C(.62+.075*j)*(.45+.22*j),.07*b*C(.16+.05*j,2)*(.4+.25*j)]
+    rp,rc=-.085*C(.32),-.080*C(.53);bl=lambda c:.0075*b*max(0.,c)**1.3
+    q=dict(at=p,yaw=y,world=W,hold=1.,toe=toe,hip=.985+.078*b*C(.33,2)+.015*b*C(.45,4),front=.965+.066*b*C(.55,2)+.012*b*C(.66,4),shift=(-.0085*b*C(.43),0),bend=.17*b*C(.20)+cv*.9,roll=b*(rp+rc)/2-.05*cv,twist=b*(rc-rp),arch=.10+.10*b*C(.44,2),blade=(bl(C(.53)),bl(-C(.53))),level=.85,neck=(.3*cv-.07*b*C(.20),.17-.035*b*C(.66,2)),head=(.3*cv+.02*b*C(.20),.05+.025*b*C(.40,2),.035*b*C(.60)),ears=.06+.04*b*C(.36,2),eartip=.10*b*C(.44,2),tail=-.62,tailcurl=.9,tailside=-.8*cv,tails=t,breath=.3+.25*C(.25));q=_soften(q,go_,base);q.update(kn);return q
+def _sneak(s,T,way=(0,0,0),yaw=None,speed=.16,t0=0.,dist=None,to=None,base=None,stride=.20,high=.044,wait=.93,paw=1,**kn):
+    """flat to the ground and very careful: the head stays quite still in the air, low and far forward, only the shoulder blades go up and down; every second step one front paw waits in the air and the ears come forward. wait 0..1: how long. paw 1 or -1: which one waits, the front paw on her +x side or the other (take the one the lens sees). same arguments as trot; begins and ends in STALK (base=STAND: from standing)"""
+    at=_way(way,yaw);z=s.size;h=0. if paw>0 else .5;base=STALK if base is None else base;d,L,sp,go_=_legs(s,T,t0,speed,dist,to,stride*z*(s.k['leg']**.8),.35,1);w=lambda p:p-wait/(2*math.pi)*math.sin(2*math.pi*(p-.50));p0=u=0. if sp is None else .35
+    for _ in range(30 if p0 else 0):u+=(p0-w(u))*.5
+    u+=d/L;d=L*(w(u)-p0);W,toe,_,ph=_steps(s,at,d,L,((.76+h)%1,(.26+h)%1,h,(.5+h)%1),(.58,.68),(high,high*.45),((1.5,1.5,1),(1.7,1.7,1)),lead=(.014,-.004),span=sp,reach=(.012,0.));p,y=at(d);cv=_bow(at,d,z);C=lambda a,n=1:math.cos(2*math.pi*n*(ph+h-a));st=max(0.,math.cos(2*math.pi*(u-.50)))**2*wait;t=np.zeros((5,2))
+    t[:,0]=[.03*math.sin(2*math.pi*(ph-.1*j)) for j in range(5)];t[4,0]+=.55*st*math.sin(2*math.pi*2.3*T);t[3,0]+=.22*st*math.sin(2*math.pi*2.3*T+.7);r=.085*C(.32);bl=lambda c:.0115*max(0.,.35+.65*c)
+    q=dict(at=p,yaw=y,world=W,hold=1.,toe=toe,hip=.60+.035*C(.33,2),front=.50,shift=(0.,.004),bend=.10*C(.20)+cv*.9,turn=.05*C(.20),roll=-r*.5-.05*cv,twist=r,arch=.16,blade=(bl(C(.53)),bl(-C(.53))),elbow=.55,neck=(.35*cv,.86),head=(.35*cv,.02,0.),hock=.15,ears=.48-.58*st,earturn=.25*(1-st),tail=-.36,tailcurl=.62,tailside=-.8*cv,tails=t,breath=.12+.1*(1-st));q=_soften(q,go_,base);q.update(kn);return q
+def _run(s,T,way=(0,0,0),yaw=None,speed=1.7,t0=0.,dist=None,to=None,base=None,stride=.56,high=1.,**kn):
     """a run in bounds: the hind legs push together, she flies stretched out, lands on her front paws, gathers, and the hind paws land in front of them"""
-    at=_way(way,yaw);z=s.size;L=stride*z*(s.k['leg']**.6);d=speed*(T-t0) if dist is None else dist;hi=high;W,toe,down,ph=_steps(s,at,d,L,(.48,.42,.05,-.01),(.22,.27),(.030,.024),((1.0,1.75,.55),(1.85,1.15,1.9)),(.040*hi,.022*hi),(.016,-.014));u=ph%1.;p,y=at(d);cv=_bow(at,d,z);C=lambda a,n=1:math.cos(2*math.pi*n*(u-a));t=np.zeros((5,2))
-    for j in range(5):t[j]=[-.25*cv,.30*C(.86+.05*j)*(.35+.22*j)]
-    q=dict(at=p,yaw=y,world=W,hold=1.,toe=toe,lift=.012*hi,hip=1.02+.36*hi*C(.69),front=1.01+.40*hi*C(.17),arch=.22-.62*C(.36),long=1.03+.09*C(.36),stretch=1.+.03*C(.36),roll=-.22*cv,bend=cv*1.1,neck=(.4*cv,-.02+.16*C(.62)),head=(.4*cv,.03-.10*C(.60),0),tail=-.02+.20*C(.75),tailcurl=.22,tailside=-.9*cv,tails=t,ears=.42+.20*C(.30),eartip=.30+.35*C(.30),breath=.3+.4*C(.8),open=.95);q.update(kn);return q
+    at=_way(way,yaw);z=s.size;d,L,sp,go_=_legs(s,T,t0,speed,dist,to,stride*z*(s.k['leg']**.6),.085,1);hi=high;W,toe,down,ph=_steps(s,at,d,L,(.48,.42,.05,-.01),(.22,.30),(.030,.018),((1.0,1.6,.60),(1.75,1.25,1.7)),(.040*hi,.020*hi),(.008,-.026),span=sp,reach=(.020,-.020));u=ph%1.;p,y=at(d);cv=_bow(at,d,z);C=lambda a,n=1:math.cos(2*math.pi*n*(u-a));t=np.zeros((5,2))
+    for j in range(5):t[j]=[-.25*cv,.16*C(.60+.07*j)*(.35+.25*j)]
+    q=dict(at=p,yaw=y,world=W,hold=1.,toe=toe,lift=(.010+.008*C(.37,2))*hi,hip=.98+.22*hi*C(.62),front=.98+.20*hi*C(.18),arch=.26-.62*C(.36),long=1.055+.105*C(.36),stretch=1.01+.03*C(.37),roll=-.22*cv,bend=cv*1.1,level=.85,neck=(.4*cv,.10),head=(.4*cv,.03-.05*C(.60),0),tail=.12+.24*C(.10),tailcurl=.10,tailside=-.9*cv,tails=t,ears=.44+.16*C(.30),eartip=.30+.30*C(.30),breath=.3+.4*C(.8),open=.95);q=_soften(q,go_,base);q.update(kn);return q
 def wiggle(T,t0=0.,much=1.,f=3.1,base=None,**kn):
     """the bottom wiggles before a pounce; head and front paws are quite still. t0: when it begins (it swells up over a third of a second)"""
     b=dict(STALK if base is None else base);k=much*float(ss(0,.35,T-t0));p=2*math.pi*f*(T-t0);x=.0150*k*math.sin(p);tn=x/.054;b['turn']=b['turn']-tn;sh=A(b['shift'],float);b['shift']=sh+A([x*.52,0]);b['roll']=b['roll']+.16*k*math.sin(p-.4);b['bend']=b['bend']+tn*1.1;b['hip']=b['hip']+.07*k*math.cos(2*p);W=A(b['paws'],float).copy();lf=np.maximum(0,A([math.sin(p+.5),-math.sin(p+.5)]));W[2:,1]+=.0080*k*lf;b['paws']=W;t=A(b['tails'],float).copy()
     for j in range(5):t[j,0]+=.34*k*math.sin(p-.9-.55*j)*(.45+.16*j)
     b['tails']=t;b['neck']=A(b['neck'],float)+A([-tn*.05,.05*k]);b.update(kn);return b
-Fox.trot=_trot;Fox.walk=_walk;Fox.run=_run
+Fox.trot=_trot;Fox.walk=_walk;Fox.run=_run;Fox.sneak=_sneak
+def _glide(t,x,T):
+    """a smooth line through the points that never overshoots (Fritsch and Carlson)"""
+    h=np.diff(t);d=np.diff(x,axis=0)/h.reshape(-1,*[1]*(x.ndim-1));n=len(h);i=int(np.clip(np.searchsorted(t,T,'right')-1,0,n-1))
+    def m(j):
+        if n==1:return d[0]
+        if 0<j<n:
+            a,b=d[j-1],d[j];w1,w2=2*h[j]+h[j-1],h[j]+2*h[j-1];ok=a*b>0;return np.where(ok,(w1+w2)/(w1/np.where(ok,a,1.)+w2/np.where(ok,b,1.)),0.)
+        k=0 if j==0 else n-1;l=1 if j==0 else n-2;a,b=d[k],d[l];e=((2*h[k]+h[l])*a-h[k]*b)/(h[k]+h[l]);e=np.where(e*a<=0,0.,e);return np.where((a*b<0)&(np.abs(e)>3*np.abs(a)),3*a,e)
+    u=(T-t[i])/h[i];return _herm(u,x[i],x[i+1],m(i)*h[i],m(i+1)*h[i])
 def flow(T,*K):
     """from pose to pose without stopping at each one: flow(T,(t,pose),(t,pose),...). a pose may leave knobs out: then it says nothing about them. (keys() of kit8 works too, it rests at every key)"""
-    from scipy.interpolate import PchipInterpolator as PC
     o={};n=[k for t,d in K for k in d]
     for k in dict.fromkeys(n):
-        P=[(t,d[k]) for t,d in K if k in d];t=A([p[0] for p in P],float);x=np.stack([np.asarray(p[1],float) for p in P]);o[k]=x[0] if len(P)==1 or T<=t[0] else x[-1] if T>=t[-1] else PC(t,x)(T)
+        P=[(t,d[k]) for t,d in K if k in d];t=A([p[0] for p in P],float);x=np.stack([np.asarray(p[1],float) for p in P]);o[k]=x[0] if len(P)==1 or T<=t[0] else x[-1] if T>=t[-1] else _glide(t,x,T)
         if np.ndim(o[k])==0:o[k]=float(o[k])
     return o
+def change(T,*K,step=1.):
+    """from pose to pose like kit8's keys(), but no paw is dragged over the ground: a paw that has another place in the next pose takes a step, one after the other. change(T,(t,pose),(t,pose),...); she rests between two equal poses. step: how high"""
+    K=[(t,{**STAND,**_fix(p)}) for t,p in K]
+    if T<=K[0][0]:return dict(K[0][1])
+    if T>=K[-1][0]:return dict(K[-1][1])
+    i=max(j for j,(t,_) in enumerate(K) if t<=T);(ta,a),(tb,b)=K[i],K[i+1];x=(T-ta)/(tb-ta);e=float(ss(0,1,x));q={n:_mixk(a[n],b[n],e) for n in b}
+    for p,w in enumerate((0.,.24,.36,.12)):          # front l, hind r, front r, hind l
+        d=b['paws'][p]-a['paws'][p];t=(b['pawturn'][p]-a['pawturn'][p]+math.pi)%(2*math.pi)-math.pi;y=float(np.clip((x-w)/.60,0,1));k=float(ss(0,1,y));far=np.linalg.norm(d)+.02*abs(t);q['paws'][p]=a['paws'][p]+d*k;q['pawturn'][p]=a['pawturn'][p]+t*k
+        if far>.0015 and max(a['free'][p],b['free'][p])<.5:q['paws'][p][1]+=step*min(.020,.003+.35*far)*math.sin(math.pi*y)**1.1;q['toe'][p]+=.35*math.sin(math.pi*y)*min(1,far/.03)
+    return q
 def _herm(u,a,b,va,vb):return (2*u**3-3*u*u+1)*a+(u**3-2*u*u+u)*va+(-2*u**3+3*u*u)*b+(u**3-u*u)*vb
 def _pounce(s,T,t0,a,b,land=None,high=.11,wig=1.,after=None,**kn):
     """a leap from a to b (places on the ground). t0: the hind paws leave the ground. land: the front paws touch b, on the hundredth of a second (default t0+.36). before t0-.45 she lies flat and wiggles (wig=0: no), afterwards she stands in `after` (default STAND) at b. high: how high, in her own metres"""
@@ -459,29 +619,36 @@ def _stood(s,at,yaw,turn=-1.15):
     q=_upright(s,turn);p=A(at,float)+rot(yaw)@A([q['shift'][0],0,q['shift'][1]])*s.size
     if callable(s.ground) and len(p)>2:p[1]=s.ground(p[0],p[2])+(at[1]-s.ground(at[0],at[2]))
     return p,yaw+turn
+def _rise(s,u,C,E,turn,o0):
+    """her trunk while she gets up: the chest goes over the front paws first, then the bottom comes up and swings round behind it. never higher in front than the back can follow in one round line"""
+    pc=lambda *P:flow(u,*[(t,{'x':x}) for t,x in P])['x'];q={n:C[n] for n in('turn','shift','lift','height','crouch','pitch','squash','stretch')};q['bend']=pc((.20,C['bend']),(.42,2.10),(.56,1.32),(.70,.40),(.80,-.05),(.88,0.));q['turn']=pc((.24,C['turn']),(.42,C['turn']*.74+turn*.26),(.56,C['turn']*.42+turn*.58),(.70,C['turn']*.13+turn*.87),(.81,turn));q['roll']=pc((.20,C['roll']),(.42,.12),(.55,-.03),(.70,0.));q['plump']=pc((.16,C['plump']),(.40,.60),(.66,0.));q['long']=pc((.30,C['long']),(.62,1.14),(.80,1.03),(.90,1.));q['twist']=0.
+    q['front']=pc((.21,C['front']),(.31,.42),(.44,.74),(.56,.86),(.67,.90),(.78,1.02),(.88,1.));q['hip']=pc((.38,C['hip']),(.48,.17),(.56,.38),(.66,.80),(.755,1.07),(.86,1.));q['arch']=pc((.25,C['arch']),(.44,.18),(.58,.42),(.72,.35),(.86,0.))
+    # the chest keeps over the front paws; the bottom swings round behind it
+    c1=A([E['shift'][0],0,E['shift'][1]])+rot(turn)@A([0,0,s.R.J['chest'][2]]);to=o0+(c1-o0)*float(ss(.26,.66,u))+rot(turn)@A([0,0,1.])*.018*pc((.40,0.),(.60,1.),(.80,0.))
+    for _ in range(3):o=_rig(s,trunk=True,size=1.,ground=0.,**q);q['shift']=q['shift']+(to-o.p[3])[[0,2]]
+    o.p=[p+(to-o.p[3])*A([1,0,1]) for p in o.p];return q,o
 def _getup(s,u,turn=-1.15,shake=1.,asleep=None,**kn):
-    """from CURLED (u 0) to standing (u 1), for 3.5 to 6 seconds: eyes, then the head, front paws one by one, weight forward, the bottom comes up, a shake. put it in with the same at and yaw as CURLED. turn: which way her body points when she stands. on slope or plane: the paws find the ground"""
+    """from CURLED (u 0) to standing (u 1), for 3.5 to 6 seconds: eyes, then the head, front paws one by one, a slow blink, a look back at him, weight forward, the bottom comes up, a shake. put it in with the same at and yaw as CURLED. turn: which way her body points when she stands. on slope or plane: the paws find the ground"""
     C=dict(asleep or CURLED);E=_upright(s,turn);u=float(np.clip(u,0,1));k=lambda a,b:float(ss(a,b,u));m=lambda n,a,b:_mixk(C[n],E[n],k(a,b));q={n:m(n,.30,.80) for n in E if not isinstance(E[n],(str,type(None)))};pc=lambda *P:flow(u,*[(t,{'x':x}) for t,x in P])['x']
-    q['bend']=pc((.20,C['bend']),(.42,2.0),(.60,1.25),(.79,-.06),(.88,0.));q['turn']=pc((.24,C['turn']),(.44,C['turn']*.75+turn*.25),(.62,C['turn']*.40+turn*.60),(.80,turn));q['roll']=pc((.20,C['roll']),(.45,.10),(.58,-.04),(.70,0.));q['plump']=pc((.16,1.),(.40,.55),(.72,0.));q['long']=pc((.30,C['long']),(.62,1.12),(.80,1.03),(.90,1.));q['twist']=0.
-    q['front']=pc((.21,C['front']),(.31,.46),(.46,.90),(.56,1.10),(.66,.97),(.78,1.02),(.88,1.));q['hip']=pc((.40,C['hip']),(.52,.16),(.58,.20),(.69,.80),(.77,1.07),(.86,1.));q['arch']=pc((.25,C['arch']),(.48,-.15),(.60,.30),(.74,.35),(.86,0.));q['hock']=A([1,1.])*pc((.44,1.),(.66,.25),(.78,0.))
-    nn,hd=C['neck'],C['head'];q['neck']=A([pc((.06,nn[0]),(.24,-.05),(.6,.10),(.86,E['neck'][0])),pc((.05,nn[1]),(.13,.40),(.24,-.32),(.40,-.10),(.52,.18),(.66,.10),(.80,E['neck'][1]))]);q['head']=A([pc((.08,hd[0]),(.24,.62),(.40,.75),(.60,.55),(.88,E['head'][0])),pc((.05,hd[1]),(.14,-.10),(.24,-.03),(.50,.10),(.64,.05),(.86,E['head'][1])),pc((.06,hd[2]),(.18,.12),(.32,-.06),(.45,0.),(.86,E['head'][2]))])
-    o=pc((.02,0.),(.07,.32),(.10,.10),(.17,.62),(.21,.45),(.30,.82),(.80,.85),(.845,.10*shake+.85*(1-shake)),(.945,.10*shake+.85*(1-shake)),(1.,.9));q['open']=A([o,o]);q['ears']=A([1,1.])*pc((.0,C['ears'][0]),(.05,.18),(.09,-.05),(.52,.15),(.72,0.),(1.,0.));q['earturn']=A([pc((.0,0.),(.03,.5),(.06,-.1),(.12,0.)),pc((.05,0.),(.08,.55),(.12,0.),(.40,.3),(.50,0.))])
-    for n,x in(('tail',((.30,C['tail']),(.60,-.55),(.80,-.60),(1.,E['tail']))),('tailside',((.28,C['tailside']),(.62,.30),(.84,0.))),('tailbend',((.26,C['tailbend']),(.60,.70),(.86,0.))),('tailcurl',((.40,C['tailcurl']),(.74,.75),(1.,E['tailcurl'])))):q[n]=pc(*x)
+    o0=_rig(s,trunk=True,**{**C,'size':1.,'ground':0.}).p[3];q.update(_rise(s,u,C,E,turn,o0)[0]);q['hock']=A([pc((.42,1.),(.60,.35),(.74,0.)),pc((.46,1.),(.64,.35),(.76,0.))])
+    nn,hd=C['neck'],C['head'];q['neck']=A([pc((.06,nn[0]),(.24,-.05),(.6,.10),(.86,E['neck'][0])),pc((.05,nn[1]),(.13,.42),(.24,-.14),(.40,.16),(.56,.36),(.68,.22),(.82,E['neck'][1]))]);q['head']=A([pc((.08,hd[0]),(.24,.62),(.38,.72),(.47,.92),(.55,.88),(.66,.45),(.88,E['head'][0])),pc((.05,hd[1]),(.14,-.10),(.24,.02),(.50,.10),(.66,.12),(.86,E['head'][1])),pc((.06,hd[2]),(.18,.12),(.32,-.06),(.47,-.10),(.60,0.),(.86,E['head'][2]))])
+    o=pc((.02,0.),(.07,.30),(.10,.08),(.17,.66),(.21,.56),(.29,.92),(.350,.92),(.385,.03),(.400,.03),(.445,.95),(.80,.95),(.845,.10*shake+.85*(1-shake)),(.945,.10*shake+.85*(1-shake)),(1.,1.));q['open']=A([o,o]);q['gaze']=A([pc((.24,0.),(.33,-.05),(.41,.15),(.47,.85),(.56,.80),(.63,0.)),pc((.24,0.),(.41,0.),(.47,.18),(.56,.10),(.63,0.))]);q['smile']=pc((.44,0.),(.53,.42),(.66,.36),(.82,.10),(.95,.25),(1.,0.));q['brow']=pc((.10,0.),(.18,.35),(.32,.15),(.48,.5),(.64,.2),(.85,0.))
+    q['ears']=A([1,1.])*pc((.0,C['ears'][0]),(.05,.18),(.09,-.05),(.52,.12),(.72,0.),(1.,0.));q['earturn']=A([pc((.0,0.),(.03,.5),(.06,-.1),(.12,0.),(.60,0.),(.65,.4),(.70,0.)),pc((.05,0.),(.08,.55),(.12,0.),(.30,0.),(.36,.75),(.54,.70),(.62,0.))])
+    for n,x in(('tail',((.30,C['tail']),(.60,-.55),(.80,-.60),(1.,E['tail']))),('tailside',((.28,C['tailside']),(.62,.30),(.84,0.))),('tailbend',((.24,C['tailbend']),(.42,1.55),(.60,.80),(.86,0.))),('tailcurl',((.40,C['tailcurl']),(.74,.75),(1.,E['tailcurl'])))):q[n]=pc(*x)
     q['breath']=pc((0,C['breath']),(.05,1.2),(.14,.2),(.24,.9),(.36,.3),(.5,1.),(.7,.1),(.84,.9),(1.,.3))
-    # paws: each goes on its own, the others hold
-    P0,P1=A(C['paws']),E['paws'];mid=A([P0[0],P0[1],_mixk(P0[2],P1[2],.55)+[.045,0,0],_mixk(P0[3],P1[3],.50)]);W=P0.copy();t0,t1=A(C['pawturn'],float),A(E['pawturn'],float);t1=t0+(t1-t0+math.pi)%(2*math.pi)-math.pi;pt=t0.copy();toe=np.zeros(4)
-    for i,S in enumerate(((((.285,.365),1.),),(((.365,.450),1.),),(((.390,.500),.0),((.690,.765),1.)),(((.585,.655),.0),((.770,.830),1.)))):
-        for (x,y),w in S:
-            e=k(x,y);r0=W[i].copy();to=P1[i] if w else mid[i];W[i]=r0+(to-r0)*e;h=math.sin(math.pi*np.clip((u-x)/(y-x),0,1))**1.2;W[i][1]+=h*((.014,.022)[i] if i<2 else .024);pt[i]+=((t1[i] if w else (t0[i]+t1[i])/2)-pt[i])*e
-    q['paws']=W;q['pawturn']=pt
+    # paws: each goes on its own, the others hold. the hind left stays folded under her until her bottom is off the ground and then goes straight to its place; the hind right first steps to where her bottom comes up
+    g,l=s.k['girth'],s.k['leg'];wd=A([g,l,l]);P0,P1=A(C['paws']),E['paws'];W=P0.copy();t0,t1=A(C['pawturn'],float),A(E['pawturn'],float);wr=lambda a:(a+math.pi)%(2*math.pi)-math.pi;pt=t0.copy();toe=np.zeros(4);h=lambda a,b,p=1.2:math.sin(math.pi*float(np.clip((u-a)/(b-a),0,1)))**p
+    for i,(a,b,up) in enumerate(((.285,.365,.014),(.365,.450,.022))):e=k(a,b);W[i]=P0[i]+(P1[i]-P0[i])*e;W[i][1]+=up*h(a,b);pt[i]=t0[i]+wr(t1[i]-t0[i])*e;toe[i]=.35*h(a,b)
+    a,b=.565,.680;e=k(a,b);W[2]=P0[2]+(P1[2]-P0[2])*e;W[2][1]=.026*h(a,b);pt[2]=t0[2]+wr(t1[2]-t0[2])*e;toe[2]=.4*h(a,b);um,a,b,c,d=.58,.49,.59,.685,.775
+    if u>a:
+        o_=_rise(s,um,C,E,turn,o0)[1];f=o_.Rb[0][:,2];y=math.atan2(f[0],f[2]);Y=rot(y);S=(o_.p[0]*A([1,0,1])+Y@((s.R.paw[3]-s.R.J['pelvis'])*A([1,0,1])+A([.006,0,.030]))-s.R.paw[3]*A([1,0,1]))/wd;S[1]=0;e=k(a,b);W[3]=P0[3]+(S-P0[3])*e+(Y@A([.015,0,0]))/wd*h(a,b,1.);W[3][1]=.018*h(a,b);y1=t0[3]+wr(y-t0[3]);pt[3]=t0[3]+(y1-t0[3])*e;toe[3]=.4*h(a,b)
+        if u>c:e=k(c,d);W[3]=S+(P1[3]-S)*e+(Y@A([.012,0,0]))/wd*h(c,d,1.);W[3][1]=.024*h(c,d);pt[3]=y1+wr(t1[3]-y1)*e;toe[3]=.4*h(c,d)
+    q['paws']=W;q['pawturn']=pt;q['toe']=toe
     # the shake runs from the head to the tail
     if shake:
-        e=shake*k(.825,.865)*(1-k(.93,.985));ph=2*math.pi*3.5*(u-.83)/.155;w=lambda d:math.sin(ph-d)*e;q['head'][2]+=.30*w(0);q['head'][0]+=.10*w(.4);q['neck'][0]+=.08*w(.5);q['twist']+=.16*w(1.0);q['roll']+=.10*w(1.3);q['ruffle']=.55*e;q['eartip']=A([.55*w(.9),-.55*w(.9)]);q['ears']=q['ears']+.25*e;t=np.zeros((5,2))
-        for j in range(5):t[j,0]=.20*w(2.0+.55*j)*(.6+.2*j)
+        e=shake*k(.825,.865)*(1-k(.93,.985));ph=2*math.pi*3.1*(u-.83)/.155;w=lambda d:math.sin(ph-d)*e;q['head'][2]+=.30*w(0);q['head'][0]+=.10*w(.4);q['neck'][0]+=.08*w(.5);q['twist']+=.16*w(1.0);q['roll']+=.10*w(1.3);q['ruffle']=.55*e;q['eartip']=A([.55*w(.9),-.55*w(.9)]);q['ears']=q['ears']+.25*e;t=np.zeros((5,2))
+        for j in range(5):t[j,0]=.13*w(2.0+.62*j)*(.62+.05*j)
         q['tails']=t;q['squint']=.5*e
-    # the chest keeps over the front paws; the bottom swings round behind it
-    o0=_rig(s,**{**C,'size':1.,'ground':0.}).O[BI['chest']];c1=A([E['shift'][0],0,E['shift'][1]])+rot(turn)@A([0,0,s.R.J['chest'][2]]);way=rot(turn)@A([0,0,1.])*.022*pc((.40,0.),(.60,1.),(.80,0.));to=o0+(c1-o0)*k(.26,.66)+way
-    for _ in range(3):now=_rig(s,**{**q,'size':1.,'ground':0.}).O[BI['chest']];q['shift']=q['shift']+(to-now)[[0,2]]
     q.update(_fix(kn));return q
 Fox.getup=_getup;Fox.upright=_upright;Fox.stood=_stood
 def _back(s,u,at=(0,0,0),yaw=0.,deep=.45,level=.4,**kn):
