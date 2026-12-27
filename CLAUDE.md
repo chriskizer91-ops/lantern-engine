@@ -150,6 +150,13 @@ Learned the hard way:
 - Low sun turns shadows brown. `film:{shade:[1.02,.80,1.55]}` makes them plum.
 - The eye adapts slowly inside a shot: a sunrise in one take gets darker instead of brighter. Lift `K.expo` with the sun.
 - Writing with trucks: letters of single lines, kern L and T, round every sharp corner by hand (two wheel lines cross at a point).
+- `thump` on the aim of a camera beside the trucks throws the whole picture up on a drum: he sees a glitch. `thump:0` there.
+- The sun belongs in a gap. Turn the look by a degree or two (`dayl(NORTH-.034,…)`) until the disc stands free of trucks and roof racks from the first picture to the last. With the sun under 5 degrees keep `hour()` under 4.6: above it the sky's glow stands higher than the disc, and there are two suns.
+- Water deeper than about .2 m makes the spray shoot out of the rim. For the look of depth take half the depth and twice the `tint`.
+- Two trucks, the camera behind the second: it drives through the sheets of the first. `flood:{spray:.16, fine:3}`, drops instead of sheets.
+- Trucks that write: every stroke must end where the truck can leave without crossing the next letter. A ring of light born inside a word reads as an O; let it start outside.
+- `hour()` and `K.keys` stand still for a moment at every key: put a key where a colour changes too fast.
+- First review of SALT PAN (30 seconds): 58 findings, 50 real. A stranger could not tell it was about a game: say it in words.
 - Stopping `set.js` takes `kill`, then `kill -9`: the browser closes at the first, but the port stays taken until the second.
 
 ## Tests
