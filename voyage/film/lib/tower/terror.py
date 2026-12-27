@@ -148,7 +148,9 @@ def _onto(a,b):
     if c<-.9999:return -np.eye(3)
     K=A([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]);return np.eye(3)+K+K@K/(1+c)
 class Real:
-    def __init__(s,hairs=30000,seed=4,fine=.0026,thin=1.):
+    def __init__(s,hairs=30000,seed=4,fine=.0026,thin=1.,near=None):
+        """near: for a close-up, the places the lens looks from, in his own body's space. then short dense fur grows right up to his mouth (never across it, seen from there) and the quills bend in one smooth curve. without it nothing changes"""
+        s.near=near
         from skimage.measure import marching_cubes
         r=np.random.default_rng(seed);P=s.P0=Pose(spike=.85);h=fine;lo=A([-.20,-.01,-.12]);n=(A([.40,.33,.29])/h).astype(int);G=np.stack(np.meshgrid(*[np.arange(k)*h for k in n],indexing='ij'),-1).reshape(-1,3)+lo;sd_=np.concatenate([_flesh(P,g)[0] for g in np.array_split(G,12)]).reshape(n);v,f,_,_=marching_cubes(sd_.astype(np.float32),0.,spacing=(h,)*3);v=v+lo;e=.0016;g=np.stack([(_flesh(P,v+d)[0]-_flesh(P,v-d)[0]) for d in np.eye(3)*e],1);g/=np.linalg.norm(g,axis=1,keepdims=True)+1e-9
         s.V,s.F,s.root=[],[],[];s.b=0
@@ -156,14 +158,39 @@ class Real:
         ar=np.linalg.norm(np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]),axis=1);k=r.choice(len(f),hairs,p=ar/ar.sum());b=r.dirichlet([1,1,1],hairs);p=(v[f[k]]*b[:,:,None]).sum(1);nm=(g[f[k]]*b[:,:,None]).sum(1);nm/=np.linalg.norm(nm,axis=1,keepdims=True);de=np.min([np.linalg.norm(p-E,axis=1) for E in EYE],axis=0);body=np.linalg.norm((p-CB)/RB,axis=1)<1.35;face=body&(p[:,2]>.030)&(np.abs(p[:,0])<.075)&(p[:,1]>.095);mouth=face&(np.abs(p[:,1]-.130)<.019)&(np.abs(p[:,0])<.062);keep=(de>ER*1.10)&~(mouth&(r.random(hairs)<.75));p,nm,body,face=[a[keep] for a in(p,nm,body,face)];N=len(p)
         L=np.where(body,.024+.016*r.random(N),.013+.008*r.random(N));L=np.where(face,.007+.005*r.random(N),L);L*=1+.55*np.clip((p[:,1]-.19)/.06,0,1)*body*~face;sweep=A([0,-.35,-.45])+np.where((p[:,1]>.2)[:,None],A([0,.75,-.10]),0.);d=nm+r.normal(size=(N,3))*.22+sweep*.55;d/=np.linalg.norm(d,axis=1,keepdims=True);sd=np.cross(d,r.normal(size=(N,3)));sd/=np.linalg.norm(sd,axis=1,keepdims=True);warm=r.random(N)[:,None];col=np.broadcast_to(A([.016,.012,.018]),(N,3));tip=A([.060,.045,.075])*(1-warm)+A([.24,.12,.095])*warm*.8
         o,ff=_cones(p,d,sd,L,(.00052+.00030*r.random(N))*thin,r.normal(size=(N,3))*.18+A([0,-.22,0]),col,tip,.30,15);s._add(o,ff,np.repeat(p,len(o)//N,0))
-        a,b=spines(P);N=len(a);d=b-a;L=np.linalg.norm(d,axis=1);d/=L[:,None];sd=np.cross(d,r.normal(size=(N,3)));sd/=np.linalg.norm(sd,axis=1,keepdims=True);o,ff=_cones(a,d,sd,L*1.05,np.full(N,.0030),r.normal(size=(N,3))*.10,np.broadcast_to(A([.016,.011,.016]),(N,3)),np.broadcast_to(A([.45,.30,.22]),(N,3)),.24,15,8,9);s.quill=(s.b,len(o));s._add(o,ff,np.repeat(a,len(o)//N,0))
+        a,b=spines(P);N=len(a);d=b-a;L=np.linalg.norm(d,axis=1);d/=L[:,None];sd=np.cross(d,r.normal(size=(N,3)));sd/=np.linalg.norm(sd,axis=1,keepdims=True);o,ff=_cones(a,d,sd,L*1.05,np.full(N,.0030),r.normal(size=(N,3))*.10,np.broadcast_to(A([.016,.011,.016]),(N,3)),np.broadcast_to(A([.45,.30,.22]),(N,3)),.24,15,8,9 if near is None else 36);s.quill=(s.b,len(o));s._add(o,ff,np.repeat(a,len(o)//N,0))
         i=np.arange(N)*(len(o)//N)+len(o)//N-1;s.tips=s.quill[0]+i
         for x,y,z in claws(P):d=(z-x);l=np.linalg.norm(d);d=(d/l)[None];sd=np.cross(d,[[0,1,.1]]);sd/=np.linalg.norm(sd);o,ff=_cones(x[None],d,sd,A([l*1.15]),A([.0052]),A([[0,-.35,0]]),A([[.05,.035,.035]]),A([[.62,.50,.42]]),.18,15,10,9);s._add(o,ff,np.repeat((x-d[0]*.004)[None],len(o),0))
+        if near is not None:s._muzzle(v,f,g,ar,hairs*2/ar.sum(),thin)
         s.V=np.concatenate(s.V);s.F=np.concatenate(s.F).astype(np.uint32);s.root=np.concatenate(s.root)
         # which bones each root hangs on: the body, or one of eight pieces of limb
         R=s.root;q=(R-CB)/RB;D=[np.maximum(np.minimum((np.linalg.norm(q,axis=1)-1)*RB.min(),(np.linalg.norm((R-A([0,.205,.008]))/A([.070,.052,.060]),axis=1)-1)*.052),-.02)+.004]
         for p,rr,_,_ in limbs(P):D+=[seg(R,p[0],p[1],rr[0],rr[1]),seg(R,p[1],p[2],rr[1],rr[2])]
         D=np.stack(D,1);W=np.exp(-np.maximum(D-D.min(1,keepdims=True),0)/.0055);i=np.argsort(-W,1)[:,:3];w=np.take_along_axis(W,i,1);s.bi=i;s.bw=(w/w.sum(1,keepdims=True)).astype(np.float32);s.seed=seed;s.mz={}
+    def _muzzle(s,v,f,g,ar,rho,thin):
+        """the fur round the mouth that was left out above, by its own dice: as on the rest of the face at the rim (and a little more there, thinning out over the cheeks), shorter, finer and denser toward the red line, combed away from it"""
+        from scipy.spatial import cKDTree
+        r=np.random.default_rng(77);n=s._zig(1.);T=cKDTree(n);c=v[f].mean(1);ax,ay=np.abs(c[:,0]),np.abs(c[:,1]-.130);lin=lambda a,b,x:np.clip((b-x)/(b-a),0,1);out=(c[:,2]>.030)&(ay<.019)&(ax<.062);m=.75*out+.70*lin(.056,.080,ax)*lin(.018,.032,ay)*lin(.036,.020,c[:,2]);m*=(np.linalg.norm((c-CB)/RB,axis=1)<1.35)&(np.min([np.linalg.norm(c-E,axis=1) for E in EYE],axis=0)>ER*1.25);i=np.nonzero(m>0)[0]
+        long=lambda d:np.clip(.0030+.62*(d-.0021),.0026,.0095)
+        w=rho*ar[i]/2*m[i]*(.0095/long(T.query(c[i])[0]))**1.45;k=i[r.choice(len(i),int(w.sum()),p=w/w.sum())];N=len(k);b=r.dirichlet([1,1,1],N)[:,:,None];p=(v[f[k]]*b).sum(1);nm=(g[f[k]]*b).sum(1);nm/=np.linalg.norm(nm,axis=1,keepdims=True)
+        d0,j=T.query(p);away=p-n[j];away-=nm*(away*nm).sum(1,keepdims=True);away/=np.linalg.norm(away,axis=1,keepdims=True)+1e-9;L=long(d0)*(.74+.52*r.random(N))
+        d=nm+r.normal(size=(N,3))*.22+A([0,-.35,-.45])*.55;d/=np.linalg.norm(d,axis=1,keepdims=True);q=np.clip((.0085-d0)/.0060,0,1)[:,None];d=d*(1-.45*q)+(away*.75+nm*.35)*q;d/=np.linalg.norm(d,axis=1,keepdims=True);bend=r.normal(size=(N,3))*.18+A([0,-.22,0])*(1-q)
+        # seen from the lens, none may lie across the red line: such a hair is cut shorter, or left out
+        t=np.linspace(.15,1,7);gap=.0021+.0010*r.random(N)-.0002;ok=np.ones(N,bool)
+        for C in s.near:
+            C=A(C,float);Z=n.mean(0)-C;D=np.linalg.norm(Z);Z/=D;X=np.cross([0,1.,0],Z);X/=np.linalg.norm(X);Y=np.cross(Z,X);flat=lambda q:np.stack([(q-C)@X,(q-C)@Y],-1)/((q-C)@Z)[...,None]*D;K=cKDTree(flat(n));dn=(n-C)@Z
+            for it in range(9):
+                h=p[:,None]+d[:,None]*(L[:,None]*t)[...,None]+bend[:,None]*(L[:,None]*t*t)[...,None];a,j=K.query(flat(h));hit=((a<gap[:,None])&((h-C)@Z<dn[j]+.0015)).any(1)
+                if it<8:L=np.where(hit,L*.82,L)
+            ok&=~hit
+        ok&=L>.0017;p,d,L,bend=p[ok],d[ok],L[ok],bend[ok];N=len(p);sd=np.cross(d,r.normal(size=(N,3)));sd/=np.linalg.norm(sd,axis=1,keepdims=True);warm=r.random(N)[:,None];tip=A([.060,.045,.075])*(1-warm)+A([.24,.12,.095])*warm*.8
+        o,ff=_cones(p,d,sd,L,(.00052+.00030*r.random(N))*thin*np.clip(L/.0085,.55,1),bend,np.broadcast_to(A([.016,.012,.018]),(N,3)),tip,.30,15);s._add(o,ff,np.repeat(p,len(o)//N,0));s.fuzz=N
+    def _zig(s,smile):
+        """the red line on his skin, 140 places"""
+        x=np.linspace(-.056,.056,140);zz=np.abs(((x+.056)/.0187)%2-1)*2-1;y=.132+zz*.0098-smile*.0125*(np.cos(x*40)-.2);t=np.linspace(.02,.11,90);z=t[np.abs(_flesh(s.P0,np.stack([np.repeat(x,90),np.repeat(y,90),np.tile(t,140)],1))[0]).reshape(140,90).argmin(1)];return np.stack([x,y,z+.0012],1)
+    def _sway(s,a):
+        """how far the wind carries each place of a quill (rows: quills): the same at the root and at the tip as for hair, but coming to rest slowly instead of at once, so that no corner is left"""
+        g=lambda a:np.maximum(2.2-.35*np.logaddexp(0,(2.2-a/.03)/.35)+.35*np.logaddexp(0,2.2/.35)-2.2,0)**1.6;L=a[:,-8:].mean(1,keepdims=True);return g(a)*np.minimum(L/.03,2.2)**1.6/g(L)
     def _add(s,o,f,root):s.V.append(o);s.F.append(np.asarray(f)+s.b);s.root.append(root);s.b+=len(o)
     def alive(s,P,x,n,m,o):
         """quills rise and fall (P.rise 0 flat .. 1 as born .. 1.6 startled; P.ears (left,right) the same for the two tufts on his head), hair lags behind (P.drag, metres at 3 cm from the skin, in his own space), and he shivers a little"""
@@ -179,7 +206,10 @@ class Real:
         ax=np.cross(u,v);sn=np.linalg.norm(ax,axis=1);cs=(u*v).sum(1);ax/=sn[:,None]+1e-9;K=np.zeros((nq,3,3));K[:,0,1],K[:,0,2],K[:,1,0],K[:,1,2],K[:,2,0],K[:,2,1]=-ax[:,2],ax[:,1],ax[:,2],-ax[:,0],-ax[:,1],ax[:,0]
         Q=np.eye(3)+sn[:,None,None]*K+(1-cs)[:,None,None]*(K@K);z=(x[k:k+c]-rt[k:k+c]).reshape(nq,per,3);sc=np.clip(.80+.20*w+.55*np.maximum(w-1,0),.7,1.35)[:,None,None];x=x.copy();x[k:k+c]=(np.einsum('qij,qpj->qpi',Q,z)*sc).reshape(-1,3)+rt[k:k+c];nn=n[k:k+c].reshape(nq,per,3);n=n.copy();n[k:k+c]=np.einsum('qij,qpj->qpi',Q,nn).reshape(-1,3)
         dr=np.asarray(getattr(P,'drag',(0,0,0)),float)
-        if np.abs(dr).max()>1e-5:a=s.away;x=x+(np.minimum(a/.03,2.2)**1.6)[:,None]*dr.astype(np.float32)[None]
+        if np.abs(dr).max()>1e-5:
+            a=s.away;f=np.minimum(a/.03,2.2)**1.6
+            if s.near is not None:f[k:k+c]=s._sway(a[k:k+c].reshape(nq,per)).ravel()
+            x=x+f[:,None]*dr.astype(np.float32)[None]
         return x.astype(np.float32),n
     def pose(s,P,glow=.05,dew=46,keep=None,lid=None,gaze=None):
         """keep(points in the world) -> which roots are real (True) and which are still blocks"""

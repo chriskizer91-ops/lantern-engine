@@ -24,7 +24,7 @@
 | `cuts.py`, `sheet.py`, `steady.py`, `strip.py` | both sides of every cut, contact sheets, a finder of jumps, a run of neighbouring pictures |
 | `bin/slot.sh`, `bin/fair.py` | two drawing slots, first come first served |
 
-Not here, because it belongs to other repositories: the page itself, the airship kit, the height map (`data/`), the captured people (`cast/`).
+Not here, because it belongs to other repositories: the page itself, the airship kit and the finer copies of its painted pictures (`lib/shipart/*.png`, made by `lib/shipart/build.py`), the height map (`data/`), the captured people (`cast/`), and `lib/tower/peak.png` (a repaired piece of the painted far land).
 
 ## Learned the hard way
 
@@ -41,3 +41,8 @@ Not here, because it belongs to other repositories: the page itself, the airship
 - Water that climbs up steep rock: `lib/dryrock.js`.
 - Fast shots: a shorter shutter with more sub-pictures (`more` in `final.json`) looks better than many ghost copies.
 - `steady.py` also reports every blink of his eyes and every very fast camera swing. Look at the two pictures before calling it a fault.
+- The land page deals out plant detail anew for every picture, so cacti and boulders swap models in the middle of a shot. `lib/wholeplants.js` gives each one a model for the whole shot.
+- The ship's painted pictures (lamp, windows, brass band) are small. Close to the lens use the finer copies (`FINE` in `page.js`). A shot must be drawn completely with one setting.
+- Bristles bent by the wind need about 36 pieces and a bend that ends softly, or they look like broken twigs. Fur left out around the mouth shows as a bald patch in a close-up (`Him(near=...)`).
+- Petals that come near the lens must shrink, or one of them fills a fifth of the picture as a white plate.
+- Have the finished pictures looked at by somebody who did not make them, and have every finding checked by a second one: of 77 reports, 10 were worth drawing again.

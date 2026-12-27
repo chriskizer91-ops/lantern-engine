@@ -9,9 +9,9 @@ def key(K,s):
     return _C[k](s)
 _C={}
 class Base:
-    ex=.80;look=dict(sat=1.06);blur=True;half=1.   # half: how long the shutter is open for the ship, against the camera's
+    ex=.80;look=dict(sat=1.06);blur=True;half=1.;mend=False   # half: how long the shutter is open for the ship, against the camera's. mend: see tload
     def world(s):
-        w=tload(cleared);w.ship=Ship(w);s.light(w);w.commit();return w
+        w=tload(cleared,mend=s.mend);w.ship=Ship(w);s.light(w);w.commit();return w
     def move(s,w,t,dt,cam,ship=None,k=0):
         """puts the ship (ship(t) -> 4x4) and gives what scene() must give"""
         mv={}
@@ -32,7 +32,7 @@ class F1(Gold):
     def cam(s,t):q=key(s.K,t);b=-.10*sum(math.exp(-((t-h-.05)/.07)**2) for h in(.02,.64,1.27,1.91,2.54));return look(q[:3]+[0,b,0],q[3:6],q[6],roll=q[7],near=.3)
     def light(s,w):super().light(w);w.pet=Petals(900,(46,26,60),(.07,.16))
     def air(s,w):mist(.0040,2.,7.,torn=.95,size=36.,wob=3.,haze=.25)
-    def scene(s,w,t,dt):c=s.cam(t);w.pet.put(w,1,t,c[:3]+c[9:12]*24+[0,6,0],wind=(3.5,-.7,2.),seen=c[:3],clear=3.2);s.lanterns(w,c);return s.move(w,t,dt,s.cam)
+    def scene(s,w,t,dt):c=s.cam(t);w.pet.put(w,1,t,c[:3]+c[9:12]*24+[0,6,0],wind=(3.5,-.7,2.),seen=c[:3],clear=3.2,near=.015);s.lanterns(w,c);return s.move(w,t,dt,s.cam)
     def lanterns(s,w,c,k=1.,ahead=26):
         """the sixteen nearest burn; the farthest of them fades to nothing, so that none is ever switched"""
         G=roadlamps();q=c[:3]+c[9:12]*[1,0,1]*ahead;d=np.hypot(G[:,0]-q[0],G[:,2]-q[2]);i=np.argsort(d)[:16];far=d[i[-1]];w.lamps([(tuple(G[j]),.42,tuple(np.array([15.,7.0,1.9])*k*ss(far,far-14,d[j])),.010) for j in i])
@@ -48,20 +48,20 @@ class F2(Gold):
     def light(s,w):super().light(w);w.pet=Petals(420,(50,50,50),(.07,.18));w.gain(1,2.0);sunface(GOLD['sun'],(26,13,5),.75,.45);sky('gold',s.ex,k=.27,kr=.9,sat=1.25)
     def lanterns(s,w,c):
         G=votives();q=c[:3]+c[9:12]*17;d=np.linalg.norm(G-q,axis=1);i=np.argsort(d)[:16];far=d[i[-1]];w.lamps([(tuple(G[j]),.45,tuple(np.array([120.,55.,16.])*ss(far,far*.55,d[j])),.004) for j in i])
-    def scene(s,w,t,dt):c=s.cam(t);w.pet.put(w,1,t,c[:3]+c[9:12]*20,wind=(4.,-1.,2.),seen=c[:3],clear=2.2);s.lanterns(w,c);return s.move(w,t,dt,s.cam)
+    def scene(s,w,t,dt):c=s.cam(t);w.pet.put(w,1,t,c[:3]+c[9:12]*20,wind=(4.,-1.,2.),seen=c[:3],clear=2.2,near=.0145);s.lanterns(w,c);return s.move(w,t,dt,s.cam)
 class F3(Gold):
     """the whole Tower"""
-    lamp=1.3
+    lamp=1.3;mend=True
     def cam(s,t):k=t/5.06;a=157-10*k;return look(arc(a,640+95*k,112+42*k),(10,131+3*k,8),53)
     def ship(s,t):a=math.radians(226-8.*t);r=122;y=190+4*math.sin(t*.7);return place((math.sin(a)*r,y,-math.cos(a)*r),yaw=math.atan2(-math.cos(a),-math.sin(a)),roll=-.10,pitch=.02)
     def scene(s,w,t,dt):w.thing(1);return s.move(w,t,dt,s.cam,s.ship)
 class F4(Gold):
-    ex=.62;half=.4;shut=1/72
+    ex=.62;half=.4;shut=1/72;mend=True
     """past the horned skull and the star wheel, the ship crossing"""
     def cam(s,t):k=ss(-1.,6.,t);e=np.array([100,186,118])*(1-k)+np.array([22,200,158])*k;return look(e,np.array([-2,197,18])*(1-k)+np.array([4,201,10])*k,57)
     def ship(s,t):return place((-52+14.5*t,207+1.2*math.sin(t*.9),84+3*t),yaw=math.radians(82),roll=.05*math.sin(t*.8)-.05,pitch=.015*math.sin(t))
     def light(s,w):super().light(w);w.pet=Petals(350,(90,60,90),(.09,.22))
-    def scene(s,w,t,dt):c=s.cam(t);w.pet.put(w,1,t,(20,205,95),wind=(3.,-.8,1.),seen=c[:3],clear=5);return s.move(w,t,dt,s.cam,s.ship)
+    def scene(s,w,t,dt):c=s.cam(t);w.pet.put(w,1,t,(20,205,95),wind=(3.,-.8,1.),seen=c[:3],clear=5,near=.0148);return s.move(w,t,dt,s.cam,s.ship)
 SHOTS=dict(f1=F1,f2=F2,f3=F3,f4=F4)
 # ------------------------------------------------------------------ f5: night, then every light
 MOONAZ=float(os.environ.get('MOONAZ',118))
@@ -113,12 +113,13 @@ class Rail(Base):
         import castp as C;w.C=C;w.folk={}
         for n,f,z,o in s.people:
             if os.path.isdir(C.HERE+'/../cast/'+f):w.folk[n]=(C.Cast(w,f),z,o)
-        w.him=Him()
+        w.him=Him(near=s.near())
     def light(s,w):
         plate(None);spot();sunface(FIRST['sun'],(30,12,4),.75,.9);w.mood(FIRST);w.S.spare[0]=.5;w.S.spare[1]=0.;w.gain(5,.5);w.gain(4,1.);mist(0);front(0);w.lamps(s.fill)
         if os.path.exists(PANO['first']):sky('first',s.ex,k=.9,kr=.9)
     fill=[((-1.6,2.6,-3.6),.5,(5.,4.6,9.5),0.)]
     def pose(s,t):return onrail(t,HIMZ,0.)
+    def near(s):return None
     def glints(s,P):return []
     def puthim(s,w,t,dt,k=2):
         s.him=w.him;P=s.pose(t);v,f=w.him.tri(P);w.thing(k,v,f);D.wood_own(k,None);rows=w.him.eyerows(P,pupil=1.,eyeglow=s.glow,wet=1.3);eyes(rows,s.glints(P),1.)
@@ -154,6 +155,11 @@ class G3(Rail):
     """him, close, from outside the rail"""
     ex=.76;look=dict(sat=1.07,con=1.12);fill=[((6.,2.0,-3.5),.6,(1.0,1.1,3.2),0.),((1.5,2.2,-1.7),.25,(2.6,3.2,8.6),0.)]
     def light(s,w):super().light(w);w.mood(dict(FIRST,sunc=(11.,3.7,1.0),sky=(.20,.27,.80)));w.gain(5,.28);sky('first',s.ex,k=.62,kr=.7)
+    def near(s):
+        """where the lens stands, in his own space, for the fur at his mouth (terror.py)"""
+        o=[]
+        for t in(.1,1.2,2.4):P=s.pose(t);S=np.array([1+(1-P.squash)*.5,P.squash,1+(1-P.squash)*.5]);c=(np.asarray(s.cam(t),float)[:3]-P.at)@np.linalg.inv(P.R).T-[0,.07+P.lift,0];o.append((c@P.B)/S+[0,.07,0])
+        return o
     GL=None
     def glints(s,P):
         """the bright low sky and a piece of blue, set once where they show best in both his eyes"""

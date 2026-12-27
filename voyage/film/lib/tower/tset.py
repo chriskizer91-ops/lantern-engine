@@ -41,8 +41,25 @@ def glasses(J):
             for a in im[k]:
                 if np.hypot(a[0,3]-L[0],a[2,3]-L[2])<1.2:b=a.copy();b[:3,3]+=l-L;out[k].append(b)
     return out
-def tload(drop=None,K=None):
-    """drop(name,(x,y,z)): True for a plant, stone … that shall not be there"""
+def roots(v,f,K=(.62,)*10+(.64,.74,.90,.96)):
+    """the crown's skull: the hidden roots of the two horns came out again through the brow on both sides of the seal. their first 14 rings are drawn together (K: how much), so that they stay inside the bone. gives the corners, those that moved, and those of the bone"""
+    rings=len(K);from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components
+    u,at=np.unique(np.round(v,3),axis=0,return_inverse=True);at=at.ravel();g=at[f.astype(np.int64)];e=np.sort(np.concatenate([g[:,[0,1]],g[:,[1,2]],g[:,[2,0]]]),1);e,c=np.unique(e,axis=0,return_counts=True);A=coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(len(u),)*2);A=(A+A.T).tocsr();part=connected_components(A,False)[1];big=np.argsort(-np.bincount(part));o=v.copy();moved=[]
+    for h in big[1:3]:
+        d=np.full(len(u),rings);now=np.zeros(len(u));now[np.unique(e[c==1])]=1;now*=part==h;d[now>0]=0      # the ring number: how many edges from the open end
+        for i in range(1,rings):n=(A@now>0)&(d==rings);d[n]=i;now=n.astype(float)
+        for i in range(rings):m=np.where(d[at]==i)[0];q=v[m].mean(0);o[m]=q+(v[m]-q)*np.float32(K[i]);moved+=[m] if i<12 else []
+    return o,np.concatenate(moved),np.where(part[at]==big[0])[0]
+def brow(v,moved,bone):
+    """the bone that lay under the roots kept their darkness in the bounced light: it takes the light of the open bone nearest to it. (corners, corners like them)"""
+    from scipy.spatial import cKDTree
+    q=cKDTree(v[moved]).query(v[bone])[0]*2.04;a=bone[q<1.6];b=bone[(q>2.2)&(q<9)];return a,b[cKDTree(v[b]).query(v[a])[1]]
+def spike(side):
+    """the crown's outermost spike and its opal were swallowed by the horn: the same two, leaned forward until they stand before it"""
+    a=math.radians(22);b=np.array([side*11.27,193.06,22.05]);M=np.eye(4);M[:3,:3]=[[1,0,0],[0,math.cos(a),-math.sin(a)],[0,math.sin(a),math.cos(a)]];M[:3,3]=b-M[:3,:3]@b+[0,0,1.];return M
+SPIKES={161:{9:-1,19:1},162:{3:-1,7:1}}
+def tload(drop=None,K=None,mend=False):
+    """drop(name,(x,y,z)): True for a plant, stone … that shall not be there. mend: horn roots and outermost crown spikes put right (f3 and f4)"""
     J=json.load(open(TD+'/scene.json'));K=K or tkinds(J);w=Wood(.25);D.wood_far(w.w,FF(1600.));n=0
     while os.path.exists(f'{TD}/t{n}.png'):a=np.ascontiguousarray(cv2.cvtColor(cv2.imread(f'{TD}/t{n}.png',-1),cv2.COLOR_BGRA2RGBA if cv2.imread(f'{TD}/t{n}.png',-1).shape[2]==4 else cv2.COLOR_BGR2RGBA));D.wood_tex(w.w,a.shape[1],a.shape[0],p(a),0 if n in(0,7,8,9) else 1);n+=1
     M=(Mat*len(K))()
@@ -51,7 +68,7 @@ def tload(drop=None,K=None):
             if k in('col','em'):getattr(m,k)[:]=list(v)
             else:setattr(m,k,max(v,0) if k=='kind' else v)
     D.wood_mats(w.w,len(K),M);P,N,C,U,I,mt=[],[],[],[],[],[];base=0
-    more=glasses(J);green=np.fromfile(f'{TD}/m67.im',np.float32).reshape(-1,4,4)[:,3,[0,2]]      # where the far sequoias have needles: 3 of the 17 trunks have none and are shrunk to a point (not dropped, the baked light counts the vertices)
+    more=glasses(J);w.like=[];green=np.fromfile(f'{TD}/m67.im',np.float32).reshape(-1,4,4)[:,3,[0,2]]      # where the far sequoias have needles: 3 of the 17 trunks have none and are shrunk to a point (not dropped, the baked light counts the vertices)
     for o in J['objs']:
         q=K[o['mat']];i=o['id']
         if q['kind']<0 or o['name'].startswith('Sky of'):continue
@@ -61,7 +78,9 @@ def tload(drop=None,K=None):
             im=rd('im',16).reshape(-1,4,4).transpose(0,2,1);XX=[X@a for a in im]
             XX+=more.get(i,[])
             if o.get('ic') and os.path.exists(f'{TD}/m{i}.ic'):tint=rd('ic',3)
+        if mend and i==116:q_=roots(v,f);w.like.append([a+base for a in brow(v,*q_[1:])]);v=q_[0]
         for j,A in enumerate(XX):
+            if mend and j in SPIKES.get(i,()):A=spike(SPIKES[i][j])@A;w.like.append((np.arange(len(v))+base,np.arange(len(v))+base-len(v)))
             if drop and o['inst'] and drop(o['name'],A[:3,3]):continue
             try:R=np.linalg.inv(A[:3,:3]).T
             except np.linalg.LinAlgError:continue
@@ -73,7 +92,10 @@ GONE=[(199,286),(190,270),(181,367),(169,307),(166,237)]
 def cleared(n,a):return n.startswith('giant_') and any(abs(a[0]-x)<4 and abs(a[2]-z)<4 for x,z in GONE)
 def bake(w,name,rays=14,rounds=2):
     f=f'{MY}/light_{name}.npy';w.put()
-    if os.path.exists(f):E=np.load(f);D.wood_putE(w.w,p(f32(E)));return
+    if os.path.exists(f):
+        E=np.load(f)
+        for a,b in getattr(w,'like',()):E[a]=E[b]
+        D.wood_putE(w.w,p(f32(E)));return
     t=time.time();D.wood_bake(w.w,rays,rounds);E=np.zeros((w.nv,9),np.float32);D.wood_getE(w.w,p(E));np.save(f+'.tmp.npy',E);os.replace(f+'.tmp.npy',f);print(f'bounced light {name} {time.time()-t:.0f}s',flush=True)
 def mist(sig=0.,y=0.,h=20.,torn=0.,size=60.,t=0.,wob=0.,haze=0.,hsize=120.):D.wood_mist(*[FF(v) for v in(sig,y,h,torn,size,t,wob,haze,hsize)])
 def spot(c=None,d=(0,1,0),r=120.,soft=40.,base=0.):D.wood_spot(0 if c is None else 1,p(f32(c if c is not None else (0,0,0))),p(f32(d)),FF(r),FF(soft),FF(base))
@@ -161,12 +183,12 @@ class Petals:
         for i in range(3):
             for j in range(3):p0=i*4+j;k+=[(p0,p0+1,p0+4),(p0+1,p0+5,p0+4)]
         s.f=np.array(k)
-    def put(s,w,k,t,centre,wind=(2.2,-.5,1.1),clear=.8,seen=None):
-        """centre: the middle of the box (the lens, or a place)"""
+    def put(s,w,k,t,centre,wind=(2.2,-.5,1.1),clear=.8,seen=None,near=9.):
+        """centre: the middle of the box (the lens, or a place). near: a leaf that would look bigger than this (its size over its distance) shrinks the closer it comes, so none is ever a big hard hexagon before the lens"""
         c=np.asarray(centre,float);P=s.q+np.asarray(wind)*t*s.sp.mean(1,keepdims=True)+np.stack([np.sin(t*1.3*s.sp[:,j]+s.ph[:,j]) for j in range(3)],1)*np.array([.7,.35,.7]);P=(P-c+s.b/2)%s.b-s.b/2+c
         A=np.stack([s.ph[:,3+j]+t*(1.2+1.6*s.sp[:,j]) for j in range(3)],1);cx,sx,cy,sy,cz,sz=np.cos(A[:,0]),np.sin(A[:,0]),np.cos(A[:,1]),np.sin(A[:,1]),np.cos(A[:,2]),np.sin(A[:,2])
         R=np.stack([np.stack([cy*cz,-cy*sz,sy],-1),np.stack([sx*sy*cz+cx*sz,-sx*sy*sz+cx*cz,-sx*cy],-1),np.stack([-cx*sy*cz+sx*sz,cx*sy*sz+sx*cz,cx*cy],-1)],1)
-        e=np.linalg.norm(P-c,axis=1) if seen is None else np.linalg.norm(P-np.asarray(seen),axis=1);sc=s.sz*np.clip((e-clear)/clear,0,1)*np.clip(((s.b.min()/2)-np.abs(P-c).max(1)*s.b.min()/s.b[np.abs((P-c)/s.b).argmax(1)])/3,0,1);sc=np.where(e<clear,0,s.sz)
+        e=np.linalg.norm(P-c,axis=1) if seen is None else np.linalg.norm(P-np.asarray(seen),axis=1);sc=s.sz*np.clip((e-clear)/clear,0,1)*np.clip(((s.b.min()/2)-np.abs(P-c).max(1)*s.b.min()/s.b[np.abs((P-c)/s.b).argmax(1)])/3,0,1);sc=np.where(e<clear,0,s.sz*np.minimum(near*np.maximum(e,.01)/s.sz,1)**2)
         X=np.einsum('nij,mj->nmi',R,s.P)*sc[:,None,None]+P[:,None];Nn=R[:,:,1][:,None].repeat(16,1);v=np.zeros((s.n,16,12),np.float32);v[...,:3]=X;v[...,3:6]=Nn;v[...,6:9]=s.c[:,None];v[...,9]=.5;v[...,11]=LEAF;f=(s.f[None]+(np.arange(s.n)*16)[:,None,None]).reshape(-1,3);keep=np.repeat(sc>0,len(s.f));w.thing(k,v.reshape(-1,12),f[keep]);D.wood_own(k,None)
 GLASS=None
 def roadlamps():
@@ -186,12 +208,16 @@ def skygrade(a,e,name,ex,sat,tint,low):
     """the page's picture back to light, with this film's colour; e: height above the horizon of every row"""
     L=np.float32(unfilm(np.arange(256,dtype=np.float32),1.)/ex);x=L[np.asarray(a)];l=(x*np.float32([.25,.62,.13])).sum(2,keepdims=True);x=np.maximum(l+(x-l)*np.float32(sat),0)*np.clip(l/np.float32(.30/ex),.25,1.25)**np.float32(CONT.get(name,.25));e=e[:,None,None]
     b=np.clip((-.010-e)/.055,0,1);b=np.maximum(b*b*(3-2*b)*.95,low*np.clip((.052-e)/.035,0,1));return np.float32((x*(1-b)+b*np.float32(LOW.get(name,(.17,.13,.28)))*np.interp(-e,[.03,.08,.115],[1.,.62,.17])/ex)*np.float32(tint))
+def peak(a,name):
+    """the shadow on the twin-peaked mountain was cut along a level line, where two tiles of the page's far land meet; peak.png is the same piece (250 x 300, from 1450,860) with the shadow running on (how it was made: the page all lit and all shaded, put together along a new edge)"""
+    if name!='gold':return a
+    a=np.array(a);a[860:1160,1450:1700]=cv2.imread(L+'/peak.png')[...,::-1];return a
 def sky(name,ex,k=1.,kr=None,sat=None,tint=(1,1,1),low=0.):
     """the page's sky and far land all round, as seen through film(…,ex)"""
     sat=sat or SAT.get(name,1.3)
     if _env[0]!=(name,ex,sat,tint,low):
         a=np.load(PANO[name],mmap_mode='r');env(skygrade(a,np.linspace(1.15,-.25,len(a)),name,ex,sat,tint,low),-.25,1.15,k,kr if kr is not None else k);h=PANO[name][:-4]+'_hi'
-        if os.path.exists(h+'.json'):j=json.load(open(h+'.json'));a=np.load(h+'.npy',mmap_mode='r');x=skygrade(a,j['e1']-(np.arange(len(a))+.5)/len(a)*(j['e1']-j['e0']),name,ex,sat,tint,low);D.wood_env2(x.shape[1],x.shape[0],p(x),FF(math.radians(j['a0'])),FF(math.radians(j['a1'])),FF(j['e0']),FF(j['e1']))
+        if os.path.exists(h+'.json'):j=json.load(open(h+'.json'));a=peak(np.load(h+'.npy',mmap_mode='r'),name);x=skygrade(a,j['e1']-(np.arange(len(a))+.5)/len(a)*(j['e1']-j['e0']),name,ex,sat,tint,low);D.wood_env2(x.shape[1],x.shape[0],p(x),FF(math.radians(j['a0'])),FF(math.radians(j['a1'])),FF(j['e0']),FF(j['e1']))
         _env[0]=(name,ex,sat,tint,low)
     D.wood_envk(FF(k),FF(kr if kr is not None else k))
 def eyes(rows=(),glints=(),crisp=0.):r=f32(rows).reshape(-1,16) if len(rows) else np.zeros((0,16),np.float32);g=f32(glints).reshape(-1,10) if len(glints) else np.zeros((0,10),np.float32);D.wood_eyes(len(r),p(r),len(g),p(g),FF(crisp))
@@ -200,7 +226,7 @@ def empty(unit=.0075,far=60.):
     w=Wood(unit);D.wood_far(w.w,FF(far));P=f32([[0,-900,0],[.01,-900,0],[0,-900,.01]]);N=f32([[0,1,0]]*3);M=(Mat*1)();D.wood_mats(w.w,1,M);D.wood_scene(w.w,3,p(P),p(N),p(N),p(np.zeros((3,2),np.float32)),1,p(np.array([[0,1,2]],np.uint32)),p(np.zeros(1,np.uint16)),1);w.commit();w.P=P;w.K=[];w.blk={};D.wood_nmats.argtypes=[ct.c_void_p];D.wood_ntex.argtypes=[ct.c_void_p];return w
 class Him:
     """the creature, in fur (hairs=52000), after work/him/night.py. put() gives his triangles to thing k and sets his eyes"""
-    def __init__(s,hairs=52000):import terror as Tr;s.T=Tr;s.real=Tr.Real(hairs=hairs,thin=.80);s.real.lids=1
+    def __init__(s,hairs=52000,near=None):import terror as Tr;s.T=Tr;s.real=Tr.Real(hairs=hairs,thin=.80,near=near);s.real.lids=1
     def tri(s,P,dew=0,glow=.05):return s.real.pose(P,glow=glow,dew=dew)
     def eyerows(s,P,pupil=1.,eyeglow=.25,wet=1.):
         rows=[]

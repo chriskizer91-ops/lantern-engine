@@ -1,10 +1,11 @@
 // The airship on the film set (scratchpad/world/film.js + look.js). Load after airship-kit.js. Everything is a function of the film's time t.
 //   await SHIPF.load('brig', {rail:1, wood:true, pilot:true})
 //   SHIPF.seat = t => ({x, y, z, yaw, roll, pitch, rudder, wheel, furnace, bob})      where the ship is and what she does at time t
-window.SHIPF = { near: 0.4, seat: null, async load(id, { rail = 1, wood = true, pilot = true } = {}) {
+window.SHIPF = { near: 0.4, seat: null, async load(id, { rail = 1, wood = true, pilot = true, fine = null } = {}) {
   const A = AETHER, F = FILM, T = THREE; const K = AIRSHIP, base = K.FLEET.find((r) => r.id === id);
   const R = { ...base, rail: { ...base.rail, h: rail, quarterH: rail * .95 }, ports: null, bowGuns: [], sternGuns: [], swivels: [] };
-  const s = this.s = await K.make(A.renderer, id, { recipe: R }), M = s.art.M; if (wood) await K.finerWood(s.art);
+  const art = await K.loadShipArt(A.renderer); if (fine) await this.finer(art, fine);
+  const s = this.s = await K.make(A.renderer, id, { recipe: R, art }), M = s.art.M; if (wood) await K.finerWood(s.art);
   const S = A.sunDir, es = new T.Scene(); es.add(new T.Mesh(new T.SphereGeometry(100, 48, 24), new T.ShaderMaterial({ side: T.BackSide, uniforms: { s: { value: S } }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: 'varying vec3 d;uniform vec3 s;void main(){vec3 n=normalize(d);float h=n.y;vec3 c=h>0.?mix(vec3(.62,.70,.78),vec3(.16,.32,.6),smoothstep(0.,.7,h)):mix(vec3(.42,.46,.42),vec3(.13,.17,.11),smoothstep(0.,-.6,h));float k=max(dot(n,normalize(s)),0.);c+=vec3(1.,.84,.6)*(pow(k,12.)*.4+smoothstep(.985,.995,k)*14.);gl_FragColor=vec4(c,1.);}' })));
   const pm = new T.PMREMGenerator(A.renderer), env = pm.fromScene(es, .02, 1, 300).texture; pm.dispose();
@@ -27,5 +28,10 @@ window.SHIPF = { near: 0.4, seat: null, async load(id, { rail = 1, wood = true, 
   F.before = (a, m, t) => { place(t); before0?.(a, m, t); };
   return { tri: s.stats.triangles, noi: this.noi?.tris, moves: this.noi?.moves };
 },
+// the same painted pictures (cabin windows, lamp drum, rudder, fins, hatch, brass band) four times finer: lib/shipart, made by lib/shipart/build.py. Sails and crystals keep theirs
+async finer(art, dir) { const T = THREE, M = art.M, W = 704, H = 512, tex = async (f, srgb, wrap) => { const im = new Image(); im.src = dir + f + '.png'; await im.decode(); const t = new T.Texture(im); if (srgb) t.colorSpace = T.SRGBColorSpace; if (wrap) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 16; t.needsUpdate = true; return t; };
+  const [p, n, o, g, b, bn, bo] = await Promise.all([tex('parts', 1), tex('parts-n'), tex('parts-orm'), tex('parts-glow', 1), tex('band', 1, 1), tex('band-n', 0, 1), tex('band-orm', 0, 1)]);
+  Object.assign(M.parts, { map: p, normalMap: n, metalnessMap: o, roughnessMap: o, emissiveMap: g, needsUpdate: true }); Object.assign(M.band, { map: b, emissiveMap: b, normalMap: bn, metalnessMap: bo, roughnessMap: bo, needsUpdate: true });
+  for (const [k, x, y] of [['windows2', 8, 8], ['hatch', 366, 8], ['fin', 8, 188], ['furnace', 260, 188], ['rudder', 524, 8], ['lantern', 524, 242], ['windows3', 8, 370]]) { const r = art.rects[k]; art.rects = { ...art.rects, [k]: { ...r, u0: x / W, v0: y / H, u1: (x + r.w) / W, v1: (y + r.h) / H } }; } },
 // a camera seat written in the ship's own measure (x to port, y up, z to the bow): p where the lens is, q what it looks at
 cam(t, p, q, fov = 40) { const s = this.seat(t), c = Math.cos(s.yaw || 0), n = Math.sin(s.yaw || 0), w = ([x, y, z]) => [s.x + x * c + z * n, s.y + y, s.z - x * n + z * c], a = w(p); return { x: a[0], y: a[1], z: a[2], look: w(q), fov, t }; } };

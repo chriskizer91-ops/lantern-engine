@@ -3,6 +3,8 @@
 // shots/ID.js:  module.exports={ mood:'golden2', ship:true, film:{treeMul:1.6}, cast:{kore:'kore_leap'}, t0:20, near:.3, page(X,{A,F,shot,key}){ X.seat=s=>({x,y,z,yaw,…}); X.cam=s=>({x,y|h,z,look|yaw+pitch,fov,roll}); X.cast=s=>({kore:{f:s*30,on:'ship'|'land',x,y,z,yaw,pitch,roll}}) } }
 const fs=require('fs'),path=require('path'),{start}=require('./lib/film.js'),L0=require('./lib/look.js'),C=require('./clock.json');
 const a=process.argv.slice(2),id=a[0],o={W:1920,H:816,n:4,every:1,out:'out/draft',part:'0/1',q:.95};for(let i=1;i<a.length;i+=2)o[a[i].replace(/^--/,'')]=a[i+1];
+// the ship's windows, lamp drum and brass band in the finer pictures (lib/shipart). The other finished shots keep the old ones: add a shot here only if ALL of it is drawn again. --fine 1 or --fine 0 for a test
+const FINE=['c1','c2','b9','b6','b11','g1','g4'];
 const shot=C.shots.find(k=>k.id===id.split('.')[0]),S=require('./shots/'+id+'.js'),t0=S.t0??20,fps=C.fps;if(!shot)throw 'no such shot '+id;
 (async()=>{const T1=Date.now(),sec=()=>((Date.now()-T1)/1000).toFixed(1);const O=path.resolve(__dirname,o.out,id)+'/';fs.mkdirSync(O,{recursive:true});
  let P=[];if(o.at)P=String(o.at).split(',').map(s=>Math.round((shot.a+ +s)*fps));else for(let f=shot.f0;f<shot.f1;f+=+o.every){const s=f/fps-shot.a;if(s>=+(o.from??-1)&&s<+(o.to??1e9))P.push(f)}
@@ -10,7 +12,7 @@ const shot=C.shots.find(k=>k.id===id.split('.')[0]),S=require('./shots/'+id+'.js
  const m=typeof S.mood==='object'?S.mood:L0.moods[S.mood||'golden2'],L=L0(m);
  const f=await start({W:+o.W,H:+o.H,film:Object.assign({treeMul:1.6},S.film),code:L.code+'\nF.sun='+JSON.stringify(L.sun)+';'+(S.code||'')});try{
  await f.p.addScriptTag({path:__dirname+'/lib/witch.js'});
- if(S.ship){await f.p.evaluate(e=>{window.__AIRSHIP_T=THREE;window.SHIP_ENV=e},S.env??.7);await f.p.addScriptTag({path:__dirname+'/lib/airship-kit.js'});await f.p.addScriptTag({path:__dirname+'/lib/ship-in-film.js'});await f.p.evaluate(o=>SHIPF.load('brig',Object.assign({rail:1,wood:true,pilot:true},o)),S.ship===true?{}:S.ship)}
+ if(S.ship){await f.p.evaluate(e=>{window.__AIRSHIP_T=THREE;window.SHIP_ENV=e},S.env??.7);await f.p.addScriptTag({path:__dirname+'/lib/airship-kit.js'});await f.p.addScriptTag({path:__dirname+'/lib/ship-in-film.js'});await f.p.evaluate(o=>SHIPF.load('brig',Object.assign({rail:1,wood:true,pilot:true},o)),Object.assign({fine:+(o.fine??FINE.includes(shot.id))?'file://'+__dirname+'/lib/shipart/':null},S.ship===true?{}:S.ship))}
  for(const x of S.scripts||[])await f.p.addScriptTag({path:path.resolve(__dirname,x)});
  for(const [k,d] of Object.entries(S.cast||{}))console.log('cast',k,await f.p.evaluate(async([k,d,g])=>{let e=null;window.SHIPF?.s.root.traverse(o=>{for(const m of [].concat(o.material||[]))e??=m.envMap});const w=await CAST.load(k,d,{env:e,glow:g});return w.parts.length+' parts, '+w.path.length+' steps'},[k,'file://'+__dirname+'/cast/'+(d.dir||d)+'/',d.glow??S.glow??.5]));
  if(S.setup)await f.p.evaluate('('+S.setup.toString()+')()');
