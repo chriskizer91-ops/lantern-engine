@@ -70,20 +70,20 @@ def all_birds(S,im,T):
     for b,sz in((far_birds(T),1.1),(crossing(T),1.7)):
         if b is not None:a=ss(12,15,T)*(1-ss(40,44,T)) if T<100 else 1. if T<200 else ss(253,257,T)*.9;p.birds(S,im,np.c_[b,np.full(len(b),sz),np.full(len(b),a)],1.,col)
 # ---- the string ----
-_n=s.NOTES.shape[1]
+_n=s.NOTES.shape[1];_sm=lambda a:s.gf(np.concatenate([a,np.zeros((400,_n),'f4')]),4.,axis=0,mode='nearest');_NS,_VS=_sm(s.NOTES),_sm(s.VN)
 def string(im,T,a):
+    """one line for the string at rest, and a fine strand for every note that sounds: it swings in as many loops as the note is high"""
     if a<=.002:return
-    H,W=im.shape[:2];x=(np.arange(W)+.5)/W;i=min(int(T*30),len(s.NOTES)-1) if T<269.5 else -1;sc=H/1080;fade=np.clip(np.minimum(x,1-x)*7,0,1)**1.2;c=np.array([1.,.80,.60])*1.5 if T<100 or T>200 else np.array([1.,.9,.8]);thin=np.full(W,.2*sc);big=1+3.0*ss(246.4,248,T)*(1-ss(250.6,252.6,T));loud=.45+.75*s.now(s.SOFT['all'],T) if 240<T<252 else 2.6
-    p.thread(im,np.full(W,H*.55),fade*a*(.30 if i>=0 else 1),thin,c,core=1.0*sc,halo=11*sc,glow=.12)
-    if i<0:return
-    lo,hi=max(0,i-2),i+3;N=s.NOTES[lo:hi].mean(0)*(1 if T<100 or T>240 else .5)
-    if T>240:N=np.maximum(N,s.VN[lo:hi].mean(0)*.9)
-    top=np.argsort(-N)[:4]
+    H,W=im.shape[:2];x=(np.arange(W)+.5)/W;sc=H/1080;fade=np.clip(np.minimum(x,1-x)*7,0,1)**1.2;cool=ss(200,216,T)*(1-ss(222,238,T));c=np.array([1.,.80,.60])*1.5*(1-cool)+np.array([1.,.9,.8])*cool;thin=np.full(W,.2*sc)
+    q=min(T*30,len(_NS)-2);i=int(q);f=q-i;live=1-ss(268,269.5,T);N=(_NS[i]*(1-f)+_NS[i+1]*f)*live;V=(_VS[i]*(1-f)+_VS[i+1]*f)*live;N=np.maximum(N,V*.9*ss(244,246,T))
+    m1=ss(246.4,248,T)*(1-ss(250.6,253.4,T));loud=(1+3*m1)*(2.6*(1-m1)+(.45+.75*s.now(s.SOFT['all'],T))*m1);loud=loud*(1-.6*cool)
+    p.thread(im,np.full(W,H*.55),fade*a*(.30+.2*(1-live)),thin,c,core=1.0*sc,halo=11*sc,glow=.12)
+    mx=float(N[3:].max())+.04
     for k in range(3,_n):
-        q=float(N[k])*np.clip((N[k]-N[top[-1]]*.8)/(N[top[-1]]*.2+1e-3),0,1)
-        if q<.02:continue
-        m=1+int(k/3.4);sh=np.sin(np.pi*m*x);w=2*np.pi*(1.05+.23*k%1.7)
-        for g in range(4):p.thread(im,H*.55+sh*np.sin(w*T+k-g*.42)*min(q,1.)*13*big*loud*sc,fade*a*(.70,.38,.22,.12)[g]*min(1,q*4),thin,c,core=.9*sc,halo=8*sc,glow=.03)
+        g=float(np.clip((N[k]/mx-.30)/.45,0,1));g=g*g*(3-2*g);q=float(N[k])*g
+        if q<.012:continue
+        sh=np.sin(np.pi*(1+int(k/3.4))*x);w=2*np.pi*(1.05+.23*k%1.7)
+        for j in range(4):p.thread(im,H*.55+sh*np.sin(w*T+k-j*.42)*(1-np.exp(-q*1.3))*15*loud*sc,fade*a*(.70,.38,.22,.12)[j]*min(1,q*4),thin,c,core=.9*sc,halo=8*sc,glow=.03)
 def lids(W,H,o):
     """the horizon is where the two lids meet: o 0 closed … 1.7 wide open. Gives how much light gets through, everywhere"""
     x=np.abs((np.arange(W)+.5)/W*2-1);y=(np.arange(H)+.5)/H;cv=.95-.62*min(1.,o/1.1);up=o*.62*(1-cv*x**2.2);dn=o*.54*(1-cv*x**2.2);so=.010+.10*min(o,1);d=np.where(y[:,None]<.55,(up[None]-(.55-y[:,None]))/so,(dn[None]-(y[:,None]-.55))/so);m=np.clip(d*.5+.5*min(1,o*9),0,1);return (m*m*(3-2*m)*min(1,o*18)).astype('f4')
@@ -126,11 +126,11 @@ def picture(T,W=1920,H=1080,raw=False):
         if S.mirror>.5 or 239<T<248:inner_lights(S,im,T)
     if 131<T<147 and not gone:echo(im,T)
     vig=.34*(1-.4*ss(198,206,T)*(1-ss(238,242,T)));dev=lambda q:p.develop(q,seed=int(T*30+.5),expo=float(v['expo']),bloom=float(v['bloom']),vig=vig,grain=.020)
-    over=im if lid>=1.69 else np.zeros((H,W,3),'f4');string(over,T,float(v['thread']))
+    whole=lid>=1.69 and float(v['thread'])<=.002;over=im if whole else np.zeros((H,W,3),'f4');string(over,T,float(v['thread']))
     write(over,'Where the Sound Begins',58,.40,ss(5.5,9,T)*(1-ss(20.5,24.5,T)),track=.055)
     c=1-ss(278,279.6,T);write(over,'NOIZY STUDIO PRODUCTIONS',50,.655,ss(271.8,273.4,T)*c,track=.26,gain=1.1);write(over,'words by Claude   ·   song by noiz   ·   pictures by Claude',50,.765,ss(272.8,274.4,T)*c,track=.03,gain=.8)
-    if lid>=1.69:return dev(im)
-    a=dev(im).astype('f4')*lids(W,H,lid)[...,None] if not gone else 0;b=dev(over).astype('f4');return np.clip(255-(255-a)*(255-b)/255,0,255).astype('u1')
+    if whole:return dev(im)
+    a=dev(im).astype('f4')*(lids(W,H,lid)[...,None] if lid<1.69 else 1) if not gone else 0;b=dev(over).astype('f4');return np.clip(255-(255-a)*(255-b)/255,0,255).astype('u1')
 _sp=np.random.default_rng(21);_su=_sp.uniform(-1,1,(5200,4)).astype('f4')
 def inner_lights(S,im,T):
     """through the water: the lights, the birds and the stars are all the same small thing now"""

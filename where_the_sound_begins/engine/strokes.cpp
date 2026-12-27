@@ -102,7 +102,7 @@ extern "C" int grass(const State*Sp,const F*N1,const F*N2,const F*LM,int LMN,F*i
   while(li<nl)light(lo[li++]);return total;}
 
 // one stroke through given points: x y z width r g b alpha
-extern "C" void ribbon(const State*Sp,F*im,const F*p,int n){const State&S=*Sp;Canvas C{im,(int)S.W,(int)S.H};Cam K(S);vector<P2>q;for(int i=0;i<n;i++){const F*a=p+i*8;P2 o;if(!K.pr(U(a),o.x,o.y,o.z)){if(q.size()>1)C.line(q.data(),q.size());q.clear();continue;}o.w=a[3]*.5f*S.f/o.z;o.b=min(140.f,S.aperture*fabsf(1/o.z-1/S.focus));o.c=U(a+4);o.a=a[7]*ss(.01f,.05f,o.z);q.push_back(o);}if(q.size()>1)C.line(q.data(),q.size());}
+extern "C" void ribbon(const State*Sp,F*im,const F*p,int n){const State&S=*Sp;Canvas C{im,(int)S.W,(int)S.H};Cam K(S);vector<P2>q;for(int i=0;i<n;i++){const F*a=p+i*8;P2 o;if(!K.pr(U(a),o.x,o.y,o.z)){if(q.size()>1)C.line(q.data(),q.size());q.clear();continue;}o.w=a[3]*.5f*S.f/o.z;o.b=min(140.f,S.aperture*fabsf(1/o.z-1/S.focus));o.c=U(a+4);o.a=a[7]*ss(.0155f,.021f,o.z);q.push_back(o);}if(q.size()>1)C.line(q.data(),q.size());}
 
 // x y z  vx vy vz  flap(0..1)  size  shade
 extern "C" void birds(const State*Sp,const F*N1,const F*N2,F*im,const F*bd,int n,F dark,const F*col){
