@@ -102,11 +102,11 @@ He comes down without a bump, because he has landed on the red hill, and that on
 
 *He is sure he is invisible, and he has never had so much company.*
 
-The picture the musician said yes to. He stands in the middle behind the one thin blade of grass; it runs exactly between his two huge eyes and hides nothing at all of him. He stares proudly straight ahead, just over our heads, and holds his breath. Left behind him the top of the red hill slowly tips towards us, and it is a head: a gigantic sleeping fox lays her chin down on the moss, eyes shut, ears up. When the chin touches the ground, he quickly pulls in claws, arms, tummy and chin, to be even thinner. The bird steps in from the left beside him and puts its head on one side; then a fox cub's face, as big as his, rises over his shoulder on the right and looks at him from very close. His pupils slide over to her, he turns his head, they are nose to nose, and both fall over backwards, he to the left, she to the right.
+The picture the musician said yes to. He stands in the middle behind the one thin blade of grass; it runs exactly between his two huge eyes and hides nothing at all of him. He stares proudly straight ahead, just over our heads, and holds his breath. For half a second there is only him, the blade and the bare red hill. Then two big ears flip up out of the hill, one after the other; on the four quick taps he pulls in claws, arms, tummy and chin, to be even thinner; and while he does, the hill lifts a gigantic sleeping fox head and lets it sink, until the chin lands on the moss, eyes shut, on the loudest wooden note. The bird steps in from the left beside him and puts its head on one side; then a fox cub's face, as big as his, rises over his shoulder on the right and looks at him from very close. His pupils slide over to her, he turns his head, they are nose to nose, and both fall over backwards, he to the left, she to the right.
 
 **Camera.** THE HOME CAMERA, quite still from the first moment until after the fall. The empty cushion of moss and the red toadstool cap stay low at the bottom corners, so you know the place again.
 
-**Sounds.** 12.66 the giant chin touches the moss, zip, he makes himself thin · 13.65 the bird steps in on the left · 14.64 the cub's face is up behind his shoulder · 15.31 he turns: nose to nose · 15.94 both fall over backwards
+**Sounds.** 12.45 the first ear is up · 12.66 zip, he makes himself thin · 13.17 the giant chin lands on the moss · 13.65 the bird steps in on the left · 14.64 the cub's face is up behind his shoulder · 15.31 he turns: nose to nose · 15.94 both fall over backwards
 
 ### twins · 16.31 – 18.45 · wood C clearing · `late`
 
