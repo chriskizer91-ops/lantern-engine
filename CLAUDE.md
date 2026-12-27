@@ -132,6 +132,19 @@ Learned the hard way:
 - A wave of light over a whole valley needs a short tail (`tail:5`), or it fills up and looks like a ball.
 - Rough things must not mirror sharp clouds: streaks of sunset on a flat bumper look like planks of wood (`lnEnv` in `lens.js` blurs them now).
 - `K.tracks` are emptied at every cut, `K.flood` is not.
+- **Lamps on, ground dark:** `face` in a look (3 to 6) makes the lamp faces brighter than their beams. With `K.lampK` divided by the same number the lamps look on, and no beige pool lies on the mud.
+- At night the ground wants `flood:{mud:1}` and `bars` .35 or less: dry bars of mud and the mounds under palms burn white in lamps and moonlight. Seen from above, or in a calm mirror, `bars:0`; palms beside the moon `bank:0`.
+- Clods (`flood:{dirt}`) look like black paper against the sky. At .02 or less none are made.
+- Water sheets thin out where they land and where they fold (`spray.js`). A big close curtain wants `shut:.17, glass:.6`: real ropes of water. With a slow shutter it turns into fog. `spray` also makes the drops fewer: raise `fine` with it. `ropes` .25 in slow motion, or strings of water look like scratches.
+- Drops on the lens (`K.wetLens`) stand still while everything rushes, and read as clods over dark water. Leave them out of fast night shots.
+- Stars in water from high up: `ripple:.02, swell:.05`, written after `top()`. With more they break into dirt.
+- `K.tracks` with `grow` alone lights only one wheel line at its head; with `mid` and `reach` both.
+- An `edge` lamp has a fixed place in the world. When the truck turns it stands in the open as a coloured spot: let it die.
+- Two shots in a row of the same trucks from nearly the same side are a jump cut, even with another size. Go to the other side, or to a long lens (`fov` .40: five trucks under a huge moon).
+- A whip pan into a dark sky needs `K.expo` to rise with it. Two shots of the same movement need the same light: measure the mean brightness on both sides of the cut.
+- Far palms vanish at 900 m: `palms({...,far:2000})` when the camera pulls back.
+- First review of PAN 2: 56 faults, all real. The second, after fixing them: 29 more. Plan for two rounds. `K.rehearse` and stills find none of these.
+- Stopping `set.js` takes `kill`, then `kill -9`: the browser closes at the first, but the port stays taken until the second.
 
 ## Tests
 
