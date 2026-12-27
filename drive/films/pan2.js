@@ -116,7 +116,7 @@ const snake=(u,v,yaw,V=20,q={})=>D(Object.assign({at:[u,v],yaw,V,turn:s=>1.15*si
 shot('chain',t(20),t(21),{key:t(20,2),look:em(PI/2-.1,{LOOK:{hl:.6},film:{glare:1.3}}),trucks:()=>{const d=snake(-1,Z-46,-PI/2+.15);return [d,A(d,{t:.62}),A(d,{t:1.24})];},each:K=>{K.lampK=.17;},cam:(K,T,s)=>({eye:[2.5-.4*s,1.1,Z],at:[-.5+1.2*s,1.7,Z-40],fov:.34+.06*s})});
 /* three walls of water, a drum each */
 const D3=[42.11,42.66,43.11];
-shot('walls',t(21),t(22),{key:D3[0],near:.06,look:em(PI+.05,{film:{glare:1.3}}),set:()=>{wet(D3[2]+.03,.9);},trucks:()=>D3.map((d,i)=>({path:go(1.2-27*(d-D3[0]),Z-[0,.5,-.3][i],0,27),spin:10,paint:K.PAINT[[0,2,1][i]].paint})),each:K=>{K.lampK=.2;},cam:(K,T,s)=>({eye:[1.6-.2*s,.62,Z+3.5],at:[-24,1.5-.3*s,Z-2.0],fov:.66})});
+shot('walls',t(21),t(22),{key:D3[0],near:.06,look:em(PI+.05,{film:{glare:1.3},flood:{mist:.32,dirt:.15}}),set:()=>{wet(D3[2]+.03,.9);},trucks:()=>D3.map((d,i)=>({path:go(1.2-27*(d-D3[0]),Z-[0,.5,-.3][i],0,27),spin:10,paint:K.PAINT[[0,2,1][i]].paint})),each:K=>{K.lampK=.2;},cam:(K,T,s)=>({eye:[1.6-.2*s,.62,Z+3.5],at:[-24,1.5-.3*s,Z-2.0],fov:.66})});
 shot('gone',t(22),t(23),{look:em(PI/2,{flood:{big:.85,mist:.7,dirt:.1}}),set:()=>{palms({row:[[-13,Z-20],[-13,Z-190]],step:10,seed:4});palms({row:[[17,Z-28],[17,Z-190]],step:11,seed:9});},trucks:()=>pack(0,Z-6,PI/2,29,{w:.75,d:.75}),each:(K,s,T)=>{},cam:(K,T,s)=>({eye:[-2,1.2+5.5*s5(s/2.1),Z+4],at:[14,5.0+1.0*s,Z-120],fov:.50-.05*s})});
 
 /* ==== 0:45  they stand still, and the stars come out ==== */
@@ -213,7 +213,7 @@ shot('hold',139.60,G11-.03,{key:G11,warp:W11,near:.06,look:mo(PI/2+.02),trucks:w
 /* the drawing: closed curves in each other, each a truck's way round the middle. R and A: middle radius and how far it swings, n lobes, k turns until it closes */
 const ART=[[14,6,5/2,2],[34,14,7/3,3],[78,44,12/5,5],[150,40,16/5,5],[222,34,20/3,3]];
 const art=(T0,o={})=>put((K,s,T)=>{ART.forEach(([R,A,n,k],i)=>{const d=T0===undefined?1:ss(T0+[.0,.10,.24,.62,1.0][i],T0+[.35,.55,1.0,1.5,2.0][i],T);K.tracks.push({id:'art'+i,path:rosette(0,Z,R,A,n,1,PI/2),s0:0,s1:2*PI*k,w:1,k:1.4,glow:(o.k??1.1)*(1+.35*K.thump(T))*GLOW(T),grow:d,mid:[0,Z],reach:[Math.max(0,R-A-1),R+A+1],col:i%2?CYAN:BLUE});});});
-shot('ignition',G11-.03,t(74),{key:G11,look:top(st(PI/2),8),trail:0,trucks:()=>runs(),set:()=>{art(EB);palms({box:[-330,330,Z-420,Z-290],n:60,seed:91});put((K,s,T)=>wave(0,Z,EB,{speed:120,life:2.4,k:2,w:.9,tail:30}));},each:(K,s,T)=>{K.lampK=.8;},cam:(K,T,s)=>{const u=s5((s+.05)/4.0);return {eye:[0,190+215*u,Z+70+95*u],at:[0,0,Z-6],fov:.92,free:true};}});
+shot('ignition',G11-.03,t(74),{key:G11,look:top(st(PI/2),8),trail:0,trucks:()=>runs(),set:()=>{art(EB);palms({box:[-330,330,Z-420,Z-290],n:60,seed:91});put((K,s,T)=>wave(0,Z,EB,{speed:172,life:1.9,k:1.5,w:.8,tail:5.5}));},each:(K,s,T)=>{K.lampK=.8;},cam:(K,T,s)=>{const u=s5((s+.05)/4.0);return {eye:[0,190+215*u,Z+70+95*u],at:[0,0,Z-6],fov:.92,free:true};}});
 
 /* ==== 2:26  the neon night at its height ==== */
 const gold=(o={})=>D(Object.assign({at:[0,Z],yaw:0,V:[[-1.5,26],[0,18],[1.5,21]],turn:[[-1.1,0],[-.4,1.3],[1.1,1.3],[2,0]]},o));
