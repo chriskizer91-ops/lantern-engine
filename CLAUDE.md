@@ -78,6 +78,10 @@ In `blender/` (needs `pip install bpy pyoidn OpenEXR`): copy `sK.py`, build with
 
 The little scribbled monster who turns what he touches into blocks, in Honeysuckle Hollow and at the Honeysuckle Tower. A series. His folder stands on its own and has its own guide: read `terror/STORY.md` (who he is, what is Christopher's to decide), then `terror/CLAUDE.md`. First film: *Bitcrushed Terror*.
 
+## The moonlit studio (`witchway/`)
+
+Films inside Christopher's game *Follow Me Down: Witch Way*: Io, Wickhollow and its people, with real light and four times the detail of the game. Needs his private `follow-me-down-witch-way` repo beside this one; nothing of the game is ever copied into this one. Its guide is `witchway/CLAUDE.md`. First film: *Follow Me Down*.
+
 ## Driving films (`drive/`)
 
 Same listener, different painter: Christopher's driving game (the `Hollow-Creek-` repo, version 11) runs without a screen as a film set, and the trucks do exactly what the choreography says. First film: `films/apesanteur.js` ("Apesanteur", dark French rap, 95 bpm).

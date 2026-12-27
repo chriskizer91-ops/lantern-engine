@@ -40,6 +40,14 @@ A little scribbled monster who turns whatever he touches into blocks and only wa
 
 > Work in the `terror` folder. Make the next episode, to this song.
 
+## Films inside Witch Way
+
+It can film inside the game *Follow Me Down: Witch Way*: the witch Io walking through her village at night, drawn much finer than the game can. Attach both repos and say something like:
+
+> Make another Witch Way scene: Io visits the owl keeper.
+
+The game itself is private and is only read, never copied here.
+
 ## Driving films
 
 It can also film stunts: trucks that jump, roll and drift inside the driving game Hollow Creek, with every landing on a drum. Attach both repos and a song, and say something like:
