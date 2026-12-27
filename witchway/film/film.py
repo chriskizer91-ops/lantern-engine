@@ -5,7 +5,7 @@ import sys,os,re,math,time,copy,numpy as np,cv2
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[os.path.join(HERE,'..','engine'),HERE]
 import moon as M,look as K,town,witch,folk,plants,game,music
 from shapes import place,unit
-NF=84; FPS=24; W,H=1920,816; ss=lambda a,b,x: float(K.ss(a,b,x)); mix=lambda a,b,k: np.asarray(a,float)*(1-k)+np.asarray(b,float)*k
+NF=168; FPS=24; W,H=1920,816; ss=lambda a,b,x: float(K.ss(a,b,x)); mix=lambda a,b,k: np.asarray(a,float)*(1-k)+np.asarray(b,float)*k
 def wob(t,k,s=1.): return math.sin(t*1.13*s+k*2.1)*.5+math.sin(t*2.07*s+k*4.7)*.3+math.sin(t*3.31*s+k*1.3)*.2
 def flick(t,k): return 1+.10*math.sin(t*9.1+k*3.7)*math.sin(t*5.3+k)+.06*math.sin(t*17.3+k*1.9)+.05*math.sin(t*2.1+k*.7)
 HERB=np.array([-4.0,0,6.95]); IO_H=(-4.01,6.55); SMITH=(-4.0,-5.75)    # the moonpetal, where Io kneels, where Hilde stands
@@ -37,7 +37,7 @@ class Film:
     def __init__(s,fine=1.,say=False,size=(W,H)):
         s.W,s.H=size; s.m=m=M.Moon(); M.D.moon_tune(2,5); s.T=T=town.Town(m,fine,say=say,clear=LENS,paths=[[p[1:] for p in k['path']] for k in TAKES if k['name'].split('@')[0] in('boots','gate','away')]); s.io=witch.Witch(m); s.R={k:(witch.calm(J,s.io.h,s.io.id),E) for k,(J,E) in witch.record(TAKES).items()}; s.hil=folk.hilde(m); s.ag=folk.Folk(m,'agnes',('body','before_face','hair','before_brow','hat'),ghost=True); s.br=folk.Folk(m,'bram',('body','before_face','hair','cap','moth'),ghost=True)
         m.mat('moonpetal',M.LEAF,rough=.42,spec=.03,trans=.75,em=(.012,.016,.030),grain=.05,gscale=400.); s.fl=[]; y=float(T.ground(HERB[:1],HERB[2:])[0]); s.herb=np.array([HERB[0],y+.005,HERB[2]])
-        for i in range(NF+1): s.fl.append(m.put(T.solid(plants.moonpetal(1,i/NF)),place(s.herb,.35))); m.move(s.fl[-1],on=0)
+        for i in range(NF+1): s.fl.append(m.put(T.solid(plants.moonpetal(1,i/NF),i<NF),place(s.herb,.35))); m.move(s.fl[-1],on=0)
         s.cutf=m.put(T.solid(plants.moonpetal(1,1.,skip=(0,))),place(s.herb,.35)); m.move(s.cutf,on=0); s.sp=m.put(T.solid(plants.sprig(),True),np.eye(4)[:3]); m.move(s.sp,on=0); s.other=[m.put(T.solid(plants.moonpetal(6+i,o)),place((p[0],float(T.ground(np.array([p[0]]),np.array([p[2]]))[0]),p[2]),(i+3)*1.7)) for i,(p,o) in enumerate((((-5.0,0,6.85),.35),((-3.05,0,6.35),.2),((-5.35,0,6.0),.6)))]
         s.L=[dict(l) for l in T.lamps]; s.dust=np.random.default_rng(8).uniform(0,1,(420,6)); s.last=None; s.n=0; m.commit()
         if say: print('film ready',round(time.time()-T.t,1),'s',flush=True)
@@ -91,7 +91,7 @@ class Film:
         if n==5:   # from the graves
             io('far',t,smile=.4,knife=False); s.fire(s.palm,2.2*s.e[4],t,.24); lamp(s.walks()+[-.6,1.5,-1.],(.60,.36,.46),.2); s.dry or s.ag.pose('idle',t+2.); y=g(-1.35,-12.); s.dry or s.ag.stand((-1.55,y+.05+.02*math.sin(t*1.3),-11.7),mix(-.35,-.05,q),fade=.95); s.shown['ag']=1; lamp((-1.55,y+.7,-11.7),(.12,.5,.65),.2,.6); s.motes((-1.6,y+.6,-11.9),(.9,.7,.8),70,t,(.25,1.,1.3),up=.09); return mix((-2.75,y+.95,-15.1),(-2.45,y+1.02,-14.5),q),mix((-1.15,y+.50,-9.),(-1.35,y+.42,-9.),q),38,1/mix(1/3.2,1/15.,ss(.42,.78,q)),.0075
         if n==6:   # the moonpetal wakes
-            o=.45*ss(.08,1.,q)+.55*ss(.08,1.,q)**1.6; s.bloom(o,.02+.16*o*o); f=s.herb; lamp(f+[-1.1,1.5,-1.6],np.array([.55,.72,1.35])*(.25+1.1*ss(0,.35,q)),.05,.5); s.motes(f+[0,.35,0],(.45,.35,.35),110,t,(.5,.7,1.5),size=.0011,up=.045,k=.3+.9*o); return f+mix((.50,.36,.70),(.38,.42,.72),q),f+mix((.0,.285,.02),(.01,.315,.02),q),28,f+[.02,.34,.05],.030
+            o=.45*ss(.08,1.,q)+.55*ss(.08,1.,q)**1.6; s.bloom(min(o,1-1/NF),.02+.16*o*o); f=s.herb; lamp(f+[-1.1,1.5,-1.6],np.array([.55,.72,1.35])*(.25+1.1*ss(0,.35,q)),.05,.5); s.motes(f+[0,.35,0],(.45,.35,.35),110,t,(.5,.7,1.5),size=.0011,up=.045,k=.3+.9*o); return f+mix((.50,.36,.70),(.38,.42,.72),q),f+mix((.0,.285,.02),(.01,.315,.02),q),28,f+[.02,.34,.05],.030
         if n==7:   # she kneels to it
             p=io('kneel',mix(.05,1.35,q)**1.,smile=.6,look=(0,.8),lid=.18); s.bloom(1.,.17); f=s.herb; s.motes(f+[0,.45,0],(.8,.5,.6),110,t,(.5,.7,1.5),size=.0014,up=.05); lamp(f+[.9,.7,.5],(.16,.13,.18),.2); return f+mix((.75,.34,.98),(.62,.36,1.00),q),f+mix((-.02,.74,-.30),(-.02,.52,-.30),ss(-.15,.75,q)),41,mix(1.1,1.42,ss(.1,.7,q)),.012
         if n==8:   # its light on her face
@@ -146,7 +146,7 @@ class Film:
         s.flames(T); L=list(s.lamps)
         for i,l in enumerate(s.L): f=(flick(T,i)-1)*l['flick']*.7+1; L.append((l['p'],l['r'],l['c']*f*(s.forge if l['kind'] in('forge','heat') else 1),l['fog']))
         e=s.petal*.10; s.m.mat('leaf',M.LEAF,rough=.90 if n==6 else .45,spec=.010 if n==6 else .035,trans=.55); s.m.mat('moonpetal',M.LEAF,rough=.42,spec=.03,trans=.75,em=(.42*e,.56*e,1.*e),grain=.05,gscale=400.); s.m.setmats(); s.m.lamps(L); s.m.commit();
-        return s.m.shot(s.cam,s.W,s.H,spp=spp,lit=1,clean=clean,keep=keep,seed=seed,half=half,more=more,t=T,verbose=verbose)
+        return s.m.shot(s.cam,s.W,s.H,spp=spp,lit=1,clean=clean,keep=keep,seed=seed,half=half,more=4 if n==6 else more,t=T,verbose=verbose)
     def finish(s,x,aux,cam0=None,cam1=None,seed=0):
         """from light to picture"""
         return s.later()(x,aux,cam0,cam1,seed)
