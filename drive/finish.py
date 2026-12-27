@@ -68,12 +68,36 @@ def bars(T):
     for a,b in G['show'].get('silences',[]):
         if a-.05<T<b+.3:return ss(a-.05,min(a+1.1,b-.15),T)*(1-ss(b-.10,b+.02,T))
     return 0
+def light(f):
+    return ((np.asarray(Image.open(f).convert('RGB').reduce(4),np.float32)/255)**2.2).mean()
+def joins(d,show):
+    """a long scene is drawn in pieces, each with an eye that got used to the light by itself, up to 1 % brighter or darker than the piece before.
+    eye.txt tells where: there the new piece begins exactly as bright as the old one ended, and finds its own light within two seconds"""
+    eye={};out={}
+    try:
+        for l in open(f'{d}/../eye.txt'):
+            k,v=l.split();eye[k]=float(v)
+    except (OSError,ValueError):return out
+    for q in show.get('shots',[]):
+        a,c=(int(np.ceil(x*FPS-1e-6)) for x in q[1:3]);N=[(str(i),f'{d}/{i:05d}.jpg') for i in range(a,c)]+[('t%d'%i,f'{d}/../tails/{i:05d}.jpg') for i in range(c,c+round((q[3] if len(q)>3 else 0)*FPS))]
+        e=[eye.get(k,0) for k,_ in N]
+        if len(N)<8 or min(e)<=0:continue
+        j=np.abs(np.diff(np.log(e)))
+        for n in range(2,len(N)-2):
+            if j[n-1]<.0025 or j[n-1]<4*np.median(j[max(0,n-9):n+8]):continue
+            L=[light(N[n+k][1]) for k in (-2,-1,0,1)];g=L[1]/L[2]*((L[1]/L[0]*L[3]/L[2])**.5)
+            if abs(g-1)<.0005 or abs(g-1)>.08:continue
+            print(f'join in {q[0]} at {N[n][0]}: {100*(1/g-1):+.2f} % light, smoothed',flush=True)
+            for k in range(n,min(len(N),n+60)):out[N[k][0]]=out.get(N[k][0],1)*(1+(g-1)*(1-ss(0,60,k-n)))
+    return out
+def pic(i,tail=False):
+    a=np.asarray(Image.open(f"{G['d']}/../tails/{i:05d}.jpg" if tail else f"{G['d']}/{i:05d}.jpg").convert('RGB'),np.float32);g=G['show'].get('_joins',{}).get(('t' if tail else '')+str(i),1);return a.copy() if g==1 else a*g**(1/2.2)
 def one(i):
-    T=i/FPS;a=np.asarray(Image.open(f"{G['d']}/{i:05d}.jpg").convert('RGB'),np.float32).copy();H,W=a.shape[:2];S=G['show']
+    T=i/FPS;a=pic(i);H,W=a.shape[:2];S=G['show']
     for q in S.get('shots',[]):                                # one scene melts into the next, as light: the old one's last pictures lie in 'tails'
         n0=int(np.ceil(q[2]*FPS-1e-6));m=round((q[3] if len(q)>3 else 0)*FPS)
         if n0<=i<n0+m:
-            k=ss(-.5,m-.5,i-n0);o=np.asarray(Image.open(f"{G['d']}/../tails/{i:05d}.jpg").convert('RGB'),np.float32);a=((a/255)**2.2*k+(o/255)**2.2*(1-k))**(1/2.2)*255
+            k=ss(-.5,m-.5,i-n0);o=pic(i,True);a=((a/255)**2.2*k+(o/255)**2.2*(1-k))**(1/2.2)*255
     z=ss(S.get('start',0),S.get('start',0)+S.get('open',0),T) if S.get('open') else 1
     if S.get('close'):z*=1-ss(S['end']-S['close'],S['end']-.1,T)
     if z<1:a*=z**.8
@@ -88,6 +112,7 @@ if __name__=='__main__':
     gone=[i for i in range(n0,n1) if not os.path.exists(f'{d}/{i:05d}.jpg')]
     gone+=[i for q in show.get('shots',[]) for i in range(int(np.ceil(q[2]*FPS-1e-6)),int(np.ceil(q[2]*FPS-1e-6))+round((q[3] if len(q)>3 else 0)*FPS)) if n0<=i<n1 and not os.path.exists(f'{A.dir}/tails/{i:05d}.jpg')]
     if gone:sys.exit(f'{len(gone)} pictures are missing, the first is {gone[0]}')
+    show['_joins']=joins(d,show)
     name=A.name or show['name']+(f" ({A.part.replace(':','-')})" if A.part else '');out=f'{A.dir}/{name}.mp4';wav=f'{A.dir}/song.wav'
     if not os.path.exists(wav):subprocess.run(['ffmpeg','-v','error','-y','-i',A.song,'-ar','48000','-ac','2',wav],check=True)
     x=['-c:v','libx264','-preset','medium','-crf',str(A.crf),'-maxrate','14M','-bufsize','28M','-tune','film','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-g','60','-c:a','aac','-b:a','256k','-movflags','+faststart']

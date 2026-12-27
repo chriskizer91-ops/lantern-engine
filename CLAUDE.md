@@ -129,6 +129,7 @@ Christopher wants these "absolutely beautiful scenic and Serene": no jumps, no h
 - `K.birds`, `K.motes`, `K.mist`, `K.snowfall`, `K.spindrift` are explained at the top of `nature.js`. Seeds shine only towards the sun.
 - `fade:1.1` in a shot melts it into the next one. `render.js` draws the extra pictures into `tails`, `finish.py` melts them. `lines:[…]` in `K.WORDS` is quiet lettering, `open` and `close` the seconds of dark at both ends.
 - `K.fast` leaves out what the adding hides, about twice as quick. `--piece 120` shares long shots among the workers and lets a stopped shot go on in the middle.
+- Pieces of one scene can differ by about 1 % in brightness where they meet. `finish.py` finds those places in `eye.txt`, says so ("join in clean at 602") and evens them out.
 - Look at the beginning and the end of every scene, not only its middle (`fade` lets a scene run on longer than its bars). Reeds stand in front of the lens there, trucks lean, tracks begin in the open.
 - Night into day needs a long melt (2.9 s); 1.1 s feels like a hit.
 - To redo a scene, delete its pictures in `pictures` and in `tails`.
