@@ -171,7 +171,7 @@ vec4 lampAt(vec3 p){float z=abs(p.z);if(p.y>2.1)return vec4(z<.33?.17:.5,2.22,.0
 const MIRROR=`
 /* what a shiny place sees in direction R: the sky picture above, below it the floor where the line really meets it, darker under the truck itself */
 vec3 lnEnv(vec3 R,vec3 P,float rough){vec3 d=R;float oc=1.;if(R.y<-.015){float t=min((P.y-uFloor.w)/-R.y,90.);vec3 h=P+R*t;d=normalize(h-uFloor.xyz+vec3(0.,1e-3,0.));oc=carOcc(vec3(h.x,uFloor.w+.04,h.z));}
-  vec3 b=textureLod(uProbe,d,rough*uProbeLod).rgb*mix(.18,1.,oc);if(uSkyOn>.5)b=mix(b,skyDome(R,rough*7.),smoothstep(-.01,.03,R.y));return b;}
+  vec3 b=textureLod(uProbe,d,rough*uProbeLod).rgb*mix(.18,1.,oc);if(uSkyOn>.5)b=mix(b,skyDome(R,rough*7.+max(rough-.12,0.)*9.),smoothstep(-.01,.03,R.y)*(1.-smoothstep(.16,.36,rough)));return b;}
 `;
 /* MUD. Wet brown mud where wheels throw it: a ragged coat from the sills up, a crust round the arches, fans of splatter that fly back and up from each
    wheel and sag as they go, a veil between, runs that the water drew. p: the truck's own place (x ahead, y up, z right; the wheels at x 1.53 and -1.36, y .49),
@@ -280,6 +280,8 @@ void lnParts(int m,vec3 V,bool tyre,inout vec3 N,inout vec3 Ng,inout vec3 alb,in
       vec3 ra=cross(dFdy(vP),Ng),rb=cross(Ng,dFdx(vP));float dt=dot(dFdx(vP),ra);vec3 gr=(dFdx(q.z)*ra+dFdy(q.z)*rb)*sign(dt)/max(abs(dt),1e-9);gr*=r*.8*inversesqrt(1.+3.2*dot(gr,gr));N=normalize(N-gr);Ng=normalize(Ng-gr*.32);}
     /* black plastic and black metal have a skin that shines a little: light from the bright water and the horizon shows their shape */
     if(uBody>0.&&(m==13||m==14||m==27||m==72||m==78||m==87||m==88||m==94||m==95||m==100||m==102||m==103||m==104)){float g=vn3(vL*160.),d=1.-smoothstep(.02,.12,lum(alb));alb=mix(alb,max(alb,vec3(.052,.051,.052)*(.8+.4*g)),uBody*d*(1.-metal));spec=mix(spec,max(spec,1.7),uBody*(1.-metal));shin=mix(shin,max(shin,9.),uBody*(1.-metal));lnK=1.+1.1*uBody*(1.-metal);}
+    /* the steel bars and plates are powder coated: satin, a soft sheen with a fine grain (a hard varnish there mirrors streaks of cloud, and it looks like planks of wood) */
+    if(uBody>0.&&m==103){float w=1.-smoothstep(.0008,.004,gFP);clear*=mix(1.,.40,uBody);clearR=mix(clearR,max(clearR,.42),uBody);N=normalize(N+(vec3(vn3(vL*420.),vn3(vL*420.+9.),vn3(vL*420.+21.))-.5)*.10*w*uBody);}
     /* nothing on a truck is blacker than this */
     alb=max(alb,vec3(.018,.0182,.019));
     /* a coat of varnish is never quite flat */

@@ -17,6 +17,7 @@
      glow  0     0..1      fresh water shines by itself: all of it at the wheel, gone .5 to .9 s later. As bright under every sky as the tracks are (K.L.glow counts here, too)
      glowCol [.05,.55,1]   its colour; weak light goes over into a deeper blue.    glowK 1  the water's share alone, if it should shine less or more than the tracks
      shut  .35   .1..1     for how much of the time the camera's shutter is open the water is smeared: .8 soft and streaky, .2 frozen like a photograph
+     dirt        0..1      how much mud is in the thrown water, when it should be another number than the ground's own mud (left out: the same)
      glass       0..1      how clear the sheets are: 0 white with air, as rushing water is, 1 glass with holes growing in it. Left out: glass below a quarter of the speed, white at full speed
      fine  1     .3..2     how many drops are drawn against the everyday number: 1.6 for a hero in slow motion, .5 to save time
    K.floodHit(x,z,strength,at,[vx,vz])    (salt.js) a crown where something fell: 1 a wheel from 3 m; the water goes on with a bit of vx,vz (m/s).
@@ -87,7 +88,7 @@ float airS(E q){return mix(3.3,1.7,leadOf(q));}
 float rise(float h,float k){float a=sqrt(19.62*h);return a*(1.+.067*k*a*.51*.98);}
 /* the water a wheel pushes aside. e: 0 at the water, 1 the crest, more: fingers beyond it. ly 0 the outer curtain, 1 a steeper one inside it */
 vec3 vSheet(E q,float e,int ly){vec2 r=vec2(-q.h.y,q.h.x)*uWh.z;float sl=dot(q.V,r)/max(q.v,.5),lead=leadOf(q),trail=smoothstep(.10,.60,-sl),a=hard(q.v),b=uKn.x;int k=int(uWh.w)*20+ly*7;
-  float n=crest(q.m,k),n2=N1(q.m*.9+e*1.7,k+5)-.5,n3=N1(q.m*2.3+e*3.1,k+6)-.5,kd=mix(3.3,1.7,lead),up=rise(.50*pow(b,2.33)*a*a*n*n*(1.+1.35*lead*clamp((b-1.)*1.25,0.,1.))*mix(1.,.62+.38*smoothstep(1.,1.5,b),lead)*(1.-.8*trail)*mix(.68,1.,step(0.,uWh.x)),kd),out_=4.3*pow(b,1.07)*a*(.65+.5*n)*mix(1.,.72,lead);
+  float n=crest(q.m,k),n2=N1(q.m*.9+e*1.7,k+5)-.5,n3=N1(q.m*2.3+e*3.1,k+6)-.5,kd=mix(3.3,1.7,lead),up=rise(.50*pow(b,2.33)*a*a*mix(n*n,.70+.22*(n*n-.70),lead)*(1.+1.35*lead*clamp((b-1.)*1.25,0.,1.))*mix(1.,.62+.38*smoothstep(1.,1.5,b),lead)*(1.-.8*trail)*mix(.68,1.,step(0.,uWh.x)),kd),out_=4.3*pow(b,1.07)*a*(.65+.5*n)*mix(1.,.72,lead);
   if(ly==1){up*=1.10;out_*=.42;}
   float pe=e*(1.12-.12*e);float vr=dot(q.V,r),vh=dot(q.V,q.h);vec2 H2=q.V*(.20+.20*e)*(1.-lead)+(r*vr*mix(.30,1.36,smoothstep(0.,.55,e))+q.h*vh*(.35+.30*e))*lead+r*out_*(.22+.78*e+.26*n2+.10*n3)*mix(1.,.50,lead)*(1.-.5*trail)+q.h*(n2*5.+n3*1.5)*lead*e;
   return vec3(H2.x,up*pe*(1.+.20*n2+.07*n3)+.25*e,H2.y);}
@@ -222,7 +223,7 @@ const DRV=DRHEAD+`void main(){
   else{float dm,e;finger(q.m,k,dm);bool rim=c<.62;if(rim){t0+=dm*(.55+.42*d)/max(q.v+.4*q.sp,2.);t=uS-t0;if(t<=0.){off();return;}q=em(t0);e=.72+.46*b*(.5+.5*f);}else e=sqrt(b)*.96+.02;e*=cutR(q.m,uWh.w+(f<.36?1.08:0.),1.);
     int ly=f<.36?1:0;v=vSheet(q,e,ly)*(.93+.16*z);kd=airS(q)*(.42+1.15*(1.-z)*(1.-z));al=rim?1.:.75*smoothstep(.02,.22,t);}
   vec3 jit=vec3(H(n,6),H(n,7),H(n,8))-.5;v+=jit*(.35+.055*length(v));
-  float r=min(uRmin*pow(max(1.-z*.997,1e-4),-.50),uRmin*13.)*uRmul;r=min(r,max(.024,uRmin*2.5));
+  float r=min(uRmin*pow(max(1.-z*.997,1e-4),-.50),uRmin*13.)*uRmul;r=min(r,max(.0105,uRmin*2.5));
   vec3 P=fly(q.p,v,kd,t);if(P.y<uLev){off();return;}al*=smoothstep(0.,.02,t)*smoothstep(uLife,uLife*.8,t);if(((uN0-id)&1)==1)al*=uOdd;
   put(P,flyV(v,kd,t),r,al,t,H(n,9),cv);}`;
 /* drops worked out by the film (bursts, crowns): two dots of a picture each. p r, v alpha; the age in the third */
@@ -372,7 +373,7 @@ const ready=()=>{const key=FILM+HOLE+NOI.length+'/'+RMAX+'/'+QMAX+'/5';if(X.key=
 const lampsFor=(U,c)=>{const L=[],D=U.uDyn,add=(q,k)=>{const d=Math.hypot(q[0]-c[0],q[1]-c[1],q[2]-c[2]);if(d<q[3]+4)L.push([lum([q[4],q[5],q[6]])*k/(d*d+3),q]);};for(let i=0;i<U.uNDyn;i++)add(Array.from(D.subarray?D.subarray(i*12,i*12+12):D.slice(i*12,i*12+12)),1);
   const h=U.uHL;if(h&&h[3]>0)add([(h[0]+h[4])/2,(h[1]+h[5])/2,(h[2]+h[6])/2,h[19],h[16]*.6,h[17]*.6,h[18]*.6,1,h[8],h[9],h[10],.80],1);L.sort((a,b)=>b[0]-a[0]);const n=Math.min(7,L.length),o=new Float32Array(84);for(let i=0;i<n;i++)o.set(L[i][1],i*12);return {n,o};};
 
-const build=(S,p)=>{ready();const s=K.s,U=R.U,Y=p.lev,X0=RO[0],Z0=RO[2],o=[0,0,0],q0=[0,0,0],eye=[S.cam.pos[0]+X0,S.cam.pos[1],S.cam.pos[2]+Z0],big=p.big??1,mud=cl(p.mud||0),fine=p.fine??1,M=X.mist,sb=Math.sqrt(big);M.n=0;let ne=0;const EX=X.E;
+const build=(S,p)=>{ready();const s=K.s,U=R.U,Y=p.lev,X0=RO[0],Z0=RO[2],o=[0,0,0],q0=[0,0,0],eye=[S.cam.pos[0]+X0,S.cam.pos[1],S.cam.pos[2]+Z0],big=p.big??1,mud=cl(p.dirt??p.mud??0),fine=p.fine??1,M=X.mist,sb=Math.sqrt(big);M.n=0;let ne=0;const EX=X.E;
   /* while the shutter is open this much of the stunt's time goes by. (With K.subs a picture is several, each with its own short shutter.) */
   const sub=window.__lens&&window.__lens.pass&&window.__lens.pass.n>1,gap=K.T-(W.pT??-9),sp=K.shot?K.speedAt(K.shot,K.T):1;W.dt=sp*(K.shutter??.5)*(sub&&gap>0&&gap<.06?gap:1/30)*mix(.22,1,ss(.12,.75,sp))*(p.shut??.35);   /* (water is filmed with a short shutter, and slow motion with a very short one: there drops are round) */
   {const h=sp*(gap>1e-5&&gap<.06?gap:1/30);X.gs=p.glass??1-ss(.25,.85,sp);W.vc=W.pe&&!S.cut&&K.T>W.pT&&gap<.06&&h>1e-6?[0,1,2].map(i=>(eye[i]-W.pe[i])/h):[0,0,0];W.pe=eye;W.pT=K.T;}

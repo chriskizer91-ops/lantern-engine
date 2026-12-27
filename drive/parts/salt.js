@@ -186,12 +186,13 @@ float s=sign(d);vec2 n=normalize(vB.xy);
 const RGF=`in vec4 vA;in vec4 vB;out vec4 o;uniform sampler2D uL;uniform sampler2D uTear;
 void main(){vec2 e=vB.xy;float r=length(e),t=vA.z,amp=vA.w,seed=vB.z;if(r>${RD.toFixed(2)}||t<=0.)discard;vec2 n=e/max(r,1e-3);float an=atan(n.y,n.x)*.1591549;
   vec4 q=textureLod(uTear,vec2(an*2.+seed,seed*.37),2.),q2=textureLod(uTear,vec2(an+seed*.7,seed),3.);
-  float a=max(r+(q2.r-.5)*.34*smoothstep(0.,2.,t)+(q.r-.5)*.08,.001);vec2 l=texture(uL,vec2(a/${(RD*2.6).toFixed(2)},t/${WT.toFixed(2)})).rg;   /* a truck is a big stone: its rings are 2.6 times as wide as a pebble's, and run as much faster */
-  float k=amp*(.5+q.r)*(1.-smoothstep(${(RD-1).toFixed(2)},${RD.toFixed(2)},r))*(1.-smoothstep(${(WT-2.5).toFixed(2)},${WT.toFixed(2)},t));
+  float bg=smoothstep(.02,.40,amp/3.2),sc=mix(.30,2.6,bg);   /* a single drop: small even rings, not a truck's */
+  float a=max(r+((q2.r-.5)*.34*smoothstep(0.,2.,t)+(q.r-.5)*.08)*bg,.001);vec2 l=texture(uL,vec2(min(a/(${RD.toFixed(2)}*sc),.999),t*mix(1.8,1.,bg)/${WT.toFixed(2)})).rg;   /* a truck is a big stone: its rings are 2.6 times as wide as a pebble's, and run as much faster */
+  float k=amp*mix(24.,1.,bg)*(.5+q.r*bg+.5*(1.-bg))*(1.-smoothstep(${(RD-1).toFixed(2)},${RD.toFixed(2)},r))*(1.-smoothstep(${(WT-2.5).toFixed(2)},${WT.toFixed(2)},t));
   o=vec4(n*l.r*k*smoothstep(0.,.1,t),exp(-pow(r/(.35+.3*t),2.))*exp(-t*2.4)*min(amp*.3,1.4),exp(-pow(r/(.30+.5*min(t,.5)),2.))*(1.-smoothstep(.15,1.1,t))*min(amp*.3,1.));
 #ifdef LIGHT
   /* one thin ring of light runs ahead, a fainter one after it; a drop makes a thinner one than a truck, not a much darker one */
-  float am=amp/3.2,big=smoothstep(.02,1.,am),st=am/(am+.006),R=.50*pow(t+.02,.93),w=mix(.0075,.034,big)*(1.+.9*t),ds=r+(q2.r-.5)*.10*big*smoothstep(0.,1.,t),x=(ds-R)/w,y=(ds-R*.62)/(w*.9);
+  float am=amp/3.2,big=smoothstep(.02,1.,am),st=am/(am+.006),R=mix(.28,.50,smoothstep(.01,.2,am))*pow(t+.02,.93),w=mix(.0045,.034,big)*(1.+.9*t),ds=r+(q2.r-.5)*.10*big*smoothstep(0.,1.,t),x=(ds-R)/w,y=(ds-R*.62)/(w*.9);
   float life=exp(-t/mix(.95,1.5,big))*(1.-smoothstep(2.6,4.,t))*smoothstep(0.,.05,t);o=vec4(0.,0.,0.,st*life*(exp(-x*x)+.20*exp(-y*y)*smoothstep(.1,.3,t))*mix(1.,.45+1.1*q.r,big));
 #endif
 }`;
@@ -496,7 +497,7 @@ void main(){if(uPanV.w>0.&&length(vP.xz-uPanV.xz)<uPanV.w-2.)discard;   /* the s
   float cu=(r0.z*k0*6.2832/uRG.x+r1.z*k1*6.2832/uRG.y)*(1.-smoothstep(.01,.05,fp));
   if(fp<.2)cu+=.19*clamp(dot(dFdx(wk.xy),dx)/dot(dx,dx)+dot(dFdy(wk.xy),dy)/dot(dy,dy),-60.,60.)*(1.-smoothstep(.06,.2,fp));
   sl*=1.-.35*smoothstep(.0,.05,s2);
-  vec3 N=normalize(vec3(-sl.x,1.,-sl.y));if(dot(N,V)<.01)N=normalize(N+V*(.02-dot(N,V)));
+  vec3 N=normalize(vec3(-sl.x,1.,-sl.y));{float nv=dot(N,V),lo=min(V.y,.01)*.5;if(nv<lo)N=normalize(N+V*(lo-nv));}
   float sg=sqrt(s2*.5);
   /* ---- the ground under it */
 #ifdef RICH

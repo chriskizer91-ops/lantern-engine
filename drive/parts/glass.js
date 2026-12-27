@@ -2,7 +2,7 @@
    finished. The mud on the trucks themselves (K.mudDirt, car.mud) is in lens.js. Everything is worked out from the clock: any picture comes out the same
    whichever were drawn before it. A film that asks for nothing pays nothing.
 
-   K.wetLens({at, k, from, mud, life, soft, wind, seed, bead, run})     a splash hits the lens. Say it in each() for every picture (or list it: shot({wetLens:[{...}]}))
+   K.wetLens({at, k, from, mud, life, soft, wind, seed, bead, run, sheet})     a splash hits the lens. Say it in each() for every picture (or list it: shot({wetLens:[{...}]}))
      at     film second of the hit (needed)      k 1   how much: .3 a few drops, 1 a good splash, 2 the lens is drowned for a moment
      from   [x,y] where in the picture it strikes, 0..1 from the left and from the bottom ([.5,.2])
      mud    0..1 how muddy it is (0): brown water that clears, and specks that stay       life 2.6   seconds until the drops have dried or gone (specks: twice that)
@@ -34,7 +34,7 @@ const QUAD='vec2 q=vec2(gl_VertexID==1||gl_VertexID==2||gl_VertexID==4?1.:-1.,gl
 /* ---------- 1. THE WET LENS ----------
    The water on the glass is one height, added up from round heaps (drops, the trails behind them, the sheet of the first moment): heaps that touch flow
    into one another, as water does. From its slopes follows how every place bends the view. That picture is then put out of focus and laid over the film's. */
-K.wetLens=(o={})=>{if(o.at===undefined)return;const L=Y.now&&Y.stamp===K.T?Y.now:(Y.stamp=K.T,Y.now=[]);const id=[o.at,o.from,o.seed].join();const i=L.findIndex(q=>q.id===id);const q=Object.assign({k:1,from:[.5,.2],mud:0,life:2.6,soft:11,wind:[0,0],seed:1,bead:1,run:1},o,{id});if(i<0)L.push(q);else L[i]=q;};
+K.wetLens=(o={})=>{if(o.at===undefined)return;const L=Y.now&&Y.stamp===K.T?Y.now:(Y.stamp=K.T,Y.now=[]);const id=[o.at,o.from,o.seed].join();const i=L.findIndex(q=>q.id===id);const q=Object.assign({k:1,from:[.5,.2],mud:0,life:2.6,soft:11,wind:[0,0],seed:1,bead:1,run:1,sheet:1},o,{id});if(i<0)L.push(q);else L[i]=q;};
 K.lensClear=(a,b)=>{Y.clear={a,b,T:K.T};};
 /* what one splash leaves behind, thrown once: places in picture heights, x from the left edge */
 const LAW=(o,asp)=>{const R=rnd(Math.round(o.seed*7919+o.k*31+o.from[0]*977+o.from[1]*131)),k=o.k,X=o.from[0]*asp,Yy=o.from[1],d=[],gs=()=>(R()+R()+R()-1.5)/1.5;
@@ -67,7 +67,7 @@ const SHF=`in vec2 vT;out vec4 o;uniform float uAsp;uniform vec4 uS[2];uniform v
 void main(){vec2 p=vec2(vT.x*uAsp,vT.y),q=p-vec2(uS[0].x*uAsp,uS[0].y);float t=uS[0].z,k=uS[0].w,sd=uS[1].x,d=length(q),a=atan(q.y,q.x);
   float R=(.20+.95*sqrt(k))*(1.-exp(-(t+.012)/.028));vec2 fl=p-vec2(uWd.x,uWd.y-1.1)*t*(.55+.6*no(vec2(p.x*3.+sd,sd)));   /* the lower layers stick, the upper ones slide */
   float ray=no(vec2(a*3.2+sd,d*2.6-t*5.+sd*3.))*.6+no(vec2(a*8.+sd*5.,d*4.-t*7.))*.4,n=no(fl*vec2(4.6,2.3)+sd)*.55+no(fl*vec2(10.,4.6)+sd*2.)*.30+no(fl*vec2(24.,11.))*.15;n=mix(n,ray,.55*exp(-t*9.));
-  float L=1.75*exp(-pow(t/.24,1.4))-.72-.35*smoothstep(.10,.5,t)-.30*t*(vT.y+.3);float S=clamp((n-.5)*2.6+L,0.,1.35)*(1.-smoothstep(R*.62,R,d+(ray-.5)*.34));
+  float L=1.75*uS[1].z*exp(-pow(t/.24,1.4))-.72-.35*smoothstep(.10,.5,t)-.30*t*(vT.y+.3);float S=clamp((n-.5)*2.6+L,0.,1.35)*(1.-smoothstep(R*.62,R,d+(ray-.5)*.34));
   o=vec4(S,S*(.035+.03*n),0.,S*uS[1].y);}`;
 /* what is seen through it */
 const SEE=`in vec2 vT;out vec4 o;uniform sampler2D uFld;uniform sampler2D uPyr;uniform vec2 uPx;uniform float uAsp;uniform float uD;uniform vec3 uMudC;uniform float uTop;uniform vec4 uWipe;${NZ}
@@ -96,7 +96,7 @@ const wet=(rr,gla)=>{const list=listNow();if(!list.length)return;
   const asp=rr.W/rr.H,F=Y.heaps||(Y.heaps=inst(1400,2));F.n=0;let soft=0,sw=0;const sheets=[];
   for(const o of list){const key=JSON.stringify(o)+asp;let q=Y.ev.get(key);if(!q){if(Y.ev.size>40)Y.ev.clear();Y.ev.set(key,q=LAW(o,asp));q.s0={S:null};}if(q.s0.S!==K.shot)q.s0={S:K.shot,s:K.clock(K.shot,o.at)};
     const t=K.s-q.s0.s;if(t<0||t>o.life*3)continue;soft+=o.soft*o.k;sw+=o.k;const bl=[o.wind[0],o.wind[1]],m=o.mud;
-    if(t<.75)sheets.push([[o.from[0],o.from[1],t,o.k],[o.seed*3.7%19,m,0,0],o.wind]);
+    if(t<.75)sheets.push([[o.from[0],o.from[1],t,o.k],[o.seed*3.7%19,m,o.sheet,0],o.wind]);
     for(const d of q.d){const u=t-d.late;if(u<=0||u>=d.life)continue;const g=1-Math.exp(-u/.016),f=1-.66*ss(.45,1,u/d.life),hs=.66*d.r/(1+d.r/.15),br=m*(.06+.80*d.mud*d.mud)*Math.exp(-u*.35);
       if(d.st){const y=run(d,u),W=v=>.013*Math.sin(v*6.3+d.wob)+.0045*Math.sin(v*15+d.wob*2),lose=1-.30*ss(0,.8,y),r=d.r*lose;F.add([d.x+W(y)-W(0)+bl[0]*u*.5,d.y-y+bl[1]*u*.5,r,g*f],[d.s,hs*lose,1.12,-Math.max(br,.001)]);
         /* its trail: a thread of water that thins, then breaks into beads */
