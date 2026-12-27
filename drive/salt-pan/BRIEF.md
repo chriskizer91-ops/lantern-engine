@@ -67,7 +67,7 @@ Today there are three fixed lights (`TOD.day`, `TOD.golden`, `TOD.night`, copied
 
 **Take out the hard night switches**, or they pop every evening. First of all `SKY.draw`: always 0, as in the film. The game's night sets 520, and the ground then ends in fog at 510 m (15958, 16036, 16687, 6547). Then `SKY.night>.5` in `worldRings` (14485), `uNight` at 3029 (.92) in the mirror and at 6490 (.98) and 6523 (.6) in the ground shader. `lightsOn` 0 hides the lights button (call `syncTouch()` when it changes). The sun's `sunSize` is .0075.
 
-**The film's last pass belongs to the light; put it in at step 2.** From `lens.js` (line 102 and about 126 to 141): `roll()` instead of plain `aces()`, `keep` .85, `fill` .07, `toe` .10, `vig` .22, `hal` .22. `uShade`: [1,1,1] at night and high day, [1.02,.80,1.55] from about −5 to 4 degrees and at sunset (this is what makes rose and purple out of brown), [1.04,.90,1.18] at golden hour. `LOOK.sat` 1.15 at sunrise and golden hour. `E.expoBias` (16723): night 1, −5 degrees about 1.5, sunrise 2.1, 9 to 24 degrees 1.45, high day 1.25, golden hour 1.75, sunset 1.6.
+**The film's last pass belongs to the light; put it in at step 2.** From `lens.js` (line 102 and about 126 to 141): `roll()` instead of plain `aces()`, `keep` .85, `fill` .07, `toe` .10, `vig` .22, `hal` .22. `uShade`: [1,1,1] at night and high day, [1.02,.80,1.55] from about −5 to 4 degrees and at sunset (this is what makes rose and purple out of brown), [1.04,.90,1.18] at golden hour. `LOOK.sat` 1.15 at sunrise and golden hour. `E.expoBias` (16723): night 1, −5 degrees about 1.5, sunrise 2.1, 9 to 24 degrees 1.45, high day 1.35, golden hour 1.75, sunset 1.4.
 
 **Exposure:** nights keep `expoRange [2,14]` and their own low `key`, or the automatic exposure turns night into day.
 
@@ -77,17 +77,19 @@ Today there are three fixed lights (`TOD.day`, `TOD.golden`, `TOD.night`, copied
 
 | Picture | Top of the sky | Half way up | Low sky | Water near the lens | Blue glow |
 |---|---|---|---|---|---|
-| `dawn-1-first-violet` | `#212563` | `#584e9b` | `#8d7cb3` | `#342d60` |  |
-| `dawn-2-rose` | `#383065` | `#564675` | `#6b536f` | `#342641` |  |
-| `day-1-sunrise` | `#92627f` | `#a66c87` | `#c27783` | `#694159` |  |
-| `day-2-palm-road` | `#465878` | `#6f7f97` | `#96a1a5` | `#b0a79d` |  |
-| `day-3-wheel-deep` | `#667890` | `#7286a2` | `#aeb3b7` | `#2facca` |  |
-| `day-4-noon-from-above` | (water everywhere) |  |  | `#3bb3c3` |  |
-| `day-5-lagoon` | `#355981` | `#5f7a9a` | `#8c9bae` | `#37b3d6` |  |
+| `dawn-1-first-violet` | `#1a1e55` | `#4d4288` | `#7e6f97` | `#1e1b44` |  |
+| `dawn-2-rose` | `#573a76` | `#845994` | `#a36393` | `#562c4f` |  |
+| `day-1-sunrise` | `#8b5c7b` | `#a66a86` | `#c37180` | `#704259` |  |
+| `day-2-palm-road` | `#4e5e7a` | `#72839a` | `#9da8ae` | `#76929e` |  |
+| `day-3-wheel-deep` | `#677a94` | `#7088a8` | `#acb1b4` | `#2caecc` |  |
+| `day-4-noon-from-above` | (water everywhere) |  |  | `#3fb7c7` |  |
+| `day-5-lagoon` | `#45638a` | `#497099` | `#738eac` | `#4cbbdd` |  |
+| `day-6-trucks-from-the-air` | (water everywhere) |  |  | `#27a3b9` |  |
+| `evening-0-golden-hour` | `#7c5e6f` | `#9e7681` | `#8b5e61` | `#402c33` |  |
 | `evening-1-side-light` | `#554245` | `#5a4c52` | `#826362` | `#694e4b` |  |
 | `evening-2-sun-goes-down` | `#854f41` | `#9e523d` | `#a4523a` | `#803828` |  |
 | `evening-3-blue-hour` | `#0f2132` | `#162c3d` | `#182c3d` | `#1f2c32` |  |
-| `evening-4-sunset-under-palms` | `#6f4355` | `#8e5465` | `#ad5e65` | `#7d434f` |  |
+| `evening-4-sunset-under-palms` | `#5f3c4d` | `#834d5e` | `#a65a61` | `#6f3b46` |  |
 | `night-01-lights-and-palms` | `#232467` | `#2f2a75` | `#423484` | `#211b4b` |  |
 | `night-02-milky-way` | `#21204b` | `#282355` | `#2e235d` | `#181334` |  |
 | `night-03-moon` | `#292d4e` | `#373862` | `#363464` | `#1c1b2b` |  |
@@ -96,6 +98,8 @@ Today there are three fixed lights (`TOD.day`, `TOD.golden`, `TOD.night`, copied
 | `night-06-wall-of-water` | `#12163d` | `#22224c` | `#363860` | `#1d2945` | `#5787c2`, brightest `#87cef6` |
 | `night-07-from-above` | (water everywhere) |  |  | `#151a46` | `#235db0`, brightest `#6cc5fc` |
 | `night-08-tracks-that-stay` | `#251e5c` | `#5e2d71` | `#38377f` | `#0e1338` | `#3472af`, brightest `#58afeb` |
+| `night-09-the-blue-cut` | `#232468` |  |  | `#171332` | `#61a8dd`, brightest `#99d5fa` |
+| `night-10-the-name` | (water everywhere) |  |  | `#141b4e` | `#1c67b1`, brightest `#72c7ff` |
 
 Night is **never grey or black**: blue-violet above, magenta at the horizon, and the same in the water. Blacks sit near #0e1338, not #000000.
 
@@ -142,7 +146,7 @@ Good places: beach camp, lagoon, palm road, sandbar run, mangrove mud, channel c
 
 - Mesh: the fine patch under the truck (`mlPatchBuild`) as now, and a coarse ring to the horizon.
 - Rut height from `w0.r`, churned ground from `w0.g`, ground pressed flat by the tyre from `w0.b` (tread direction in `w1.g/.b`), the ground's own height from `w1.r`, water still running back from `w0.a` between −1 and −2 (any other value there is the clock time it was last wet).
-- **Colour by depth** (from the film's daytime water; the path of light is `road = depth*(1+1/max(V.y,.25))`, and what comes through is `exp(-tint*road*2.2)`): bed `[.90,.87,.79]`, `tint [2.3,.42,.12]`, and the water's own blue `scat [.02,.28,.33]*(1-thru.r)` in daylight. Gives white sand, then pale turquoise, then blue. At night there is no light for it, only the mirror is left, and it turns black-violet by itself.
+- **Colour by depth** (from the film's daytime water; the path of light is `road = depth*(1+1/max(V.y,.25))`, and what comes through is `exp(-tint*road*2.2)`): bed `[.90,.87,.79]`, `tint [2.3,.42,.12]`, and the water's own blue `scat [.02,.28,.33]*(1-thru.r)` in daylight. Gives white sand, then pale turquoise, then blue. In the shadow under the truck the water keeps about a tenth of that blue (the line after `directAll` in `salt.js`), or a grey-brown plate lies under every truck by day. At night there is no light for it, only the mirror is left, and it turns black-violet by itself.
 - Bright threads of sunlight on the floor: `cau` in `salt.js`.
 - Baked once at the start, small: salt crust and mud 1024×1024, grain 512, and at 512 the two that tear every edge: `TEAR` (`salt.js`: wake, glow) and `NOI` (`spray.js`: curtains, haze). 15 to 25 MB, if the mud's height is packed in 8 bits with its slope beside it (as half floats it takes 22 MB alone).
 - Wind ripples from `RIP`, cut to 128×128 with 16 waves, and mostly calm (`paw`), so that the water stays a **mirror**.
