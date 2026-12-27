@@ -432,11 +432,11 @@ The hill is standing. A huge red fox, as tall as a garden gate, chest deep in bl
 
 *No, slowly! Too late.*
 
-Her giant face from the front and half from the side, her near eye large and free. He bends down over her forehead until his eyes meet hers, and for one long second they look at each other, curious on both sides; his pupils grow and grow, his arms open wide. Then he throws himself round her muzzle with everything he has, his cheek turned to us, eyes blissful. Her eye goes perfectly round, her ears fold back, every hair stands on end: startled, not angry. She jumps back out of the picture in one start, leaves and needles whirl up, and he hangs in the air for a blink with his arms round nothing and drops out at the bottom. Behind the whirling leaves lines of trembling heather run away in all directions.
+Her giant face from the front and half from the side, her near eye large and free. He bends down over her forehead until his eyes meet hers, and for one long second they look at each other, curious on both sides; his pupils grow and grow, his arms open wide. Then he throws himself round her muzzle with everything he has, his cheek turned to us, eyes blissful. Her eye goes perfectly round, her ears fold back, every hair stands on end: startled, not angry. She jumps back out of the picture in one start, leaves and needles whirl up, and he hangs in the air for a blink with his arms round nothing and drops into the heather. For a blink nobody is there. Then his quills and his two round eyes pop up out of the heather, looking after her, while the leaves come down.
 
 **Camera.** Close, at the height of her muzzle, half from the side, one picture without a cut: the long look, the hug, the fright, the empty air.
 
-**Sounds.** 109.95 their eyes meet · 110.95 he throws himself round her muzzle · 111.30 her eye goes perfectly round · 111.95 she is gone, his arms are round nothing · 112.29 only leaves come down
+**Sounds.** 109.95 their eyes meet · 110.95 he throws himself round her muzzle · 111.30 her eye goes perfectly round · 111.95 she is gone, his arms are round nothing · 112.29 his quills and eyes pop up out of the heather, looking after her
 
 ### nobody · 112.46 – 116.65 · wood C clearing · `first`
 
