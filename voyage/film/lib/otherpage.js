@@ -1,0 +1,3 @@
+// Lets one shot open another copy of the Aethermoor page (page.js always asks for world/aether-film.html).   At the top of a shot file:  require('../lib/otherpage.js')('/full/path/page.html')
+const pw=require('playwright');
+module.exports=file=>{const L=pw.chromium.launch.bind(pw.chromium);pw.chromium.launch=async(...a)=>{const b=await L(...a),C=b.newContext.bind(b);b.newContext=async(...a)=>{const c=await C(...a),P=c.newPage.bind(c);c.newPage=async(...a)=>{const p=await P(...a),G=p.goto.bind(p);p.goto=(u,...r)=>G(u.replace(/^file:.*aether-film\.html$/,'file://'+file),...r);return p};return c};return b}};

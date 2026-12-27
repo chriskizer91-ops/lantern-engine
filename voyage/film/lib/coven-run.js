@@ -1,0 +1,20 @@
+// Draws a shot in a Coven zone page, with the words of page.js:  node shots/n1.js [--W 1920 --H 816 --n 4 --every 1 --from 0 --to 9 --at 0,1.5 --part 0/2 --out out/draft]
+// shots/ID.js:  require('../lib/coven-run.js')('n1',{zone:'zone-1',at:[x,z],setup(C,O){…once…},page(X,{C,shot,key}){X.cam=s=>({x,y,z,look|yaw+pitch,fov,roll});X.before=s=>{…}},cast:{kore:'kore_glide'}})
+//   --poses file.json   draws a list of loose poses instead (searching): [{n,x,y,z,look,fov,t,js}]
+const fs=require('fs'),path=require('path'),F=path.resolve(__dirname,'..')+'/',{open}=require('/tmp/claude-0/s/342291951561/scratchpad/bin/open.js');
+module.exports=(id,S)=>{const C=require(F+'clock.json'),a=process.argv.slice(2),o={W:1920,H:816,n:4,every:1,out:'out/draft',part:'0/1',q:.95};for(let i=0;i<a.length;i+=2)o[a[i].replace(/^--/,'')]=a[i+1];
+ const shot=C.shots.find(k=>k.id===id.split('.')[0]),fps=C.fps,t0=S.t0??20;
+ (async()=>{const T1=Date.now(),sec=()=>((Date.now()-T1)/1000).toFixed(1),O=path.resolve(F,o.out,id)+'/';fs.mkdirSync(O,{recursive:true});let P=[];
+  if(!o.poses){if(o.at)P=String(o.at).split(',').map(s=>Math.round((shot.a+ +s)*fps));else for(let f=shot.f0;f<shot.f1;f+=+o.every){const s=f/fps-shot.a;if(s>=+(o.from??-1)&&s<+(o.to??1e9))P.push(f)}
+   const [pi,pn]=o.part.split('/').map(Number);P=P.slice(Math.floor(P.length*pi/pn),Math.floor(P.length*(pi+1)/pn)).filter(f=>!fs.existsSync(O+String(f).padStart(5,'0')+'.jpg'));if(!P.length){console.log(id,'nothing to draw');return}}
+  const {b,p}=await open({W:320,H:136});try{
+   await p.goto('file:///tmp/claude-0/s/342291951561/scratchpad/lands/coven/builds/'+S.zone+'.html?test&quality=high');await p.waitForFunction('window.__ready||window.__err',null,{timeout:200000,polling:200});const e=await p.evaluate('window.__err||null');if(e)throw new Error('page: '+e);console.log('loaded',sec());
+   await p.addScriptTag({path:F+'lib/coven-page.js'});
+   console.log('set',JSON.stringify(await p.evaluate(async([o,S,shot,key,t0])=>{const C=COVEN;C.init({W:+o.W,H:+o.H,...S.opt});const r=C.go(S.at[0],S.at[1]);const X=window.X={};window.T0=t0;
+     if(S.setup)await (0,eval)('('+S.setup+')')(C,X);r.patch=C.patch();
+     X.people={};for(const k in S.cast||{})X.people[k]=await C.cast(S.cast[k]);
+     (0,eval)('('+S.page+')')(X,{C,shot,key});if(C.focus)C.shadow(...C.focus);return r},[o,{at:S.at,opt:S.opt||{},cast:Object.fromEntries(Object.entries(S.cast||{}).map(([k,d])=>[k,'file://'+F+'cast/'+d+'/'])),setup:S.setup&&'function '+S.setup.toString().replace(/^(async\s+)?(function\s*)?/,'').replace(/^setup/,'setup'),page:'function '+S.page.toString().replace(/^(function\s*)?/,'')},shot,C.key,t0])),sec());
+   const draw=(q,s,n,shut)=>p.evaluate(async([q,s,n,shut,t0,Q])=>{const C=COVEN,X=window.X,c0=C.seat(q||X.cam(s)),c1=C.seat(q||X.cam(s+shut));if(X.ready)await X.ready(s);C.before=t=>X.before&&X.before(t-t0);if(X.light)X.light(s);const f=[-Math.sin(c0.yaw)*Math.cos(c0.pitch),Math.sin(c0.pitch),-Math.cos(c0.yaw)*Math.cos(c0.pitch)];C.fixLamps(X.lampEye?X.lampEye(s):[c0.x,c0.y,c0.z],f);const r=C.film(c0,c1,t0+s,shut,n);r.url=C.url(Q);r.h=+(c0.y-__land.height(c0.x,c0.z)).toFixed(2);return r},[q,s,n,shut,t0,+o.q]);
+   if(o.poses){const L=JSON.parse(fs.readFileSync(o.poses));for(const q of L){if(q.js)console.log('js',JSON.stringify(await p.evaluate(q.js)));if(!q.n)continue;const r=await draw(q.x!=null?q:null,q.s||0,+o.n,0);fs.writeFileSync(O+q.n+'.jpg',Buffer.from(r.url.split(',')[1],'base64'));delete r.url;console.log(q.n,sec(),JSON.stringify(r))}}
+   else for(const k of P){const s=k/fps-shot.a,r=await draw(null,s,+o.n,S.shutter??1/48),f=O+String(k).padStart(5,'0')+'.jpg';fs.writeFileSync(f+'.tmp',Buffer.from(r.url.split(',')[1],'base64'));fs.renameSync(f+'.tmp',f);delete r.url;console.log(id,k,s.toFixed(2),sec(),JSON.stringify(r))}
+   if(p.errs.length)console.log('page says',p.errs.slice(0,6).join('\n').slice(0,3000))}finally{await b.close()}})().catch(e=>{console.log('FAIL',String(e.stack||e).slice(0,2500));process.exit(1)})};

@@ -1,0 +1,1 @@
+module.exports={mood:{...require('../lib/look.js').moods.dusk,az:285},ship:true,near:1,page(X,{A}){X.seat=s=>({x:39250,y:640,z:22420,yaw:.5,roll:.05,furnace:1});X.cam=s=>({x:39465,z:22860,h:420,pitch:-.12,yaw:.5,fov:36})}};

@@ -1,0 +1,421 @@
+{
+ "fps": 24,
+ "W": 1920,
+ "H": 816,
+ "end": 162.96,
+ "key": {
+  "boom1": 4.36,
+  "boom2": 14.53,
+  "drums": 20.25,
+  "hush1": 38.27,
+  "back1": 40.0,
+  "breath": 58.26,
+  "dive": 60.61,
+  "hush2": 78.48,
+  "night": 80.82,
+  "hush3": 98.7,
+  "soft": 101.04,
+  "hush4": 116.6,
+  "up": 118.72,
+  "hush5": 131.74,
+  "build": 133.87,
+  "finale": 141.45,
+  "hush6": 152.34,
+  "last": 155.98,
+  "end": 162.96
+ },
+ "shots": [
+  {
+   "id": "m0",
+   "a": 0,
+   "b": 4.36,
+   "what": "Black. A PS1-like wire map of Aethermoor: every chiptune note lights one place, lines join them (made by the finisher)",
+   "f0": 0,
+   "f1": 105
+  },
+  {
+   "id": "a1",
+   "a": 4.36,
+   "b": 10.19,
+   "what": "Boom, real: above a storm-lit sea of cloud at dusk the ship bursts up through it. Title over it, 5.2 to 9.6",
+   "f0": 105,
+   "f1": 245
+  },
+  {
+   "id": "a2",
+   "a": 10.19,
+   "b": 14.53,
+   "what": "With her into the cloud: masts, crystals, white all round",
+   "f0": 245,
+   "f1": 349
+  },
+  {
+   "id": "a3",
+   "a": 14.53,
+   "b": 20.25,
+   "what": "Boom: the cloud tears open and all of Aethermoor lies below",
+   "f0": 349,
+   "f1": 486
+  },
+  {
+   "id": "b1",
+   "a": 20.25,
+   "b": 22.77,
+   "what": "Drums. She sweeps past the lens, low over the flowering wood",
+   "f0": 486,
+   "f1": 547
+  },
+  {
+   "id": "b2",
+   "a": 22.77,
+   "b": 25.29,
+   "what": "The red canyon, ship in the gorge",
+   "f0": 547,
+   "f1": 607
+  },
+  {
+   "id": "b3",
+   "a": 25.29,
+   "b": 27.81,
+   "what": "On deck: Noi in the bow, the land sliding under",
+   "f0": 607,
+   "f1": 668
+  },
+  {
+   "id": "b4",
+   "a": 27.81,
+   "b": 30.33,
+   "what": "The lighthouse under the red cliffs",
+   "f0": 668,
+   "f1": 728
+  },
+  {
+   "id": "b5",
+   "a": 30.33,
+   "b": 32.85,
+   "what": "Hearthstone Keep on golden water",
+   "f0": 728,
+   "f1": 789
+  },
+  {
+   "id": "b6",
+   "a": 32.85,
+   "b": 35.37,
+   "what": "The Drift islands, ship between them",
+   "f0": 789,
+   "f1": 849
+  },
+  {
+   "id": "b7",
+   "a": 35.37,
+   "b": 37.89,
+   "what": "Snow peaks standing in cloud",
+   "f0": 849,
+   "f1": 910
+  },
+  {
+   "id": "b8",
+   "a": 37.89,
+   "b": 40.41,
+   "what": "Hush at 38.27: the fen at dawn, mist, the ship gliding without a sound",
+   "f0": 910,
+   "f1": 970
+  },
+  {
+   "id": "b9",
+   "a": 40.41,
+   "b": 42.93,
+   "what": "Io and Kore at the rail",
+   "f0": 970,
+   "f1": 1031
+  },
+  {
+   "id": "b10",
+   "a": 42.93,
+   "b": 45.46,
+   "what": "Io close: brim, glasses, wind in her hair",
+   "f0": 1031,
+   "f1": 1092
+  },
+  {
+   "id": "b11",
+   "a": 45.46,
+   "b": 47.98,
+   "what": "The ship low over golden fields and red roofs, her shadow racing under her",
+   "f0": 1092,
+   "f1": 1152
+  },
+  {
+   "id": "b12",
+   "a": 47.98,
+   "b": 50.51,
+   "what": "Kore close: veil, bells, she looks down",
+   "f0": 1152,
+   "f1": 1213
+  },
+  {
+   "id": "b13",
+   "a": 50.51,
+   "b": 53.03,
+   "what": "Her boots step up onto the rail",
+   "f0": 1213,
+   "f1": 1273
+  },
+  {
+   "id": "c1",
+   "a": 53.03,
+   "b": 58.26,
+   "what": "Kore stands on the rail, the whole world behind her, arms rising, leaning back",
+   "f0": 1273,
+   "f1": 1399
+  },
+  {
+   "id": "c2",
+   "a": 58.26,
+   "b": 60.61,
+   "what": "Hush. Her feet leave the rail: she falls in slow motion, no drums, 2.3 s",
+   "f0": 1399,
+   "f1": 1455
+  },
+  {
+   "id": "c3",
+   "a": 60.61,
+   "b": 63.14,
+   "what": "Slam: full speed, head first past the keel, down through cloud",
+   "f0": 1455,
+   "f1": 1516
+  },
+  {
+   "id": "c4",
+   "a": 63.14,
+   "b": 65.66,
+   "what": "She opens her arms and levels out",
+   "f0": 1516,
+   "f1": 1576
+  },
+  {
+   "id": "d1",
+   "a": 65.66,
+   "b": 68.19,
+   "what": "She flies low over the golden wood, camera chasing",
+   "f0": 1576,
+   "f1": 1637
+  },
+  {
+   "id": "d2",
+   "a": 68.19,
+   "b": 70.72,
+   "what": "The drowned altar, skimming the lake",
+   "f0": 1637,
+   "f1": 1698
+  },
+  {
+   "id": "d3",
+   "a": 70.72,
+   "b": 73.24,
+   "what": "The falls, she crosses in front",
+   "f0": 1698,
+   "f1": 1758
+  },
+  {
+   "id": "d4",
+   "a": 73.24,
+   "b": 75.77,
+   "what": "The owl altar in the oldest pines",
+   "f0": 1758,
+   "f1": 1819
+  },
+  {
+   "id": "d5",
+   "a": 75.77,
+   "b": 78.3,
+   "what": "Through the blossom arch, straight at or past the lens",
+   "f0": 1819,
+   "f1": 1880
+  },
+  {
+   "id": "d6",
+   "a": 78.3,
+   "b": 80.82,
+   "what": "Hush: the fallen giant, a fox asleep, nothing moves but mist",
+   "f0": 1880,
+   "f1": 1940
+  },
+  {
+   "id": "n1",
+   "a": 80.82,
+   "b": 85.87,
+   "what": "Night. Bogmire on its stilts under the moon; she crosses the moon",
+   "f0": 1940,
+   "f1": 2061
+  },
+  {
+   "id": "n2",
+   "a": 85.87,
+   "b": 88.4,
+   "what": "Wickhollow or the Moonwell by night, lit windows",
+   "f0": 2061,
+   "f1": 2122
+  },
+  {
+   "id": "n3",
+   "a": 88.4,
+   "b": 90.93,
+   "what": "The observatory altar or another great place in moonlight",
+   "f0": 2122,
+   "f1": 2183
+  },
+  {
+   "id": "n4",
+   "a": 90.93,
+   "b": 93.46,
+   "what": "Kore low through the dark wood, moon behind her",
+   "f0": 2183,
+   "f1": 2244
+  },
+  {
+   "id": "e1",
+   "a": 93.46,
+   "b": 95.98,
+   "what": "Black wood. Two red eyes open and follow something passing above",
+   "f0": 2244,
+   "f1": 2304
+  },
+  {
+   "id": "e2",
+   "a": 95.98,
+   "b": 98.7,
+   "what": "He steps out into a shaft of moonlight",
+   "f0": 2304,
+   "f1": 2369
+  },
+  {
+   "id": "e3",
+   "a": 98.7,
+   "b": 101.04,
+   "what": "Hush. He holds his teal block, it glows and turns",
+   "f0": 2369,
+   "f1": 2425
+  },
+  {
+   "id": "e4",
+   "a": 101.04,
+   "b": 106.09,
+   "what": "Soft. He scampers after her through the Hollow",
+   "f0": 2425,
+   "f1": 2547
+  },
+  {
+   "id": "e5",
+   "a": 106.09,
+   "b": 111.14,
+   "what": "She kneels in the Hollow, her hand held out; he peers from behind a mushroom",
+   "f0": 2547,
+   "f1": 2668
+  },
+  {
+   "id": "e6",
+   "a": 111.14,
+   "b": 116.19,
+   "what": "He comes, and touches her finger",
+   "f0": 2668,
+   "f1": 2789
+  },
+  {
+   "id": "e7",
+   "a": 116.19,
+   "b": 118.72,
+   "what": "Hush at 116.6. His face, close: wide eyes, one slow blink",
+   "f0": 2789,
+   "f1": 2850
+  },
+  {
+   "id": "g1",
+   "a": 118.72,
+   "b": 121.24,
+   "what": "Drums back: the ship bursts up out of the cloud into the first light",
+   "f0": 2850,
+   "f1": 2910
+  },
+  {
+   "id": "g2",
+   "a": 121.24,
+   "b": 126.3,
+   "what": "All three at the rail, from behind, the land rolling toward us",
+   "f0": 2910,
+   "f1": 3032
+  },
+  {
+   "id": "g3",
+   "a": 126.3,
+   "b": 128.82,
+   "what": "Him on the rail, wind in his quills, eyes huge",
+   "f0": 3032,
+   "f1": 3092
+  },
+  {
+   "id": "g4",
+   "a": 128.82,
+   "b": 131.74,
+   "what": "The ship, low and fast, straight at us over blossom woods",
+   "f0": 3092,
+   "f1": 3162
+  },
+  {
+   "id": "g5",
+   "a": 131.74,
+   "b": 133.87,
+   "what": "Hush. Mist ahead; in it something with horns, enormous",
+   "f0": 3162,
+   "f1": 3213
+  },
+  {
+   "id": "f1",
+   "a": 133.87,
+   "b": 137.66,
+   "what": "It builds: the lantern road and the gate of the Honeysuckle Tower",
+   "f0": 3213,
+   "f1": 3304
+  },
+  {
+   "id": "f2",
+   "a": 137.66,
+   "b": 141.45,
+   "what": "Climbing up along the Tower, honeysuckle and gold sliding by",
+   "f0": 3304,
+   "f1": 3395
+  },
+  {
+   "id": "f3",
+   "a": 141.45,
+   "b": 146.51,
+   "what": "Finale: the whole Tower in the first hard gold light, the ship tiny, circling",
+   "f0": 3395,
+   "f1": 3517
+  },
+  {
+   "id": "f4",
+   "a": 146.51,
+   "b": 151.56,
+   "what": "Close past the horned skull and the star wheel, the ship crossing",
+   "f0": 3517,
+   "f1": 3638
+  },
+  {
+   "id": "f5",
+   "a": 151.56,
+   "b": 160.0,
+   "what": "Night, silence. Moonlit Tower, dark windows, the ship at its crown. Last boom 155.98: every window and crystal lights up. Credit 156.8 to 159.9",
+   "f0": 3638,
+   "f1": 3840
+  },
+  {
+   "id": "z1",
+   "a": 160.0,
+   "b": 162.96,
+   "what": "The wire map again, one new point lights up: the Tower (made by the finisher)",
+   "f0": 3840,
+   "f1": 3912
+  }
+ ]
+}
