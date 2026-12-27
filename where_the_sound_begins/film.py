@@ -33,7 +33,7 @@ def field_lights(T,v,alt):
     # near the ground they breathe like fireflies; from above they are steady grains
     fl=np.clip(np.sin(T*(.5+.6*b[:,1])+b[:,0]*30)*1.6-.2,0,1)**1.5;br=q[:,2]*(tw*(1-near)+near*(.12+fl*1.5))*(.6+.8*b[:,2])*float(v['lightGain'])
     y=.35+1.05*b[:,2]+.18*np.sin(T*.7+b[:,0]*20);lm=lightmap(np.stack([q[:,0],q[:,1],br],1),(.026*(1-near)+.060*near));k=1.
-    return np.stack([q[:,0],y,q[:,1],br*k*(1+.35*low)],1),lm
+    return np.stack([q[:,0],y,q[:,1],br*k*(1+.35*low*near+(-.25+.85*low)*(1-near))],1),lm
 _w=np.random.default_rng(17).uniform(0,1,(900,6)).astype('f4')
 def drifters(T):
     """a few hundred fireflies that belong to nobody's figure: they hang over the grass and the water in the two quiet places"""
@@ -46,7 +46,7 @@ def in_water(S,q):
         o=np.array(S.o);t=o[1]/(o[1]+q[:,1]);x=o[0]+(q[:,0]-o[0])*t;z=o[2]+(q[:,2]-o[2])*t;ok=np.hypot(x,z)<S.Rp*.985
         if ok.any():m=q[ok].copy();m[:,1]*=-1;m[:,0]+=.05*np.sin(S.t*1.3+m[:,2]);p.sparks(S,im,np.c_[m,np.tile([1.,.70,.33],(len(m),1))],.014,.62)
     return draw
-BIRD=dict(rise=(.85,1.),write=(.66,1.),lid=(2.3,.98))
+BIRD=dict(rise=(.85,1.),write=(.62,1.),lid=(2.3,.98))
 FAR=np.random.default_rng(12)
 _far=FAR.uniform(-1,1,(13,4))
 def birds_in_water(S,T):
@@ -65,23 +65,28 @@ def crossing(T):
     if not 158<T<169:return None
     g=np.random.default_rng(2);n=44;u=(T-163.6)*11;i=np.arange(n);w=(i-n/2);P=np.stack([u-np.abs(w)*1.05+g.normal(size=n)*.5,20+g.normal(size=n)*.7,w*1.15+g.normal(size=n)*.4-1],1);c,q=np.cos(-.5),np.sin(-.5);P=np.stack([P[:,0]*c-P[:,2]*q,P[:,1],P[:,0]*q+P[:,2]*c],1);return np.c_[P,np.tile([c,0,q],(n,1)),(T*2.1+g.uniform(0,.35,n))%1]
 def all_birds(S,im,T):
-    dusk=1-ss(105,135,T) if T<200 else 1.;col=np.array(p.lin((26,20,30)))*dusk+np.array(p.lin((14,18,28)))*(1-dusk)
+    dusk=1-ss(105,135,T) if T<200 else 1.;col=np.array(p.lin((26,20,30)))*dusk+np.array(p.lin((8,10,17)))*(1-dusk)
     for k,b in flock.at(T):sz,a=BIRD[k];n=len(b);g=(.75+.5*((np.arange(n)*.618)%1))*sz;f=np.ones(n)*a;f*=ss(flock.PARTS[k][0],flock.PARTS[k][0]+.6,T) if k!='rise' else np.clip((b[:,1]-.4)/1.2,0,1);p.birds(S,im,np.c_[b,g,f],1.,col)
     for b,sz in((far_birds(T),1.1),(crossing(T),1.7)):
-        if b is not None:a=ss(12,15,T)*(1-ss(40,44,T)) if T<100 else ss(158,159,T) if T<200 else ss(253,257,T)*.9;p.birds(S,im,np.c_[b,np.full(len(b),sz),np.full(len(b),a)],1.,col)
+        if b is not None:a=ss(12,15,T)*(1-ss(40,44,T)) if T<100 else 1. if T<200 else ss(253,257,T)*.9;p.birds(S,im,np.c_[b,np.full(len(b),sz),np.full(len(b),a)],1.,col)
 # ---- the string ----
 _n=s.NOTES.shape[1]
 def string(im,T,a):
     if a<=.002:return
-    H,W=im.shape[:2];x=(np.arange(W)+.5)/W;i=min(int(T*30),len(s.NOTES)-1) if T<269.5 else -1;y=np.zeros(W);w=np.zeros(W)
-    if i>=0:
-        N=np.maximum(s.NOTES[max(0,i-1):i+2].mean(0)*(1 if T<100 or T>251 else .35),(s.VN[max(0,i-1):i+2].mean(0)*(T>240)*1.0));top=np.argsort(-N)[:5]
-        for j,k in enumerate(top):q=float(N[k]);m=1+int(k/4.2);sh=np.sin(np.pi*m*x);y+=q*sh*np.sin(2*np.pi*T*(1.1+.23*k%2.1)+k)*5.5;w+=q*np.abs(sh)*10
-    sc=H/1080;fade=np.clip(np.minimum(x,1-x)*7,0,1)**1.2;c=np.array([1.,.80,.60])*1.5 if T<100 or T>200 else np.array([1.,.9,.8]);p.thread(im,H*.55+y*sc,fade*a,w*sc+.2,c,core=1.05*sc,halo=11*sc,glow=.07)
-def lids(im,o):
-    """the horizon is where the two lids meet: o 0 closed … 1.7 wide open"""
-    if o>=1.69:return im
-    H,W=im.shape[:2];x=(np.arange(W)+.5)/W*2-1;y=(np.arange(H)+.5)/H;up=o*.60*(1-.42*np.abs(x)**2.3*min(1,1.35-o*.5));dn=o*.52*(1-.38*np.abs(x)**2.3*min(1,1.35-o*.5));so=.012+.09*min(o,1);d=np.where(y[:,None]<.55,(up[None]-(.55-y[:,None]))/so,(dn[None]-(y[:,None]-.55))/so);m=np.clip(d*.5+.5*min(1,o*9),0,1);m=m*m*(3-2*m)*min(1,o*22);im*=m[...,None].astype('f4');return im
+    H,W=im.shape[:2];x=(np.arange(W)+.5)/W;i=min(int(T*30),len(s.NOTES)-1) if T<269.5 else -1;sc=H/1080;fade=np.clip(np.minimum(x,1-x)*7,0,1)**1.2;c=np.array([1.,.80,.60])*1.5 if T<100 or T>200 else np.array([1.,.9,.8]);thin=np.full(W,.2*sc);big=1+3.0*ss(246.4,248,T)*(1-ss(250.6,252.6,T));loud=.45+.75*s.now(s.SOFT['all'],T) if 240<T<252 else 2.6
+    p.thread(im,np.full(W,H*.55),fade*a*(.30 if i>=0 else 1),thin,c,core=1.0*sc,halo=11*sc,glow=.12)
+    if i<0:return
+    lo,hi=max(0,i-2),i+3;N=s.NOTES[lo:hi].mean(0)*(1 if T<100 or T>240 else .5)
+    if T>240:N=np.maximum(N,s.VN[lo:hi].mean(0)*.9)
+    top=np.argsort(-N)[:4]
+    for k in range(3,_n):
+        q=float(N[k])*np.clip((N[k]-N[top[-1]]*.8)/(N[top[-1]]*.2+1e-3),0,1)
+        if q<.02:continue
+        m=1+int(k/3.4);sh=np.sin(np.pi*m*x);w=2*np.pi*(1.05+.23*k%1.7)
+        for g in range(4):p.thread(im,H*.55+sh*np.sin(w*T+k-g*.42)*min(q,1.)*13*big*loud*sc,fade*a*(.70,.38,.22,.12)[g]*min(1,q*4),thin,c,core=.9*sc,halo=8*sc,glow=.03)
+def lids(W,H,o):
+    """the horizon is where the two lids meet: o 0 closed … 1.7 wide open. Gives how much light gets through, everywhere"""
+    x=np.abs((np.arange(W)+.5)/W*2-1);y=(np.arange(H)+.5)/H;cv=.95-.62*min(1.,o/1.1);up=o*.62*(1-cv*x**2.2);dn=o*.54*(1-cv*x**2.2);so=.010+.10*min(o,1);d=np.where(y[:,None]<.55,(up[None]-(.55-y[:,None]))/so,(dn[None]-(y[:,None]-.55))/so);m=np.clip(d*.5+.5*min(1,o*9),0,1);return (m*m*(3-2*m)*min(1,o*18)).astype('f4')
 def dive(T,W,H):
     """seen from the lens: a dew drop hanging in the grass, and the whole field upside down inside it. Then through."""
     R=float(np.exp(DROP(T)))*swell(T)*H/1080;hyp=np.hypot(W,H)/2;inside=R>hyp*1.04;k=ss(57.6,63.4,T);S,v=s.state(T,None,W,H)
@@ -89,14 +94,14 @@ def dive(T,W,H):
     yy,xx=np.mgrid[0:H,0:W].astype('f4');dx,dy=xx+.5-cx,yy+.5-cy;im=None
     if not inside:
         fA=H/2/np.tan(np.radians(eB.fov)/2);dist=RD*fA/R;f0=ss(41,45.8,T);A=p.Eye((D-eB.d*dist+sway*min(1,dist*3))*f0+eB.at*(1-f0),yaw=s.where(T)[3],pitch=s.where(T)[4],fov=eB.fov);q=D-A.at;z=float(q@A.d);R=RD*fA/z*swell(T);cx=W/2+q@A.r*fA/z;cy=H/2+s.where(T)[7]*H-q@A.u*fA/z;A.shift=(0,s.where(T)[7]);dx,dy=xx+.5-cx,yy+.5-cy
-        ap=(2.0*(1-f0)+40*z*f0)*H/1080;half=T>46.2;m=2 if half else 1;SA,_=s.state(T,A,W//m,H//m);SA.set(aperture=ap/m,focus=z+(1.7-.54)*(1-f0));SA.spare[0:5]=[D[0]-eB.d[0]*1.2,D[2]-eB.d[2]*1.2,D[0]+eB.d[0]*.45,D[2]+eB.d[2]*.45,.085];im,_=p.scene(SA,cs=3./m)
+        ap=(2.0*(1-f0)+40*z*f0)*H/1080;half=T>46.2;m=2 if half else 1;SA,_=s.state(T,A,W//m,H//m);SA.set(aperture=ap/m,focus=z+(1.7-.54)*(1-f0));SA.spare[0:5]=[*(np.array(s.CLEAR)*(1-f0)+np.array([D[0]-eB.d[0]*1.2,D[2]-eB.d[2]*1.2,D[0]+eB.d[0]*.45,D[2]+eB.d[2]*.45])*f0),s.clear(T)[4]*(1-f0)+.10*f0];im,_=p.scene(SA,cs=3./m)
         if half:im=cv2.resize(im,(W,H),interpolation=cv2.INTER_CUBIC);np.maximum(im,0,out=im);SA,_=s.state(T,A,W,H);SA.set(aperture=ap,focus=z)
         # the blade it hangs from
         t=(1-(1-np.linspace(0,1,90))**1.6)[:,None];root=D+np.array([-.34,-D[1],.10]);top=D+np.array([-.10,.105,.02]);tip=D+np.array([0,RD*.93,0]);c1=D+np.array([-.30,-.05,.09]);bz=root*(1-t)**3+3*c1*t*(1-t)**2+3*top*t*t*(1-t)*1.0+tip*t**3;wd=.0055*(1-.80*t**2.2);cb=np.array(SA.gAmb)*np.array([.10,.15,.055])*(.5+1.6*t)+np.array(SA.gBack)*np.array([.05,.06,.02])*t;p.ribbon(SA,im,np.c_[bz,wd,cb,np.ones(90)])
     r=np.sqrt(dx*dx+dy*dy)+1e-3;rho=r/R;rc=np.minimum(rho,.9995);ph=2*(np.arcsin(rc)-np.arcsin(rc*.75));fo=H/2/np.tan(np.radians(eB.fov)/2);ph2=np.arctan(r/fo);phi=ph*(1-k)+ph2*k;pm=float(phi[rho<1].max()) if (rho<1).any() else .9;pm=min(pm+.01,.98)
     if inside:Wb=Hb=int(np.hypot(W,H)*1.02)//2*2
     else:Wb=Hb=int(min(1.55*H,max(.5*H,R*2.3)))//2*2
-    fb=Wb/2/np.tan(pm);eB.fov=np.degrees(2*np.arctan(Hb/2/fb));Bz,_=s.state(T,eB,Wb,Hb);Bz.set(aperture=Bz.aperture*k*.6*H/1080);Bz.spare[4]=.55*(1-ss(60,64.3,T))+1e-3;ib,_=p.scene(Bz)
+    fb=Wb/2/np.tan(pm);eB.fov=np.degrees(2*np.arctan(Hb/2/fb));Bz,_=s.state(T,eB,Wb,Hb);Bz.set(aperture=Bz.aperture*(.25+.75*k)*H/1080);Bz.spare[0:5]=s.clear(T);ib,_=p.scene(Bz)
     ro=np.pi*(1-ss(58.2,64.0,T));c,q=np.cos(ro),np.sin(ro);l=np.tan(np.minimum(phi,1.35))/r*fb;mx=(dx*c-dy*q)*l+Wb/2-.5;my=(dx*q+dy*c)*l+Hb/2-.5;inn=cv2.remap(ib,mx.astype('f4'),my.astype('f4'),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE);np.maximum(inn,0,out=inn)
     if k<1:
         e=1-ss(900,2600,R/H*1080);rr=np.clip(rho,0,1);F=(.02+.98*np.clip(1-np.sqrt(1-rr**2),0,1)**4.2)*(1-k);sk=np.array(S.palA).reshape(12,3)[6]*.8;inn=inn*(1.10-(F*.85+.30*rr**9*(1-k))[...,None])+(sk[None,None]*F[...,None]*.75)
@@ -111,23 +116,30 @@ def picture(T,W=1920,H=1080,raw=False):
     else:
         S,v=s.state(T,None,W,H);q,lm=field_lights(T,v,S.o[1]);w=drifters(T)
         if w is not None:q=w if q is None else np.concatenate([q,w]);lm=(0 if lm is None else lm)+lightmap(w[:,[0,2,3]],.10)
-        cs=3.1+1.1*ss(30,130,S.o[1]);im,_=p.scene(S,lm,q,cs=cs,s0=.028,far=150. if S.bankD>.12 else 520.,under=birds_in_water(S,T) if 74<T<96 else in_water(S,q) if q is not None and S.o[1]<60 else None);all_birds(S,im,T)
+        cs=3.1+1.1*ss(30,130,S.o[1]);im,_=p.scene(S,lm,q,cs=cs,s0=.028,far=150+1.4*S.o[1] if S.bankD>.12 else 520.,under=birds_in_water(S,T) if 74<T<96 else in_water(S,q) if q is not None and S.o[1]<60 else None);all_birds(S,im,T)
         if S.mirror>.5 or 239<T<248:inner_lights(S,im,T)
     if 133<T<147 and not gone:echo(im,T)
-    im=lids(im,lid);string(im,T,float(v['thread']))
-    tt=ss(5.5,9,T)*(1-ss(20.5,24.5,T));write(im,'Where the Sound Begins',58,.40,tt,track=.055)
-    c=ss(270.4,272.2,T)*(1-ss(275.2,276.6,T));write(im,'NOIZY STUDIO PRODUCTIONS',34,.635,c,track=.30,gain=1.15);write(im,'words by Claude   ·   song by noiz   ·   pictures by Claude',31,.715,ss(271.2,272.8,T)*(1-ss(275.2,276.6,T)),track=.04,gain=.75)
-    vig=.34*(1-.4*ss(198,206,T)*(1-ss(238,242,T)));return p.develop(im,seed=int(T*30+.5),expo=float(v['expo']),bloom=float(v['bloom']),vig=vig,grain=.020)
+    vig=.34*(1-.4*ss(198,206,T)*(1-ss(238,242,T)));dev=lambda q:p.develop(q,seed=int(T*30+.5),expo=float(v['expo']),bloom=float(v['bloom']),vig=vig,grain=.020)
+    over=im if lid>=1.69 else np.zeros((H,W,3),'f4');string(over,T,float(v['thread']))
+    write(over,'Where the Sound Begins',58,.40,ss(5.5,9,T)*(1-ss(20.5,24.5,T)),track=.055)
+    c=1-ss(278,279.6,T);write(over,'NOIZY STUDIO PRODUCTIONS',50,.655,ss(271.8,273.4,T)*c,track=.26,gain=1.1);write(over,'words by Claude   ·   song by noiz   ·   pictures by Claude',50,.765,ss(272.8,274.4,T)*c,track=.03,gain=.8)
+    if lid>=1.69:return dev(im)
+    a=dev(im).astype('f4')*lids(W,H,lid)[...,None] if not gone else 0;b=dev(over).astype('f4');return np.clip(255-(255-a)*(255-b)/255,0,255).astype('u1')
 _sp=np.random.default_rng(21);_su=_sp.uniform(-1,1,(5200,4)).astype('f4')
 def inner_lights(S,im,T):
     """through the water: the lights, the birds and the stars are all the same small thing now"""
     a=ss(239.6,241.8,T)*(1-ss(244.6,246.6,T))
     if a<=0:return
     d=np.array(S.d);r=np.array(S.r);u=np.array(S.u);o=np.array(S.o);z=((_su[:,2]*.5+.5)*46-(T-239)*7.5-1.2*(T-239)**2*.5)%46+.35;R=.6+np.abs(_su[:,0])**.6*17;an=_su[:,1]*np.pi+.05*(T-239)*(1+4/R);k=ss(243.6,246.4,T);X=np.cos(an)*R;Y=np.sin(an)*R*(1-k)-.0532*z*k
-    P=o+r*X[:,None]+u*Y[:,None]+d*z[:,None];b=a*np.clip(z/2.5,0,1)*np.clip((46-z)/10,0,1)*(.25+.75*(_su[:,3]*.5+.5)**3)*(1+.8*s.now(s.SOFT['voice'],T));S.set(aperture=26*im.shape[0]/1080,focus=9);p.sparks(S,im,np.c_[P,b*2.2,np.full(len(b),1.),np.full(len(b),.70),np.full(len(b),.36)],.022,1.15)
+    P=o+r*X[:,None]+u*Y[:,None]+d*z[:,None];b=a*np.clip((z-.8)/3,0,1)*np.clip((46-z)/10,0,1)*(.25+.75*(_su[:,3]*.5+.5)**3)*(1+.8*s.now(s.SOFT['voice'],T));S.set(aperture=15*im.shape[0]/1080,focus=8);p.sparks(S,im,np.c_[P,b*2.2,np.full(len(b),1.),np.full(len(b),.70),np.full(len(b),.36)],.022,1.15)
+_said=[q['a'] for q in __import__('json').load(open(HERE+'/words.json')) if 130<q['a']<140]
 def echo(im,T):
-    """the space they echo in: rings so faint that you are not sure"""
-    H,W=im.shape[:2];y,x=np.mgrid[0:H,0:W].astype('f4');r=np.hypot(x-W/2,y-H*.52)/H;a=ss(133.4,136.5,T)*(1-ss(142.5,146.5,T));sg=np.interp(T-r*2.6-np.array(0),np.arange(s._n)/60.,s.SOFT['voice']);im*=(1+a*.95*(sg-.22)*np.exp(-r*1.5))[...,None].astype('f4')
+    """the space they echo in: every word leaves one ring in the fog, and a glow where it began"""
+    H,W=im.shape[:2];y,x=np.mgrid[0:H,0:W].astype('f4');r=np.hypot(x-W/2,(y-H*.55)*1.25)/H;g=0
+    for t in _said:
+        u=T-t
+        if 0<u<7:R=.03+.155*u;g=g+np.exp(-((r-R)/(.030+.018*u))**2)*min(1,u*3)*np.exp(-u*.55)*.46
+    a=ss(131,134.5,T)*(1-ss(143,146.4,T));sw=.10+.34*s.now(s.SOFT['voice'],T);im*=(1+a*(g+sw*np.exp(-(r/.42)**2)))[...,None].astype('f4')
 # ---- drawing and joining ----
 def piece(a):
     i0,i1,W,H,out,step=a;f=f'{out}/{i0:06d}.mp4'

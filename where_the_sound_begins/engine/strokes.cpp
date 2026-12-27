@@ -37,7 +37,7 @@ struct Canvas{F*im;int W,H;
   void line(const P2*p,int n){bool b=false;for(int i=0;i<n;i++)if(p[i].w*2+p[i].b>5)b=true;if(b)big(p,n);else for(int i=0;i<n-1;i++)seg(p[i],p[i+1]);}
   // a round glow of a given energy
   void dot(F x,F y,F r,V c,F soft){F R=r*(1+soft)+1;int x0=max(0,(int)(x-R)),x1=min(W-1,(int)(x+R)),y0=max(0,(int)(y-R)),y1=min(H-1,(int)(y+R));if(x1<x0||y1<y0)return;F k=1/(3.1416f*max(r*r,.7f));
-    for(int j=y0;j<=y1;j++)for(int i=x0;i<=x1;i++){F dx=i+.5f-x,dy=j+.5f-y,d=sqrtf(dx*dx+dy*dy);F g;if(r<2.2f){g=expf(-d*d/(r*r+.25f))*1.f;}else g=sat((r+.8f-d)/1.6f)*(.72f+.28f*ss(r*.55f,r,d));if(g<.002f)continue;g*=k;F*q=im+(size_t)(j*W+i)*3;q[0]+=c.x*g;q[1]+=c.y*g;q[2]+=c.z*g;}}
+    for(int j=y0;j<=y1;j++)for(int i=x0;i<=x1;i++){F dx=i+.5f-x,dy=j+.5f-y,d=sqrtf(dx*dx+dy*dy);F g;if(r<2.2f){g=expf(-d*d/(r*r+.25f))*1.f;}else g=ss(r+1,r*.45f-1,d);if(g<.002f)continue;g*=k;F*q=im+(size_t)(j*W+i)*3;q[0]+=c.x*g;q[1]+=c.y*g;q[2]+=c.z*g;}}
 };
 struct Cam{V o,r,u,d;F f,cx,cy;Cam(const State&S):o(U(S.o)),r(U(S.r)),u(U(S.u)),d(U(S.d)),f(S.f),cx(S.cx),cy(S.cy){}
   inline bool pr(V p,F&x,F&y,F&z)const{V q=p-o;z=dot(q,d);if(z<.015f)return false;F k=f/z;x=cx+dot(q,r)*k;y=cy-dot(q,u)*k;return true;}};
@@ -55,7 +55,7 @@ extern "C" int grass(const State*Sp,const F*N1,const F*N2,const F*LM,int LMN,F*i
     if(q.s>max(.5f,dn*.22f)){F h=q.s*.5f;for(int k=0;k<4;k++)st.push_back({q.x+(k&1)*h,q.z+(k>>1)*h,h});continue;}
     F lo=max(s0,cS*dn);int L=max(0,(int)floorf(log2f(lo/s0)));T.push_back({q.x,q.z,q.s,sqrtf(dot(e,e)),L});}
   sort(T.begin(),T.end(),[](const Tile&a,const Tile&b){return a.dn>b.dn;});
-  vector<int>lo(nl);vector<F>ld(nl);for(int i=0;i<nl;i++){lo[i]=i;V p=U(lights+i*4)-K.o;ld[i]=sqrtf(dot(p,p));}sort(lo.begin(),lo.end(),[&](int a,int b){return ld[a]>ld[b];});int li=0;
+  vector<int>lo(nl);vector<F>ld(nl);for(int i=0;i<nl;i++){lo[i]=i;V p=U(lights+i*4)-K.o;ld[i]=sqrtf(dot(p,p))-ss(22,60,K.o.y)*400;}sort(lo.begin(),lo.end(),[&](int a,int b){return ld[a]>ld[b];});int li=0;
   vector<F>lt(nl),lc(nl*3);if(nl){vector<F>x(nl),y(nl),z(nl);for(int i=0;i<nl;i++)x[i]=lights[i*4],y[i]=lights[i*4+1],z[i]=lights[i*4+2];ispc::fog_to(*(ispc::State*)&S,(float*)N1,(float*)N2,x.data(),y.data(),z.data(),lt.data(),lc.data(),nl);}
   auto light=[&](int i){const F*q=lights+i*4;F x,y,z;if(!K.pr(U(q),x,y,z))return;F b=q[3]*lt[i];if(b<=0)return;F coc=S.aperture*fabsf(1/z-1/S.focus);F r0=max(.8f*S.H/1080.f,.014f*S.f/z),r=sqrtf(r0*r0+coc*coc*.25f);r=min(r,90.f);if(x<-r*2||y<-r*2||x>S.W+r*2||y>S.H+r*2)return;C.dot(x,y,r,V{1.f,.70f,.33f}*(b*3.1416f*max(r0*r0,.7f)),.6f);};
   V wd={S.wind[0],0,S.wind[1]};V sunh=norm(V{S.sun[0],0,S.sun[2]});V amb=U(S.gAmb),bck=U(S.gBack),moo=U(S.gMoon),tint=U(S.gTint);
@@ -66,12 +66,12 @@ extern "C" int grass(const State*Sp,const F*N1,const F*N2,const F*LM,int LMN,F*i
     for(long a=0;a<(zz?nj:ni);a++)for(long b=0;b<(zz?ni:nj);b++){long ii=zz?b:a,jj=zz?a:b;ii=fi?i1-1-ii:i0+ii;jj=fj?j1-1-jj:j0+jj;long fi_=ii<<tl.L,fj_=jj<<tl.L;
       int L=fi_==0&&fj_==0?14:min(14,__builtin_ctzl((unsigned long)(fi_|fj_)|(1ul<<14)));F cell=s0*(1<<L);uint64_t h=hsh((int)fi_,(int)fj_,1);F u0=bits(h,0),ua=bits(h,1),ub=bits(h,2),uc=bits(h,3),ud=bits(h,4),ue=bits(h,5);
       F sb=cell*(1+u0);F jt=min(cell,s0*(1<<min(L,tl.L+2)));F x=fi_*s0+(ua-.5f)*jt*1.1f,z=fj_*s0+(ub-.5f)*jt*1.1f;F r=sqrtf(x*x+z*z)+1e-4f;
-      F ea=atan2f(z,x);F pe=S.Rp*(1+.010f*sinf(ea*3+1)+.008f*sinf(ea*5+2.3f)+.006f*sinf(ea*9+.7f)+.004f*sinf(ea*17+3.f));if(r<pe+.05f)continue;if(S.spare[4]>0){F ax=x-S.spare[0],az=z-S.spare[1],bx=S.spare[2]-S.spare[0],bz=S.spare[3]-S.spare[1],t=sat((ax*bx+az*bz)/(bx*bx+bz*bz+1e-6f));ax-=bx*t;az-=bz*t;if(ax*ax+az*az<S.spare[4]*S.spare[4]*(.6f+.8f*uc))continue;}
+      F ea=atan2f(z,x);F pe=S.Rp*(1+.010f*sinf(ea*3+1)+.008f*sinf(ea*5+2.3f)+.006f*sinf(ea*9+.7f)+.004f*sinf(ea*17+3.f));if(r<pe+.05f)continue;F clr=1;if(S.spare[4]>1e-3f){F ax=x-S.spare[0],az=z-S.spare[1],bx=S.spare[2]-S.spare[0],bz=S.spare[3]-S.spare[1],t=sat((ax*bx+az*bz)/(bx*bx+bz*bz+1e-6f));ax-=bx*t;az-=bz*t;F dd=sqrtf(ax*ax+az*az)/(S.spare[4]*(.8f+.4f*uc));clr=ss(.70f,1.45f,dd);if(clr<=.01f)continue;}
       V e={x-K.o.x,.4f*S.height-K.o.y,z-K.o.z};F d=sqrtf(dot(e,e));F g=fabsf(e.y)/d;F gz=1-g;F Sd=max(s0,cS*d*(1+1.3f*gz*gz));if(sb<Sd)continue;F fade=sb>=s0*1.999f*(1<<L)?1:ss(1.f,1.35f,sb/Sd);if(Sd<=s0*1.0001f)fade=1;
-      Blade q;q.x=x;q.z=z;q.S=Sd;q.fade=fade;q.u1=uc;q.u2=ud;q.u3=ue;q.g=ss(.22f,.75f,g);q.h2=hsh((int)fi_,(int)fj_,2);
+      Blade q;q.x=x;q.z=z;q.S=Sd;q.fade=fade*clr;q.u1=uc;q.u2=ud;q.u3=ue;q.g=ss(.22f,.75f,g);q.h2=hsh((int)fi_,(int)fj_,2);
       F hn=tex(N1,x*.013f+.4f,z*.013f)*.7f+tex(N2,x*.05f,z*.05f)*.3f;q.h=S.height*(.55f+.75f*hn)*(.62f+.62f*uc);q.h*=.45f+.55f*ss(pe,pe+4,r);q.kind=bits(q.h2,0)<.13f?1:0;if(q.kind)q.h*=1.38f;
       // which way it leans: combed outwards from the pool, pushed by the wind, pushed by the song
-      V rh={x/r,0,z/r};F an=(tex(N1,x*.006f,z*.006f)-.5f)*2.6f*(.35f+.65f*ss(.0f,1.5f,(r-S.Rp)/(S.Ri-S.Rp)));V cb={rh.x*cosf(an)-rh.z*sinf(an),0,rh.x*sinf(an)+rh.z*cosf(an)};V l=cb*S.comb;
+      V rh={x/r,0,z/r};F an=(tex(N1,x*.006f,z*.006f)-.5f)*2.6f*(.35f+.65f*ss(.0f,1.5f,(r-S.Rp)/(S.Ri-S.Rp)));V cb={rh.x*cosf(an)-rh.z*sinf(an),0,rh.x*sinf(an)+rh.z*cosf(an)};F lip=1-ss(.1f,2.6f,r-pe);V l=cb*(S.comb*(1-1.55f*lip))-rh*(.32f*lip);
       F pa=x*wd.x+z*wd.z,pb=x*wd.z-z*wd.x;F g1=tex(N1,pa*.0105f-S.windT*.040f,pb*.0042f),g2=tex(N1,pa*.034f-S.windT*.105f+.3f,pb*.015f),g3=tex(N2,pa*.05f-S.windT*.16f,pb*.03f);F G=ss(.40f,.78f,g1*.62f+g2*.30f+g3*.08f);
       l=l+wd*(S.windAmp*.22f+S.gust*G);F rg=0;if(S.ringAmp>1e-4f){F s=(r-S.Rp)/S.ringC*64;if(s>=0&&s<254){int k=(int)s;F f=s-k;rg=S.ring[k]*(1-f)+S.ring[k+1]*f;rg*=S.ringAmp*(1-ss(200,254,s));l=l+rh*rg;}}
       F fl=sinf(S.t*(2.2f+3.5f*ud)+ue*6.28f)*(.03f+.10f*G+S.shake*.18f);l=l+V{(ud-.5f)*.55f+fl*wd.x,0,(ue-.5f)*.55f+fl*wd.z};
@@ -84,19 +84,19 @@ extern "C" int grass(const State*Sp,const F*N1,const F*N2,const F*LM,int LMN,F*i
       if(k0&&k1){F m=S.aperture>0?S.aperture*fabsf(1/min(z0,z1)-1/S.focus):0;m+=60*S.f/1600;if((x0<-m-pxl&&x1<-m-pxl)||(x0>S.W+m+pxl&&x1>S.W+m+pxl)||(y0<-m-pxl&&y1<-m-pxl)||(y0>S.H+m+pxl&&y1>S.H+m+pxl))continue;}
       F wm=max(.0052f*(.6f+.8f*q.u2),q.S*mixf(.16f,.30f,lay)*(.6f+.8f*q.u2));if(q.kind)wm*=.55f;
       V fc={CO[i*3],CO[i*3+1],CO[i*3+2]};F hu=bits(q.h2,1)-.5f;V vc=fc*V{1+hu*.5f,1+hu*.22f,1-hu*.4f}*(.72f+.6f*bits(q.h2,2))*tint;if(q.kind)vc=mix(vc,V{.30f,.235f,.15f},.55f*(1-lay));
-      V vd=norm(ro+V{0,h*.5f,0}-K.o);F bk=max(0.f,vd.x*sunh.x+vd.z*sunh.z);bk=bk*bk*bk;V lm={0,0,0};F mu=q.x*S.mapScale+.5f,mv=q.z*S.mapScale+.5f;if(mu>.001f&&mu<.998f&&mv>.001f&&mv<.998f){F a=mu*(LMN-1),b=mv*(LMN-1);int ia=a,ib=b;a-=ia;b-=ib;F l=((LM[ib*LMN+ia]*(1-a)+LM[ib*LMN+ia+1]*a)*(1-b)+(LM[(ib+1)*LMN+ia]*(1-a)+LM[(ib+1)*LMN+ia+1]*a)*b)*S.mapGain;lm=V{1.f,.66f,.30f}*l;}
+      V vd=norm(ro+V{0,h*.5f,0}-K.o);F bk=max(0.f,vd.x*sunh.x+vd.z*sunh.z);{F q8=bk*bk;q8*=q8;q8*=q8;q8*=q8;q8*=q8;bk=bk*bk*bk*(1+S.spare[7]*q8);}V lm={0,0,0};F mu=q.x*S.mapScale+.5f,mv=q.z*S.mapScale+.5f;if(mu>.001f&&mu<.998f&&mv>.001f&&mv<.998f){F a=mu*(LMN-1),b=mv*(LMN-1);int ia=a,ib=b;a-=ia;b-=ib;F l=((LM[ib*LMN+ia]*(1-a)+LM[ib*LMN+ia+1]*a)*(1-b)+(LM[(ib+1)*LMN+ia]*(1-a)+LM[(ib+1)*LMN+ia+1]*a)*b)*S.mapGain;lm=V{1.f,.66f,.30f}*l;}
       F br=.56f+1.45f*q.sh;V fog={FC[i*3],FC[i*3+1],FC[i*3+2]};
       int np=pxl<5?2:pxl<14?3:pxl<60?5:pxl<300?8:14;P2 pp[15];int m=0;V pv={0,0,0};
       auto shade=[&](F t)->V{F ao=mixf(mixf(.10f,.45f,lay),1.f,powf(t,1.25f));V c=vc*(amb*(ao*br)+moo*(ao*br*(.55f+.6f*q.u3)))+vc*lm*(.35f+.9f*(1-fabsf(2*t-1.1f))*(1-lay)+.65f*lay)+(vc+V{.02f,.02f,.01f})*bck*(bk*t*t*(.55f+.6f*q.u3));return c*tr+fog;};
-      auto pt=[&](V p,F w,V c,F al)->bool{P2&o=pp[m];if(!K.pr(p,o.x,o.y,o.z))return false;o.w=w*.5f*S.f/o.z;o.b=S.aperture*fabsf(1/o.z-1/S.focus);if(o.b>140)o.b=140;o.c=c;o.a=al*q.fade*ss(.03f,.22f,o.z);m++;return true;};
+      auto pt=[&](V p,F w,V c,F al)->bool{P2&o=pp[m];if(!K.pr(p,o.x,o.y,o.z))return false;o.w=w*.5f*S.f/o.z;o.b=S.aperture*fabsf(1/o.z-1/S.focus);if(o.b>140)o.b=140;o.c=c;o.a=al*q.fade*ss(.05f,.42f,o.z)*(1-S.veil);m++;return true;};
       for(int k=0;k<np;k++){F t=k/(F)(np-1),a=(1-t)*(1-t),b=2*t*(1-t),c=t*t;V p=ro*a+mid*b+tip*c;F w=wm*(q.kind?1.02f-powf(t,3.f):(t<.25f?.75f+t:1.f)*(1-powf(t,2.6f)*.96f));if(!pt(p,w,shade(t),1)){if(m>=2)C.line(pp,m);m=0;continue;}}if(m>=2)C.line(pp,m);
       if(q.kind&&lay<.9f&&pxl>4){ // a plume of fine hairs that holds the light
         V pc=mix(vc,V{.46f,.38f,.29f},.75f);V tn=norm(tip-mid);V sd=norm(cross(tn,V{.3f,.1f,.95f})),sd2=cross(tn,sd);auto hair=[&](F t)->V{V c=pc*(amb*(1.05f*br)+moo*(.9f*br))+pc*lm*.9f+(pc+V{.04f,.035f,.03f})*bck*(bk*1.25f+.05f);return c*tr+fog;};V hc=hair(1);
-        F cb=S.aperture*fabsf(1/max(.02f,k1?z1:.02f)-1/S.focus);if(pxl>=70&&cb>4.5f){m=0;P2 qq[5];int c5=0;for(int k=0;k<5;k++){F t=.68f+.40f*k/4.f,a=(1-t)*(1-t),b=2*t*(1-t),c=t*t;V p=ro*a+mid*b+tip*c;F w=k==0?.006f:k==1?.030f:k==2?.046f:k==3?.034f:.004f;m=0;if(!pt(p,w,hc,.34f))break;pp[0].b=max(pp[0].b,pp[0].w*2.6f);pp[0].a*=ss(.10f,.55f,pp[0].z);qq[c5++]=pp[0];}if(c5>=2)C.big(qq,c5);}
-        else if(pxl<70){F t0=.70f;m=0;for(int k=0;k<4;k++){F t=t0+(1.06f-t0)*k/3.f,a=(1-t)*(1-t),b=2*t*(1-t),c=t*t;V p=ro*a+mid*b+tip*c;F w=max(.013f,wm*1.6f)*(k==0?.25f:k==1?1.f:k==2?.75f:.03f);if(!pt(p,w,hc,.55f*(1-lay))){m=0;continue;}if(m>=2)C.seg(pp[m-2],pp[m-1]);}}
-        else{int nh=pxl<200?26:pxl<600?52:110;for(int k=0;k<nh;k++){uint64_t hh=hsh(k,(int)(q.h2&0xffffff),5);F v=(k+bits(hh,0))/nh,t=.73f+.27f*v,a=(1-t)*(1-t),b=2*t*(1-t),c=t*t;V p=ro*a+mid*b+tip*c;F ang=bits(hh,1)*6.283f,sp=.22f+.40f*bits(hh,3)*(1-.5f*v),len=(.055f+.075f*sqrtf(sat(1.15f-v)))*(.65f+.7f*bits(hh,2));
-          V rd=sd*cosf(ang)+sd2*sinf(ang);V dr=norm(tn+rd*sp);V e1=p+dr*(len*.4f),e2=e1+norm(dr+q.lean*(.25f+.35f*q.th)+rd*.05f)*(len*.35f),e3=e2+norm(dr+q.lean*(.45f+.55f*q.th)+V{0,-.22f,0})*(len*.35f);m=0;F w=.00085f*(.7f+.6f*bits(hh,4)),bb=.72f+.56f*bits(hh,5);V h2=hc*bb;
-          if(pt(p,w*1.3f,h2,.5f)&&pt(e1,w,h2,.55f)&&pt(e2,w*.7f,h2,.45f)&&pt(e3,w*.25f,h2,.25f)){if(pp[1].b>7){if(k%3==0)for(int j=0;j<3;j++)C.seg(pp[j],pp[j+1]);}else for(int j=0;j<3;j++)C.seg(pp[j],pp[j+1]);}}}}
+        F cb=S.aperture*fabsf(1/max(.02f,k1?z1:.02f)-1/S.focus);F ws=ss(2.6f,7.f,cb),wh=ss(52.f,95.f,pxl);if(wh>0&&ws>0){m=0;P2 qq[5];int c5=0;for(int k=0;k<5;k++){F t=.68f+.40f*k/4.f,a=(1-t)*(1-t),b=2*t*(1-t),c=t*t;V p=ro*a+mid*b+tip*c;F w=k==0?.006f:k==1?.030f:k==2?.046f:k==3?.034f:.004f;m=0;if(!pt(p,w,hc,.34f*ws*wh))break;pp[0].b=max(pp[0].b,pp[0].w*2.6f);pp[0].a*=ss(.15f,.95f,pp[0].z);qq[c5++]=pp[0];}if(c5>=2)C.big(qq,c5);}
+        if(wh<1){F t0=.70f;m=0;for(int k=0;k<4;k++){F t=t0+(1.06f-t0)*k/3.f,a=(1-t)*(1-t),b=2*t*(1-t),c=t*t;V p=ro*a+mid*b+tip*c;F w=max(.013f,wm*1.6f)*(k==0?.25f:k==1?1.f:k==2?.75f:.03f);if(!pt(p,w,hc,.55f*(1-lay)*(1-wh))){m=0;continue;}if(m>=2)C.seg(pp[m-2],pp[m-1]);}}
+        if(wh>0&&ws<1){F hz=26+84*ss(150.f,700.f,pxl);int nh=(int)ceilf(hz);for(int k=0;k<nh;k++){uint64_t hh=hsh(k,(int)(q.h2&0xffffff),5);F hf=wh*(1-ws)*sat(hz-k),v=k*.6180340f+bits(hh,0)*.02f;v-=floorf(v);F t=.73f+.27f*v,a=(1-t)*(1-t),b=2*t*(1-t),c=t*t;V p=ro*a+mid*b+tip*c;F ang=bits(hh,1)*6.283f,sp=.22f+.40f*bits(hh,3)*(1-.5f*v),len=(.055f+.075f*sqrtf(sat(1.15f-v)))*(.65f+.7f*bits(hh,2));
+          V rd=sd*cosf(ang)+sd2*sinf(ang);V dr=norm(tn+rd*sp);V e1=p+dr*(len*.4f),e2=e1+norm(dr+q.lean*(.16f+.22f*q.th)+rd*.03f)*(len*.35f),e3=e2+norm(dr+q.lean*(.28f+.36f*q.th)+V{0,-.12f,0})*(len*.35f);m=0;F w=.00085f*(.7f+.6f*bits(hh,4)),bb=.72f+.56f*bits(hh,5);V h2=hc*bb;
+          if(pt(p,w*1.3f,h2,.5f*hf)&&pt(e1,w,h2,.55f*hf)&&pt(e2,w*.7f,h2,.45f*hf)&&pt(e3,w*.25f,h2,.25f*hf))for(int j=0;j<3;j++)C.seg(pp[j],pp[j+1]);}}}
     }}
   while(li<nl)light(lo[li++]);return total;}
 

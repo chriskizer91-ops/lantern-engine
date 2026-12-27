@@ -41,7 +41,7 @@ static float star(V d,uniform float N,uniform float px,uniform float t,uniform i
   float s=px*(.60f+.55f*q4*q4);return b*exp(-r2/(s*s));}
 
 // colour of the sky in a direction
-static V sky(uniform const State &S,const uniform float N1[],const uniform float N2[],V d,uniform float px,bool hard){
+static V sky(uniform const State &S,const uniform float N1[],const uniform float N2[],V d,uniform float px,float sg){
   V sd=U(S.sun);float el=d.y;
   float hl=rsqrt(d.x*d.x+d.z*d.z+1e-9f);uniform float sl=rsqrt(S.sun[0]*S.sun[0]+S.sun[2]*S.sun[2]+1e-9f);
   float az=(d.x*S.sun[0]+d.z*S.sun[2])*hl*sl;float w=ss(-.35f,1.05f,az);
@@ -52,7 +52,7 @@ static V sky(uniform const State &S,const uniform float N1[],const uniform float
   c=c+U(S.sunCol)*(S.sunGlow*(gg*.55f+.6f*pow(g,60)));
   if(S.stars>.001f||S.milky>.001f){
     float ext=ss(-.01f,.22f,el);
-    float st=0;if(S.stars>.001f)st=star(d,130,px,S.t,11,.66f)*.30f+star(d,48,px*1.1f,S.t,23,.74f)*.95f+star(d,16,px*1.45f,S.t,37,.84f)*2.2f;
+    float st=0;if(S.stars*sg>.001f)st=sg*(star(d,130,px,S.t,11,.66f)*.30f+star(d,48,px*1.1f,S.t,23,.74f)*.95f+star(d,16,px*1.45f,S.t,37,.84f)*2.2f);
     float tint=hsh((int)(d.x*60+99),(int)(d.y*60+99),(int)(d.z*60+99));V sc=mk(1.05f-.35f*tint,.98f,.78f+.4f*tint);
     c=c+sc*(st*S.stars*ext);
     if(S.milky>.001f){V n=U(S.milkyN),a=U(S.milkyA);float la=dot(d,n);float lo=dot(d,a);V b=mk(n.y*a.z-n.z*a.y,n.z*a.x-n.x*a.z,n.x*a.y-n.y*a.x);float lo2=dot(d,b);float ph=atan2(lo,lo2);
@@ -63,7 +63,7 @@ static V sky(uniform const State &S,const uniform float N1[],const uniform float
       V mc=mix(mk(.62f,.74f,1.05f),mk(1.12f,.86f,.72f),sat(core*cl*1.3f));c=c+mc*(m*S.milky*ext);}
   }
   if(S.moonGain>.001f){V m=U(S.moon);float cm=dot(d,m);float a2=max(0.f,2*(1-cm));uniform float R=.0085f;float disc=1-ss(R-px*.9f,R+px*.9f,sqrt(a2));
-    float tx=.82f+.3f*tex(N1,d.x*7,d.z*7);c=c+mk(1,.97f,.9f)*(S.moonGain*(disc*3.2f*tx+.10f*exp(-a2*900)+.030f*exp(-sqrt(a2)*14)));}
+    float tx=.82f+.3f*tex(N1,d.x*7,d.z*7);c=c+mk(1,.97f,.9f)*(S.moonGain*(disc*5.5f*tx+.22f*exp(-a2*1500)+.030f*exp(-sqrt(a2)*14)));}
   if(S.cloud>.001f&&el>.004f){
     float k=1/(el+.055f);float x=d.x*k,z=d.z*k;uniform float t=S.cloudT;float fade=ss(.004f,.10f,el);
     // thin streaks high up, combed by the wind, and a few softer banks lower down
@@ -74,7 +74,7 @@ static V sky(uniform const State &S,const uniform float N1[],const uniform float
     V cc=mix(U(S.cloudDark),U(S.cloudLit),sat(li*(.35f+.75f*w)));
     c=mix(c,mix(c,cc,.86f),a*fade*.92f);
   }
-  if(S.sunDisc>.0001f){float a2=max(0.f,2*(1-cs));uniform float R=.0105f;float disc=1-ss(R-px*1.2f,R+px*1.2f,sqrt(a2));float low=ss(-.0012f,.0012f,el);c=c+U(S.sunCol)*(S.sunDisc*low*(disc*26+1.3f*exp(-a2*420)+.35f*exp(-sqrt(a2)*9)));}
+  if(S.sunDisc>.0001f){float a2=max(0.f,2*(1-cs));uniform float R=.0185f;float disc=1-ss(R-px*1.5f,R+px*1.5f,sqrt(a2));float low=ss(-.0012f,.0012f,el);c=c+U(S.sunCol)*(S.sunDisc*low*(disc*22+1.5f*exp(-a2*260)+.50f*exp(-sqrt(a2)*7)));}
   return c;}
 
 static float bank(uniform const State &S,const uniform float N1[],const uniform float N2[],float x,float y,float z){float r=sqrt(x*x+z*z);float n=tex(N1,x*.0016f+S.fogT*.0011f,z*.0016f-S.fogT*.0007f)*.55f+tex(N1,x*.0061f-S.fogT*.0016f,z*.0061f+.3f)*.3f+tex(N2,x*.013f+S.fogT*.0021f,z*.013f)*.15f;
@@ -91,7 +91,7 @@ static float mist(uniform const State &S,const uniform float N1[],const uniform 
     if(steep>0)for(uniform int i=0;i<6;i++){float yy=((i+.5f)/6.f)*bh*1.5f;float k=(yy-o.y)/d.y,dn=bh*1.5f/6.f/abs(d.y);if(k>0&&k<s)ta+=dn*bank(S,N1,N2,o.x+d.x*k,yy,o.z+d.z*k);}
     if(steep<1){float r0=sqrt(o.x*o.x+o.z*o.z);float k0=max(0.f,S.bankR*.70f-r0);uniform float hi=bh*1.8f;if(d.y<-.0005f&&o.y>hi)k0=max(k0,(o.y-hi)/-d.y);float k1=s;if(d.y>.0005f)k1=o.y<hi?min(k1,(hi-o.y)/d.y):0;k1=min(k1,k0+420);
       if(k1>k0){float dn=(k1-k0)/14.f;for(uniform int i=0;i<14;i++){float k=k0+dn*(i+.5f);tb+=dn*bank(S,N1,N2,o.x+d.x*k,max(0.f,o.y+d.y*k),o.z+d.z*k);}}}
-    tau+=ta*steep+tb*(1-steep)*ss(-.0f,.03f,abs(d.y)+.012f)*.5f;}
+    tau+=ta*steep+tb*(1-steep)*.5f;}
   return tau;}
 
 static V fogcol(uniform const State &S,V d){float cs=max(0.f,dot(norm(mk(d.x,0,d.z)),norm(mk(S.sun[0],0,S.sun[2]))));return U(S.fogCol)+U(S.fogSun)*(pow(cs,6)*.8f+.2f*cs);}
@@ -121,11 +121,11 @@ export void paint(uniform const State &S,const uniform float N1[],const uniform 
   uniform int W=(int)S.W;uniform float px=1/S.f;V o=U(S.o),R=U(S.r),Up=U(S.u),D=U(S.d);
   foreach(y=y0...y1,x=0...W){
     float a=(x+.5f-S.cx)/S.f,b=(S.cy-y-.5f)/S.f;V d=norm(D+R*a+Up*b);V c;
-    if(S.mirror>.5f){V e=d;e.y=abs(e.y);c=sky(S,N1,N2,e,px,true);c=mix(c,U(S.veilCol),S.veil);}
+    if(S.mirror>.5f){V e=d;e.y=abs(e.y);c=sky(S,N1,N2,e,px,1.f);c=mix(c,U(S.veilCol),S.veil);}
     else{
     float s=1e5f;bool ground=d.y<-1e-5f;if(ground)s=min(-o.y/d.y,1e5f);
     float hx=o.x+d.x*s,hz=o.z+d.z*s;float r=sqrt(hx*hx+hz*hz);
-    if(!ground)c=sky(S,N1,N2,d,px,true);
+    if(!ground)c=sky(S,N1,N2,d,px,1.f);
     else{
       float ea=atan2(hz,hx);float edge=S.Rp*(.010f*sin(ea*3+1)+.008f*sin(ea*5+2.3f)+.006f*sin(ea*9+.7f)+.004f*sin(ea*17+3.f));float e=S.Rp+edge-r;float aa=max(.02f,s*px*max(1.f,.5f/max(-d.y,.02f)));float water=ss(-aa*.7f,aa*.7f,e);
       V gc=field(S,N1,N2,hx,hz);V L=U(S.gAmb)*.55f+U(S.gMoon)*.6f;
@@ -135,18 +135,18 @@ export void paint(uniform const State &S,const uniform float N1[],const uniform 
         lm=mk(1.0f,.62f,.24f)*(((l00*(1-fu)+l10*fu)*(1-fv)+(l01*(1-fu)+l11*fu)*fv)*S.mapGain);}
       c=gc*(L+lm)*U(S.gTint)*mixf(.42f,.9f,ss(60,700,s));
       if(water>.001f){ // the pool
-        float th=atan2(hz,hx);V n=mk(0,1,0);float rr=r+.3f*tex(N1,hx*.05f,hz*.05f);float wv=sin(rr*S.ripF-S.ripT)*S.rip/(1+rr*.22f);float w2=(tex(N1,hx*.021f+S.t*.004f,hz*.021f)-.5f)*.03f+(tex(N1,hx*.09f,hz*.09f+S.t*.006f)-.5f)*.012f;float lod=1/(1+s*px*S.ripF*2.5f);
+        float th=atan2(hz,hx);V n=mk(0,1,0);float rr=r+.3f*tex(N1,hx*.05f,hz*.05f);float wv=sin(rr*S.ripF-S.ripT)*S.rip/(1+rr*.22f)*(1-ss(S.spare[8]-3.f,S.spare[8],rr));float w2=(tex(N1,hx*.021f+S.t*.004f,hz*.021f)-.5f)*.03f+(tex(N1,hx*.09f,hz*.09f+S.t*.006f)-.5f)*.012f;float lod=1/(1+s*px*S.ripF*2.5f);
         w2*=S.spare[6];n=norm(mk(hx/max(r,.01f)*wv*lod+w2*.25f,1,hz/max(r,.01f)*wv*lod+w2*.25f));float dn=dot(d,n);V rf=norm(d+n*(-2*dn));rf.y=abs(rf.y);
-        float fr=mixf(S.spare[5],1.f,pow(1-sat(-dn),4));V rc=sky(S,N1,N2,rf,px,true)*fr;
+        float fr=mixf(S.spare[5],1.f,pow(1-sat(-dn),4));float sg=(1-.93f*ss(.003f,.035f,S.rip))*(1-ss(.3f,.7f,S.spare[6]));V rc=sky(S,N1,N2,rf,px,sg)*fr;
         // the far bank stands in the water
-        V bed=mk(.004f,.008f,.010f);float t2=1e9f;V wc=rc+bed*.4f+lm*.012f;
+        V bed=mk(.004f,.008f,.010f);float t2=1e9f;V wc=rc+(bed*.4f+lm*.012f)*(1-S.spare[5]);
         c=mix(c,wc,water);}
     }
     V fc=fogcol(S,d);
     float tau=mist(S,N1,N2,o,d,ground?s:min(4000.f,1e5f));float tr=exp(-tau);
-    if(S.bankD>1e-6f){float q=1-exp(-tau);V bc=U(S.bankCol)*(.74f+.52f*tex(N1,hx*.0061f-S.fogT*.0016f,hz*.0061f+.3f));fc=mix(fc,bc,ground?ss(S.bankR*.6f,S.bankR+S.bankW*.4f,r):0.f);if(ground){V hz0=mix(pal(S.palA,.004f),pal(S.palB,.004f),.5f)*1.25f;fc=mix(fc,hz0,1-exp(-max(0.f,s-150)*(1.f/700)));}}
+    if(S.bankD>1e-6f){float q=1-exp(-tau);V bc=U(S.bankCol)*(.74f+.52f*tex(N1,hx*.0061f-S.fogT*.0016f,hz*.0061f+.3f));fc=mix(fc,bc,ground?ss(S.bankR*.6f,S.bankR+S.bankW*.4f,r):0.f);if(ground){V hz0=mix(pal(S.palA,.004f),pal(S.palB,.004f),.5f)*1.25f;hz0=mix(fogcol(S,d),hz0,ss(10,55,S.o[1]));fc=mix(fc,hz0,1-exp(-max(0.f,s-130)*(1.f/260)));}}
     c=c*tr+fc*(1-tr);
-    if(S.veil>.0001f){c=mix(c,U(S.veilCol)*(1+.10f*(tex(N1,a*.25f+S.fogT*.002f,b*.4f)-.5f)*2),S.veil);}
+    if(S.veil>.0001f){c=mix(c,U(S.veilCol)*(.92f+.34f*(tex(N1,a*.16f+S.fogT*.0030f,b*.30f+.1f)-.5f)+.24f*(tex(N1,a*.42f-S.fogT*.0052f,b*.8f+S.fogT*.0010f)-.5f)+.10f*b),S.veil);}
     }
     #pragma ignore warning(perf)
     img[(y*W+x)*3]=c.x;
