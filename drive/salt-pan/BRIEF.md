@@ -85,7 +85,7 @@ The sun's height in the pictures, in degrees. Set the clock to it before you com
 | `day-2-palm-road` | `#4e5f7b` | `#72849b` | `#9ea9af` | `#6e909e` |  |
 | `day-3-blue-water-close` | `#2b547e` | `#4e729b` | `#8194b2` | `#35aed0` |  |
 | `day-4-noon-from-above` | (water everywhere) |  |  | `#3db6c7` |  |
-| `day-5-lagoon` | `#45638a` | `#497099` | `#738eac` | `#4cbbdd` |  |
+| `day-5-lagoon` | `#46648b` | `#4a719a` | `#748fad` | `#4cbbdd` |  |
 | `day-6-trucks-from-the-air` | (water everywhere) |  |  | `#35b4ca` |  |
 | `evening-0-golden-hour` | `#7c5e6f` | `#9e7681` | `#8b5e61` | `#402c33` |  |
 | `evening-1-side-light` | `#554245` | `#5a4c52` | `#826362` | `#694e4b` |  |

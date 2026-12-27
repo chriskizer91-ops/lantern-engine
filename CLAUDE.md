@@ -157,6 +157,12 @@ Learned the hard way:
 - Trucks that write: every stroke must end where the truck can leave without crossing the next letter. A ring of light born inside a word reads as an O; let it start outside.
 - `hour()` and `K.keys` stand still for a moment at every key: put a key where a colour changes too fast.
 - First review of SALT PAN (30 seconds): 58 findings, 50 real. A stranger could not tell it was about a game: say it in words.
+- Second review: 21 more, 20 real, a third of them brought in by the repairs. After it a last look, old pictures against new: one jump cut.
+- Tall sheets of water in slow motion look like torn plastic film. `flood:{spray:1, sheet:.2, ropes:0, fine:2}`: a cloud of beads instead.
+- The same truck in the same place on both sides of a cut twists, and two paints there look like one truck that changes colour. Let the near truck change (red, then white), and carry one of them over the next cut.
+- `K.ripple` is wavy on purpose. For a clean neon ring take `K.mark`.
+- `K.lampK` dims the tail lights too: raise `face` with it.
+- Before a full render `cp` nothing and delete nothing: move the old pictures of a shot into a folder beside `pictures/`; one can compare, and go back.
 - Stopping `set.js` takes `kill`, then `kill -9`: the browser closes at the first, but the port stays taken until the second.
 
 ## Tests
