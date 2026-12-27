@@ -20,6 +20,7 @@
      dirt        0..1      how much mud is in the thrown water, when it should be another number than the ground's own mud (left out: the same)
      glass       0..1      how clear the sheets are: 0 white with air, as rushing water is, 1 glass with holes growing in it. Left out: glass below a quarter of the speed, white at full speed
      ropes       0..1.6    how many strings of water, when it should be another number than fine (in slow motion many of them look like scratches)
+     sheet 1     0..1      the sheets alone, without the drops: .2 where a tall curtain in slow motion would look like plastic film
      fine  1     .3..2     how many drops are drawn against the everyday number: 1.6 for a hero in slow motion, .5 to save time
    K.floodHit(x,z,strength,at,[vx,vz])    (salt.js) a crown where something fell: 1 a wheel from 3 m; the water goes on with a bit of vx,vz (m/s).
                              .004 to .02 one drop of water, to be seen from a hand away: a cup 2 to 4 cm high, a column that rises out of it and lets a bead go, over in half a second
@@ -448,7 +449,7 @@ const shine=U=>{const l=K.L||{};if(l.glow)return l.glow;const q=(lum(U.uSkyHor)+
 /* one wheel of one truck */
 const wheel=(P,q,wi)=>{const wh=WHEELS[wi],side=wh[1]<0?-1:1,front=wi<2;G.uni(P,'uHt',[q.k0,DS,NH,q.fi]);G.uni(P,'uWh',[wh[0]+(front?.10:-.16),wh[1]+side*.13,side,q.fi*4+wi]);};
 const lampsOf=(P,q)=>{const l=q.lp||q;G.uni(P,'uNL',l.n);G.uni(P,'uLp',l.o);};
-const sheets=(P,p,U,VP,inM,rough)=>{common(P,p,U,VP,inM);rough||inM||hazed(P);G.uni(P,'uFade',Math.min(1.6,p.spray));for(const q of X.now||X.list){if(q.far>420)continue;lampsOf(P,q);const near=!rough&&!inM&&q.ppm>42,g=rough?X.gt:near?X.g0:X.g1,gr=rough?[40,7]:near?[120,33]:[64,9],life=.80,hc=life/(gr[0]-3);gl.bindVertexArray(g.vao);G.uni(P,'uGr',gr);
+const sheets=(P,p,U,VP,inM,rough)=>{common(P,p,U,VP,inM);rough||inM||hazed(P);G.uni(P,'uFade',Math.min(1.6,p.spray)*(p.sheet??1));for(const q of X.now||X.list){if(q.far>420)continue;lampsOf(P,q);const near=!rough&&!inM&&q.ppm>42,g=rough?X.gt:near?X.g0:X.g1,gr=rough?[40,7]:near?[120,33]:[64,9],life=.80,hc=life/(gr[0]-3);gl.bindVertexArray(g.vao);G.uni(P,'uGr',gr);
     for(let i=0;i<4;i++){wheel(P,q,i);const L=i<2?[[0,0],[1,1]]:[[0,2],[2,.35]];for(const [ly,sd] of L){if((rough||inM)&&(ly===1||sd))continue;/* (ripples hide the second skin in the mirror) */G.uni(P,'uLy',[ly,hc,1/life,sd]);gl.drawElements(gl.TRIANGLES,g.n,gl.UNSIGNED_INT,0);}}}
   if(X.crowns.length&&!(X.now&&X.now.length)){const g=X.gc;gl.bindVertexArray(g.vao);G.uni(P,'uGr',[150,15]);G.uni(P,'uNL',X.all.n);G.uni(P,'uLp',X.all.o);for(const c of X.crowns){if(c.t>.36+.17*Math.sqrt(c.q))continue;G.uni(P,'uHit',[c.h.x-RO[0],c.h.z-RO[2],c.q,c.t]);G.uni(P,'uHiv',[c.hv[0],c.hv[1],c.h.seed,0]);for(const L of [0,1]){G.uni(P,'uLy',[3,0,1,L]);gl.drawElements(gl.TRIANGLES,g.n,gl.UNSIGNED_INT,0);}}}
   gl.bindVertexArray(null);};
