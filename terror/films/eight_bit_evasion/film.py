@@ -1,9 +1,9 @@
 """8-bit Evasion.   python3 film.py list · still name name:second,second … · go [names] · strip name [how many] · join out.mp4 · check
-   the shots are in act1.py … act10.py. pictures are drawn first (go), then the editing table puts in the punches (join)."""
+   the shots are in hide1.py … hide9.py ("You Can't See Me"). FILM=act: act1.py … act10.py, the first draft ("A Place to Sit"). pictures are drawn first (go), then the editing table puts in the punches (join)."""
 import subprocess,importlib,fcntl,glob,gc,ctypes
 LIBC=ctypes.CDLL('libc.so.6')
 from kit8 import *
-ACTS=[f'act{k}' for k in range(1,12) if os.path.exists(f'{HERE}/act{k}.py')]
+PART=os.environ.get('FILM','hide');ACTS=[f'{PART}{k}' for k in range(1,12) if os.path.exists(f'{HERE}/{PART}{k}.py')]
 def shots(names=()):
     o=[]
     for m in ACTS:
