@@ -101,6 +101,15 @@ VP.step=function(dt,inp){const F=this.film;if(!F)return this.step0(dt,inp);
 /* the wheels turn with the ground, and the driven ones as much faster as spin(s) says (metres a second) */
 VP._spin=function(F,c,s,dt,air){const x=F.f('spin',s),b=F.f('slip',s)||0,v=c.v*Math.cos(b)*(F.back?-1:1);for(const h of this.wheels){const W=(v+(h.front?x*.55:x))/h.R,n=h.w+cl(W-h.w,-dt*400,dt*400);h.ang+=(n-h.w)*dt;h.w=n;}};
 VP._steer=function(dt,q,vb,wb){return this.film?(this._fs||0):O._steer.call(this,dt,q,vb,wb);};
+/* every scene begins with a clean memory. The game remembers how deep each tyre sank, how far it has turned, the ripples on the water and the
+   spray that hangs in the air; without this the same scene drives a centimetre differently every time, and the pieces of a long scene don't meet */
+const NEW={},prim=v=>v===null||typeof v!=='object'&&typeof v!=='function',copy=(a,b,keep)=>{for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(prim(a[k])&&prim(b[k])&&!Object.is(a[k],b[k])&&!(keep&&keep.test(k)))a[k]=b[k];};
+K.fresh=cars=>{
+  for(const t of cars){const id=t.build.id;if(!NEW[id]){const i=BUILDS.findIndex(b=>b.id===id),c=BUILDS[i].car;NEW[id]=makeCar(i,RANCH.world,simOpts(),plusK(c),plusG(c));}
+    const o=NEW[id];t.wheels.forEach((w,i)=>copy(w,o.wheels[i],/^__/));copy(t.pt,o.pt);copy(t.TY,o.TY);for(const k of ['speed','vf','beta','thrIn','brkIn','hcPl','mlStall','assistTorque'])t[k]=o[k];t.mlRingT=0;}
+  MLS.clock=100;if(MLS.fill)MLS.fill.clear();MLWK.t=MLWK.dripT=-9;MLWK.n=MLWK.dripK=0;MLWK.lv=-99;for(const q of MLWK.R)Object.assign(q,{x:0,z:0,k:0,on:false,seen:-9,qt:-9,filmTime:undefined,filmBeat:0,spT:undefined});
+  Object.assign(MLRP,{lvl:'',on:false,flip:0,film:undefined,pk:0,lastClock:undefined,lv:-99});MLRP.ph.fill(0);Object.assign(HCS,{k:0,tk:0,nd:0,area:0});HCS.was.fill(1);
+  if(typeof HCplume!=='undefined'){Object.assign(HCplume,{age:0,acc:0,peak:0,active:false,dirty:true});for(const k of ['f','tmp','wet','rgba'])if(HCplume[k])HCplume[k].fill(0);}};
 /* put a truck down at the start of its path, on its springs, already rolling */
 const start=(t,F,s)=>{t.film=null;F.s=s;F.fl=null;const c=F.at(s),y=K.gy(c.x,c.z);t.p.set([c.x,y+t.c.hcg+.02,c.z]);t.q.set(qE(c.yaw,0,0));qToM(t.M,t.q);
   /* lay it on the slope */
@@ -173,7 +182,8 @@ K.begin=(S,T0)=>{K.shot=S;if(typeof mlUploadCap!=='undefined')mlUploadCap=K.dry?
   const c=K.F[0].at(s0);placeCar(c.x,c.z,c.yaw);WORLD.rush=1e9;MLR.off=true;mlRake();MLS.wc=[NaN,NaN];/* all the fine ground anew: after a rake the game itself only brings back the squares that had tracks */FX.length=0;HCS.n=0;HCS.air=0;HCS.vy=0;HCS.lastC=null;MLWK.fx.length=0;GAME.voice.flame=0;HCdive.drops=0;
   K.clear=S.clear||null;K.road=road(S,list);for(const q of RCLIFE.plots.values())rcSolidDrop(q);RCLIFE.plots.clear();if(K.clear||K.wasClear)MLVERGE.plots.clear();K.wasClear=!!K.clear;
   const E=K.F[0].at(clock(S,T0));if(!K.dry)K.settle([E.x,K.gy(E.x,E.z)+3,E.z]);
-  cars.forEach((t,i)=>{K.dirt(t,...(list[i].dirt||S.dirt||[]));start(t,K.F[i],s0);});GAME.acc=0;K.s=s0;K.cs={};K.T=T0-warm/30;S.init&&S.init(K);
+  K.fresh(cars);
+  cars.forEach((t,i)=>{K.dirt(t,...(list[i].dirt||S.dirt||[]));start(t,K.F[i],s0);if(S.turn&&!i)t.wheels.forEach((w,j)=>{w.ang=S.turn[j]||0;});});GAME.acc=0;K.s=s0;K.cs={};K.T=T0-warm/30;S.init&&S.init(K);
   /* drive in: dust in the air, springs settled, nothing drawn */
   const n=Math.max(1,Math.round(pre*60));for(let i=0;i<n;i++){const h=pre/n;APP.t+=h;step(h);K.s+=h;S.each&&S.each(K,K.s,0);if(S.cam&&i>n-90)S.cam(K,K.T,K.s,h);}
   viewCut();CAM.cut=true;R.hasPrev=false;R.resetTAA=true;TLIST.forEach(L=>L.k.fill(NaN));for(const t of cars)t.drawPrev=null;
