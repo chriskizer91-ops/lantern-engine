@@ -182,7 +182,7 @@ K.begin=(S,T0)=>{K.shot=S;if(typeof mlUploadCap!=='undefined')mlUploadCap=K.dry?
   const c=K.F[0].at(s0);placeCar(c.x,c.z,c.yaw);WORLD.rush=1e9;MLR.off=true;mlRake();MLS.wc=[NaN,NaN];/* all the fine ground anew: after a rake the game itself only brings back the squares that had tracks */FX.length=0;HCS.n=0;HCS.air=0;HCS.vy=0;HCS.lastC=null;MLWK.fx.length=0;GAME.voice.flame=0;HCdive.drops=0;
   K.clear=S.clear||null;K.road=road(S,list);for(const q of RCLIFE.plots.values())rcSolidDrop(q);RCLIFE.plots.clear();if(K.clear||K.wasClear)MLVERGE.plots.clear();K.wasClear=!!K.clear;
   const E=K.F[0].at(clock(S,T0));if(!K.dry)K.settle([E.x,K.gy(E.x,E.z)+3,E.z]);
-  K.fresh(cars);
+  window.mlFirm=S.firm||0;K.fresh(cars);
   cars.forEach((t,i)=>{K.dirt(t,...(list[i].dirt||S.dirt||[]));start(t,K.F[i],s0);if(S.turn&&!i)t.wheels.forEach((w,j)=>{w.ang=S.turn[j]||0;});});GAME.acc=0;K.s=s0;K.cs={};K.T=T0-warm/30;S.init&&S.init(K);
   /* drive in: dust in the air, springs settled, nothing drawn */
   const n=Math.max(1,Math.round(pre*60));for(let i=0;i<n;i++){const h=pre/n;APP.t+=h;step(h);K.s+=h;S.each&&S.each(K,K.s,0);if(S.cam&&i>n-90)S.cam(K,K.T,K.s,h);}

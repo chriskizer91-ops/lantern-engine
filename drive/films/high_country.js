@@ -134,7 +134,7 @@ portrait('copper',t(45),t(47),-187,557,1.04,{look:look('hc_copper',-1.15,.085,{s
 shot('bite',t(47),t(49),(()=>{
   /* up the long back of the last white dune in the valley, towards the summit; the ground keeps tracks only up to here. d = metres along, l = metres to the right */
   const hx=.2675,hz=.9636,P=(d,l)=>[784+hx*d-hz*l,776+hz*d+hx*l],G=d=>.8587+.1538*d+.00013*d*d-.0003026*d*d*d,at=s=>2.5+2.6*s,clear=[];for(let d=-10;d<=16;d+=2)for(let l=-7;l<=5;l+=2)clear.push([...P(d,l),1.6]);
-  return {look:look('hc_rose',.38,.20,{lamps:false,fogDen:.0006,fogFall:.010,cloud:.34,sunCol:[8.8,4.5,2.5],ambUp:[.35,.33,.42],LOOK:{hl:.10,dust:0}}),dirt:MUD[5],warp:.5,pre:3,clear,trucks:()=>[{path:s=>P(at(s),0),spin:1}],
+  return {look:look('hc_rose',.38,.20,{lamps:false,fogDen:.0006,fogFall:.010,cloud:.34,sunCol:[8.8,4.5,2.5],ambUp:[.35,.33,.42],LOOK:{hl:.10,dust:0}}),dirt:MUD[5],warp:.5,pre:3,firm:.12,clear,trucks:()=>[{path:s=>P(at(s),0),spin:1}],
   /* no moss on this dune: the ground's own map of what grows, wiped clean for 46 m */
   init:K=>{const M=MLS.NM,n=18,a=617,b=614,D=new Uint16Array(n*n*4),u=gl.getParameter(gl.ACTIVE_TEXTURE);for(let i=0;i<n*n;i++){const k=(b+Math.floor(i/n))*M+a+i%n;D[i*4]=mlHalf(MLS.cB[k]);D[i*4+1]=mlHalf(MLS.cW[k]);D[i*4+2]=mlHalf(MLS.cMo[k]/255);}
     gl.activeTexture(gl.TEXTURE0+ML_U0+2);gl.bindTexture(gl.TEXTURE_2D,MLS.s0);gl.texSubImage2D(gl.TEXTURE_2D,0,a,b,n,n,gl.RGBA,gl.HALF_FLOAT,D);gl.activeTexture(u);},

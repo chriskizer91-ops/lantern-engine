@@ -148,5 +148,15 @@
   "name": "clear glass: with the slow camera a window is there as a whole or not at all in each moment (no grain of dots)",
   "old": "if(ign(gl_FragCoord.xy,uFrame)>op*(1.-uSeeX))discard;em=0.;}",
   "new": "if((uFrame>65535?fract(.5+.618034*float(uFrame&63)):ign(gl_FragCoord.xy,uFrame))>op*(1.-uSeeX))discard;em=0.;}"
+ },
+ {
+  "name": "firm sand: a scene may say how deep a tyre can cut (firm:.12). On a slope the game's soft sand gives way in front of the wheel instead of lifting it, and the truck sinks to its belly",
+  "old": "if(nh>ty){const cut=nh-ty;sunk+=cut;T.cp[k]=Math.min(255,T.cp[k]+cut/D*100);nh=ty;}",
+  "new": "const fl=window.mlFirm,tf=fl?Math.max(ty,cur-T.r[k]-fl):ty;if(nh>tf){const cut=nh-tf;sunk+=cut;T.cp[k]=Math.min(255,T.cp[k]+cut/D*100);nh=tf;}"
+ },
+ {
+  "name": "firm sand 2: and how deep it can press and dig",
+  "old": "mx=broken?ML_SOUP.max:S.max;",
+  "new": "mx=window.mlFirm||(broken?ML_SOUP.max:S.max);"
  }
 ]
