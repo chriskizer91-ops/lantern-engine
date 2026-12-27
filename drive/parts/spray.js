@@ -374,7 +374,7 @@ W.ext=W.ext||[];W.extM=W.extM||[];
 const EXW=256,EXH=200;
 const ready=()=>{const key=FILM+HOLE+NOI.length+'/'+RMAX+'/'+QMAX+'/5';if(X.key===key)return;for(const k of ['film','hole','noi','his','ext'])if(X[k])G.del(X[k]);
   X.film=bake('film',1024,FILM);X.hole=bake('holes',1024,HOLE);X.noi=bake('noise',512,NOI);X.his=G.texture(NH,12,'rgba32f',{filter:'nearest'});X.H=new Float32Array(NH*12*4);X.ext=G.texture(EXW,EXH,'rgba32f',{filter:'nearest'});X.E=new Float32Array(EXW*EXH*4);
-  X.quad=idxVao(QMAX,quads);X.rope=idxVao(RMAX,strips);X.g0=idxVao(0,grid(120,13));X.g1=idxVao(0,grid(64,9));X.gt=idxVao(0,grid(40,7));X.gc=idxVao(0,grid(150,15));X.go=idxVao(0,grid(49,41));X.mist=inst(4200);X.lump=lumps();X.vao=gl.createVertexArray();X.key=key;};
+  X.quad=idxVao(QMAX,quads);X.rope=idxVao(RMAX,strips);X.g0=idxVao(0,grid(120,33));X.g1=idxVao(0,grid(64,9));X.gt=idxVao(0,grid(40,7));X.gc=idxVao(0,grid(150,15));X.go=idxVao(0,grid(49,41));X.mist=inst(4200);X.lump=lumps();X.vao=gl.createVertexArray();X.key=key;};
 /* the strongest lamps for a truck's spray, headlights among them */
 const lampsFor=(U,c)=>{const L=[],D=U.uDyn,add=(q,k)=>{const d=Math.hypot(q[0]-c[0],q[1]-c[1],q[2]-c[2]);if(d<q[3]+4)L.push([lum([q[4],q[5],q[6]])*k/(d*d+3),q]);};for(let i=0;i<U.uNDyn;i++)add(Array.from(D.subarray?D.subarray(i*12,i*12+12):D.slice(i*12,i*12+12)),1);
   const h=U.uHL;if(h&&h[3]>0)add([(h[0]+h[4])/2,(h[1]+h[5])/2,(h[2]+h[6])/2,h[19],h[16]*.6,h[17]*.6,h[18]*.6,1,h[8],h[9],h[10],.80],1);L.sort((a,b)=>b[0]-a[0]);const n=Math.min(7,L.length),o=new Float32Array(84);for(let i=0;i<n;i++)o.set(L[i][1],i*12);return {n,o};};
@@ -448,7 +448,7 @@ const shine=U=>{const l=K.L||{};if(l.glow)return l.glow;const q=(lum(U.uSkyHor)+
 /* one wheel of one truck */
 const wheel=(P,q,wi)=>{const wh=WHEELS[wi],side=wh[1]<0?-1:1,front=wi<2;G.uni(P,'uHt',[q.k0,DS,NH,q.fi]);G.uni(P,'uWh',[wh[0]+(front?.10:-.16),wh[1]+side*.13,side,q.fi*4+wi]);};
 const lampsOf=(P,q)=>{const l=q.lp||q;G.uni(P,'uNL',l.n);G.uni(P,'uLp',l.o);};
-const sheets=(P,p,U,VP,inM,rough)=>{common(P,p,U,VP,inM);rough||inM||hazed(P);G.uni(P,'uFade',Math.min(1.6,p.spray));for(const q of X.now||X.list){if(q.far>420)continue;lampsOf(P,q);const near=!rough&&!inM&&q.ppm>42,g=rough?X.gt:near?X.g0:X.g1,gr=rough?[40,7]:near?[120,13]:[64,9],life=.80,hc=life/(gr[0]-3);gl.bindVertexArray(g.vao);G.uni(P,'uGr',gr);
+const sheets=(P,p,U,VP,inM,rough)=>{common(P,p,U,VP,inM);rough||inM||hazed(P);G.uni(P,'uFade',Math.min(1.6,p.spray));for(const q of X.now||X.list){if(q.far>420)continue;lampsOf(P,q);const near=!rough&&!inM&&q.ppm>42,g=rough?X.gt:near?X.g0:X.g1,gr=rough?[40,7]:near?[120,33]:[64,9],life=.80,hc=life/(gr[0]-3);gl.bindVertexArray(g.vao);G.uni(P,'uGr',gr);
     for(let i=0;i<4;i++){wheel(P,q,i);const L=i<2?[[0,0],[1,1]]:[[0,2],[2,.35]];for(const [ly,sd] of L){if((rough||inM)&&(ly===1||sd))continue;/* (ripples hide the second skin in the mirror) */G.uni(P,'uLy',[ly,hc,1/life,sd]);gl.drawElements(gl.TRIANGLES,g.n,gl.UNSIGNED_INT,0);}}}
   if(X.crowns.length&&!(X.now&&X.now.length)){const g=X.gc;gl.bindVertexArray(g.vao);G.uni(P,'uGr',[150,15]);G.uni(P,'uNL',X.all.n);G.uni(P,'uLp',X.all.o);for(const c of X.crowns){if(c.t>.36+.17*Math.sqrt(c.q))continue;G.uni(P,'uHit',[c.h.x-RO[0],c.h.z-RO[2],c.q,c.t]);G.uni(P,'uHiv',[c.hv[0],c.hv[1],c.h.seed,0]);for(const L of [0,1]){G.uni(P,'uLy',[3,0,1,L]);gl.drawElements(gl.TRIANGLES,g.n,gl.UNSIGNED_INT,0);}}}
   gl.bindVertexArray(null);};

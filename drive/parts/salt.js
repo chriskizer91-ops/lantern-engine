@@ -333,7 +333,7 @@ void main(){float d=vA.x,m=vA.y;if(vA.z<uCut.z||vA.z>uCut.w)discard;float a=max(
   /* never quite even: brighter places wander along it, slowly */
   float v=.86+.20*texture(uTear,vec2(m*.012-uClk*.010,.31)).r+.22*texture(uTear,vec2(m*.0031+uClk*.004,.73)).r;
   float n=texture(uTear,vec2(m*.8,d*1.6+.2)).r,near=1.-smoothstep(.02,.07,a),core=exp(-d*d/(q*q))*mix(1.,.45+1.0*n,near)*pow(cw/q,.55),halo=.115/(1.+d*d/(L*L))+.035*exp(-abs(d)/(1.1*uHalo+2.*a));
-  float R=abs(d)/(2.6*uHalo+7.*a);halo*=1.-smoothstep(.45,1.,R);
+  float R=abs(d)/(2.6*uHalo+7.*a);halo*=1.-smoothstep(.45,1.,R);{float er=min(vA.z-uCut.z,uCut.w-vA.z)/max(fwidth(vA.z),1e-6);halo*=smoothstep(0.,24.,er);core*=smoothstep(0.,3.,er);}   /* the light of a line fades out at its ends, it is not cut off */
   /* close to the lens it is no tube: light in stirred water, threads and gaps */
   {float nr=1.-smoothstep(.005,.028,a);if(nr>0.){vec4 x1=texture(uTear,vec2(m*.31,d*1.7+.2)),x2=texture(uTear,vec2(m*.83+.4,d*3.9+.6));core*=mix(1.,.30+1.15*smoothstep(.22,.78,x1.r*.6+x2.r*.4)+.25*x2.a,nr);}}
   float I=(core*1.25+halo)*v*lit*(1.+1.2*head);o=vec4(uCol*vec3(mix(.25,1.,smoothstep(.2,1.4,I)),mix(.50,1.,smoothstep(.1,.9,I)),1.)*I,0.);}`;   /* the weaker, the deeper the blue */
@@ -577,7 +577,7 @@ void main(){if(uPanV.w>0.&&length(vP.xz-uPanV.xz)<uPanV.w-2.)discard;   /* the s
     dep=max(dep,0.);}
 #endif
   /* the wheels stir the bottom up and push the water aside: for a moment the crust shows wet and bare */
-  float gone=clamp(wk.a,0.,1.)*(1.-cover);dep*=1.-.85*gone;alb*=1.-(.30*gone+.26*min(ch,1.))*(1.-cover);
+  float gone=clamp(wk.a,0.,1.)*(1.-cover)*(1.-.85*smoothstep(.06,.18,dep));dep*=1.-.85*gone;alb*=1.-(.30*gone+.26*min(ch,1.))*(1.-cover);
   float F=clamp(fres(max(dot(N,V),V.y*.5)+.55*sg)*uB.z,0.,1.);F*=1.-.35*gone;
 #ifdef RICH
   F*=1.-.9*foam;
@@ -600,7 +600,7 @@ void main(){if(uPanV.w>0.&&length(vP.xz-uPanV.xz)<uPanV.w-2.)discard;   /* the s
   float rough2=smoothstep(.004,.030,sqrt(dot(sl,sl))*.7+sg);   /* on glassy water a lamp is mirrored, not smeared: the mirror picture has it */
   s.spec=mix(rough2*.40,1.,cover);gWet=1.-cover;gRing=mix((.10+.9*rough2)*2.5,1.,cover);   /* (.40: a lamp's streak in the water may not outshine the lamp) */
   float occ=carOcc(vP);s.ao*=mix(1.,occ,.75);
-  vec3 col=directAll(s,gl_FragCoord.xy,dist),lit=col;
+  vec3 col=directAll(s,gl_FragCoord.xy,dist),lit=col;col+=uScat.rgb*(1.-thru.r)*(1.-cover)*uSunCol*max(uSunDir.y,0.)*(1.-gSunSh)*.11;   /* the lit water around lends its blue to the shade under a truck */
   col+=skyFill(.5+.5*Nc.y)*s.diff*s.ao*(1.-F*(1.-cover));
   if(spark>0.){float q=h12(floor((X+uG0)*103.)+floor(V.xz*9.));col+=spark*smoothstep(.93,1.,q)*(uSunCol*.8*gSunSh+uAmbUp*2.);}
   /* ---- the mirror */

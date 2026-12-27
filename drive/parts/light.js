@@ -204,7 +204,7 @@ void main(){oNrm=vec4(0.);oVel=vec4(0.);vec3 V=uCam-vP;float l=length(V);V/=l;ve
   float fade=exp(-age/life*1.7)*(.45+1.1*n1*n1*1.6),hot=exp(-age*5.),when,a1=sparks((wp-V.xz/max(V.y,.22)*.15)*4.1,fr*4.1,uLtT,when),when2,a2=sparks(wp*9.3+5.,fr*9.3,uLtT,when2);
   float l1=exp(-age/(life*(.25+1.1*when)))*exp(-x*x/(sp*sp*3.)),l2=exp(-age/(life*(.12+.5*when2)))*exp(-x*x/(sp*sp*2.));
   vec3 col=vC.rgb,pale=mix(col,vec3(dot(col,vec3(.33))),.5);
-  vec3 c=(col*.9+pale*.8)*line*hot*(.5+n3)+col*body*fade*(.05+.12*(1.-k2)+.75*tex*tex+.55*fil)*thru+col*line*fade*.45*tex+pale*(a1*l1*1.5+a2*l2*1.7)*near*thru;
+  vec3 c=(col*.9+pale*.8)*line*hot*(.5+n3)+col*body*fade*(.05+.12*(1.-k2)+.75*tex*tex+.55*fil)*thru+col*line*fade*.45*tex+pale*(a1*l1*1.5+a2*l2*1.7)*near*smoothstep(1.,3.,l)*thru;
   c*=end*exp(-uFogDen*max(l-160.,0.));oCol=vec4(max(c,0.),0.);}`;
 const PL=G.program('light on the ground',LVS,LFS.replace('uniform float uLtT;','uniform float uLtT;uniform vec2 uROl;')),PT=G.program('light of the wheels',LVS,TFS.replace('uniform float uLtT;','uniform float uLtT;uniform vec2 uROl;'));G.finish(PL);G.finish(PT);
 /* one bag of corners for all of them, filled again for every picture */
