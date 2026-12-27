@@ -133,6 +133,7 @@ Christopher wants these "absolutely beautiful scenic and Serene": no jumps, no h
 - Look at the beginning and the end of every scene, not only its middle (`fade` lets a scene run on longer than its bars). Reeds stand in front of the lens there, trucks lean, tracks begin in the open.
 - Night into day needs a long melt (2.9 s); 1.1 s feels like a hit.
 - To redo a scene, delete its pictures in `pictures` and in `tails`.
+- `K.track` and `K.stand` tilt the lens a little on every bass drum. In a calm film say `{hand:0,thump:0}`. `K.rehearse` does not show it (no drums there), only the drawn pictures do.
 
 **Close scenes are what they love most** ("very high detailed shots of the SUV doing SUV things which is what the game is about"): lens .5 to 2 m over the ground, 3 to 7 m away, wheel, spring and water or sand at work, slow (`warp` .4 to .6), and a wide quiet landscape behind. Put one between every two or three big views. Six to copy from in `high_country.js`: `creek` and `wade` (bow wave, spray), `black` and `grip` (water running off, a wheel climbing or dropping while the body stays level), `rise` (out of the lake), `bite` (sand off the tread).
 

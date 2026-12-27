@@ -60,7 +60,7 @@ const inside=(K,k,side=1)=>{const t=K.car(0),v=t.v,U=Math.hypot(v[0],v[2])||1,fx
 const slide=(a,b,h,k)=>(T,s)=>{const u=k*ss(-1.35*h,1.35*h,s)+(1-k)*(s/h+1)/2;return a.map((v,i)=>v+(b[i]-v)*u);};
 shot('creek',t(10),t(12),{mirror:1,look:look('hc_rose',.37,.072,{fogDen:.0030,lamps:true,sunCol:[7.4,3.75,2.65],skyHor:[.84,.55,.58],ambUp:[.42,.385,.49],ambDn:[.30,.22,.20],LOOK:{hl:.24,dust:1.6}}),dirt:MUD[1],calm:.3,warp:.6,
   each:(K,s)=>{K.lampK=1-.72*ss(-.4,2.6,s);crest(K,5,.11,.10,.42);drops(K);inside(K,4.2);},trucks:()=>[{path:s=>[58-2.535*s,96.1+1.605*s],spin:.8}],
-  cam:K.track(slide([6.6,2.6,-.62],[3.8,3.4,-.6],2.09,.5),slide([.5,-.3,-.12],[.5,0,-.18],2.09,.5),.66,{hand:0}),slow:{n:18,shutter:.6,lens:.012,on:0}});
+  cam:K.track(slide([6.6,2.6,-.62],[3.8,3.4,-.6],2.09,.5),slide([.5,-.3,-.12],[.5,0,-.18],2.09,.5),.66,{hand:0,thump:0}),slow:{n:18,shutter:.6,lens:.012,on:0}});
 portrait('beads',t(12),t(14),330,-150,-2.3,{look:look('hc_rose',1.5,.10,{fogDen:.0014}),dirt:MUD[1],calm:.8});
 shot('lip',t(14),t(16),{look:look('hc_morning',-.17,.20,{cloud:.25,sunCol:[8.6,5.2,2.9],skyHor:[1.04,.78,.60],skyZen:[.08,.21,.50],fogDen:.0007,key:.44}),dirt:MUD[1],calm:.8,trucks:()=>[go(291,144,.6,1.6)],each:(K,s)=>K.birds('b',{path:q=>[262+9*q,9+.25*q,112-3*q],n:11,spread:12,size:1.9}),
   cam:(K,T,s)=>Object.assign(view([197+.10*s,-2.9+.03*s,107+.06*s],-.22,.035),{fov:.48}),slow:{n:10}});
@@ -90,7 +90,7 @@ const fans=K=>{HCplume.f.fill(0);HCplume.dirty=true;for(const p of FX)if(p.kind=
   for(const w of c.wheels){if(!w.front)continue;const p=w.cp,d=(p[0]-c.p[0])*-fz+(p[2]-c.p[2])*fx<0?-1:1,y=K.water(p[0],p[2]);
     for(let i=0;i<9;i++){const a=R(),o=1.1+2.3*a,k=.62+.14*R(),q=.25*(R()-.2);hcsAdd(p[0]-fz*d*.2+fx*q,y+.05,p[2]+fx*d*.2+fz*q,v[0]*k-fz*d*o,2.6+1.5*Math.sqrt(1-a*a)+.3*R(),v[2]*k+fx*d*o,.75+.35*R(),.05+.05*R(),.45,.6,5,[1.5,1.5,1.5],.4,y-.05);}}};
 shot('wade',t(26),t(28),{mirror:1,look:look('hc_noon',-2.64,.50,{cloud:.28,key:.37,LOOK:{dust:3.4}}),dirt:MUD[3],calm:.1,warp:.38,each:K=>{crest(K,3,.15,.15,.7);fans(K);inside(K,2.4,-1);},
-  trucks:()=>[{path:s=>[-58+2.95*s,-638-5.79*s],spin:1.2}],cam:K.track(slide([4.8,-5.2,-.28],[3.4,-5.6,.10],1.35,.4),slide([.8,0,.27],[.5,0,.27],1.35,.4),.68,{hand:0}),slow:{n:20,shutter:.5,lens:.010,on:0}});
+  trucks:()=>[{path:s=>[-58+2.95*s,-638-5.79*s],spin:1.2}],cam:K.track(slide([4.8,-5.2,-.28],[3.4,-5.6,.10],1.35,.4),slide([.8,0,.27],[.5,0,.27],1.35,.4),.68,{hand:0,thump:0}),slow:{n:20,shutter:.5,lens:.010,on:0}});
 shot('shore',t(28),t(30),{look:look('hc_noon',-2.2,.60),dirt:MUD[3],calm:.6,trucks:()=>[{path:s=>[43.5+2.2*s,-718.5-.9*s],spin:0}],cam:(K,T,s)=>({eye:[45.8+2.2*s,16.9,-718.2-.9*s],fwd:[0,-1,0],up:[0,0,-1],fov:.95,free:true}),slow:{n:10}});
 portrait('mirror',t(30),t(32),-470,-330,-2.48,{look:look('hc_noon',-2.9,.45),dirt:MUD[3],calm:.7,pre:4});
 shot('ring',t(32),t(35),{look:look('hc_morning',-2.75,.26),dirt:MUD[4],pre:36,trucks:()=>[{path:s=>{const r=12,C=2*PI*r,d=4.2*(s+13.4);if(d<0)return [-287+d,636];if(d>C)return [-287+d-C,636];const a=PI/2-d/r;return [-287+r*cos(a),648-r*sin(a)];},spin:0}],
