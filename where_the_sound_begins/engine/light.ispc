@@ -137,7 +137,7 @@ export void paint(uniform const State &S,const uniform float N1[],const uniform 
       if(water>.001f){ // the pool
         float th=atan2(hz,hx);V n=mk(0,1,0);float rr=r+.3f*tex(N1,hx*.05f,hz*.05f);float wv=sin(rr*S.ripF-S.ripT)*S.rip/(1+rr*.22f)*(1-ss(S.spare[8]-3.f,S.spare[8],rr));float w2=(tex(N1,hx*.021f+S.t*.004f,hz*.021f)-.5f)*.03f+(tex(N1,hx*.09f,hz*.09f+S.t*.006f)-.5f)*.012f;float lod=1/(1+s*px*S.ripF*2.5f);
         w2*=S.spare[6];n=norm(mk(hx/max(r,.01f)*wv*lod+w2*.25f,1,hz/max(r,.01f)*wv*lod+w2*.25f));float dn=dot(d,n);V rf=norm(d+n*(-2*dn));rf.y=abs(rf.y);
-        float fr=mixf(S.spare[5],1.f,pow(1-sat(-dn),4));float sg=(1-.93f*ss(.003f,.035f,S.rip))*(1-ss(.3f,.7f,S.spare[6]));V rc=sky(S,N1,N2,rf,px,sg)*fr;
+        float fr=mixf(S.spare[5],1.f,pow(1-sat(-dn),4));float sg=(1-.93f*ss(.0015f,.012f,S.rip))*(1-ss(.3f,.7f,S.spare[6]));V rc=sky(S,N1,N2,rf,px,sg)*fr;
         // the far bank stands in the water
         V bed=mk(.004f,.008f,.010f);float t2=1e9f;V wc=rc+(bed*.4f+lm*.012f)*(1-S.spare[5]);
         c=mix(c,wc,water);}

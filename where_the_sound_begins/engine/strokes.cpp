@@ -45,11 +45,11 @@ struct Tile{F x,z,s,dn;int L;};
 struct Blade{F x,z,h,S;V lean;F th,fade,u1,u2,u3,g;int kind;uint64_t h2;F sh;};
 
 extern "C" int grass(const State*Sp,const F*N1,const F*N2,const F*LM,int LMN,F*im,const F*lights,int nl,F s0,F cS,F maxd){
-  const State&S=*Sp;Canvas C{im,(int)S.W,(int)S.H};Cam K(S);const F reach=S.height*1.6f;
+  const State&S=*Sp;Canvas C{im,(int)S.W,(int)S.H};Cam K(S);const F reach=S.height*2.5f;   // the tallest plume
   // which patches of ground can be seen, and how finely to draw them
   vector<Tile>T;F hx=max(S.cx,S.W-S.cx)/S.f,hy=max(S.cy,S.H-S.cy)/S.f;F lx=S.cx/S.f,rx=(S.W-S.cx)/S.f,ty=S.cy/S.f,by=(S.H-S.cy)/S.f;V pn[4]={norm(K.r+K.d*lx),norm(K.r*-1+K.d*rx),norm(K.u*-1+K.d*ty),norm(K.u+K.d*by)};
   struct St{F x,z,s;};vector<St>st;F big=512;for(F a=-2;a<2;a++)for(F b=-2;b<2;b++){F ox=floorf(K.o.x/big+.5f)*big,oz=floorf(K.o.z/big+.5f)*big;st.push_back({ox+a*big,oz+b*big,big});}
-  while(st.size()){St q=st.back();st.pop_back();V c={q.x+q.s*.5f,reach*.4f,q.z+q.s*.5f};F R=sqrtf(q.s*q.s*.5f+reach*reach*.4f)+.3f;V e=c-K.o;if(dot(e,K.d)<-R)continue;bool out=false;for(auto&p:pn)if(dot(e,p)<-R){out=true;break;}if(out)continue;
+  while(st.size()){St q=st.back();st.pop_back();V c={q.x+q.s*.5f,reach*.4f,q.z+q.s*.5f};F R=q.s*.7072f+reach*.95f;V e=c-K.o;if(dot(e,K.d)<-R)continue;bool out=false;for(auto&p:pn)if(dot(e,p)<-R){out=true;break;}if(out)continue;
     F ex=max(0.f,fabsf(K.o.x-c.x)-q.s*.5f),ez=max(0.f,fabsf(K.o.z-c.z)-q.s*.5f),ey=max(0.f,K.o.y-S.height);F dn=sqrtf(ex*ex+ez*ez+ey*ey);if(dn>maxd)continue;
     F far=0;for(int k=0;k<4;k++){F X=q.x+(k&1)*q.s,Z=q.z+(k>>1)*q.s;far=max(far,X*X+Z*Z);}if(far<S.Rp*S.Rp*.86f)continue;
     if(q.s>max(.5f,dn*.22f)){F h=q.s*.5f;for(int k=0;k<4;k++)st.push_back({q.x+(k&1)*h,q.z+(k>>1)*h,h});continue;}
@@ -78,8 +78,9 @@ extern "C" int grass(const State*Sp,const F*N1,const F*N2,const F*LM,int LMN,F*i
       q.th=min(1.45f,sqrtf(l.x*l.x+l.z*l.z));q.lean=norm(l);q.sh=ss(.25f,1.05f,S.gust*G+max(rg,0.f)*.9f+S.windAmp*.1f);B.push_back(q);}
     int n=B.size();if(!n)continue;total+=n;X.resize(n);Y.resize(n);Z.resize(n);TR.resize(n);FC.resize(n*3);CO.resize(n*3);for(int i=0;i<n;i++)X[i]=B[i].x,Y[i]=B[i].h*.55f,Z[i]=B[i].z;
     ispc::field_at(*(ispc::State*)&S,(float*)N1,(float*)N2,X.data(),Z.data(),CO.data(),n);ispc::fog_to(*(ispc::State*)&S,(float*)N1,(float*)N2,X.data(),Y.data(),Z.data(),TR.data(),FC.data(),n);
-    for(int i=0;i<n;i++){Blade&q=B[i];F tr=TR[i];if(tr<.012f)tr=.012f;V ro={q.x,0,q.z};F d=0;{V e=ro-K.o;d=sqrtf(dot(e,e));}F lay=q.g;F h=mixf(q.h,max(q.h*.8f,q.S*6.5f),lay);F th=mixf(q.th,min(1.45f,.95f+.35f*q.th),lay);
+    for(int i=0;i<n;i++){Blade&q=B[i];F tr=TR[i];q.fade*=ss(.04f,.30f,tr);if(q.fade<.01f)continue;V ro={q.x,0,q.z};F d=0;{V e=ro-K.o;d=sqrtf(dot(e,e));}F lay=q.g;F h=mixf(q.h,max(q.h*.8f,q.S*6.5f),lay);F th=mixf(q.th,min(1.45f,.95f+.35f*q.th),lay);
       V tip=ro+q.lean*(h*sinf(th))+V{0,mixf(h*cosf(th),min(q.h*.7f,h*cosf(th)),lay),0};V mid=ro+q.lean*(h*(.26f+.22f*lay)*sinf(th))+V{0,mixf(h*(.62f-.10f*th),q.h*.55f,lay),0};
+      if(q.kind){V hd=mid*.255f+tip*.7225f+ro*.0225f-K.o;q.fade*=ss(.55f,1.5f,sqrtf(dot(hd,hd)));if(q.fade<.01f)continue;}   // a plume swept past the lens by the wind would only be a blink
       F x0,y0,z0,x1,y1,z1;if(!K.pr(ro,x0,y0,z0)&&!K.pr(tip,x1,y1,z1))continue;bool k0=K.pr(ro,x0,y0,z0),k1=K.pr(tip,x1,y1,z1);F pxl=k0&&k1?hypotf(x1-x0,y1-y0):900;
       if(k0&&k1){F m=S.aperture>0?S.aperture*fabsf(1/min(z0,z1)-1/S.focus):0;m+=60*S.f/1600;if((x0<-m-pxl&&x1<-m-pxl)||(x0>S.W+m+pxl&&x1>S.W+m+pxl)||(y0<-m-pxl&&y1<-m-pxl)||(y0>S.H+m+pxl&&y1>S.H+m+pxl))continue;}
       F wm=max(.0052f*(.6f+.8f*q.u2),q.S*mixf(.16f,.30f,lay)*(.6f+.8f*q.u2));if(q.kind)wm*=.55f;

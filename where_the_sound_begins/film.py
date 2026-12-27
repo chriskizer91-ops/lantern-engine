@@ -46,7 +46,7 @@ def in_water(S,q):
         o=np.array(S.o);t=o[1]/(o[1]+q[:,1]);x=o[0]+(q[:,0]-o[0])*t;z=o[2]+(q[:,2]-o[2])*t;ok=np.hypot(x,z)<S.Rp*.985
         if ok.any():m=q[ok].copy();m[:,1]*=-1;m[:,0]+=.05*np.sin(S.t*1.3+m[:,2]);p.sparks(S,im,np.c_[m,np.tile([1.,.70,.33],(len(m),1))],.014,.62)
     return draw
-BIRD=dict(rise=(.85,1.),write=(.62,1.),lid=(2.3,.98))
+BIRD=dict(rise=(.85,1.),write=(.50,1.),lid=(2.3,.98))
 FAR=np.random.default_rng(12)
 _far=FAR.uniform(-1,1,(13,4))
 def birds_in_water(S,T):
@@ -94,13 +94,19 @@ def dive(T,W,H):
     yy,xx=np.mgrid[0:H,0:W].astype('f4');dx,dy=xx+.5-cx,yy+.5-cy;im=None
     if not inside:
         fA=H/2/np.tan(np.radians(eB.fov)/2);dist=RD*fA/R;f0=ss(41,45.8,T);A=p.Eye((D-eB.d*dist+sway*min(1,dist*3))*f0+eB.at*(1-f0),yaw=s.where(T)[3],pitch=s.where(T)[4],fov=eB.fov);q=D-A.at;z=float(q@A.d);R=RD*fA/z*swell(T);cx=W/2+q@A.r*fA/z;cy=H/2+s.where(T)[7]*H-q@A.u*fA/z;A.shift=(0,s.where(T)[7]);dx,dy=xx+.5-cx,yy+.5-cy
-        ap=(2.0*(1-f0)+40*z*f0)*H/1080;half=T>46.2;m=2 if half else 1;SA,_=s.state(T,A,W//m,H//m);SA.set(aperture=ap/m,focus=z+(1.7-.54)*(1-f0));SA.spare[0:5]=[*(np.array(s.CLEAR)*(1-f0)+np.array([D[0]-eB.d[0]*1.2,D[2]-eB.d[2]*1.2,D[0]+eB.d[0]*.45,D[2]+eB.d[2]*.45])*f0),s.clear(T)[4]*(1-f0)+.10*f0];im,_=p.scene(SA,cs=3./m)
-        if half:im=cv2.resize(im,(W,H),interpolation=cv2.INTER_CUBIC);np.maximum(im,0,out=im);SA,_=s.state(T,A,W,H);SA.set(aperture=ap,focus=z)
+        ap=(2.0*(1-f0)+40*z*f0)*H/1080;hb=ss(46.2,47.4,T)          # far out of focus, the grass behind may be drawn at half size
+        def behind(m):
+            SA,_=s.state(T,A,W//m,H//m);SA.set(aperture=ap/m,focus=z+(1.7-.54)*(1-f0));SA.spare[0:5]=[*(np.array(s.CLEAR)*(1-f0)+np.array([D[0]-eB.d[0]*1.2,D[2]-eB.d[2]*1.2,D[0]+eB.d[0]*.45,D[2]+eB.d[2]*.45])*f0),s.clear(T)[4]*(1-f0)+.10*f0];q,_=p.scene(SA,cs=3./m)
+            if m>1:q=cv2.resize(q,(W,H),interpolation=cv2.INTER_CUBIC);np.maximum(q,0,out=q)
+            return q
+        im=behind(1) if hb<1 else 0
+        if hb>0:im=np.ascontiguousarray((im*(1-hb)+behind(2)*hb).astype('f4'))
+        SA,_=s.state(T,A,W,H);SA.set(aperture=ap,focus=z)
         # the blade it hangs from
         t=(1-(1-np.linspace(0,1,90))**1.6)[:,None];root=D+np.array([-.34,-D[1],.10]);top=D+np.array([-.10,.105,.02]);tip=D+np.array([0,RD*.93,0]);c1=D+np.array([-.30,-.05,.09]);bz=root*(1-t)**3+3*c1*t*(1-t)**2+3*top*t*t*(1-t)*1.0+tip*t**3;wd=.0055*(1-.80*t**2.2);cb=np.array(SA.gAmb)*np.array([.10,.15,.055])*(.5+1.6*t)+np.array(SA.gBack)*np.array([.05,.06,.02])*t;p.ribbon(SA,im,np.c_[bz,wd,cb,np.ones(90)])
     r=np.sqrt(dx*dx+dy*dy)+1e-3;rho=r/R;rc=np.minimum(rho,.9995);ph=2*(np.arcsin(rc)-np.arcsin(rc*.75));fo=H/2/np.tan(np.radians(eB.fov)/2);ph2=np.arctan(r/fo);phi=ph*(1-k)+ph2*k;pm=float(phi[rho<1].max()) if (rho<1).any() else .9;pm=min(pm+.01,.98)
     if inside:Wb=Hb=int(np.hypot(W,H)*1.02)//2*2
-    else:Wb=Hb=int(min(1.55*H,max(.5*H,R*2.3)))//2*2
+    else:Wb=Hb=int(min(np.hypot(W,H)*1.02,max(.5*H,R*1.92)))//2*2
     fb=Wb/2/np.tan(pm);eB.fov=np.degrees(2*np.arctan(Hb/2/fb));Bz,_=s.state(T,eB,Wb,Hb);Bz.set(aperture=Bz.aperture*(.25+.75*k)*H/1080);Bz.spare[0:5]=s.clear(T);ib,_=p.scene(Bz)
     ro=np.pi*(1-ss(58.2,64.0,T));c,q=np.cos(ro),np.sin(ro);l=np.tan(np.minimum(phi,1.35))/r*fb;mx=(dx*c-dy*q)*l+Wb/2-.5;my=(dx*q+dy*c)*l+Hb/2-.5;inn=cv2.remap(ib,mx.astype('f4'),my.astype('f4'),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE);np.maximum(inn,0,out=inn)
     if k<1:
@@ -118,7 +124,7 @@ def picture(T,W=1920,H=1080,raw=False):
         if w is not None:q=w if q is None else np.concatenate([q,w]);lm=(0 if lm is None else lm)+lightmap(w[:,[0,2,3]],.10)
         cs=3.1+1.1*ss(30,130,S.o[1]);im,_=p.scene(S,lm,q,cs=cs,s0=.028,far=150+1.4*S.o[1] if S.bankD>.12 else 520.,under=birds_in_water(S,T) if 74<T<96 else in_water(S,q) if q is not None and S.o[1]<60 else None);all_birds(S,im,T)
         if S.mirror>.5 or 239<T<248:inner_lights(S,im,T)
-    if 133<T<147 and not gone:echo(im,T)
+    if 131<T<147 and not gone:echo(im,T)
     vig=.34*(1-.4*ss(198,206,T)*(1-ss(238,242,T)));dev=lambda q:p.develop(q,seed=int(T*30+.5),expo=float(v['expo']),bloom=float(v['bloom']),vig=vig,grain=.020)
     over=im if lid>=1.69 else np.zeros((H,W,3),'f4');string(over,T,float(v['thread']))
     write(over,'Where the Sound Begins',58,.40,ss(5.5,9,T)*(1-ss(20.5,24.5,T)),track=.055)
