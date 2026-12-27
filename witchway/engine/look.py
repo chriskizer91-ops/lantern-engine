@@ -49,20 +49,21 @@ def soften(img,z,focus,ap,most=.016,far=1e9):
         if i==0: w=np.where(back<=0,1.,np.clip((L[1]-back)/L[1],0,1))
         if w.max()>0: o+=lv[i]*w[...,None].astype(np.float32)
     # things nearer than the sharp place: taken out (what is behind them is guessed from around their outline), made soft, and laid back on top
-    if front.max()>.8:
-        h2,w2=H//2,W//2; half=lambda a: cv2.resize(a,(w2,h2),interpolation=cv2.INTER_AREA); full=lambda a: cv2.resize(a,(W,H),interpolation=cv2.INTER_LINEAR); wn=ss(.5,2.2,front)
-        wb=half((1-ss(.5,1.4,front)).astype(np.float32)); q=half(o.astype(np.float32))*wb[...,None]; fill=np.zeros_like(q); left=np.ones_like(wb)
-        for sg in(2.,6.,18.,54.,160.):
-            z=max(1,int(sg/4)); g=lambda a: cv2.resize(cv2.GaussianBlur(cv2.resize(a,(max(w2//z,2),max(h2//z,2)),interpolation=cv2.INTER_AREA),(0,0),sg/z),(w2,h2),interpolation=cv2.INTER_LINEAR); b=g(wb); k=left*(ss(.03,.30,b) if sg<100 else 1.); fill+=(g(q)/np.maximum(b,1e-4)[...,None])*k[...,None]; left=left*(1-k)
-        k=ss(1.2,3.,front)[...,None]; o=o*(1-k)+full(fill)*k; A=np.zeros((H,W),np.float32); C=np.zeros_like(o); R=(1.2,3.,6.5,13.,24.); R=[r for r in R if r<=most*W*1.4]
+    if front.max()>1.1:
+        # `rel` tells what counts as behind: whatever is clearly less near than its surroundings
+        h2,w2=H//2,W//2; half=lambda a: cv2.resize(a,(w2,h2),interpolation=cv2.INTER_AREA); full=lambda a: cv2.resize(a,(W,H),interpolation=cv2.INTER_LINEAR); wide=cv2.dilate(front.astype(np.float32),np.ones((5,5),np.uint8)); wn=cv2.GaussianBlur((ss(1.1,2.6,front)*ss(.55,.80,front/np.maximum(wide,1e-3))).astype(np.float32),(0,0),.7)   # a dot on the outline is half this, half that: it belongs to neither side
+        h=half(wide); box=np.ones((25,25),np.uint8); lo_=cv2.erode(h,box); span=cv2.dilate(h,box)-lo_; rel=(h-lo_)/np.maximum(span,1e-3); step=ss(.8,1.8,span); wb=(1-ss(.25,.45,rel)).astype(np.float32); dim=lambda a: a/(1+a); q=dim(half(np.maximum(o,0).astype(np.float32)))*wb[...,None]; fill=np.zeros_like(q); left=np.ones_like(wb)
+        for sg in(.8,2.,6.,18.,54.):
+            z=max(1,int(sg/4)); g=lambda a: cv2.resize(cv2.GaussianBlur(cv2.resize(a,(max(w2//z,2),max(h2//z,2)),interpolation=cv2.INTER_AREA),(0,0),sg/z),(w2,h2),interpolation=cv2.INTER_LINEAR); b=g(wb); k=left*ss(.004,.05,b); fill+=(g(q)/np.maximum(b,1e-4)[...,None])*k[...,None]; left=left*(1-k)
+        fill=np.minimum(fill/np.maximum(1-left,1e-3)[...,None],.97); fill=fill/(1-fill); k=(cv2.GaussianBlur(ss(1.3,2.8,wide).astype(np.float32),(0,0),.7)*full(((1-left)*step*ss(.35,.55,rel)).astype(np.float32)))[...,None]; o=o*(1-k)+full(fill)*k; A=np.zeros((H,W),np.float32); C=np.zeros_like(o); R=(1.2,3.,6.5,13.,24.); R=[r for r in R if r<=most*W*1.4]
         for i,r in enumerate(R):
-            lo=R[i-1] if i else 0.; w=np.clip((front-lo)/(r-lo),0,1) if i else np.ones_like(front); w=np.where(front>r,np.clip((R[i+1]-front)/(R[i+1]-r),0,1) if i+1<len(R) else 1.,w); w=(w*wn).astype(np.float32)
+            lo=R[i-1] if i else 0.; fr=np.minimum(wide,front*1.3); w=np.clip((fr-lo)/(r-lo),0,1) if i else np.ones_like(front); w=np.where(fr>r,np.clip((R[i+1]-fr)/(R[i+1]-r),0,1) if i+1<len(R) else 1.,w); w=(w*wn).astype(np.float32)
             if w.max()<=.01: continue
             if r<5: k=disc(r); a=cv2.filter2D(hi*w[...,None],-1,k,borderType=cv2.BORDER_REPLICATE); b=cv2.filter2D(w,-1,k,borderType=cv2.BORDER_REPLICATE)
             else: k=disc(r/2); a=full(cv2.filter2D(half(hi*w[...,None]),-1,k,borderType=cv2.BORDER_REPLICATE)); b=full(cv2.filter2D(half(w),-1,k,borderType=cv2.BORDER_REPLICATE))
             A+=b; C+=a
         al=np.clip(A,0,1)[...,None]; o=o*(1-al)+C/np.maximum(A,1e-4)[...,None]*al
-    return o
+    return edges(o)   # the outlines of sharp things against soft ones
 def glow(x,k=.10,s=1.):
     """bright things bleed a little, wide and soft"""
     H,W=x.shape[:2]; b=np.minimum(x,30.); b=b*ss(.35,1.6,b.max(2))[...,None]; o=np.zeros_like(x); q=cv2.resize(b,(W//2,H//2),interpolation=cv2.INTER_AREA)
