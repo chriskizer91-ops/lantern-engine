@@ -153,6 +153,7 @@ Learned the hard way:
 - At night keep `LOOK.con` under 1.05, or the shadows go black.
 - Trucks clear bushes and yuccas from their own path by themselves. `clear:[[x,z,r]]` also keeps plants and shore reeds out from in front of the lens: close up a reed is a brown block.
 - Lightning (`strobe` in the film) flickers twice. Two strikes within a second make four flashes: give the second one `again=0`.
+- The game sows desert plants square by square while you drive. `K.plants` puts them all there before the first picture of a scene, or yuccas pop up during its first second. If anything else appears late, compare a scene's 1st, 10th and 40th picture.
 - After big landings trucks hug the ground (`hug:0` turns that off).
 - From straight above, tracks begin where the truck was put down: give the shot enough `pre` seconds to drive in from outside the picture.
 

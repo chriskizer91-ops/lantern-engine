@@ -162,6 +162,9 @@ const speedAt=(S,T)=>{const w=S.warp;if(!w)return 1;if(typeof w==='number')retur
 const clock=(S,T)=>{const n=Math.max(1,Math.ceil(Math.abs(T-S.key)*240)),h=(T-S.key)/n;let a=0;for(let i=0;i<n;i++)a+=speedAt(S,S.key+(i+.5)*h)*h;return a;};
 K.clock=clock;K.speedAt=speedAt;
 K.pre=(dt)=>{for(let k=dt;k>1e-9;){const h=Math.min(k,.045);K.hs=h;step(h);k-=h;}};
+/* and what grows round the lens. The game sows it square by square, a few in every picture, so without this yuccas and shrubs pop up during the first second of a scene */
+K.plants=eye=>{if(typeof rcLifePrepare!=='function')return 0;const c={eye,VPw:new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1])};let n=0,m;do{m=RCLIFE.made;rcLifePrepare(c);n++;}while(RCLIFE.made>m&&n<900);return n;};
+
 K.begin=(S,T0)=>{K.shot=S;if(typeof mlUploadCap!=='undefined')mlUploadCap=K.dry?4:1e9;   /* the fine ground round the truck comes all at once, not square by square while we look */
   K.moment=K.was=null;K.lastT=undefined;if(K.rib)K.rib.clear();K.near=S.near||0;K.shutter=S.shutter;K.flash=0;K.expo=1;K.lampK=1;K.lamps=[];K.env=null;K.done={};seed(S.seed||7);
   K.look(S.look);APP.t=100+T0;const list=S.trucks(K,S);GAME.car.film=null;for(const o of K.A)if(o)o.film=null;
@@ -185,7 +188,7 @@ K.picture=(T,dt=1/30)=>{const S=K.shot,s1=clock(S,T),h=Math.max(0,s1-K.s);APP.t+
   if(K.moment){const L=K.lensAt({eye,f,up,fov:C.fov||.9},T,s1);eye=L.eye;f=L.f;}   /* the slow camera looks through another spot of the lens every moment */
   window.__cam={eye,fwd:f,up,fov:C.fov||.9};
   K.C={eye,f,r:C.up?cross(f,up):r,u:up,fov:C.fov||.9};if(K.dry){cars.forEach((t,i)=>back(t,keep[i]));return s1;}
-  if(K.first){K.settle(eye);K.first=false;for(const t of cars)t.drawPrev=null;}
+  if(K.first){K.settle(eye);K.plants(eye);K.first=false;for(const t of cars)t.drawPrev=null;}
   CAM.shake=0;render(dt);cars.forEach((t,i)=>back(t,keep[i]));return s1;};
 K.grab=(T,q=.96)=>{K.picture(T);return R.canvas.toDataURL('image/jpeg',q);};
 
