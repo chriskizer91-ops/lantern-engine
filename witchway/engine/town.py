@@ -44,7 +44,8 @@ def smoothnormals(P,F,N0,k=1.):
     N=unit(N); s=(N*N0).sum(1)<0; N[s]*=-1; return unit(N*k+N0*(1-k)) if np.isscalar(k) else unit(N*k[:,None]+N0*(1-k[:,None]))
 def shaped(P,N,U,F,H,wrap,want,fade=.10,lift=0.):
     """a flat piece of town, cut fine and pushed into relief"""
-    rim=rims(P,F,U); A,F2=split(np.c_[P,N,U],F,want); p,n,u=A[:,:3],unit(A[:,3:6]),A[:,6:8]; k=ss(0,fade,cKDTree(rim).query(p,workers=4)[0]); h=sample(H,u[:,0],u[:,1],wrap); p2=p+n*((h-lift)*k)[:,None]; return p2,smoothnormals(p2,F2,n,.25+.75*k),u,F2,h
+    rim=rims(P,F,U); A,F2=split(np.c_[P,N,U],F,want); p,n,u=A[:,:3],unit(A[:,3:6]),A[:,6:8]; k=ss(0,fade,cKDTree(rim).query(p,workers=4)[0]); h=sample(H,u[:,0],u[:,1],wrap); w=np.unique(np.round(p*500).astype(np.int64),axis=0,return_inverse=True)[1].ravel(); d=np.stack([np.bincount(w,n[:,j])/np.bincount(w) for j in range(3)],1)[w]; d=np.where((d*n).sum(1,keepdims=True)>.8,unit(d),n)   # points on the same spot move together, or edges open
+    p2=p+d*((h-lift)*k)[:,None]; return p2,smoothnormals(p2,F2,n,.25+.75*k),u,F2,h
 CENTRE=np.array([0.,1.5,0.])
 def want_(near,far=.16,reach=13.):
     def f(c,n):
