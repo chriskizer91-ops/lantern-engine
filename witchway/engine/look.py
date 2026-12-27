@@ -26,6 +26,13 @@ def moveblur(img,dist,c0,c1,n=9,keep=None):
 def disc(r):
     n=int(math.ceil(r))+1; y,x=np.mgrid[-n:n+1,-n:n+1]; k=np.clip(r+.5-np.hypot(x,y),0,1).astype(np.float32); k*=1+.22*(np.hypot(x,y)/max(r,1))**4; return k/k.sum()
 def coc(z,focus,ap,H): return ap*H*(1/focus-1/np.maximum(z,.05))   # size of the soft disc in dots: >0 behind the sharp place, <0 in front of it
+def edges(x):
+    """stair-steps along outlines are drawn out along the outline itself; everything else is left alone"""
+    H,W=x.shape[:2]; m=1+x.max(-1,keepdims=True); t=(x/m).astype(np.float32); L=np.sqrt(np.maximum(t@np.array([.3,.6,.1],np.float32),0)); L=cv2.GaussianBlur(L,(0,0),.7); gx,gy=cv2.Sobel(L,cv2.CV_32F,1,0,scale=.25),cv2.Sobel(L,cv2.CV_32F,0,1,scale=.25)
+    a,b,c=[cv2.GaussianBlur(q,(0,0),1.6) for q in(gx*gx,gx*gy,gy*gy)]; d=np.sqrt((a-c)**2+4*b*b); th=.5*np.arctan2(2*b,a-c)+np.pi/2; k=np.clip((np.sqrt(a+c)-.010)/.030,0,1)*np.clip((d/(a+c+1e-7)-.45)/.35,0,1); u,v=np.cos(th).astype(np.float32),np.sin(th).astype(np.float32); X,Y=np.meshgrid(np.arange(W,dtype=np.float32),np.arange(H,dtype=np.float32)); o=t*.24
+    for r,w in((1.,.21),(2.1,.115),(3.2,.055)):
+        for g in(-r,r): o=o+cv2.remap(t,X+u*g,Y+v*g,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)*w
+    t=t+(o-t)*k[...,None].astype(np.float32); return t/np.maximum(1-t.max(-1,keepdims=True),1e-3)
 def soften(img,z,focus,ap,most=.016,far=1e9):
     """a wide-open lens: sharp at `focus` metres, soft before and behind it. ap about .004 (wide shots) to .03 (close)"""
     H,W=z.shape; c=np.clip(coc(np.minimum(z,far),focus,ap,H),-most*W,most*W); L=[0,1.3,2.6,4.6,7.5,11.5,17.,24.,33.]; L=[l for l in L if l<most*W*1.3]; hi=np.minimum(img,24.); back=np.maximum(c,0); front=np.maximum(-c,0); lv=[img]; 

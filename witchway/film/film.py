@@ -146,6 +146,7 @@ class Film:
         q=copy.copy(s); q.fx,q.dots=list(s.fx),s.dots; return q.finish_
     def finish_(s,x,aux,cam0,cam1,seed=0):
         z=K.ahead(s.cam,np.minimum(aux[...,6],3000.),s.W,s.H).astype(np.float32); x=np.maximum(x,0)
+        x=K.edges(x)
         if cam0 is not None: x=K.moveblur(x,aux[...,6],cam0,cam1,keep=np.clip(aux[...,7],0,1))
         x=K.soften(x,z,s.focus,s.ap); [f(x,s.cam,z,s.focus,s.ap) for f in s.fx]; s.dots.paint(x,s.cam,z,s.focus,s.ap); x=K.glow(x); T=s.t; n=s.which(T); k=1.75*EXPO.get(n,1.)
         end=1-ss(CUT[-1]-1.9,CUT[-1]-.35,T); k*=ss(-.05,1.0,T)*end; dim=1-.62*ss(61.2,63.2,T) if n==17 else 1.; y=K.grade(x,k*dim,seed=seed)
