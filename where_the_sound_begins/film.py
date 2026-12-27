@@ -177,6 +177,6 @@ def main():
         src=['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',l,'-ss',str(st),'-i',song];snd=['-map','0:v','-map','1:a','-af','apad','-t',str(n),'-c:a','aac','-movflags','+faststart','-metadata','title=Where the Sound Begins','-metadata','artist=noiz']
         if a.phone:   # 1280 x 720, about 100 MB, in two passes
             v=['-vf','scale=1280:720:flags=lanczos','-c:v','libx264','-preset','medium','-b:v','2800k','-maxrate','6000k','-bufsize','12000k',*col,'-passlogfile',a.out+'/pass'];subprocess.run(src+['-map','0:v',*v,'-pass','1','-an','-f','null','-'],check=True);subprocess.run(src+[*v,'-pass','2',*snd,'-b:a','192k',to],check=True)
-        else:subprocess.run(src+['-c:v','libx264','-preset','medium','-crf','21','-maxrate','30000k','-bufsize','60000k',*col,*snd,'-b:a','320k',to],check=True)
+        else:subprocess.run(src+['-c:v','libx264','-preset','medium','-crf','22.5','-maxrate','30000k','-bufsize','60000k',*col,*snd,'-b:a','320k',to],check=True)
         print(to)
 if __name__=='__main__':main()
