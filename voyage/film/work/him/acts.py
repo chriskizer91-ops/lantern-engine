@@ -85,7 +85,7 @@ def fill(at,k=1.,amber=1.,rock=1.):
     return [(tuple(np.asarray(at)+[-.35,.5,1.2]),.12,tuple(np.array([.11,.13,.185])*k),0.),((.55,.75,2.75),.12,(.07*k*rock,.085*k*rock,.13*k*rock),0.),((-.86,.36,1.72),.06,(.070*amber,.030*amber,.007*amber),0.)]
 class E2(Act):
     """he steps out into the moon"""
-    id='e2';P0=np.array([-.86,.075,1.66]);G=.12/.62
+    id='e2';dew=0;P0=np.array([-.86,.075,1.66]);G=.12/.62
     def setup(s):s.way=Way([(-.90,1.64),(-.70,1.70),(-.52,1.77),(-.42,1.82)]);s.D=s.way.L
     def dist(s,T):return key(T,[(95.7,.0),(95.98,.10),(96.61,.25),(97.25,.40),(97.60,s.D),(99.5,s.D+.002)])
     def pose(s,T):
