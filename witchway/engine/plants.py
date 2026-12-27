@@ -71,7 +71,7 @@ def moonpetal(seed=1,open_=1.,scale=1.,skip=()):
     """the herb she comes for. open_ 0..1 lets it wake"""
     r=np.random.default_rng(seed); h=Heap()
     for j,(p,ax,sz,late) in enumerate(FLOWERS):
-        p=np.array(p)*scale; m=9; t=np.linspace(0,1,m)[:,None]; side=np.array([p[0],0,p[2]]); pa=side*(1.5*t-.5*t**2)*t+np.array([0,p[1],0])*(1-(1-t)**1.35); tube(h,'leaf',pa,np.linspace(.0052,.0030,m)*scale,7,(.055,.095,.045)); o=np.clip(open_*1.5-(1-late)*.7,0,1); o=o*o*(3-2*o)*(.45+.55*late)
+        p=np.array(p)*scale; m=9; t=np.linspace(0,1,m)[:,None]; side=np.array([p[0],0,p[2]]); pa=side*(1.5*t-.5*t**2)*t+np.array([0,p[1],0])*(1-(1-t)**1.35); pa,t,m=(pa[:6],t[:6],6) if j in skip else (pa,t,m); tube(h,'leaf',pa,np.linspace(.0052,.0030,m)*scale,7,(.055,.095,.045)); o=np.clip(open_*1.5-(1-late)*.7,0,1); o=o*o*(3-2*o)*(.45+.55*late)
         if j not in skip: trumpet(h,pa[-1],np.array(ax),.098*sz*scale,.066*sz*scale,o,r)
         k=4; q=np.array([.22,.42,.62,.80]); b=np.stack([np.interp(q,t[:,0],pa[:,i]) for i in range(3)],1); a=r.uniform(0,6.28,k); d=np.c_[np.cos(a),r.uniform(-.1,.5,k),np.sin(a)]; tube(h,'leaf',np.array([b[0],b[0]+d[0]*.02*scale]),.0015*scale,4,(.05,.09,.04)); g=r.uniform(.8,1.25,(k,1)); fans(h,'leaf',b,d,(0,1,0),r.uniform(.050,.082,k)*scale,HEART,np.array([.040,.085,.045])*g,np.array([.020,.050,.032])*g,.10)
     a=np.arange(9)*.7; fans(h,'leaf',np.c_[np.cos(a)*.02,np.full(9,.02),np.sin(a)*.02]*scale,np.c_[np.cos(a),np.full(9,.35),np.sin(a)],(0,1,0),r.uniform(.07,.11,9)*scale,HEART,(.036,.075,.040),(.018,.045,.028),.10); return h.out()

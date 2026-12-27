@@ -21,7 +21,7 @@ class Folk:
         s.rest=[(np.array(n.get('translation',[0,0,0]),float),np.array(n.get('rotation',[0,0,0,1]),float),np.array(n.get('scale',[1,1,1]),float)) for n in N]; s.clips={}
         for a in J['animations']:
             ch=[(c['target']['node'],c['target']['path'],acc(a['samplers'][c['sampler']]['input']),acc(a['samplers'][c['sampler']]['output'])) for c in a['channels']]; s.clips[a['name']]=(max(c[2][-1] for c in ch),ch)
-        order=[]; [s._walk(i,order) for i in range(len(N)) if i not in s.par]; s.order=order; T=big(name); m.tex(name,T,False); L=lum(T); h=blur(L,2.)*.010; gx,gy=slopes(h-blur(h,14.),len(T)/3.2,0); m.tex(name+'_n',pack(np.clip(gx,-.7,.7),np.clip(gy,-.7,.7),np.full(L.shape,.5,np.float32),np.zeros(L.shape,np.float32)),False)
+        order=[]; [s._walk(i,order) for i in range(len(N)) if i not in s.par]; s.order=order; T=clean(big(name)) if name=='hilde' else big(name); m.tex(name,T,False); L=lum(T); h=blur(L,2.)*.010; gx,gy=slopes(h-blur(h,14.),len(T)/3.2,0); m.tex(name+'_n',pack(np.clip(gx,-.7,.7),np.clip(gy,-.7,.7),np.full(L.shape,.5,np.float32),np.zeros(L.shape,np.float32)),False)
         k=M.GHOST if ghost else M.PLAIN; m.mat(name,k,map=name,nrm=name+'_n',col=col,rough=rough,spec=.04,grain=.22,gscale=320.,bump=.8); m.mat(name+'_hair',k if ghost else M.HAIR,map=name,nrm=name+'_n',col=np.array(col)*1.15,rough=.42,spec=.045,grain=.10,gscale=500.,bump=1.4); m.mat(name+'_skin',k if ghost else M.SKIN,map=name,col=col,rough=.45,spec=.03,grain=.05,gscale=500.); m.mat(name+'_glow',M.GLOW if not ghost else k,map=None,em=(2.2,1.3,.45)); m.mat(name+'_steel',M.METAL,map=name,nrm=name+'_n',col=(1.1,1.05,1.1),rough=.34,spec=.5,grain=.14,gscale=130.)
         V=[]
         for i,me in enumerate(J['meshes']):
@@ -51,6 +51,7 @@ class Folk:
     def bones(s,clip,t):
         L,ch=s.clips[clip]; t=t%L; loc=[list(r) for r in s.rest]
         for n,pa,T,V in ch:
+            if s.J['nodes'][n].get('name')=='jaw': continue   # her mouth is painted; the one in the model stays shut
             i=int(np.clip(np.searchsorted(T,t)-1,0,len(T)-2)); f=np.clip((t-T[i])/(T[i+1]-T[i]+1e-9),0,1); a,b=V[i],V[i+1]
             if pa=='rotation': b=b if a@b>=0 else -b; q=a*(1-f)+b*f; loc[n][1]=q/np.linalg.norm(q)
             else: loc[n][0 if pa=='translation' else 2]=a*(1-f)+b*f
@@ -70,7 +71,16 @@ class Folk:
     def stand(s,p,yaw,on=1,fade=1.,scale=1.): c,k=np.cos(yaw)*scale,np.sin(yaw)*scale; s.X=np.array([[c,0,k,p[0]],[0,scale,0,p[1]],[-k,0,c,p[2]]],float); s.m.move(s.inst,s.X,(1,1,1,fade),on)
     def at(s,bone,d=(0,0,0)): q=s.G[bone]@np.r_[np.asarray(d,float),1.]; return s.X[:,:3]@q[:3]+s.X[:,3]
 def hilde(m): 
-    h=Folk(m,'hilde',('body','before_face','hair','hammer','gloves'),face=(0,737,164,853)); a=game.glb(f'{game.V3}/characters/models/hilde.glb')[2](0)[:,:,:3][737:853,0:164,::-1]; h.skin=hildeskin(a); return h
+    h=Folk(m,'hilde',('body','before_face','hair','hammer','gloves'),face=(0,737,164,853)); a=game.glb(f'{game.V3}/characters/models/hilde.glb')[2](0)[:,:,:3][737:853,0:164,::-1].copy(); a[30:116,105:]=warm(a[30:116,105:]); h.skin=hildeskin(a); return h
+def warm(q,blurry=2.):
+    """yellow and green light that is painted on her skin goes back to skin"""
+    f=q.astype(np.float32); R,G,B=f[...,0],f[...,1],f[...,2]; c=lambda x: np.clip(x,0,1); m=np.maximum(c((106-(R-G))/14)*c((G-100)/20),c((78-B)/20)*c((G-110)/15)).astype(np.float32); m=cv2.GaussianBlur(cv2.dilate(m,np.ones((5,5))),(0,0),blurry)[...,None]; return np.clip(f*(1-m)+np.float32([245,133,99])*m,0,255).astype(np.uint8)
+def clean(T):
+    """light that is painted into her clothes (a blue stripe, yellow patches) is taken out: here the light is real"""
+    T=np.array(T); k=len(T)//1024
+    for x,y,w,h in((556,852,58,74),(670,850,50,68),(0,874,40,42),(76,872,40,66)):
+        q=T[y*k:(y+h)*k,x*k:(x+w)*k]; R,G,B=[q[...,i].astype(int) for i in range(3)]; m=(((B>R+20)&(B>95))|((R>185)&(G>130)&(B<92))).astype(np.uint8); m=cv2.dilate(m,np.ones((12,12),np.uint8),iterations=2); q[:]=cv2.inpaint(q.copy(),m,12,cv2.INPAINT_TELEA)
+    q=T[80*k:192*k,384*k:460*k]; q[:]=warm(q); return T
 def hildeskin(a,K=9):
     """her skin without eyes and mouth: soft, freckled, with the soot across her nose"""
     f=a.astype(np.float32)/255; H,W=f.shape[:2]; m=np.zeros((H,W),np.float32); m[5:32,46:121]=1; m[30:64,58:110]=1; sk=E_('ef8461'); f=f*(1-m[...,None])+sk*m[...,None]; f=cv2.GaussianBlur(f,(0,0),3.2); g=cv2.resize(f,(W*K,H*K),interpolation=cv2.INTER_CUBIC); return g

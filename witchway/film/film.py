@@ -22,16 +22,16 @@ TAKES=[
  take('arrive',[[-1,-3.3,-1.75],[0,-3.55,-2.45],[1.7,-3.93,-3.65],[2.5,-4.,-4.03],[5,-4.,-4.05]],3.3,rest='Walk with fire'),
  take('listen',[[-9,-4.0,-4.05],[9,-4.0,-4.05]],9.3,yaw=[[-9,math.pi],[20,math.pi]],rest='Walk with fire',look=[[0,0],[3,.05],[5,-.05]],nod=[[0,-.12],[4,-.08],[9,-.12]]),
  take('share',[[-9,-4.0,-4.05],[9,-4.0,-4.05]],5.4,yaw=[[-9,math.pi],[20,math.pi]],moves=[[-.7,'Moonlight']],rest='Walk with fire'),
- take('away',[[-1,5.0,10.1],[0,4.85,9.4],[1.3,4.65,8.5],[2.6,4.45,7.7],[9.,4.45,7.6]],17.3,yaw=[[-1,math.pi+.13],[1.9,math.pi+.13],[2.9,math.pi+.80],[4.2,math.pi+.80],[5.2,math.pi+.13],[20,math.pi+.13]],moves=[[1.15,'Glance back']],rest='Walk with fire'),
+ take('away',[[-1,5.0,10.1],[0,4.85,9.4],[1.3,4.65,8.5],[2.6,4.45,7.7],[4.0,4.45,7.66],[5.0,4.45,7.64],[5.3,4.44,7.60],[6.3,4.33,7.05],[9.,3.9,5.0]],17.3,yaw=[[-1,math.pi+.13],[1.9,math.pi+.13],[2.9,math.pi+.80],[4.2,math.pi+.80],[5.2,math.pi+.13],[20,math.pi+.13]],moves=[[1.15,'Glance back'],[5.2,'Walk with fire']],rest='Walk with fire'),
 ]
 # nothing grows this close to the lens: x y z and how far
-LENS=[(*mix((3.98,.74,11.75),(3.93,.78,11.05),k),1.15) for k in(0,.5,1)]+[(*((1-k)**2*np.array([3.93,.78,11.05])+2*k*(1-k)*np.array([6.1,2.9,12.6])+k*k*np.array([6.1,9.2,22.])),.9) for k in(.05,.1,.2,.3,.45,.6)]+[(*mix((5.95,.92,15.1),(4.55,1.62,11.7),k),.55) for k in(0,.33,.66,1)]+[(*mix((6.55,.15,16.1),(6.45,.17,15.6),k),.5) for k in(0,1)]
+LENS=[(*mix((3.98,.74,11.75),(3.93,.78,11.05),k),1.15) for k in(0,.5,1)]+[(*((1-k)**2*np.array([3.93,.78,11.05])+2*k*(1-k)*np.array([6.1,5.5,11.5])+k*k*np.array([6.1,9.2,22.])),.9) for k in(.05,.1,.2,.3,.45,.6)]+[(*mix((5.95,.92,15.1),(4.55,1.62,11.7),k),.55) for k in(0,.33,.66,1)]+[(*mix((6.55,.15,16.1),(6.45,.17,15.6),k),.5) for k in(0,1)]
 GIVE=dict(boots=0,away=0,share=0)   # where her arms swing or hang, the cloak lies over them; anywhere else it makes room
 def lines():
     """the words are the game's own: the title poem and what Hilde says. Read from his game, never kept here"""
     import json; from paths import TITLES
-    I=json.load(open(TITLES+'/overlays.json'))['_intro_lines']; D=json.load(open(game.G+'/rules.bin')); D=(D.get('D') or next(v['D'] for v in D.values() if isinstance(v,dict) and 'D' in v))['hilde']; poem=' '.join(I[4:7]).split('... ')[1]; a,b=poem.split(', ',1); parts=lambda t: re.findall(r'[^.!?]+[.!?]+',t); q=lambda t: '“'+t.strip().replace("'",'’')+'”'
-    g=parts(D['greet'][0]); h=parts(D['thanks'][0]); return [(.9,3.3,I[0]),(3.7,6.2,I[1]),(6.8,9.1,I[2]),(27.5,29.8,a+','),(42.3,44.8,q(''.join(g[:3]))),(45.2,47.9,q(''.join(g[3:]))),(48.5,50.8,b),(51.3,53.8,q(''.join(h[:3]))),(55.6,59.4,I[8])]
+    I=json.load(open(TITLES+'/overlays.json'))['_intro_lines']; D=json.load(open(game.G+'/rules.bin')); D=(D.get('D') or next(v['D'] for v in D.values() if isinstance(v,dict) and 'D' in v))['hilde']; herbs,poem=' '.join(I[4:7]).replace("'",'’').split('... '); a,b=poem.split(', ',1); parts=lambda t: re.findall(r'[^.!?]+[.!?]+',t); q=lambda t: '“'+t.strip().replace("'",'’')+'”'
+    g=parts(D['greet'][0]); h=parts(D['thanks'][0]); return [(.9,3.3,I[0]),(3.7,6.2,I[1]),(6.8,9.1,I[2]),(24.3,26.95,herbs+'…'),(27.5,29.8,a+','),(42.15,43.65,q(''.join(g[:2]))),(43.8,47.9,q(''.join(g[3:]))),(48.5,50.8,'…'+b),(51.3,53.8,q(''.join(h[:3]))),(55.6,59.4,I[8],.43)]
 SAY=lines()
 class Film:
     def __init__(s,fine=1.,say=False,size=(W,H)):
@@ -42,10 +42,17 @@ class Film:
         s.L=[dict(l) for l in T.lamps]; s.dust=np.random.default_rng(8).uniform(0,1,(420,6)); s.last=None; s.n=0; m.commit()
         if say: print('film ready',round(time.time()-T.t,1),'s',flush=True)
     # ---- small tools for the shots
-    def io_(s,name,t,lift=.012,knife=True,**face):
-        J,E=s.R[name]; f=np.clip(t*FPS,0,len(J)-1.001); i=int(f); k=f-i; J=J[i]*(1-k)+J[i+1]*k; e=E[i]*(1-k)+E[min(i+1,len(E)-1)]*k; J=J.reshape(79,3,4).copy(); J[:,1,3]+=lift; s.io.give=GIVE.get(name,1.); s.at=s.io.pose(J); s.e=e; 
+    def io_(s,name,t,lift=.012,knife=True,turn=0.,**face):
+        """turn: her head and everything on it, in radians, to her left"""
+        J,E=s.R[name]; f=np.clip(t*FPS,0,len(J)-1.001); i=int(f); k=f-i; J=J[i]*(1-k)+J[i+1]*k; e=E[i]*(1-k)+E[min(i+1,len(E)-1)]*k; J=J.reshape(79,3,4).copy(); J[:,1,3]+=lift; s.turned(J,turn); s.io.give=GIVE.get(name,1.); s.at=s.io.pose(J); s.e=e; 
         if not s.dry: s.io.show(1,knife); s.io.face(**face)
         s.shown['io']=1; s.palm=s.at('haL',np.array([.062,.034,.030])); return s.palm
+    def turned(s,J,turn):
+        if not turn: return
+        B=s.io.U['bones']; i=s.io.id['head']; on=[i]
+        for k,b in enumerate(B):
+            if b['p'] in on: on.append(k)
+        c=J[i,:,:3]@s.io.h[i]+J[i,:,3]; q=np.array([[math.cos(turn),0,math.sin(turn)],[0,1,0],[-math.sin(turn),0,math.cos(turn)]]); J[on,:,:3]=q@J[on,:,:3]; J[on,:,3]=(J[on,:,3]-c)@q.T+c
     def walks(s): return s.e[:3]
     def fire(s,p,k,t,size=.17):
         """the violet flame over her hand"""
@@ -66,51 +73,51 @@ class Film:
     def flames(s,t,near=30.):
         for i,(p,z,k) in enumerate(s.T.flames):
             if k=='candle': s.fx.append(lambda img,c,zz,fo,ap,p=p,i=i: K.flame(img,c,zz,p,.075,t,power=2.2,seed=i,focus=fo,ap=ap,sway=.7))
-        for i,(dx,h,dz) in enumerate(((0,.62,0),(.20,.46,.06),(-.22,.50,.05),(.09,.38,.12),(-.10,.34,.14))): s.fx.append(lambda img,c,zz,fo,ap,q=np.array([-4.01+dx,.83,-8.42+dz]),h=h,i=i: K.flame(img,c,zz,q,h*(1+.12*math.sin(t*3+i*2)),t*1.25,((.95,.18,.02),(1.,.42,.08),(1.,.80,.42)),power=2.2,seed=10+i,focus=fo,ap=ap,sway=1.8))
+        for i,(dx,h,dz) in enumerate(((0,.62,0),(.20,.46,.06),(-.22,.50,.05),(.09,.38,.12),(-.10,.34,.14))): s.fx.append(lambda img,c,zz,fo,ap,q=np.array([-4.60+dx,1.04+dz*.4,-8.40+dz]),h=h,i=i: K.flame(img,c,zz,q,h*(1+.12*math.sin(t*3+i*2)),t*1.25,((.95,.18,.02),(1.,.42,.08),(1.,.80,.42)),power=1.3,seed=10+i,focus=fo,ap=ap,sway=1.8))
     # ---- the film
     def shot(s,n,t,q):
         """n: which shot, t: seconds since the cut, q 0..1. -> eye, target, field of view, sharp at (a place or metres), softness"""
         g=lambda x,z: float(s.T.ground(np.array([x]),np.array([z]))[0]); lamp=lambda p,c,r=.12,f=0.: s.lamps.append((np.asarray(p,float),r,np.asarray(c,float),f)); io=s.io_; pi=math.pi
         if n==0:   # moon and castle, then down onto the village
-            k=ss(.12,1.,q); s.wisps(t); return mix((7.6,7.6,24),(6.7,5.2,18.6),k),mix((-5.6,29.5,-29),(1.4,4.6,-4.),k),mix(40,42,k),60.,.002
+            k=ss(.12,1.,q); s.wisps(t,3.7); return mix((7.6,7.6,24),(6.7,5.2,18.6),k),mix((-5.6,29.5,-29),(1.4,4.6,-4.),k),mix(40,42,k),60.,.002
         if n==1:   # boots on wet stone
             p=io('boots',t+.10,knife=False); s.motes((5.8,.5,12),(1.6,.5,2.),50,t,(.9,.6,.3)); lamp((6.0,.9,16.6),(1.1,.75,.42),.25); return mix((6.55,.15,16.1),(6.45,.17,15.6),q),mix((5.45,.45,11.),(5.0,.42,11.),q),33,s.walks()+[0,.25,0],.018
         if n==2:   # through the gate, and there it is
             p=io('gate',t,smile=.5,knife=False); s.fire(p,s.e[4],t); w=s.walks(); k=q; s.motes(w+[0,.9,-1.5],(2.2,.8,2.),70,t,(.9,.6,.3)); return mix((5.95,.92,15.1),(4.55,1.62,11.7),k),mix((4.45,.95,10.),(1.6,1.75,1.),ss(0,1,k)),mix(37,41,k),w+[0,.8,0],.0075
         if n==3:   # her face, by her own light
-            p=io('west',t,knife=False,look=(.35*math.sin(t*1.2)+.1,-.05),smile=.55,lid=s.blink(t,1.7)); s.fire(p,s.e[4],t); w=s.walks(); lamp(w+[-1.4,1.5,.9],(.75,.46,.26),.25); s.motes(w+[.3,.9,0],(1.2,.7,.8),50,t,(1.,.65,.3)); return w+mix((-1.62,.92,.34),(-1.42,.98,.40),q),w+[0,.90,.02],33,w+[-.10,1.02,0],.016
+            p=io('west',t,knife=False,look=(.35*math.sin(t*1.2)+.1,-.05),smile=.55,lid=s.blink(t,1.7)); s.fire(p,s.e[4],t); w=s.walks(); lamp(w+[-1.4,1.5,.9],(.75,.46,.26),.25); s.motes(w+[.3,.9,0],(1.2,.7,.8),50,t,(1.,.65,.3)); return w+mix((-1.62,.92,.34),(-1.42,.98,.40),q),w+[0,.98,.02],33,w+[-.10,1.02,0],.016
         if n==4:   # the dead are up too
-            p=io('pass',t,smile=.4,knife=False); s.fire(p,s.e[4],t); lamp(s.walks()+[.35,1.5,-1.1],(.34,.22,.30),.15); s.dry or s.br.pose('idle',t+1.); y=g(3.55,1.); a=ss(.0,.35,q)*.9; s.dry or s.br.stand((3.95,y+.04+.015*math.sin(t*1.6),1.30),mix(-1.9,-1.45,q),fade=.92); s.shown['br']=1; lamp((3.95,y+.8,1.30),(.10,.42,.55),.2,.5); s.motes((3.9,.8,1.3),(.6,.8,.6),60,t,(.25,1.,1.3),up=.10); return mix((4.75,1.02,-1.25),(4.95,1.02,-1.0),q),mix((2.0,.80,5.),(1.55,.80,5.),q),36,mix(2.75,7.6,ss(.35,.75,q)),.012
+            p=io('pass',t,smile=.4,knife=False,turn=-.75*ss(.5,1.5,t)); s.fire(p,2.*s.e[4],t); lamp(s.walks()+[.35,1.5,-1.1],(.34,.22,.30),.15); s.dry or s.br.pose('idle',t+1.); y=g(3.55,1.); a=ss(.0,.35,q)*.9; s.dry or s.br.stand((3.95,y+.04+.015*math.sin(t*1.6),1.30),mix(-1.9,-1.45,q),fade=.92); s.shown['br']=1; lamp((3.95,y+.8,1.30),(.10,.42,.55),.2,.5); s.motes((3.9,.8,1.3),(.6,.8,.6),60,t,(.25,1.,1.3),up=.10); return mix((4.75,1.02,-1.25),(4.95,1.02,-1.0),q),mix((2.0,.80,5.),(1.55,.80,5.),q),36,mix(2.75,7.6,ss(.35,.75,q)),float(mix(.004,.012,ss(.35,.75,q)))
         if n==5:   # from the graves
-            io('far',t,smile=.4,knife=False); s.fire(s.palm,1.4*s.e[4],t,.26); lamp(s.walks()+[-.6,1.5,-1.],(.60,.36,.46),.2); s.dry or s.ag.pose('idle',t+2.); y=g(-1.35,-12.); s.dry or s.ag.stand((-1.55,y+.05+.02*math.sin(t*1.3),-11.7),mix(-.35,-.05,q),fade=.95); s.shown['ag']=1; lamp((-1.55,y+.7,-11.7),(.12,.5,.65),.2,.6); s.motes((-1.6,y+.6,-11.9),(.9,.7,.8),70,t,(.25,1.,1.3),up=.09); return mix((-2.75,y+.95,-15.1),(-2.45,y+1.02,-14.5),q),mix((-1.15,y+.50,-9.),(-1.35,y+.42,-9.),q),38,1/mix(1/3.2,1/15.,ss(.42,.78,q)),.0075
+            io('far',t,smile=.4,knife=False); s.fire(s.palm,2.2*s.e[4],t,.24); lamp(s.walks()+[-.6,1.5,-1.],(.60,.36,.46),.2); s.dry or s.ag.pose('idle',t+2.); y=g(-1.35,-12.); s.dry or s.ag.stand((-1.55,y+.05+.02*math.sin(t*1.3),-11.7),mix(-.35,-.05,q),fade=.95); s.shown['ag']=1; lamp((-1.55,y+.7,-11.7),(.12,.5,.65),.2,.6); s.motes((-1.6,y+.6,-11.9),(.9,.7,.8),70,t,(.25,1.,1.3),up=.09); return mix((-2.75,y+.95,-15.1),(-2.45,y+1.02,-14.5),q),mix((-1.15,y+.50,-9.),(-1.35,y+.42,-9.),q),38,1/mix(1/3.2,1/15.,ss(.42,.78,q)),.0075
         if n==6:   # the moonpetal wakes
             o=.45*ss(.08,1.,q)+.55*ss(.08,1.,q)**1.6; s.bloom(o,.02+.16*o*o); f=s.herb; lamp(f+[-1.1,1.5,-1.6],np.array([.55,.72,1.35])*(.25+1.1*ss(0,.35,q)),.05,.5); s.motes(f+[0,.35,0],(.45,.35,.35),110,t,(.5,.7,1.5),size=.0011,up=.045,k=.3+.9*o); return f+mix((.50,.36,.70),(.38,.42,.72),q),f+mix((.0,.285,.02),(.01,.315,.02),q),28,f+[.02,.34,.05],.030
         if n==7:   # she kneels to it
-            p=io('kneel',mix(.05,1.35,q)**1.,smile=.6,look=(0,.8),lid=.18); s.bloom(1.,.17); f=s.herb; s.motes(f+[0,.45,0],(.8,.5,.6),110,t,(.5,.7,1.5),size=.0014,up=.05); lamp(f+[.9,.7,.5],(.16,.13,.18),.2); return f+mix((.75,.34,.98),(.62,.36,1.00),q),f+mix((-.02,.62,-.30),(-.02,.52,-.30),q),41,mix(1.1,1.42,ss(.1,.7,q)),.012
+            p=io('kneel',mix(.05,1.35,q)**1.,smile=.6,look=(0,.8),lid=.18); s.bloom(1.,.17); f=s.herb; s.motes(f+[0,.45,0],(.8,.5,.6),110,t,(.5,.7,1.5),size=.0014,up=.05); lamp(f+[.9,.7,.5],(.16,.13,.18),.2); return f+mix((.75,.34,.98),(.62,.36,1.00),q),f+mix((-.02,.74,-.30),(-.02,.52,-.30),ss(-.15,.75,q)),41,mix(1.1,1.42,ss(.1,.7,q)),.012
         if n==8:   # its light on her face
-            p=io('kneel',mix(1.15,2.05,q),smile=mix(.6,.95,ss(.2,.8,q)),look=(.0,mix(.95,.7,q)),lid=max(.12,s.blink(t,1.3)),brow=.35); s.bloom(1.,.20); f=s.herb; h=s.at('head'); s.motes(f+[0,.5,0],(.5,.35,.4),90,t,(.5,.7,1.5),size=.0010,up=.05); lamp(f+[.55,.45,.30],(.05,.055,.075),.15); s.lamps.append((h+[.05,-.10,.42],.06,np.array([.46,.58,1.])*.055,0.)); return f+mix((.24,.44,.50),(.19,.47,.46),q),h+[0.02,.135,.04],33,h+[.03,.13,.19],.013
+            p=io('kneel',mix(1.15,2.05,q),smile=mix(.6,.95,ss(.2,.8,q)),look=(.0,mix(.95,.7,q)),lid=max(.12,s.blink(t,1.3)),brow=.35,nose=.3); s.bloom(1.,.20); f=s.herb; h=s.at('head'); s.motes(f+[0,.5,0],(.5,.35,.4),90,t,(.5,.7,1.5),size=.0010,up=.05); lamp(f+[.55,.45,.30],(.05,.055,.075),.15); s.lamps.append((h+[.05,-.10,.42],.06,np.array([.46,.58,1.])*.055,0.)); return f+mix((.24,.44,.50),(.19,.47,.46),q),h+[0.02,.135,.04],33,h+[.03,.13,.19],.013
         if n==9:   # cut and lifted
             u=mix(1.55,2.62,ss(.0,1.,q)*.35+q*.65); p=io('kneel',u,smile=.8,look=(.1,.8),lid=.15); f=s.herb; c=ss(2.18,2.28,u); 
             if c<=0: s.bloom(1.,.18)
-            else: s.want[s.cutf]=1; q0=s.palm+[-.01,.01,.0]; s.hand(q0,.20,f+[.2,.5,.9],.15); s.lamps.append((f+[0,.3,.05],.03,np.array([.42,.55,1.])*.08,.4))
-            s.motes(f+[.05,.4,0],(.45,.4,.35),120,t,(.5,.7,1.5),size=.0011,up=.08,k=1.+1.2*c); lamp(f+[.9,.8,.6],(.14,.12,.16),.2); return f+mix((.12,.52,.92),(.22,.56,.90),q),mix(f+[.03,.33,-.05],f+[.12,.40,-.12],ss(.4,1.,q)),34,s.palm+[0,.04,.05],.022
+            else: v=ss(2.18,2.55,u); s.want[s.cutf]=1; q0=s.palm+[-.01,.01,.0]+np.array([-.044,-.089,-.016])*(1-v); s.hand(q0,.155+.045*v,f+[.2,.5,.9],.15); s.petal=.9-.3*v; s.lamps.append((f+[0,.3,.05],.03,np.array([.42,.55,1.])*.08*v,.4))   # from its stem into her hand
+            s.motes(f+[.05,.4,0],(.45,.4,.35),120,t,(.5,.7,1.5),size=.0011,up=.08,k=1.+1.2*c); lamp(f+[.9,.8,.6],(.14,.12,.16),.2); return f+mix((.12,.52,.92),(.22,.56,.90),q),mix(f+[.03,.305,-.05],f+[.12,.345,-.12],ss(.4,1.,q)),34,s.palm+[0,.04,.05],.022
         if n==10:   # it is quiet. she holds it up
-            p=io('hold',t,smile=.7,look=(mix(.6,.1,ss(.35,.6,q)),mix(.35,-.15,ss(.35,.6,q))),lid=max(.06,s.blink(t,1.15)),knife=False); h=s.at('head'); w=s.walks(); s.hand(p+[0,.02,0],.24,w+[.36,.7,1.35]); s.motes(w+[.1,1.05,.3],(.8,.6,.5),100,t,(.5,.7,1.5),size=.0013,up=.05); lamp(w+[1.2,1.0,1.3],(.30,.20,.14),.2); return w+mix((.42,.66,1.42),(.30,.70,1.28),q),w+mix((.02,1.03,.0),(.0,1.05,.0),q),39,h+[.04,.05,.15],.014
+            p=io('hold',t,smile=.7,look=(mix(.6,.1,ss(.35,.6,q)),mix(.35,-.15,ss(.35,.6,q))),lid=max(.06,s.blink(t,1.15)),knife=False); h=s.at('head'); w=s.walks(); s.hand(p+[0,.02,0],.24,w+[.36,.7,1.35]); l=s.lamps[-1]; s.lamps[-1]=(l[0]+np.array([0,.08,.03]),)+tuple(l[1:]); s.motes(w+[.1,1.05,.3],(.8,.6,.5),100,t,(.5,.7,1.5),size=.0013,up=.05); lamp(w+[1.2,1.0,1.3],(.30,.20,.14),.2); return w+mix((.42,.66,1.42),(.30,.70,1.28),q),w+mix((.02,1.03,.0),(.0,1.05,.0),q),39,h+[.04,.05,.15],.014
         if n==11:  # the forge
-            p=io('arrive',t,smile=.6,knife=False); s.hand(p+[0,.02,0],.20,(-1.5,1.2,-2.6)); s.smith('emote',t+.25,0.,look=(.0,0.),smile=.6); s.sparks((-4.0,1.05,-8.2),t,-.10,n=230,v=1.55,power=1.4,dur=2.); s.sparks((-4.0,1.0,-8.2),t+3.,0,n=70,v=1.,every=1.9,seed=5,dur=1.7); b=1+1.5*math.exp(-max(t-.02,0)*1.8)*ss(-.05,.12,t); s.forge=b; lamp((-2.4,1.9,-3.9),(.50,.30,.17),.3); lamp((-3.0,1.7,-4.2),(.92,.70,.56),.2); return mix((-1.35,1.02,-2.35),(-1.62,1.08,-2.72),q),mix((-3.75,1.20,-5.55),(-3.85,1.20,-5.45),q),37,(-4.0,1.2,-5.75),.006
+            p=io('arrive',t,smile=.6,knife=False); s.hand(p+[0,.02,0],.20,(-1.5,1.2,-2.6)); s.smith('emote',t+.25,0.,look=(.0,0.),smile=.6); s.sparks((-4.6,1.25,-8.2),t,-.10,n=230,v=1.55,power=1.4,dur=2.); s.sparks((-4.6,1.25,-8.2),t+3.,0,n=70,v=1.,every=1.9,seed=5,dur=1.7); b=1+1.5*math.exp(-max(t-.02,0)*1.8)*ss(-.05,.12,t); s.forge=b; lamp((-2.4,1.9,-3.9),(.50,.30,.17),.3); lamp((-3.0,1.7,-4.2),(.92,.70,.56),.2); return mix((-1.35,1.02,-2.35),(-1.62,1.08,-2.72),q),mix((-3.75,1.20,-5.55),(-3.85,1.20,-5.45),q),37,(-4.0,1.2,-5.75),.006
         if n in(12,15):   # Hilde
             io('listen' if n==12 else 'share',t+(.3 if n==12 else 2.9),knife=False,smile=.8); 
-            if n==12: s.hand(s.palm+[0,.02,0],.22,(-3.5,1.2,-3.5)); tk=.62*max(0,math.sin(t*9.5))*(ss(.25,.4,t)-ss(2.45,2.6,t))*(.6+.4*math.sin(t*3.1)); s.smith('talk',t+.1,tk,look=(.35,.55),smile=.75,lid=s.blink(t,1.6))
+            if n==12: s.hand(s.palm+[0,.02,0],.22,(-3.5,1.2,-3.5)); tk=.62*max(0,math.sin(t*9.5))*(ss(.2,.35,t)-ss(2.9,3.,t))*(1-.85*math.exp(-((t-1.66)/.10)**2))*(.6+.4*math.sin(t*3.1)); s.smith('talk',t+.1,tk,look=(.35,.55),smile=.75,lid=s.blink(t,1.6))
             else: s.hand(s.palm+[0,.02,0],.22,(-3.5,1.2,-3.5)); l=.5+.5*math.sin(t*13); s.smith('happy',t+.35,(.45+.45*l)*(ss(.05,.25,t)-ss(2.2,2.7,t)),look=(0,.3),smile=1.,lid=ss(.02,.16,t)*(1-ss(2.35,2.6,t))); s.petals(t+3.,1.)
-            s.sparks((-4.0,1.0,-8.2),t+3.,0,n=60,v=1.,every=1.9,seed=5,dur=1.7); s.forge=.42; lamp((-3.15,1.70,-4.35),np.array([.82,.66,.55])*(1.05 if n==12 else 1.3),.2); a=(-3.38,1.20,-4.32) if n==12 else (-3.55,1.22,-4.42); return mix(a,np.array(a)+[.02,.01,-.14],q),mix((-3.93,1.17,-5.75),(-3.95,1.31 if n==15 else 1.20,-5.75),q),35,(-3.95,1.32,-5.62),.012
+            s.sparks((-4.6,1.25,-8.2),t+3.,0,n=60,v=1.,every=1.9,seed=5,dur=1.7); s.forge=.42; lamp((-3.15,1.70,-4.35),np.array([.82,.66,.55])*(1.05 if n==12 else 1.3),.2); a=(-3.38,1.20,-4.32) if n==12 else (-3.55,1.22,-4.42); return mix(a,np.array(a)+[.02,.01,-.14],q),mix((-3.93,1.17,-5.75),(-3.95,1.24 if n==15 else 1.20,-5.75),q),37 if n==15 else 35,(-3.95,1.32,-5.62),.012
         if n==13:   # she listens
             p=io('listen',t+3.3,knife=False,smile=mix(.45,.75,ss(.4,.9,q)),look=(-.12,-.55),lid=s.blink(t,.9),brow=.5); s.hand(p+[0,.02,0],.25,(-4.45,1.4,-5.7),.28); s.smith('talk',t+3.1,.5*max(0,math.sin(t*10)),smile=.3); s.motes((-4,1.1,-3.9),(.9,.6,.6),60,t,(.9,.6,.4),size=.0014); lamp((-4.6,1.6,-5.0),(.42,.24,.12),.25); return mix((-4.50,1.42,-5.72),(-4.44,1.40,-5.62),q),(-3.99,1.02,-4.0),31,(-4.0,1.05,-4.18),.015
         if n==14:  # moonlight, shared
-            p=io('share',t,knife=False,smile=.8,look=(0,-.4),lid=s.blink(t,2.3)); k=1+2.2*ss(.3,1.2,t)*(1-.35*ss(2.2,3.,t)); s.hand(p+[0,.02,0],.26*k,(-1.9,1.2,-5.4),.35); s.smith('talk',t+6.2,0.,look=(.2,-.1),smile=.7,brow=.6); s.petals(t,ss(.5,1.3,t)); s.sparks((-4.0,1.0,-8.2),t+3.,0,n=50,v=1.,every=1.9,seed=5,dur=1.7); lamp((-2.3,1.8,-4.1),(.42,.31,.29),.3); return mix((-1.72,1.10,-5.52),(-1.90,1.12,-5.48),q),(-4.05,1.08,-4.78),33,2.45,.009
+            p=io('share',t,knife=False,smile=.8,look=(0,-.4),lid=s.blink(t,2.3)); k=1+2.2*ss(.3,1.2,t)*(1-.35*ss(2.2,3.,t)); s.hand(p+[0,.02,0],.26*k,(-1.9,1.2,-5.4),.35); s.smith('talk',t+6.2,0.,look=(.2,-.1),smile=.7,brow=.6); s.petals(t,ss(.5,1.3,t)); s.sparks((-4.6,1.25,-8.2),t+3.,0,n=50,v=1.,every=1.9,seed=5,dur=1.7); lamp((-2.3,1.8,-4.1),(.42,.31,.29),.3); return mix((-1.72,1.10,-5.52),(-1.90,1.12,-5.48),q),(-4.05,1.08,-4.78),33,2.45,.009
         # the path, the castle, the moon: his title picture, awake. Then up and away
-        t2=t if n==16 else t+CUT[17]-CUT[16]; lk=ss(2.0,2.6,t2)*(1-ss(4.6,5.2,t2)); p=io('away',t2,knife=False,smile=.6+.35*lk,look=(.7*lk,0),lid=s.blink(t2,3.9)); s.fire(p,max(s.e[4],.0)*(1.),t2); w=s.walks(); s.wisps(t2); s.motes(w+[-.5,.9,-1.5],(2.6,.9,2.4),90,t2,(.9,.62,.32)); lamp(w+[-1.1,1.35,1.5],(.62,.42,.30),.25)
+        t2=t if n==16 else t+CUT[17]-CUT[16]; lk=ss(2.0,2.6,t2)*(1-ss(4.6,5.2,t2)); p=io('away',t2,knife=False,smile=.6+.35*lk,look=(.7*lk,0),lid=s.blink(t2,3.9)); s.fire(p,max(s.e[4],.0)*(1.),t2); w=s.walks(); s.wisps(t2); s.motes(w+[-.5,.9,-1.5],(2.6,.9,2.4),90,t2,(.9,.62,.32)); lamp(w+[-1.1,1.35,1.5],np.array([.62,.42,.30])*(1+1.3*lk),.25)
         if n==16: return mix((3.98,.74,11.75),(3.93,.78,11.05),q),mix((3.12,2.80,3.0),(3.05,2.95,3.0),q),47,w+[0,.95,0],.0045
-        k=ss(-.04,1.,min(q*1.55,1)); return (1-k)**2*np.array([3.93,.78,11.05])+2*k*(1-k)*np.array([6.1,2.9,12.6])+k*k*np.array([6.1,9.2,22.]),mix((3.05,2.95,3.0),(1.2,10.6,-2.),k),mix(47,44,k),mix(4.,40.,ss(0,.35,k)),mix(.0045,.002,k)
+        k=ss(-.02,1.,min(q*1.55,1)); return (1-k)**2*np.array([3.93,.78,11.05])+2*k*(1-k)*np.array([6.1,5.5,11.5])+k*k*np.array([6.1,9.2,22.]),mix((3.05,2.95,3.0),(1.2,10.6,-2.),k),mix(47,44,k),mix(4.,40.,ss(0,.35,k)),mix(.0045,.002,k)
     def smith(s,clip,t,talk=0.,look=(0.,0.),smile=.6,lid=0.,brow=0.):
         if s.dry: return
         s.hil.pose(clip,t); s.hil.stand((SMITH[0],float(s.T.ground(np.array([SMITH[0]]),np.array([SMITH[1]]))[0])+.01,SMITH[1]),.10); s.shown['hil']=1; k=tuple(round(float(v),2) for v in(lid,*look,smile,talk,brow))
@@ -118,8 +125,9 @@ class Film:
     def petals(s,t,k):
         """moonlight goes from the flower to the smith's heart"""
         r=np.random.default_rng(6); n=150; a=r.uniform(0,1,(n,6)); u=((t*.36+a[:,0])%1); A=getattr(s,'flower',np.array([-3.8,1.4,-4.3])); B=np.array([SMITH[0],1.08,SMITH[1]+.25]); e=u*u*(3-2*u); th=a[:,1]*6.283+u*5.5+t*.4; R=.30*np.sin(np.pi*u)**.8*(.4+a[:,2]); d=unit(B-A); sx=unit(np.cross(d,[0,1,0])); up=np.cross(sx,d); P=A+(B-A)*e[:,None]+sx*(np.cos(th)*R)[:,None]+up*(np.sin(th)*R+.18*np.sin(np.pi*u))[:,None]; s.dots.add(P,.0030*(.5+a[:,3]),np.array([1.5,2.0,4.2])*(np.sin(np.pi*u)**.6*(.4+.6*np.sin(t*5+a[:,4]*20)**2)*k)[:,None])
-    def wisps(s,t):
-        for i,p in enumerate(((1.2,1.5,-1.5),(-1.8,1.1,2.4),(6.8,1.3,1.4),(2.2,1.0,-6.2),(-6.,1.6,1.5),(4.9,1.7,-3.4),(.2,2.0,-9.))): q=np.array(p)+[.5*wob(t*.6,i),.22*wob(t*.8,i+9),.5*wob(t*.55,i+4)]; k=.6+.4*math.sin(t*1.3+i*2); s.lamps.append((q,.05,np.array([.10,.55,.62])*(.5*k),.8)); s.dots.add(q,.030,np.array([.5,2.6,2.9])*k); s.dots.add(q,.085,np.array([.05,.30,.36])*k)
+    def wisps(s,t,wake=None):
+        """wake: from this moment they come on, one after another"""
+        for i,p in enumerate(((1.2,1.5,-1.5),(-1.8,1.1,2.4),(6.8,1.3,1.4),(2.2,1.0,-6.2),(-6.,1.6,1.5),(4.9,1.7,-3.4),(.2,2.0,-9.))): q=np.array(p)+[.5*wob(t*.6,i),.22*wob(t*.8,i+9),.5*wob(t*.55,i+4)]; k=(.6+.4*math.sin(t*1.3+i*2))*(1. if wake is None else ss(wake+.28*(o:=(1,4,2,0,5,3,6).index(i)),wake+.28*o+.6,t)); s.lamps.append((q,.05,np.array([.10,.55,.62])*(.5*k),.8)); s.dots.add(q,.030,np.array([.5,2.6,2.9])*k); s.dots.add(q,.085,np.array([.05,.30,.36])*k)
     def blink(s,t,at): return ss(at-.09,at,t)*(1-ss(at+.05,at+.16,t))
     def which(s,T): return int(np.clip(np.searchsorted(CUT,T+1e-6,'right')-1,0,len(CUT)-2))
     dry=False
@@ -137,7 +145,7 @@ class Film:
             if k not in s.shown: s.m.move(getattr(s,k).inst,on=0)
         s.flames(T); L=list(s.lamps)
         for i,l in enumerate(s.L): f=(flick(T,i)-1)*l['flick']*.7+1; L.append((l['p'],l['r'],l['c']*f*(s.forge if l['kind'] in('forge','heat') else 1),l['fog']))
-        e=s.petal*.10; s.m.mat('moonpetal',M.LEAF,rough=.42,spec=.03,trans=.75,em=(.42*e,.56*e,1.*e),grain=.05,gscale=400.); s.m.setmats(); s.m.lamps(L); s.m.commit();
+        e=s.petal*.10; s.m.mat('leaf',M.LEAF,rough=.90 if n==6 else .45,spec=.010 if n==6 else .035,trans=.55); s.m.mat('moonpetal',M.LEAF,rough=.42,spec=.03,trans=.75,em=(.42*e,.56*e,1.*e),grain=.05,gscale=400.); s.m.setmats(); s.m.lamps(L); s.m.commit();
         return s.m.shot(s.cam,s.W,s.H,spp=spp,lit=1,clean=clean,keep=keep,seed=seed,half=half,more=more,t=T,verbose=verbose)
     def finish(s,x,aux,cam0=None,cam1=None,seed=0):
         """from light to picture"""
@@ -151,8 +159,8 @@ class Film:
         if cam0 is not None: x=K.moveblur(x,aux[...,6],cam0,cam1,keep=np.clip(aux[...,7],0,1))
         x=K.soften(x,z,s.focus,s.ap); [f(x,s.cam,z,s.focus,s.ap) for f in s.fx]; s.dots.paint(x,s.cam,z,s.focus,s.ap); x=K.glow(x); T=s.t; n=s.which(T); k=1.75*EXPO.get(n,1.)
         end=1-ss(CUT[-1]-1.9,CUT[-1]-.35,T); k*=ss(-.05,1.0,T)*end; dim=1-.62*ss(61.2,63.2,T) if n==17 else 1.; y=K.grade(x,k*dim,seed=seed)
-        for a,b,txt in SAY:
-            if a<=T<=b: K.say(y,txt,s.H*.058,.5,.885,ss(a,a+.35,T)*(1-ss(b-.35,b,T)))
+        for a,b,txt,*c in SAY:
+            if a<=T<=b: K.say(y,txt,s.H*.058,c[0] if c else .5,.885,ss(a,a+.35,T)*(1-ss(b-.35,b,T)),shade=.8)
         if n==17: title(y,T,end)
         return y
     def camat(s,T): s.light(T,dry=True); return s.cam

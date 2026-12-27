@@ -19,6 +19,8 @@ class Witch:
         if len(far): look={(a,k):n+i for i,(a,k) in enumerate(map(tuple,far))}; F=F.copy(); ii=np.argwhere(bad); F[bad]=[look[(F[i,j],fk[i])] for i,j in ii]; src=np.r_[src,far[:,0]]; key=np.r_[key,far[:,1]]
         used,F=np.unique(F,return_inverse=True); F=F.reshape(-1,3); src,key=src[used],key[used]; A={k:v[src] for k,v in A.items()}; s.part=A['at'][:,0]
         s.P=A['position'][:,:3]/16000.; s.N=unit(A['nr'][:,:3]/127.); s.bi=A['bi'].astype(int); s.bw=A['bw']/255.; s.bw/=s.bw.sum(1,keepdims=True); s.h=np.array([x['h'] for x in U['bones']]); s.id={x['n']:i for i,x in enumerate(U['bones'])}
+        s.P[s.part==2,1]+=.026   # the shells on her hat sit in the brim, not through it
+        i=(s.part==13)&(A['at'][:,1]==21)&(s.P[:,0]>.415)&(s.P[:,2]<.1); k=np.clip((.1-s.P[i,2])/.02,0,1); s.P[i,2]+=.020*k; s.P[i,0]-=.022*k   # her left first finger grows out of the palm
         a=np.c_[A['at'][:,2]/255.,A['nr'][:,3]/127.,A['at'][:,3]/16.,A['position'][:,3]/8.]; C=np.c_[key//256,key%256,s.jewels(N,U),np.ones(len(key))]
         pal=np.array([[int(c[i:i+2],16) for i in(0,2,4)] for c in U['pal']])/255.; r=game.b64(N['ramp'],np.uint8).reshape(-1,32); R=np.zeros((32,32,3),np.float32); R[:len(r)]=lin(pal[np.minimum(r,50)]); s.ramp=R; s.pal=pal
         # the heels are open just above the shoe: a small dark egg inside closes them
@@ -46,8 +48,8 @@ class Witch:
     def jewels(s,N,U):
         """the moon pendant and the clasp are only colour in the drawing: read off where they are gold"""
         S=game.b64(N['sheet'],np.uint8).reshape(256,1024,2); pal=np.array([[int(c[i:i+2],16) for i in(0,2,4)] for c in U['pal']],float)/255; ix=np.minimum(S[:250,:170,0],50); c=pal[ix]; g=((c[...,0]>.70)&(c[...,0]-c[...,2]>.16)&(c[...,1]>.50)).astype(np.float32); g[:110]=0; g[154:]=0; g[:,:72]=0; g[:,96:]=0; g=cv2.GaussianBlur(cv2.resize(g,None,fx=4,fy=4,interpolation=cv2.INTER_CUBIC),(0,0),1.6); P=s.P; kf=10/(10-P[:,2]); x=(188+142*P[:,0]*kf-100)*4-.5; y=(317-142*(.84+(P[:,1]-.84)*kf)-70)*4-.5; o=np.concatenate([cv2.remap(g,x[i:i+30000].astype(np.float32).reshape(-1,1),y[i:i+30000].astype(np.float32).reshape(-1,1),cv2.INTER_LINEAR).ravel() for i in range(0,len(P),30000)]); return np.where((s.part==10)&(s.N[:,2]>.1),np.clip(o,0,1),0)
-    def face(s,lid=0.,look=(0.,0.),smile=.45,talk=0.,brow=0.):
-        k=(round(lid,2),round(look[0],2),round(look[1],2),round(smile,2),round(talk,2),round(brow,2))
+    def face(s,lid=0.,look=(0.,0.),smile=.45,talk=0.,brow=0.,nose=1.):
+        k=(round(lid,2),round(look[0],2),round(look[1],2),round(smile,2),round(talk,2),round(brow,2),round(nose,2))
         if k==s.last: return
         s.last=k; s.m.retex('face',paintface(*k[:1],(k[1],k[2]),*k[3:]))
 def paintface(*a,S=1040,n=8):
@@ -56,7 +58,7 @@ def paintface(*a,S=1040,n=8):
     if HANDS is None: from concurrent.futures import ThreadPoolExecutor; HANDS=ThreadPoolExecutor(4)
     return np.vstack(list(HANDS.map(lambda i: paintstrip(*a,S=S,rows=(i*S//n,(i+1)*S//n)),range(n))))
 HANDS=None
-def paintstrip(lid=0.,look=(0.,0.),smile=.45,talk=0.,brow=0.,S=1040,rows=None):
+def paintstrip(lid=0.,look=(0.,0.),smile=.45,talk=0.,brow=0.,nose=1.,S=1040,rows=None):
     """eyes, brows, nose and mouth, drawn fresh at 20 dots for every dot of her drawing. Places and colours are read off the drawing"""
     r0,r1=rows or (0,S); y,x=np.mgrid[r0:r1,0:S].astype(np.float32); x=(x+.5)*208/S; y=(y+.5)*208/S; px=208/S; C=np.zeros((r1-r0,S,3),np.float32); A=np.zeros((r1-r0,S),np.float32); H=lambda h: np.array([int(h[i:i+2],16) for i in(0,2,4)],np.float32)/255.
     def over(c,a): nonlocal C,A; a=np.clip(a,0,1); c=np.asarray(c,np.float32); na=a+A*(1-a); C[:]=np.where(na[...,None]>1e-4,(c*a[...,None]+C*(A*(1-a))[...,None])/np.maximum(na,1e-4)[...,None],C); A=na
@@ -76,7 +78,7 @@ def paintstrip(lid=0.,look=(0.,0.),smile=.45,talk=0.,brow=0.,S=1040,rows=None):
             bx=cx+out*t0*hw; ub=out*t0; ycc=107.-3.4*t0; by=(ycc-(ycc-94.6)*max(1-t0**2.3,0))*(1-lid)+(117+7.5*(1-min(t0,1)**2))*lid; dy=-1. if lid<.5 else .8; k=np.clip(((x-bx)*out*bend+(y-by)*dy*(1-.5*bend))/(l*(bend**2+(1-.5*bend)**2)),0,1); d=np.hypot(x-bx-out*bend*l*k,y-by-dy*(1-.5*bend)*l*k); over(ink,aa(d-1.15*(1-k)**.8,2.))
         for t0 in(.55,.75,.9): bx=cx+out*t0*hw; ycc=107.-3.4*t0; by=ycc+(123.6-ycc)*(1-t0**2.5); k=np.clip(((x-bx)*out*.6+(y-by)*.8)/4.,0,1); d=np.hypot(x-bx-out*.6*4*k,y-by-.8*4*k); over(ink,aa(d-.45*(1-k),2.)*(1-lid)*.8)
         b=np.abs(u)<1.12; by=78.-3.2*np.cos(u*1.5)+2.2*u*(-out)-brow*4.; tb=1.75*(1-ss(.55,1.12,u*out))*ss(-1.12,-.75,u*out)+.25; over(H('33201f'),aa(np.abs(y-by)-tb,3.)*b*.92)
-    over(H('d8674a'),.75*np.exp(-(((x-118.5)/3.2)**2+((y-139.5)/2.2)**2))); over(H('c04a38'),.65*np.exp(-(((x-121.)/2.0)**2+((y-137.5)/3.4)**2))); over(H('ffe9cf'),.75*np.exp(-(((x-113.5)/2.0)**2+((y-133.)/3.)**2)))   # nose
+    over(H('d8674a'),.75*nose*np.exp(-(((x-118.5)/3.2)**2+((y-139.5)/2.2)**2))); over(H('c04a38'),.65*nose*np.exp(-(((x-121.)/2.0)**2+((y-137.5)/3.4)**2))); over(H('ffe9cf'),.75*max(0,nose*2-1)*np.exp(-(((x-113.5)/2.0)**2+((y-133.)/3.)**2)))   # nose
     mx,my,mw=104.5,163.,15.5+2.2*smile; u=(x-mx)/mw; cor=-smile*4.4*np.abs(u)**2.3+(smile*1.6); top=my+cor-1.9*(np.exp(-((u-.17)/.16)**2)+np.exp(-((u+.17)/.16)**2))-1.0*(1-u*u); op=talk*7.5*np.clip(1-u*u,0,1)**.8; bot=my+cor+op+5.8*np.clip(1-(u*1.12)**2,0,1)**.8; line=my+cor+.25*np.cos(u*6); inl=(np.abs(u)<1)
     lip=np.clip(np.minimum(y-top,bot-y)/(px*2.2)+.5,0,1)*inl*ss(1.,.86,np.abs(u)); lc=np.stack([np.where(y<line,a,b) for a,b in zip(H('b23f3c'),H('dd6152'))],-1); lc=lc+(.22*np.exp(-(((x-mx+2.5)/5.)**2+((y-line-op-3.0)/1.1)**2)))[...,None]; over(lc,lip*.95)
     if talk>.02: over(H('3a0d10'),np.clip(np.minimum(y-line,line+op-y)/(px*2)+.5,0,1)*inl*(op>.3)); over(H('f4e7dc'),np.clip(np.minimum(y-line,line+op*.32-y)/(px*2)+.5,0,1)*(np.abs(u)<.62)*(op>1.2)); over(H('b8433f'),np.clip(np.minimum(y-line-op*.66,line+op-y)/(px*3)+.5,0,1)*(np.abs(u)<.55)*(op>1.2))

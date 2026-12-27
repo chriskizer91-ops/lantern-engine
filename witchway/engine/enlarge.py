@@ -6,7 +6,9 @@ from paths import B
 M=os.path.join(B,'enlarger','realesrgan-x4plus')
 def net():
     n=ncnn.Net(); n.opt.num_threads=4; n.opt.use_vulkan_compute=False; n.load_param(M+'.param'); n.load_model(M+'.bin'); return n
-def run(n,a): e=n.create_extractor(); e.input('data',ncnn.Mat(np.ascontiguousarray(a.transpose(2,0,1).astype(np.float32))).clone()); return np.array(e.extract('output')[1]).transpose(1,2,0)
+def run(n,a):
+    k=np.ascontiguousarray(a.transpose(2,0,1).astype(np.float32)); e=n.create_extractor(); e.input('data',ncnn.Mat(k).clone())   # k has to stay alive until it is copied, or the first corner fills with rubbish
+    return np.array(e.extract('output')[1]).transpose(1,2,0)
 def enlarge(n,a,wrap,use=None,T=192,O=14):
     """a: h w 3, 0..255. wrap: it repeats like wallpaper. use: where there is anything painted at all"""
     h,w=a.shape[:2]; p=np.pad(a,((O,O),(O,O),(0,0)),'wrap' if wrap else 'reflect')/255.; out=np.zeros((h*4,w*4,3),np.uint8); q=0

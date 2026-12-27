@@ -15,8 +15,8 @@ def steps():
             for i in range(2,len(v)):   # the moment a moving foot comes to rest
                 if v[i]<.25<=v[i-1] and v[max(i-6,0):i].max()>.6:
                     t=C[shot]+i/FPS-off
-                    if C[shot]-.05<t<C[shot+1]-.03: o.append((t,g*(.9+.2*((i*7)%5)/5),.42+.16*k))
-    o=[q for q in sorted(o) if not q[0]>C[16]+2.5]; return [q for i,q in enumerate(o) if i==0 or q[0]-o[i-1][0]>.28]
+                    if C[shot]-.05<t<(C[18] if shot==16 else C[shot+1])-.03: o.append((t,g*(.9+.2*((i*7)%5)/5),.42+.16*k))
+    o=[q for q in sorted(o) if q[0]<C[16]+2.5 or C[16]+5.25<q[0]<C[16]+8.8]; return [q for i,q in enumerate(o) if i==0 or q[0]-o[i-1][0]>.28]
 def cues():
     a=[(t,'step',g,p) for t,g,p in steps()]
     a+=[(0.,'wind',.11,9.5),(0.,'crickets',.034,18.),(8.5,'wind',.055,18.),(24.,'crickets',.030,16.),(39.,'fire',.21,15.2),(53.8,'wind',.085,16.5),(54.,'crickets',.032,15.),

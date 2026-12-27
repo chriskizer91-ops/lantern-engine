@@ -43,6 +43,7 @@ def soften(img,z,focus,ap,most=.016,far=1e9):
         if s==2: a=cv2.resize(hi*w[...,None],(W//2,H//2),interpolation=cv2.INTER_AREA); b=cv2.resize(w,(W//2,H//2),interpolation=cv2.INTER_AREA); k=disc(r/2); q=cv2.filter2D(a,-1,k,borderType=cv2.BORDER_REPLICATE)/cv2.filter2D(b,-1,k,borderType=cv2.BORDER_REPLICATE)[...,None]; q=cv2.resize(q,(W,H),interpolation=cv2.INTER_LINEAR)
         else: q=cv2.filter2D(hi*w[...,None],-1,k,borderType=cv2.BORDER_REPLICATE)/cv2.filter2D(w,-1,k,borderType=cv2.BORDER_REPLICATE)[...,None]
         lv.append(q)
+    if big>4: q=ss(3.,5.,back); b=cv2.GaussianBlur(q,(0,0),7.); back=back+(cv2.GaussianBlur(back*q,(0,0),7.)/np.maximum(b,1e-3)-back)*q   # inside a soft place the softness itself has no edges
     o=np.zeros_like(img)
     for i,r in enumerate(L):
         lo=L[i-1] if i else -1; up=L[i+1] if i+1<len(L) else 1e9; w=np.where(back<=r,np.clip((back-lo)/max(r-lo,1e-6),0,1),np.clip((up-back)/(up-r),0,1))
@@ -88,7 +89,7 @@ class Dots:
                 if st is not None and math.hypot(x2[i]-x[i],y2[i]-y[i])>1.5: line(img,x[i],y[i],x2[i],y2[i],max(R,.7),e); continue
                 n=int(R*(2.6 if b<R0 else 1.15))+2; x0,x1,y0,y1=max(int(x[i])-n,0),min(int(x[i])+n+2,W),max(int(y[i])-n,0),min(int(y[i])+n+2,H)
                 if x1<=x0 or y1<=y0: continue
-                Y,X=np.mgrid[y0:y1,x0:x1]; q=np.hypot(X-x[i],Y-y[i])/R; g=np.exp(-q*q*1.6) if b<R0 or R<1.6 else np.clip((1-q)*R/1.4+.5,0,1)*(.75+.35*np.minimum(q,1)**3); img[y0:y1,x0:x1]+=(g[...,None]*e).astype(np.float32)
+                Y,X=np.mgrid[y0:y1,x0:x1]; q=np.hypot(X-x[i],Y-y[i])/R; g=np.exp(-q*q*1.6) if b<R0 or R<1.6 else np.clip((1-q)*R/max(1.4,R*.35)+.5,0,1)*(.75+.35*np.minimum(q,1)**3); img[y0:y1,x0:x1]+=(g[...,None]*e).astype(np.float32)
 def line(img,x0,y0,x1,y1,r,e):
     H,W=img.shape[:2]; n=int(r*2.6)+2; a,b,c,d=max(int(min(x0,x1))-n,0),min(int(max(x0,x1))+n+2,W),max(int(min(y0,y1))-n,0),min(int(max(y0,y1))+n+2,H)
     if b<=a or d<=c: return
@@ -112,7 +113,7 @@ def flame(img,c,z,p,size,t,col=((1.,.30,.05),(1.,.62,.20),(1.,.92,.70)),power=2.
     a=(np.array(col[0],np.float32)*(rim*.55)[...,None]+np.array(col[1],np.float32)*(ss(.10,.65,body)*.9)[...,None]+np.array(col[2],np.float32)*(heart*1.3)[...,None])*(.35+.65*base)[...,None]*power
     if k>1: a=cv2.resize(a,(x1-x0,y1-y0),interpolation=cv2.INTER_AREA)
     if b>1.: a=cv2.filter2D(a,-1,disc(b),borderType=cv2.BORDER_CONSTANT)
-    a=a[:y1-y0,:x1-x0]; zz=z[Y0:Y1,X0:X1]; vis=np.clip((zz-d)/.04+1,0,1)[...,None]; img[Y0:Y1,X0:X1]+=(a[Y0-y0:Y1-y0,X0-x0:X1-x0]*vis).astype(np.float32)
+    a=a[:y1-y0,:x1-x0]; zz=z[Y0:Y1,X0:X1]; vis=cv2.GaussianBlur(np.clip((zz-d)/.04+1,0,1).astype(np.float32),(0,0),.8)[...,None]; img[Y0:Y1,X0:X1]+=(a[Y0-y0:Y1-y0,X0-x0:X1-x0]*vis).astype(np.float32)
 def tone(x):
     x=np.maximum(x,0); a,b,c,d,e=2.51,.03,2.43,.59,.14; return np.clip(x*(a*x+b)/(x*(c*x+d)+e),0,1)
 def grade(x,k=1.,sat=1.06,vig=.24,t=0.,seed=0,grain=.012,lift=(.0030,.0022,.0062),tint=(1.02,1.,1.0)):
