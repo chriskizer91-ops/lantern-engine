@@ -20,7 +20,7 @@ class Witch:
         used,F=np.unique(F,return_inverse=True); F=F.reshape(-1,3); src,key=src[used],key[used]; A={k:v[src] for k,v in A.items()}; s.part=A['at'][:,0]
         s.P=A['position'][:,:3]/16000.; s.N=unit(A['nr'][:,:3]/127.); s.bi=A['bi'].astype(int); s.bw=A['bw']/255.; s.bw/=s.bw.sum(1,keepdims=True); s.h=np.array([x['h'] for x in U['bones']]); s.id={x['n']:i for i,x in enumerate(U['bones'])}
         s.P[s.part==2,1]+=.026   # the shells on her hat sit in the brim, not through it
-        i=(s.part==13)&(A['at'][:,1]==21)&(s.P[:,0]>.415)&(s.P[:,2]<.1); k=np.clip((.1-s.P[i,2])/.02,0,1); s.P[i,2]+=.020*k; s.P[i,0]-=.022*k   # her left first finger grows out of the palm
+        i=(s.part==13)&(A['at'][:,1]==21)&(s.P[:,0]>.415)&(s.P[:,2]<.1); k=np.clip((.1-s.P[i,2])/.02,0,1); s.loose=np.flatnonzero(i),np.c_[-.022*k,0*k,.020*k]; s.grow=False   # grow: her left first finger is pushed into the palm. Only for the one shot that sees the gap: from above, its end would come out through the back of her hand
         a=np.c_[A['at'][:,2]/255.,A['nr'][:,3]/127.,A['at'][:,3]/16.,A['position'][:,3]/8.]; C=np.c_[key//256,key%256,s.jewels(N,U),np.ones(len(key))]
         pal=np.array([[int(c[i:i+2],16) for i in(0,2,4)] for c in U['pal']])/255.; r=game.b64(N['ramp'],np.uint8).reshape(-1,32); R=np.zeros((32,32,3),np.float32); R[:len(r)]=lin(pal[np.minimum(r,50)]); s.ramp=R; s.pal=pal
         # the heels are open just above the shoe: a small dark egg inside closes them
@@ -35,7 +35,9 @@ class Witch:
         """J: 79 rows of 12 numbers, straight from the game's own rig"""
         J=np.asarray(J,float).reshape(-1,3,4); at=lambda b,d=0.: J[s.id[b],:,:3]@(s.h[s.id[b]]+d)+J[s.id[b],:,3]
         if s.dry: return at
-        T=np.einsum('vk,vkij->vij',s.bw,J[s.bi]); P=np.einsum('vij,vj->vi',T[:,:,:3],s.P)+T[:,:,3]; N=unit(np.einsum('vij,vj->vi',T[:,:,:3],s.N))
+        T=np.einsum('vk,vkij->vij',s.bw,J[s.bi]); R=s.P
+        if s.grow: R=R.copy(); R[s.loose[0]]+=s.loose[1]
+        P=np.einsum('vij,vj->vi',T[:,:,:3],R)+T[:,:,3]; N=unit(np.einsum('vij,vj->vi',T[:,:,:3],s.N))
         # the cloak gives way to a lowered arm: the game's own rule, read from his game. In a walk it would pinch at every swing, so `give` turns it down
         q=P[s.cloak]
         if s.give>0:

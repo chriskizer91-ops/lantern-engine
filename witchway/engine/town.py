@@ -131,7 +131,7 @@ class Town:
                 if d is None: tp=props.lantern(H,c,.52,.12,chain=.55 if p[0]>0 else .30)
                 else: props.bracket(H,c,d)
                 s.lamp(c,WARM*(1.7 if p[0]!=.87 else 2.1),.045,.8,1.); s.flames.append((c-[0,.04,0],.085,'lamp'))
-            elif n=='goldcross': X=place(p,0.); g=Heap(); box(g,'gold',(0,h/2,0),(.028,h/2,.028),bevel=.008); box(g,'gold',(0,h*.66,0),(w*.42,.028,.028),bevel=.008); [lathe(g,'gold',[(0,-.04),(.036,-.02),(.042,0),(.036,.02),(0,.04)],12,c=c) for c in((-w*.44,h*.66,0),(w*.44,h*.66,0),(0,h+.02,0))]; H.put(g,X)
+            elif n=='goldcross': X=place(p,0.); g=Heap(); box(g,'gold',(0,h/2,0),(.028,h/2,.028),bevel=.008); box(g,'gold',(0,h*.66,0),(w*.42,.028,.028),bevel=.008); [lathe(g,'gold',[(0,-.04),(.036,-.02),(.042,0),(.036,.02),(0,.04)],12,c=c) for c in((-w*.44,h*.66,0),(w*.44,h*.66,0),(0,h+.02,0))]; s.m.put(s.solid(g,True),X)   # on its own: against the sky, remembered light would smear behind it
             elif n=='anvil': H.put(props.anvil(),place((p[0]+.02,s.ground(p[0],p[2]),p[2]),-.55))
             elif n=='angel' or n.startswith('g_'):
                 P,N,U,F=props.carved(n,w,h,.62 if n=='angel' else .30,.6 if n=='angel' else .55); fl=-1 if pl['flip'][i] else 1; to=np.array([1.2,0,6.])-p; yaw=np.arctan2(to[0],to[2])*(.8 if n=='angel' else .55); g=Heap(); g.add(P*[fl,1,1],N*[fl,1,1],F if fl>0 else F[:,::-1],'carved',(1,1,1),U); gy=s.ground(p[0],p[2]); H.put(g,place((p[0],gy-.05,p[2]),yaw))

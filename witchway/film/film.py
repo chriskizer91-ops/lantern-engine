@@ -22,7 +22,7 @@ TAKES=[
  take('arrive',[[-1,-3.3,-1.75],[0,-3.55,-2.45],[1.7,-3.93,-3.65],[2.5,-4.,-4.03],[5,-4.,-4.05]],3.3,rest='Walk with fire'),
  take('listen',[[-9,-4.0,-4.05],[9,-4.0,-4.05]],9.3,yaw=[[-9,math.pi],[20,math.pi]],rest='Walk with fire',look=[[0,0],[3,.05],[5,-.05]],nod=[[0,-.12],[4,-.08],[9,-.12]]),
  take('share',[[-9,-4.0,-4.05],[9,-4.0,-4.05]],5.4,yaw=[[-9,math.pi],[20,math.pi]],moves=[[-.7,'Moonlight']],rest='Walk with fire'),
- take('away',[[-1,5.0,10.1],[0,4.85,9.4],[1.3,4.65,8.5],[2.6,4.45,7.7],[4.0,4.45,7.66],[5.0,4.45,7.64],[5.3,4.44,7.60],[6.3,4.33,7.05],[9.,3.9,5.0]],17.3,yaw=[[-1,math.pi+.13],[1.9,math.pi+.13],[2.9,math.pi+.80],[4.2,math.pi+.80],[5.2,math.pi+.13],[20,math.pi+.13]],moves=[[1.15,'Glance back'],[5.2,'Walk with fire']],rest='Walk with fire'),
+ take('away',[[-1,5.0,10.1],[0,4.85,9.4],[1.3,4.65,8.5],[2.6,4.45,7.7],[4.0,4.45,7.66],[5.0,4.45,7.64],[5.3,4.44,7.60],[6.3,4.33,7.05],[9.,3.9,5.0]],17.3,yaw=[[-1,math.pi+.13],[1.9,math.pi+.13],[2.9,math.pi+.80],[4.2,math.pi+.80],[5.2,math.pi+.13],[20,math.pi+.13]],moves=[[1.15,'Glance back'],[5.2,'Walk with fire']],rest='Walk with fire',step=[[2.4,1],[2.9,0],[4.0,0],[4.5,1]]),
 ]
 # nothing grows this close to the lens: x y z and how far
 LENS=[(*mix((3.98,.74,11.75),(3.93,.78,11.05),k),1.15) for k in(0,.5,1)]+[(*((1-k)**2*np.array([3.93,.78,11.05])+2*k*(1-k)*np.array([6.1,5.5,11.5])+k*k*np.array([6.1,9.2,22.])),.9) for k in(.05,.1,.2,.3,.45,.6)]+[(*mix((5.95,.92,15.1),(4.55,1.62,11.7),k),.55) for k in(0,.33,.66,1)]+[(*mix((6.55,.15,16.1),(6.45,.17,15.6),k),.5) for k in(0,1)]
@@ -44,7 +44,7 @@ class Film:
     # ---- small tools for the shots
     def io_(s,name,t,lift=.012,knife=True,turn=0.,**face):
         """turn: her head and everything on it, in radians, to her left"""
-        J,E=s.R[name]; f=np.clip(t*FPS,0,len(J)-1.001); i=int(f); k=f-i; J=J[i]*(1-k)+J[i+1]*k; e=E[i]*(1-k)+E[min(i+1,len(E)-1)]*k; J=J.reshape(79,3,4).copy(); J[:,1,3]+=lift; s.turned(J,turn); s.io.give=GIVE.get(name,1.); s.at=s.io.pose(J); s.e=e; 
+        J,E=s.R[name]; f=np.clip(t*FPS,0,len(J)-1.001); i=int(f); k=f-i; J=J[i]*(1-k)+J[i+1]*k; e=E[i]*(1-k)+E[min(i+1,len(E)-1)]*k; J=J.reshape(79,3,4).copy(); J[:,1,3]+=lift; s.turned(J,turn); s.io.give=GIVE.get(name,1.); s.io.grow=name=='share'; s.at=s.io.pose(J); s.e=e; 
         if not s.dry: s.io.show(1,knife); s.io.face(**face)
         s.shown['io']=1; s.palm=s.at('haL',np.array([.062,.034,.030])); return s.palm
     def turned(s,J,turn):
@@ -107,7 +107,7 @@ class Film:
             p=io('arrive',t,smile=.6,knife=False); s.hand(p+[0,.02,0],.20,(-1.5,1.2,-2.6)); s.smith('emote',t+.25,0.,look=(.0,0.),smile=.6); s.sparks((-4.6,1.25,-8.2),t,-.10,n=230,v=1.55,power=1.4,dur=2.); s.sparks((-4.6,1.25,-8.2),t+3.,0,n=70,v=1.,every=1.9,seed=5,dur=1.7); b=1+1.5*math.exp(-max(t-.02,0)*1.8)*ss(-.05,.12,t); s.forge=b; lamp((-2.4,1.9,-3.9),(.50,.30,.17),.3); lamp((-3.0,1.7,-4.2),(.92,.70,.56),.2); return mix((-1.35,1.02,-2.35),(-1.62,1.08,-2.72),q),mix((-3.75,1.20,-5.55),(-3.85,1.20,-5.45),q),37,(-4.0,1.2,-5.75),.006
         if n in(12,15):   # Hilde
             io('listen' if n==12 else 'share',t+(.3 if n==12 else 2.9),knife=False,smile=.8); 
-            if n==12: s.hand(s.palm+[0,.02,0],.22,(-3.5,1.2,-3.5)); tk=.62*max(0,math.sin(t*9.5))*(ss(.2,.35,t)-ss(2.9,3.,t))*(1-.85*math.exp(-((t-1.66)/.10)**2))*(.6+.4*math.sin(t*3.1)); s.smith('talk',t+.1,tk,look=(.35,.55),smile=.75,lid=s.blink(t,1.6))
+            if n==12: s.hand(s.palm+[0,.02,0],.22,(-3.5,1.2,-3.5)); tk=.55*math.sin(t*10)**2*(.8+.2*math.sin(t*4.1))*(ss(.15,.27,t)-ss(1.35,1.5,t)+ss(1.85,1.97,t)-ss(2.9,3.,t)); s.smith('talk',t+.1,tk,look=(.35,.55),smile=.75,lid=s.blink(t,1.6))
             else: s.hand(s.palm+[0,.02,0],.22,(-3.5,1.2,-3.5)); l=.5+.5*math.sin(t*13); s.smith('happy',t+.35,(.45+.45*l)*(ss(.05,.25,t)-ss(2.2,2.7,t)),look=(0,.3),smile=1.,lid=ss(.02,.16,t)*(1-ss(2.35,2.6,t))); s.petals(t+3.,1.)
             s.sparks((-4.6,1.25,-8.2),t+3.,0,n=60,v=1.,every=1.9,seed=5,dur=1.7); s.forge=.42; lamp((-3.15,1.70,-4.35),np.array([.82,.66,.55])*(1.05 if n==12 else 1.3),.2); a=(-3.38,1.20,-4.32) if n==12 else (-3.55,1.22,-4.42); return mix(a,np.array(a)+[.02,.01,-.14],q),mix((-3.93,1.17,-5.75),(-3.95,1.24 if n==15 else 1.20,-5.75),q),37 if n==15 else 35,(-3.95,1.32,-5.62),.012
         if n==13:   # she listens
@@ -117,7 +117,7 @@ class Film:
         # the path, the castle, the moon: his title picture, awake. Then up and away
         t2=t if n==16 else t+CUT[17]-CUT[16]; lk=ss(2.0,2.6,t2)*(1-ss(4.6,5.2,t2)); p=io('away',t2,knife=False,smile=.6+.35*lk,look=(.7*lk,0),lid=s.blink(t2,3.9)); s.fire(p,max(s.e[4],.0)*(1.),t2); w=s.walks(); s.wisps(t2); s.motes(w+[-.5,.9,-1.5],(2.6,.9,2.4),90,t2,(.9,.62,.32)); lamp(w+[-1.1,1.35,1.5],np.array([.62,.42,.30])*(1+1.3*lk),.25)
         if n==16: return mix((3.98,.74,11.75),(3.93,.78,11.05),q),mix((3.12,2.80,3.0),(3.05,2.95,3.0),q),47,w+[0,.95,0],.0045
-        k=ss(-.02,1.,min(q*1.55,1)); return (1-k)**2*np.array([3.93,.78,11.05])+2*k*(1-k)*np.array([6.1,5.5,11.5])+k*k*np.array([6.1,9.2,22.]),mix((3.05,2.95,3.0),(1.2,10.6,-2.),k),mix(47,44,k),mix(4.,40.,ss(0,.35,k)),mix(.0045,.002,k)
+        k=ss(0.,1.,min(q*1.55,1)); dr=t*(1-ss(0,1.5,t))/(CUT[17]-CUT[16]); return (1-k)**2*np.array([3.93,.78,11.05])+2*k*(1-k)*np.array([6.1,5.5,11.5])+k*k*np.array([6.1,9.2,22.])+dr*np.array([-.05,.04,-.70]),mix((3.05,2.95,3.0),(1.2,10.6,-2.),k)+dr*np.array([-.07,.15,0.]),mix(47,44,k),mix(4.,40.,ss(0,.35,k)),mix(.0045,.002,k)
     def smith(s,clip,t,talk=0.,look=(0.,0.),smile=.6,lid=0.,brow=0.):
         if s.dry: return
         s.hil.pose(clip,t); s.hil.stand((SMITH[0],float(s.T.ground(np.array([SMITH[0]]),np.array([SMITH[1]]))[0])+.01,SMITH[1]),.10); s.shown['hil']=1; k=tuple(round(float(v),2) for v in(lid,*look,smile,talk,brow))
@@ -134,7 +134,7 @@ class Film:
     def light(s,T,keep=8,spp=2,clean=1,seed=1,half=1,more=2,verbose=False,dry=False):
         """the raw light at film time T"""
         n=s.which(T); a,b=CUT[n],CUT[n+1]; t=T-a; s.lamps=[]; s.fx=[]; s.dots=K.Dots(); s.want={}; s.shown={}; s.dry=s.io.dry=dry; s.forge=1.; s.petal=.2; s.focus,s.ap=3.,.01; q=t/(b-a); eye,to,fov,foc,ap=s.shot(n,t,q)
-        hh=.0025 if n not in(0,17) else .0; eye=np.asarray(eye,float)+hh*np.array([wob(T,1),wob(T,2),wob(T,3)]); to=np.asarray(to,float)+hh*2.2*np.array([wob(T,4),wob(T,5),wob(T,6)]); s.cam=M.look(eye,to,float(fov)); zf=np.asarray(foc,float); s.focus=max(float((zf-eye)@s.cam[9:12]) if zf.ndim else float(zf),.12); s.ap=ap; s.t=T
+        hh=.0 if n==0 else .0025*(1-ss(0,1.5,t)) if n==17 else .0025; eye=np.asarray(eye,float)+hh*np.array([wob(T,1),wob(T,2),wob(T,3)]); to=np.asarray(to,float)+hh*2.2*np.array([wob(T,4),wob(T,5),wob(T,6)]); s.cam=M.look(eye,to,float(fov)); zf=np.asarray(foc,float); s.focus=max(float((zf-eye)@s.cam[9:12]) if zf.ndim else float(zf),.12); s.ap=ap; s.t=T
         if dry: return None
         if n!=s.last:
             s.m.fresh(); s.last=n
@@ -157,7 +157,7 @@ class Film:
         z=K.ahead(s.cam,np.minimum(aux[...,6],3000.),s.W,s.H).astype(np.float32); x=np.maximum(x,0)
         x=K.edges(x)
         if cam0 is not None: x=K.moveblur(x,aux[...,6],cam0,cam1,keep=np.clip(aux[...,7],0,1))
-        x=K.soften(x,z,s.focus,s.ap); [f(x,s.cam,z,s.focus,s.ap) for f in s.fx]; s.dots.paint(x,s.cam,z,s.focus,s.ap); x=K.glow(x); T=s.t; n=s.which(T); k=1.75*EXPO.get(n,1.)
+        x=K.soften(x,z,s.focus,s.ap); [f(x,s.cam,z,s.focus,s.ap) for f in s.fx]; s.dots.paint(x,s.cam,z,s.focus,s.ap); x=K.glow(x); T=s.t; n=s.which(T); k=1.75*(1+.05*ss(0,1.5,T-CUT[17]) if n==17 else EXPO.get(n,1.))
         end=1-ss(CUT[-1]-1.9,CUT[-1]-.35,T); k*=ss(-.05,1.0,T)*end; dim=1-.62*ss(61.2,63.2,T) if n==17 else 1.; y=K.grade(x,k*dim,seed=seed)
         for a,b,txt,*c in SAY:
             if a<=T<=b: K.say(y,txt,s.H*.058,c[0] if c else .5,.885,ss(a,a+.35,T)*(1-ss(b-.35,b,T)),shade=.8)
@@ -169,7 +169,7 @@ class Film:
         s.n+=1; seed=int(round(T*FPS))*17+3 if seed is None else seed; n=s.which(T); d=.25/FPS; c0=s.camat(max(T-d,CUT[n])); c1=s.camat(min(T+d,CUT[n+1]-1e-4))
         for i in range(warm): s.light(T,seed=seed+100+i,clean=None,**k)
         x,a=s.light(T,seed=seed,**k); return s.finish(x,a,c0,c1,seed)
-EXPO={0:1.05,6:.95,8:.95,17:1.05}
+EXPO={0:1.05,6:.95,8:.95}   # 17 eases in: it goes on from 16 without a cut
 _logo={}
 def title(y,T,end):
     """his own logo, in the finer cut of the same lettering"""
@@ -177,7 +177,7 @@ def title(y,T,end):
     if a>0:
         if 'big' not in _logo: _logo['big']=logo(w,h)
         rgb,al,gl=_logo['big']; y+=gl*a*(.9+.1*math.sin(T*2.2)); y*=1-(al*a)[...,None]; y+=rgb*(al*a)[...,None]
-    if b>0: K.say(y,'NOIZY STUDIO PRODUCTIONS',h*.050,.5,.835,b,(.96,.91,1.),shade=.5)
+    if b>0: K.say(y,'NOIZY STUDIO PRODUCTIONS',h*.050,.5,.755,b,(.96,.91,1.),shade=.7)
     np.clip(y,0,1,out=y)
 def letters(tx,S):
     from PIL import Image,ImageDraw
