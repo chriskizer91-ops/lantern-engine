@@ -13,6 +13,18 @@ def his_pupils(k):
             r=np.hypot(u[:,0],u[:,1]);th=np.arctan2(r,u[:,2]);t=np.interp(th,[0,.36*k,.80,3.2],[0,.36,.80,3.2]);q=np.sin(t)/np.maximum(r,1e-9);return old(np.stack([u[:,0]*q,u[:,1]*q,np.cos(t)],1))
         return paint
     TR._paint=make if k!=1 else _paint0
+def happylids(P,k,up=1.12,low=-.10,col=(.066,.037,.036)):
+    """his eyes when he is happy all through: the furry cheeks push the lower lids up into two arcs, the upper lids only come down a little. k 0..1. goes with P.open=1 (then the ordinary lids are gone). gives (v,f) for things=[]"""
+    if k<=.02:return np.zeros((0,12),np.float32),np.zeros((0,3),np.uint32)
+    from terror import _cones,EYE,ER
+    V,F,b=[],[],0;r=np.random.default_rng(12);h=math.pi/2
+    for E in EYE:
+        for sg,lim in((1,h+(up-h)*k),(-1,h+(low-h)*k)):
+            a=lim+(h*1.24-lim)*np.linspace(0,1,14);g=np.linspace(-h,h,30);A_,B_=np.meshgrid(a,g,indexing='ij');p=np.stack([np.sin(B_),sg*np.sin(A_)*np.cos(B_),np.cos(A_)*np.cos(B_)],-1).reshape(-1,3);thick=1.075-.03*np.repeat(np.linspace(1,0,14)**6,30)[:,None];o=np.zeros((len(p),12),np.float32);o[:,:3]=P.out(p*thick@P.B.T*ER+P.body(E));o[:,3:6]=p@P.B.T@(P.R.T/P.size);o[:,6:9]=A(col)*.55;o[:,9]=.6;o[:,11]=15
+            i=np.arange(13*30).reshape(13,30)[:,:-1].ravel();V.append(o);F.append(np.concatenate([np.stack([i,i+1,i+30],1),np.stack([i+1,i+31,i+30],1)])+b);b+=len(o)
+            m=760;u,w,rn=r.random(m)**1.3,r.random(m),r.normal(size=(m,3));th=lim+(h*1.22-lim)*u;an=-h+math.pi*w;p=np.stack([np.sin(an),sg*np.sin(th)*np.cos(an),np.cos(th)*np.cos(an)],-1);q=p@P.B.T*ER*1.07+P.body(E);d=(p*.30+A([0,sg*.9,0])+rn*.16)@P.B.T;d/=np.linalg.norm(d,axis=1,keepdims=True);sd=np.cross(d,rn+.01);sd/=np.linalg.norm(sd,axis=1,keepdims=True);c=A(col)*(.6+.8*r.random(m))[:,None]
+            o,f=_cones(q,d,sd,.007+.006*w,np.full(m,.00065),np.zeros((m,3)),c*.6,c*1.7,.4,15);o=o.astype(np.float32);o[:,3:6]=o[:,3:6]@(P.R.T/P.size);o[:,:3]=P.out(o[:,:3]);V.append(o);F.append(np.asarray(f)+b);b+=len(o)
+    return np.concatenate(V),np.concatenate(F).astype(np.uint32)
 def her_pupils(k):
     """her pupils k times as wide: big when she is curious, small when she is startled"""
     e=FX._EB[0];p=_eb0[:,:3].astype(float);r=np.hypot(p[:,0],p[:,1]);th=np.arctan2(r,p[:,2]);t=np.interp(th,[0,.49*k,.91,3.2],[0,.49,.91,3.2]);q=np.sin(t)/np.maximum(r,1e-9);e[:,6:9]=FX._iris(np.stack([p[:,0]*q,p[:,1]*q,np.cos(t)],1)) if k!=1 else _eb0[:,6:9]
@@ -47,34 +59,58 @@ class Morning(Clearing):
         finally:m.size=BIG;his_pupils(1);her_pupils(1)
     def mist(s,sig,fogh,col,sun=1.):q=s.w.q['sky'];s.w.mood('morning',**{**q,'sig':sig,'fogh':fogh,'fogc':col,'sunc':A(q['sunc'])*sun})
 # ---------------------------------------------------------------- giant
-GLOW=.26                        # how bright the mist shines behind him, so that he stands out dark
+GLOW=.6                         # how bright the mist shines behind him, so that he stands out dark
+def shed(T,t0,P0,mid,side,seed=0,late=.10,out=1.1,up=.7,sink=1.05,size=1.):
+    """needles thrown off her fur: they start at the places P0 (nearly) together at t0, fly off to both sides of mid along `side` and a little away from us, never across her face, are slowed down by the air, sink and turn"""
+    n=len(P0);q=np.random.default_rng(seed).random((n,10));u=np.maximum(T-t0-late*q[:,0]**2,0);o=np.sign((P0-mid)@side)[:,None]*side-A([side[2],0,-side[0]])*-.12*(q[:,4:5]-.3);e=(1-np.exp(-5.*u))/5.
+    v=o*(out*(.35+1.1*q[:,1]))[:,None]+A([0,1.,0])*(up*(.2+1.1*q[:,2]))[:,None]+(q[:,7:10]-.5)*A([.5,.3,.5])*out;X=P0+v*e[:,None];X[:,1]-=sink*(.6+.8*q[:,3])*(u-e);k=np.minimum(u*3,1)*.022;X[:,0]+=k*np.sin(7*u+6*q[:,4]);X[:,2]+=k*np.cos(6*u+6*q[:,5])
+    return bits(X,6.28*q[:,4:7]+(q[:,7:10]-.5)*A([10,16,10])*(3*e+.35*u)[:,None],.026*(.55+.75*q[:,6])*size*(u>0),.0019*size+0*u,.0017*size+0*u,np.where((q[:,8]<.25)[:,None],BROWN,STRAW)*2.1)
+def swings(t,K):
+    """to and fro without stopping: K = (second, how far) at every turning point"""
+    if t<=K[0][0]:return K[0][1]
+    for (a,x),(b,y) in zip(K,K[1:]):
+        if t<b:return x+(y-x)*(.5-.5*math.cos(math.pi*(t-a)/(b-a)))
+    return K[-1][1]
+SHAKE=[(108.50,0.),(108.60,-.30),(108.70,.62),(108.81,-.72),(108.955,1.12),(109.07,-.62),(109.17,.26),(109.27,0.)]          # her head, from side to side: the first turn on 108.65, the big one on 108.94
 class giant(Morning):
-    "the red hill is standing: a giant fox, chest deep in blue mist, and he sits on her head in the first sun"
+    "the red hill stands up and up: a giant fox in blue mist, and he sits between her ears in the first sun"
     name,a,b='giant',107.95,109.65
+    CUB,CUBYAW=(1.25,2.12),-1.25
     def setup(s):
-        w=s.w;m=w.mum;m.size=TALL;s.at=on(w,.72,1.55);s.yaw=.10;s.ex=LIT8['first']*.99
-        v,_=m.pose(s.at,s.yaw,**s.her(108.6));m.size=BIG;x=v[:,:3]-s.at;k=np.flatnonzero((v[:,4]>.35)&(x[:,1]>.75)&(x[:,1]<1.75)&(np.abs(x[:,0])<.55)&(x[:,2]>-.25)&((x[:,1]<1.02)|(np.abs(x[:,0])>.24)));r=np.random.default_rng(8);q=v[r.choice(k,330,False),:3].astype(float);s.src,s.src2=q[:300],q[300:];d=s.her(109.);m.size=TALL;s.sunny=crown(m,s.at,s.yaw,1.,d)[0]-A([0,.10,0]);m.size=BIG          # where the sun comes through: his seat and her brow
+        w=s.w;m=w.mum;m.size=TALL;s.at=on(w,.72,1.55);s.yaw=.12;s.ex=LIT8['first']*.99;s.sway=Sway(w,(.9,2.0),2.2,clear=[(s.CUB[0],s.CUB[1]+.05,.40)])
+        v,_=m.pose(s.at,s.yaw,**s.her(108.42));x=v[:,:3]-s.at;r=np.random.default_rng(8);pick=lambda k,n:v[r.choice(np.flatnonzero(k),n,False),:3].astype(float);side=np.abs(x[:,0])
+        s.back=pick((x[:,1]>.90)&(x[:,1]<1.30)&(side>.20)&(x[:,2]>-.35)&(x[:,2]<.15),260);s.head=pick((x[:,1]>1.05)&(x[:,1]<1.62)&(side>.30)&(x[:,2]>.0)&(x[:,2]<.45),260);s.all=pick((x[:,1]>.72)&(x[:,1]<1.62)&(side>.24)&(x[:,2]>-.15)&(x[:,2]<.42),560);s.leaf=pick((x[:,1]>.9)&(side>.18),34)
+        hv,hf=w.things.cushion(on(w,*s.CUB,-.01),.7,size=2.2);s.hump=(hv,hf);G=np.linspace(-.25,.25,41);H=A([[max(np.percentile(hv[k,1],90)-.006 if (k:=(np.abs(hv[:,0]-s.CUB[0]-a)<.012)&(np.abs(hv[:,2]-s.CUB[1]-b)<.012)).sum()>3 else -9,w.y(s.CUB[0]+a,s.CUB[1]+b)) for b in G] for a in G]);H=cv2.GaussianBlur(H,(0,0),1.2)          # the cub stands on a round hump of moss: how high it is everywhere
+        def top(x,z):i,j=(int(round(np.clip((q+.25)/.0125,0,40))) for q in(x-s.CUB[0],z-s.CUB[1]));return float(H[i,j])
+        s.top=top;s.mid=s.at;s.side=A([.98,0,-.18]);s.sunny=crown(m,s.at,s.yaw,1.,s.her(109.))[0]-A([0,.10,0]);m.size=BIG          # where the sun comes through: his seat and her brow
     def her(s,t):
-        up=keys(t,(107.62,.70),(107.79,.84,'out'),(107.96,1.050,'hit'),(108.17,.980),(108.38,1.004),(108.55,1.));hp=keys(t,(107.66,.72),(107.82,.86,'out'),(108.00,1.035,'hit'),(108.22,.985),(108.45,1.))
-        e=ss(108.50,108.64,t)*(1-ss(108.74,109.00,t));w=lambda d:math.sin(2*math.pi*4.2*(t-108.56)-d)*e*.75
-        nod=keys(t,(107.80,.50),(107.97,.12,'hit'),(108.24,.32),(108.50,.26),(109.12,.28),(109.33,.17,'hit'),(109.65,.15));tilt=keys(t,(109.05,0.),(109.36,.07),(109.65,.09))
-        op=keys(t,(108.06,.0),(108.24,.86),(108.36,.90),(108.43,.05),(108.52,.90),(109.12,.90),(109.20,.70),(109.31,1.04,'hit'));gy=keys(t,(107.9,0.),(109.14,-.10),(109.31,1.12,'hit'))
-        return {**FX.STAND,'front':up,'hip':hp,'neck':A([0,-.06+.4*(1-up)]),'head':A([-.16+.02*w(.4),nod,tilt+.10*w(0)]),'twist':.10*w(1.),'roll':.05*w(1.3),'ruffle':.10+.45*e,'open':A([op,op]),'gaze':A([.12,gy]),'brow':keys(t,(108.4,.15),(109.12,.10),(109.33,.85,'hit')),'smile':keys(t,(108.1,.35),(108.4,.10),(109.2,.10),(109.5,.22)),
-            'ears':A([1,1.])*keys(t,(107.6,-.05),(107.96,.16),(108.2,-.12),(109.1,-.08),(109.32,-.02)),'earturn':A([keys(t,(108.80,0.),(108.98,.45),(109.3,.40)),keys(t,(109.02,0.),(109.18,.45),(109.4,.40))]),'whiskers':1.,'plump':.45}
+        """how she comes up: still rising fast at the cut, highest at 108.04, then only a breath lower, and from there taller and taller, very slowly"""
+        low=min(max(108.045-t,0)/.16,1.)**2;soft=ss(108.045,108.20,t)-.45*ss(108.20,108.45,t);grow=(t-108.2)/1.4 if t>108.2 else 0.
+        sh=lambda d:swings(t-d,SHAKE);v=(sh(-.02)-sh(.02))/.04*.05;e=ss(108.52,108.66,t)*(1-ss(109.02,109.26,t));look_=ss(109.24,109.32,t)
+        op=keys(t,(108.23,.0),(108.315,1.06,'hit'),(108.40,.96),(108.45,.0),(108.49,.0),(108.555,.95),(108.60,.92),(108.65,.0),(109.09,.0),(109.18,.95),(109.24,.80),(109.31,1.05,'hit'))
+        return {**FX.STAND,'front':1.04-1.12*low-.035*soft+.030*grow-.05*fall(t,108.27,.07),'hip':1.02-1.05*low-.03*soft+.030*grow,'height':1+.035*grow,'neck':A([.16*sh(.03),-.10+.60*low+.05*soft-.05*grow]),'head':A([-.10+.40*sh(0),.20+.55*low+.05*soft+.05*fall(t,108.27,.08)+.10*e+.10*look_,.30*sh(.02)+.08*look_]),
+            'twist':.22*sh(.05),'roll':.07*sh(.07),'ruffle':.10+.45*e+.15*fall(t,108.30,.12),'open':A([op,op]),'gaze':A([keys(t,(108.3,.10),(109.14,-.10),(109.31,.05)),keys(t,(108.23,.4),(108.32,.55),(108.45,.1),(109.14,.0),(109.31,1.10,'hit'))]),'brow':keys(t,(108.23,.1),(108.32,.7),(108.6,.1),(109.12,.10),(109.33,.5,'hit')),'browlift':keys(t,(108.23,0.),(108.32,.6),(108.6,.3),(109.2,.1),(109.33,.6,'hit')),'browtilt':-.45*look_,'pupil':1+.25*look_,'wide':.55*look_+.25*fall(t,108.315,.10),
+            'smile':keys(t,(108.1,.35),(108.3,.05),(109.2,.10),(109.45,.30)),'cheeks':.25*e,'ears':A([1,1.])*keys(t,(107.9,.35),(108.05,.10,'hit'),(108.20,-.12),(109.1,-.08),(109.32,-.12))+.40*A([max(v,0),max(-v,0)]),'earturn':A([keys(t,(109.14,0.),(109.32,.40)),keys(t,(109.10,0.),(109.28,.40))]),'whiskers':1.,'plump':.45}
     def him(s,T):
-        O=P_(squash=.99,hands=[(-.205,.165,.035),(.205,.165,.035)],feet=_h(.075,.0,.060),spike=1.05,lean=.02,smile=1.)
-        up={**O,'squash':1.10,'hands':A([(-.200,.245,.020),(.205,.235,.020)]),'lift':.012};lo={**O,'squash':.84,'hands':A([(-.200,.075,.050),(.200,.075,.050)])}
-        d=keys(T,(107.80,lo),(107.98,up,'hit'),(108.20,{**O,'squash':.92,'gaze':A([.2,-.1])}),(108.42,{**O,'gaze':A([-.75,.05])}),(108.60,{**O,'gaze':A([-.7,.05])}),(108.86,{**O,'gaze':A([.70,.10]),'hands':A([(-.200,.185,.035),(.200,.150,.035)])}),(109.08,{**O,'gaze':A([.6,.0])}),(109.34,{**O,'gaze':A([.0,-.85]),'lean':.16,'hands':A([(-.170,.125,.075),(.170,.125,.075)])}),(109.65,{**O,'gaze':A([.1,-1.]),'lean':.30,'hands':A([(-.150,.085,.105),(.150,.085,.105)])}))
-        d['tilt']=d['tilt']+settle(T,107.98,.20,2.6,.30)+settle(T,108.67,.13,4.2,.20);h=A(d['hands']).copy();h[:,1]+=A([1,-1])*(settle(T,107.98,.060,2.6,.32)+settle(T,108.67,.045,4.2,.22));d['hands']=h;return alive(d,T,.8,1.7)
+        O=P_(squash=.99,hands=[(-.210,.215,.030),(.210,.215,.030)],feet=_h(.075,.0,.060),spike=1.05,lean=.02,smile=1.);O_=lambda **k:{**O,**{a:A(v,float) if np.ndim(v) else v for a,v in k.items()}}
+        press=O_(squash=.80,hands=[(-.195,.070,.055),(.195,.070,.055)],smile=.2,spike=.8);air=O_(squash=1.12,hands=[(-.175,.285,.015),(.180,.275,.015)],feet=_h(.085,-.030,.050),smile=.2,spike=1.35,gaze=(0,-.3));plump=O_(squash=.76,hands=[(-.200,.090,.050),(.200,.090,.050)],gaze=(0,-.2));tada=O_(squash=1.04,hands=[(-.200,.265,.025),(.200,.265,.025)],smile=1.)
+        hold=O_(squash=.80,hands=[(-.150,.030,.085),(.150,.030,.085)],feet=_h(.095,.0,.060),smile=-.5,spike=1.15,gaze=(.05,-.3),lean=.10)
+        a_=O_(squash=.96,tilt=-.44,hands=[(-.200,.265,.020),(.195,.045,.055)],smile=-.3,gaze=(.55,-.35),spike=1.15);b_=O_(tilt=.12,gaze=(.1,-.6),smile=.3,hands=[(-.200,.130,.040),(.200,.150,.040)]);c_=O_(tilt=.38,lean=.22,hands=[(-.195,.045,.070),(.200,.265,.0)],gaze=(-.05,-.9),smile=.2,spike=1.1);d_=O_(tilt=.02,lean=.30,hands=[(-.150,.075,.105),(.150,.075,.105)],gaze=(.1,-1.),smile=.9,spike=.95)
+        d=keys(T,(107.97,press),(108.10,air,'out'),(108.20,air),(108.275,plump,'line'),(108.37,tada,'out'),(108.47,O_(gaze=(.65,-.15))),(108.56,O_(gaze=(.5,-.1),squash=.95)),(108.64,hold,'out'),(109.02,hold),(109.15,a_,'hit'),(109.29,b_),(109.38,b_),(109.46,c_,'hit'),(109.60,d_),(109.65,d_))
+        sh=lambda x:swings(T-x,SHAKE);v=(sh(.0)-sh(.05))/.05*.05;d['tilt']=d['tilt']-.42*v+settle(T,109.16,.07,3.2,.10)+settle(T,109.47,.06,3.2,.10);h=A(d['hands']).copy();h[:,1]+=.055*np.abs(v)+A([1,-1])*.05*v;d['hands']=h
+        return alive(d,T,.6,1.7)
     def play(s,T):
-        w=s.w;m=w.mum;fn=s.her;d=FX.living(FX.lag(fn,T),T,.6,seed=2,blink=False);P=FX.ride(posed(s.him(T),A([0,0,0]),0.),crown(m,s.at,s.yaw,1.,d,deep=0.));P.at=P.at+P.R@A([0,.035,.02])
-        return s.finish(T,P,d)
-    def finish(s,T,P,d):
-        w=s.w;m=w.mum;c=w.cub8;sit={**FX.SIT,'ears':A([1,1.])*keys(T,(107.95,.30),(108.4,.0),(109.2,-.08)),'smile':0.,'tail':.3}
-        ca=on(w,1.24,2.52);cub=c.pose(ca,-1.80,look=P.at,**FX.living(sit,T,1.,seed=4,blink=False))
-        s.mist(.25,1.0,(.23,.265,.47),1.7);g=s.sunny;r=keys(T,(107.90,.30),(108.10,.50,'out'),(109.65,.53))
-        s.show(T,P,far=[m.pose(s.at,s.yaw,**d),s.sway.mesh(T,wind=.25)],things=[cub,sinking(T,108.62,s.src2,5,size=1.5)],loose=[falling(T,108.60,s.src,3,late=.6,size=1.6,out=s.at+A([0,0,.15]))],key=.22,keyc=(1.1,1.,.95),more=[(P.at+A([.1,.25,-1.5]),.4,A([1.,.84,.70])*GLOW,1.),(ca+A([-.30,.42,.50]),.10,A([.85,.92,1.1])*.14,0.)],gaps=[((g[0],g[2]),g[1]-w.y(g[0],g[2]),r,.25)])
-        u=(T-s.a)/(s.b-s.a);return cam(on(w,.60,4.95,.17+.07*u),A([.72,w.y(SX,SZ)+.865+.03*u,1.5]),61.5,T,hand=.25,lens=.0016)
+        w=s.w;m=w.mum;fn=s.her;d=FX.living(FX.lag(fn,T),T,.6,seed=2,blink=False);P=FX.ride(posed(s.him(T),A([0,0,0]),0.),crown(m,s.at,s.yaw,1.,d,deep=0.));u=min(max((T-108.005)/.27,0),1);P.at=P.at+P.R@A([0,.035,.02])+A([0,.075*4*u*(1-u),0])          # thrown up when she stops, and down again between her ears
+        w=s.w;c=w.cub8;sh=(0,-.085);A_={**FX.STAND,**FX.CURIOUS,'neck':(0,-.30),'tail':-.35,'tailcurl':.9,'smile':.2,'much':.85};B_={**A_,'shift':sh,'paws':FX.footing(0,sh,'cub'),'hip':.80,'front':.92,'ears':.45,'tail':-.75};C_={**B_,'hip':1.,'front':1.,'ears':-.05}
+        ca=A([s.CUB[0],s.top(*s.CUB),s.CUB[1]]);cub=c.pose(ca,s.CUBYAW,ground=s.top,look=P.out(P.body((0,.12,0))),**FX.living(FX.change(T,(108.37,A_),(108.56,B_),(108.74,B_),(109.0,C_)),T,1.,seed=4,blink=False))
+        s.mist(s.FOG[0],s.FOG[1],(.23,.265,.47),1.7);g=s.sunny;r=keys(T,(107.95,.26),(108.07,.58),(108.55,.60),(109.1,.80))
+        N=[shed(T,108.262,s.back,s.mid,s.side,3,.02,5.0,4.6,size=1.8),shed(T,108.635,s.head,s.mid,s.side,4,.14,1.9,1.9,size=1.3),shed(T,108.90,s.all,s.mid,s.side,5,.13,2.7,2.4,size=1.3)]
+        s.show(T,P,far=[m.pose(s.at,s.yaw,**d),s.sway.mesh(T,wind=.25)],things=[cub,s.hump,sinking(T,108.62,s.leaf,5,size=1.5)],loose=N,key=.22,keyc=(1.1,1.,.95),more=[(P.at+A([.1,.25,-1.5]),.4,A([1.,.84,.70])*GLOW,1.),(s.at+A([-.80,1.45,.95]),.12,A([1.2,.85,.5])*.20,0.),(ca+A([-.12,.50,.62]),.10,A([1.3,1.05,.80])*.22,0.)],gaps=[((g[0]+.9*max(r-.58,0),g[2]),g[1]-w.y(g[0],g[2])+.5*max(r-.58,0),r,.25),(s.CUB,.25,.21,.3,.22)])
+        return s.eye(T)
+    FOG=(.13,.8);E=((1.22,4.0,.07),(1.07,1.0,1.5),74)
+    def eye(s,T):
+        """low, and slowly coming up and nearer"""
+        w=s.w;u=(T-s.a)/(s.b-s.a);e,t,f=s.E;return cam(on(w,e[0],e[1]-.10*u,e[2]+.05*u),A([t[0],w.y(SX,SZ)+t[1]+.06*u,t[2]]),f,T,hand=.25,lens=.0016)
 # ---------------------------------------------------------------- love
 def onhead(o,P,q):
     """he belongs to her head: P was posed at the origin, q is his place seen from the middle of her head (x to her left, y up, z to her nose, in the cub's metres)"""
@@ -86,41 +122,79 @@ def whirl(T,t0,P0,go,seed=0,fast=3.4,sink=.6,size=1.,leaf=False):
     a=6.28*q[:,4:7]+(q[:,7:10]-.5)*A([10,16,10])*(e*3+u*.35)[:,None];on_=(u>0)
     if leaf:return leaves(X,a,.027*(.7+.7*q[:,7])*size*on_,np.where((q[:,8]<.45)[:,None],LEAF,RED))
     return bits(X,a,.024*(.6+.7*q[:,7])*size*on_,.0017*size+0*u,.0014*size+0*u,np.where((q[:,8]<.35)[:,None],BROWN,STRAW))
-AWAY=111.755                     # from here on her head is out of his arms
+AWAY=111.795                     # from here on her head is out of his arms
+NOW=FX.K_(**{**FX.CURIOUS,'wide':.60,'browtilt':-1.0,'browlift':.8});EEK=FX.K_(**FX.STARTLED)          # her two faces: what is he doing there? and: somebody hugs me!
+def squinting(m,o,c):
+    """her eyes turn toward each other by c (radians), to look at something on her own nose"""
+    w=o.wide;o.wide=(w[0]-c,w[1]-c);return FX._face(m,o)
 class love(Morning):
     "he looks into the giant's eye, hugs her with everything he has, she jumps with fright and he hugs nothing"
     name,a,b='love',109.65,112.46
+    AZ,FAR,FOV=.32,1.75,48
+    FLEE=[((.22,1.30),(-.12,1.33),(-.45,1.27),(-.78,1.16),(-1.10,.98),(-1.45,.72)),((.40,1.22),(.66,1.04),(.90,.84),(1.08,.60),(1.25,.35)),((.40,.95),(.44,.55),(.42,.10),(.42,-.40),(.48,-.95),(.60,-1.5))]          # to the left, to the right, to the back: the lines along which everybody runs away
+    PLANTS=[*[(('heather','fern')[i%2],q,(1.,.55)[i%2]) for i,q in enumerate(FLEE[0][:5])],*[(('fern','heather')[i%2],q,(.55,1.)[i%2]) for i,q in enumerate(FLEE[1][:4])],*[(('fern','heather')[i%2],q,(.6,1.1)[i%2]) for i,q in enumerate(FLEE[2][:5])]]
+    HUG=dict(q=(-.022,-.020,.098),yaw=1.05,pitch=.10,roll=.40,squash=.95,feet=_h(.062,-.005,.030),spike=1.,open=1.,smile=1.,gaze=(.10,.22))
+    HOLD=((-.010,-.010,.118),(.036,-.004,.112))          # where his two hands lie on her muzzle (in her head: x to her left, y up, z to her nose)
     def setup(s):
-        w=s.w;m=w.mum;m.size=TALL;s.at=on(w,.72,1.55);s.yaw=-.24;az=.40;s.sway=Sway(w,(-.1,.9),2.2);s.d=A([math.sin(az),0,math.cos(az)]);s.right=A([math.cos(az),0,-math.sin(az)]);s.go=s.right*.86-s.d*.50;s.lens=None
-        k=s.her(110.2);a,y=k.pop('at'),k.pop('yaw');o=m._rig(a,y,**k);s.c0=o.out(o.hw(A([0,.030,.065])));s.lens=s.c0+s.d*1.75-A([0,.20,0]);v,_=m.pose(a,y,**k);m.size=BIG
+        w=s.w;m=w.mum;m.size=TALL;s.at=on(w,.72,1.55);s.yaw=-.24;az=s.AZ;s.sway=Sway(w,(-.1,.9),2.4,clumps=[clump(k,q,n=4,seed=i+3,wide=.11,size=z,curls=False) for i,(k,q,z) in enumerate(s.PLANTS)]);s.d=A([math.sin(az),0,math.cos(az)]);s.right=A([math.cos(az),0,-math.sin(az)]);s.go=s.right
+        k=s.her(110.2);a,y=k.pop('at'),k.pop('yaw');o=m._rig(a,y,**k);s.c0=o.out(o.hw(A([0,.030,.065])));s.lens=s.c0+s.d*s.FAR-A([0,.20,0]);v,_=m.pose(a,y,**k);m.size=BIG
         x=v[:,:3]-s.c0;j=np.flatnonzero((x@s.d<.35)&(x@s.d>-.8)&(x[:,1]>-.75));r=np.random.default_rng(4);q=v[r.choice(j,260,False),:3].astype(float);s.src,s.src2=q[:190],q[190:]
-        r=np.random.default_rng(6);n=26;s.top=s.c0+s.right*r.uniform(-.75,.75,n)[:,None]-s.d*r.uniform(-.45,.8,n)[:,None]+A([0,1,0])*r.uniform(.40,.62,n)[:,None]
-    def leap(s,t):          # one start, back and to the side, out of the picture
-        u=max(t-111.74,0.);return 2.1*min(u/.22,1.)**1.6
+        r=np.random.default_rng(6);n=26;s.top=s.c0+s.right*r.uniform(-.75,.75,n)[:,None]-s.d*r.uniform(-.15,.8,n)[:,None]+A([0,1,0])*r.uniform(.40,.62,n)[:,None]
+    def away(s,t):          # one jump: she whirls round on the spot and is off to the right, the tail last. how far (metres), how far round (0..1)
+        u=min(max((t-111.768)/.37,0.),1.);return 4.8*u**1.75,float(ss(0.,.74,u))
     def her(s,t):
-        fr=keys(t,(111.24,0.),(111.31,1.,'hit'));dn=keys(t,(111.50,0.),(111.73,1.),(111.80,0.));up=ss(111.74,111.84,t);x=s.leap(t);hug=fall(t,110.95,.16);tr=fr*math.sin(2*math.pi*11*t)
-        op=keys(t,(109.65,1.02),(109.73,1.02),(109.80,.0),(109.90,1.07),(110.90,1.07),(111.01,.55,'hit'),(111.10,.80),(111.22,.72),(111.31,1.08,'hit'))
-        k=dict(at=s.at+s.go*x+A([0,.34*math.sin(math.pi*min(x/3.,1.)),0]),yaw=s.yaw+.30*ss(111.76,111.98,t),**{**FX.STAND,'plump':.40,'front':1-.05*hug-.17*dn+.05*fr,'hip':1-.24*dn,'pitch':-.20*up,'stretch':1+.10*up,'free':A([1,1,1,1.])*up,'paws':A([(-.01,.03,.05),(.01,.03,.05),(0,.02,.03),(0,.02,.03)])*up,
-            'neck':A([.02*fr,.05-.17*fr+.17*dn-.10*up]),
-            'head':A([keys(t,(110.0,.04),(110.4,.10),(110.95,.06),(111.05,.10),(111.24,.12),(111.32,.26,'hit'))+.012*tr,.14+keys(t,(109.65,.02),(109.95,-.05),(110.8,-.03),(110.90,-.06),(110.97,.10,'hit'),(111.2,.03),(111.33,-.08,'hit')),keys(t,(109.95,0.),(110.35,.11),(110.86,.10),(110.97,-.05,'hit'),(111.2,0.))]),
-            'open':A([op,op]),'gaze':A([keys(t,(109.65,.0),(109.82,.05),(109.94,.25,'hit'),(110.90,.22),(111.02,-.30,'hit'),(111.24,-.35),(111.31,.05,'hit')),keys(t,(109.65,.55),(109.82,.60),(109.94,1.02,'hit'),(110.90,1.),(111.02,.35,'hit'),(111.31,.20,'hit'))]),
-            'brow':keys(t,(109.9,.3),(110.3,.75),(110.96,.5),(111.31,1.,'hit')),'smile':keys(t,(109.8,.06),(110.4,.16),(110.95,.10),(111.22,.12),(111.30,0.)),'ears':A([1,1.])*keys(t,(109.65,0.),(110.2,-.12),(110.94,-.10),(111.02,.18,'hit'),(111.22,.12),(111.33,1.,'hit')),'earturn':A([1,1.])*keys(t,(109.8,.0),(110.2,.25),(110.95,.2),(111.3,0.)),'ruffle':.05+.95*fr,'tail':-.7,'whiskers':1.})
-        if s.lens is not None:k['seen']=s.lens
-        return k
+        fr=ss(111.245,111.365,t);dn=keys(t,(111.665,0.),(111.775,1.,'soft'),(111.84,0.));x,rd=s.away(t);up=ss(111.785,111.87,t);hug=fall(t,110.95,.13);tr=fr*math.sin(2*math.pi*11*t)*(1-up);lk=ss(109.84,109.955,t);on_=ss(110.93,111.01,t)          # lk: her eyes on his. on_: he hangs on her nose
+        op=keys(t,(109.65,1.),(109.72,1.),(109.77,.0),(109.82,.0),(109.90,1.),(110.92,1.),(110.965,.90,'hit'),(111.05,1.));face={n:NOW[n]*(1-fr)+EEK[n]*fr for n in('wide','pupil','brow','browlift','browtilt','smile','cheeks','ears','earturn','ruffle')}
+        face['ears']=face['ears']+A([0,.24])*ss(110.0,110.35,t)*(1-on_)*(1-fr);face['earturn']=face['earturn']+A([.05,-.30])*ss(110.0,110.35,t)*(1-fr);face['ruffle']+=.05;face['browtilt']+=.75*on_*(1-fr);face['ears']=face['ears']-.13*fr;face['wide']=max(face['wide'],.66*on_)
+        return dict(at=s.at+s.go*x+A([0,.30*math.sin(math.pi*min(x/3.,1.)),0]),yaw=s.yaw+1.74*rd,**{**FX.STAND,**face,'plump':.40,'front':1-.05*hug-.24*dn+.05*fr*(1-up),'hip':1-.36*dn,'shift':A([0,-.026*dn]),'pitch':-.12*up,'stretch':1+.12*up,'free':A([1,1,1,1.])*up,'paws':A([(-.01,.03,.08),(.01,.03,.08),(0,.02,-.03),(0,.02,-.03)])*up,
+            'neck':A([.02*fr,.05-.16*fr*(1-up)+.15*dn-.05*up]),
+            'head':A([keys(t,(110.0,.04),(110.4,.08),(110.95,.08),(111.05,.12),(111.24,.12),(111.33,.16))+.012*tr,.14+keys(t,(109.65,.02),(109.95,-.05),(110.80,-.04),(110.88,-.07),(110.965,.12,'hit'),(111.14,.03),(111.24,.03),(111.34,-.02))-.10*up,keys(t,(109.95,0.),(110.35,.12),(110.86,.11),(110.97,-.04,'hit'),(111.2,.03),(111.33,.0))]),
+            'open':A([op,op]),'gaze':A([mix(mix(.05,.25,lk),-.30,on_),mix(mix(.55,1.02,lk),-.15,on_)]),'tail':-.7+.65*up,'tailcurl':1.5-1.3*up,'tailfull':.7,'whiskers':1.})
     def him(s,T):
         B=P_(squash=.98,hands=[(-.115,.080,.105),(.115,.080,.105)],feet=_h(.080,0,.020),smile=.9,spike=.9,open=1.);Q=lambda q,**k:{**B,'q':A(q,float),**{a:A(v,float) if np.ndim(v) else v for a,v in k.items()}}
-        top=Q((.012,.070,.044),yaw=.45,pitch=.22,gaze=(.0,-.5));bow=Q((.015,.049,.068),yaw=.84,pitch=.80,roll=.10,gaze=(.12,-.24),hands=[(-.120,.095,.085),(.120,.095,.085)]);near_=Q((.016,.046,.072),yaw=.86,pitch=.88,roll=.18,gaze=(.12,-.16),hands=[(-.125,.110,.070),(.125,.110,.070)])
-        wide_=Q((.013,.058,.061),yaw=.84,pitch=.46,squash=1.05,hands=[(-.205,.205,.055),(.205,.205,.055)],spike=1.1,smile=1.,gaze=(.10,-.50));back_=Q((.010,.064,.052),yaw=.80,pitch=.16,squash=.90,hands=[(-.225,.225,.000),(.225,.225,.000)],spike=1.2,gaze=(.1,-.55))
-        HUG=Q((-.006,.002,.096),yaw=.92,pitch=-.08,roll=.40,squash=.95,hands=[(-.030,.030,.140),(.178,.175,.025)],feet=_h(.062,-.005,.030),spike=1.,open=.60,smile=1.,gaze=(.15,.45));tight={**HUG,'squash':.89,'roll':.52,'q':A([-.008,.000,.092]),'open':.47,'gaze':A([.18,.78])}
-        return keys(T,(109.60,top),(109.95,bow,'out'),(110.35,near_),(110.70,wide_),(110.84,back_),(110.955,HUG,'hit'),(111.10,tight,'out'),(111.35,{**tight,'roll':.44,'squash':.92}),(111.70,{**tight,'roll':.53}))
+        top=Q((.012,.070,.044),yaw=.40,pitch=.22,gaze=(.0,-.5));bow=Q((.015,.049,.068),yaw=.78,pitch=.80,roll=.10,gaze=(.12,-.24),hands=[(-.120,.095,.085),(.120,.095,.085)]);near_=Q((.016,.046,.072),yaw=.80,pitch=.88,roll=.18,gaze=(.12,-.16),hands=[(-.125,.110,.070),(.125,.110,.070)])
+        wide_=Q((.013,.058,.061),yaw=.78,pitch=.50,squash=1.06,hands=[(-.205,.205,.055),(.205,.205,.055)],spike=1.1,smile=1.,gaze=(.05,-.85));back_=Q((.010,.062,.050),yaw=.76,pitch=.10,squash=.84,hands=[(-.215,.245,-.010),(.215,.245,-.010)],spike=1.2,smile=1.,gaze=(.05,-.9))
+        fly=Q((.000,.044,.086),yaw=.88,pitch=1.05,roll=.10,squash=1.12,hands=[(-.085,.200,.165),(.105,.200,.165)],feet=_h(.060,-.030,-.020),spike=1.25,smile=1.,gaze=(.05,-.2));H=Q(**{**s.HUG,'hands':[(-.06,.05,.13),(.10,.09,.13)]});snug={**H,'roll':H['roll']+.10}
+        return keys(T,(109.72,top),(109.944,bow,'hit'),(110.35,near_),(110.47,near_),(110.62,wide_,'out'),(110.72,wide_),(110.79,back_),(110.875,fly,'line'),(110.95,{**H,'squash':.78},'line'),(111.05,H,'out'),(111.18,snug),(111.34,H),(111.52,snug),(111.70,H))
+    def holding(s,P,o,k):
+        """his hands lie on her muzzle, as far as his arms reach"""
+        if k<=0:return
+        for i,x in enumerate(s.HOLD):
+            h=(o.out(o.hw(A(x)))-P.at)@P.R/P.size**2;a=P.body([(-1,1)[i]*.070,.155,.018]);v=h-a;l=np.linalg.norm(v);h=a+v*min(1.,.163/l);P.hands[i]=mix(P.hands[i],h,k)
     def play(s,T):
-        w=s.w;m=w.mum;fn=s.her;his_pupils(keys(T,(109.95,1.),(110.70,1.6),(111.80,1.6),(111.95,.75)));her_pupils(keys(T,(109.95,1.),(110.7,1.2),(111.22,1.15),(111.31,.62,'hit')));far=[]
-        if s.leap(T)<2.05:d=FX.living(FX.lag(fn,T),T,.4 if T<111.25 else 0.,seed=5,blink=False);at,yaw=d.pop('at'),d.pop('yaw');far=[m.pose(at,yaw,**d)]
-        k=fn(min(T,AWAY));a,y=k.pop('at'),k.pop('yaw');o=m._rig(a,y,**k);h=alive(s.him(T),T,.5,1.6);q=h['q']
-        if T>AWAY:e=ss(111.87,111.96,T);h['open']=mix(h['open'],1.,e);h['smile']=mix(1.,-.8,e);h['spike']=1.+.35*e;h['roll']=h['roll']*(1-.45*e);h['gaze']=mix(h['gaze'],(.55,-.60),e);u=ss(111.98,112.10,T);h['hands']=mix(mix(h['hands'],_h(.052,.072,.150),ss(AWAY+.03,111.86,T)),_h(.17,.26,.04),u);h['squash']=h['squash']-.05*fall(T,111.87,.06);h['feet']=mix(h['feet'],_h(.095,-.02,.06),e)          # arms round nothing. then he finds out, then he drops
-        P=onhead(o,posed(h,A([0,0,0]),h['yaw']),q);f=max(T-111.985,0.);P.at=P.at+s.go*.07*ss(AWAY,111.88,T)-A([0,11.*f*f,0])
-        s.mist(.10,.5,(.25,.275,.47));c=s.c0;R=[runs([(t0+i*.17,*q) for i,q in enumerate(W)],radius=.24,strength=1.1,after=.12) for t0,W in((111.80,((.2,1.7),(-.88,1.58),(-1.25,1.13),(-1.56,.66),(-1.74,.3))),(111.90,((-.2,1.9),(-1.20,1.69),(-1.81,1.07),(-2.0,.7))),(111.78,((.62,1.6),(.94,1.17),(1.12,.80),(.99,.44),(1.06,-.12))),(111.86,((.42,1.67),(.75,1.28),(1.13,1.05),(1.22,.45),(1.14,-.4))))]
-        s.show(T,P if T<112.33 else None,far=[*far,s.sway.mesh(T,wind=.25,shakes=R)],things=[whirl(T,111.76,s.src2,s.go,3,leaf=True),sinking(T,111.80,s.top,7,late=.25,speed=1.0,size=1.1)],loose=[whirl(T,111.76,s.src,s.go,2)],gaps=[((c[0],c[2]),c[1]-w.y(c[0],c[2])+.1,.62,.25)],key=.20,keyc=(1.1,1.,.95))
-        z=keys(T,(109.9,1.),(111.2,.86),(111.75,.84));t=keys(T,(110.10,.075),(110.72,.085),(111.00,.0,'hit'),(112.00,0.),(112.42,-.33));return cam(c+(s.lens-c)*z,c+A([0,t,0]),48,T,hand=.15,lens=.0024,focus=1.55*z)
+        w=s.w;m=w.mum;fn=s.her;far=[];his_pupils(1+.38*ss(110.265,110.335,T)+.34*ss(110.425,110.495,T)-1.0*ss(111.90,111.97,T))
+        if s.away(T)[0]<4.7:
+            d=FX.living(FX.lag(fn,T),T,.4 if T<111.25 else 0.,seed=5,blink=False);at,yaw=d.pop('at'),d.pop('yaw');c=.21*ss(110.96,111.04,T);m._face=lambda o:squinting(m,o,c)
+            try:far=[m.pose(at,yaw,**d)]
+            finally:del m._face
+        k=fn(min(T,AWAY));a,y=k.pop('at'),k.pop('yaw');o=m._rig(a,y,**k);h=alive({**(p:=s.him(T)),'open':.4},T,.5,1.6);h['open']=p['open'];q=h['q']
+        if T>AWAY:e=ss(111.90,111.97,T);h['open']=mix(h['open'],1.,e);h['smile']=mix(1.,-.8,e);h['spike']=1.+.35*e;h['roll']=h['roll']*(1-.45*e);h['gaze']=mix(mix(h['gaze'],(.70,.10),e),(.25,-.75),ss(112.00,112.05,T));h['squash']=h['squash']-.05*fall(T,111.87,.06);h['feet']=mix(h['feet'],_h(.095,-.02,.06),e)          # arms round nothing. then he finds out, then he drops
+        P=onhead(o,posed(h,A([0,0,0]),h['yaw']),q);s.holding(P,o,ss(110.89,110.95,T))
+        if T>AWAY:u=ss(112.02,112.12,T);P.hands=[mix(x,y,u) for x,y in zip(P.hands,_h(.17,.26,.04))]
+        joy=ss(110.925,111.0,T)*(1-ss(111.90,111.965,T))*(1+.12*ss(111.08,111.18,T)*(1-ss(111.27,111.34,T)))
+        f=max(T-112.035,0.);P.at=P.at+s.go*.07*ss(AWAY,111.90,T)-A([0,11.5*f*f,0])
+        s.mist(.10,.5,(.25,.275,.47));c=s.c0;R=[runs([(112.275+i*.032,*q) for i,q in enumerate(W)],radius=.26,strength=2.,after=.05) for W in s.FLEE]
+        s.show(T,P if T<112.36 else None,far=[*far,s.sway.mesh(T,wind=.25,shakes=R,push=s.runners,soft=.022)],things=[happylids(P,joy),whirl(T,111.80,s.src2,s.go,11,leaf=True),sinking(T,111.84,s.top,7,late=.25,speed=1.0,size=1.1)],loose=[whirl(T,111.80,s.src,s.go,2),*s.scurry(T)],gaps=[((c[0],c[2]),c[1]-w.y(c[0],c[2])+.1,.62,.25),((.50,1.28),.13,.50,.35)],key=.20,keyc=(1.1,1.,.95),more=[*s.sunalong(T),(c-s.right*.62+s.d*1.05+A([0,.30,0]),.14,A([1.25,.95,.72])*s.WARM*ss(110.6,110.95,T),0.)])
+        return s.eye(T)
+    def scurry(s,T):
+        """what the feet of the others throw up as they run away through the heather"""
+        o=[]
+        for j,W in enumerate(s.FLEE):
+            for i,(x,z) in enumerate(W):
+                t=112.285+i*.030
+                if T>t:q=np.random.default_rng(90+10*j+i).random((9,3));P0=on(s.w,x,z,.16)+(q-.5)*A([.16,.10,.16]);o.append(shed(T,t,P0,P0.mean(0),s.right,seed=j*10+i,late=.02,out=.7,up=2.6,size=1.5))
+        return o
+    def runners(s,t):
+        """three small somebodies under the heather, running apart: the plants make room for them"""
+        u=(t-112.285)/.17
+        if not 0<=u<=1.15:return []
+        return [(on(s.w,*[float(np.interp(u*(len(W)-1),range(len(W)),[q[k] for q in W])) for k in(0,1)],.10),.19) for W in s.FLEE]
+    def sunalong(s,T):
+        """the patch of sun is small: this keeps the same gold on her until she is out of the picture"""
+        x,_=s.away(T);k=ss(111.80,111.86,T)*(1-ss(112.00,112.07,T))*s.GOLD;b=s.at+s.right*x+A([0,1.0,0])
+        return [(b+s.d*1.15+s.right*(.25-dx)+A([0,.75,0]),.25,A([1.35,1.,.62])*k,0.) for dx in(0.,.9)]+[(b-s.right*1.25+s.d*.95+A([0,.15,0]),.25,A([1.3,1.05,.75])*k*.8*ss(111.84,111.92,T),0.)] if k>0 else []
+    GOLD=9.;WARM=.8          # (WARM: a little light of his own on his face while he hugs, so that the dark ball stands out from the blue wood)
+    def eye(s,T):
+        c=s.c0;z=keys(T,(109.9,1.),(111.2,.86),(111.75,.84));t=keys(T,(110.10,.075),(110.72,.085),(111.00,.0,'hit'),(112.05,0.),(112.42,-.33));return cam(c+(s.lens-c)*z,c+A([0,t,0]),s.FOV,T,hand=.15,lens=.0024,focus=1.55*z)
 ALL=[giant,love]
 BLOW=[(107.95,.02,3),(110.95,.015,2),(111.78,.012,3)]

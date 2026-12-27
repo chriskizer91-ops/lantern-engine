@@ -55,6 +55,42 @@ What is not right yet:
 - The sheet curl3.jpg is older than the last small face changes; its body shape is the same.
 ```
 
+### New since the critics (fox.py)
+
+```
+FACES, ready to mix into any pose
+FX.STARTLED   somebody hugs her: eyes round with pale yellow-white all round, pupil half as big, brows high, ears half back, cheeks blown up, fur on end. Not angry.
+              d={**FX.STAND,**FX.STARTLED,'gaze':(0,.35)}
+FX.CURIOUS    big pupils, level brows, a small smile, ears a little forward. For both foxes; never stern.
+              d={**FX.SIT,**FX.CURIOUS,'head':(0,0,.12),'look':him}
+ Going into one over 4 pictures: keys(T,(t,FX.K_(**calm)),(t+.13,FX.K_(**{**calm,**FX.STARTLED}))) , no jump. K_ gives both sides every knob.
+ They replace open brow smile ears earturn ruffle squint: put your own values AFTER them. gaze, look, head, eartip stay yours.
+ Blink inside them: 'open':0.05 for a picture or two.
+
+THEIR KNOBS, each alone (all 0 = as before, except pupil and brows: 1 = as before)
+ wide 0..1      the lids go right back and the eye comes forward; above .35 the white shows. wide=1 takes away the mother's heavy lids.
+ pupil 1        times as wide: pupil=.5 fright, 1.33 curious, up to 1.6. Use it instead of her_pupils() in hide8 (with pupil or wide set, her_pupils does nothing).
+ browlift 0..1  the pale brow patches go up, clear of the eye: browlift=.5
+ browtilt -1..1 + the inner ends up (worried, startled), - the outer ends up; about -.85 is level.
+ brows 0..1     how pale the patches are: brows=0 melts them into the fur.
+ cheeks 0..1    blown up.
+ sleep 0..1     asleep: brow patches dark, soft and higher, the lid line thick. FX.CURLED has sleep=1 (so hill() and hillk() have it, and getup() takes it away as the eyes open). Any other pose with shut eyes: {**pose,'open':0.,'sleep':1.}. Do not use it for a blink.
+
+THE TAIL LIES ON THE GROUND
+ taillay=[(x,z),...]  places in the world, from her rump to beyond the tip (as many as you like, one is enough). It comes down from her rump, follows the real ground, bends along the line; the end of the line bends the tip.
+ tailfull 0..1        thin at the root, thickest in the middle, a pointed white tip. Also without taillay.
+ tailfree 0..1        1 lets go of the line (tail, tailcurl ... count again). Same taillay in both poses, tailfree 0 to 1. FX.change() and mum.getup(asleep=...) do that by themselves; keys() does not.
+ The red hill: hill(w,T,taillay=[(-.25,1.50),(-.50,1.62),(-.75,1.60),(-.95,1.42)],tailfull=1.)   (a path to climb, in front of the ant hill; the white tip bends back and lies in the sun. With a last point like (-1.02,1.62) it lies straight, but the tip is in the shade and grey)
+ She must stay in one place (at, yaw) while it lies: the first picture at a new place takes about .3 s more.
+ A sitting cub at (x,z), yaw about 0: taillay=[(x+.10,z-.10),(x+.15,z),(x+.10,z+.08),(x,z+.10)] round her feet. Her tail is 25 cm long, the mother's 33 cm times her size (1.09 m at 3.3).
+ living() and lag() still move the tip a little. tails[4]=(side,up) flicks it.
+
+REPAIRED
+ - The breaking head: with eartip other than 0 the ears of a long body (CURLED, run) stood too far forward (16 cm at her size) and cut into her forehead. Now they stay behind the round forehead, always; ear twitches never move the head.
+ - The skin under the fur is dark red now (under white: dark cream) and has no sheen: gaps vanish. Do NOT darken it again yourself (Slide in hide3 did: v[runs[0][1],6:9]*=.3, take it out). A few hairs more in the bare corners beside the eyes.
+ - In the home picture the tips of her ears are cut by the upper edge: that is the framing. Whole, they are pointed.
+```
+
 ## The moving plants and the blade of grass (sway.py)
 
 ```
