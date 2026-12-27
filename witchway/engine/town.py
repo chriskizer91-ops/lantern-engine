@@ -51,8 +51,8 @@ def want_(near,far=.16,reach=13.):
         d=np.linalg.norm((c-CENTRE)[:,[0,2]],axis=1); t=near*(1+np.clip(d-reach,0,20)*.45); away=(unit(n[:,:3])*(c-CENTRE)).sum(1)>2.5; return np.where(away,far,np.minimum(t,far))
     return f
 class Town:
-    def __init__(s,m,fine=1.,say=False,far=True,clear=()):
-        s.clear=clear
+    def __init__(s,m,fine=1.,say=False,far=True,clear=(),paths=()):
+        s.clear=clear; s.paths=paths   # paths: where someone walks (x z, x z ...), no grass there
         s.m=m; s.t=time.time(); s.say=say; s.mats(); s.lamps=[]; s.flames=[]; s.log('paintings'); s.walls(fine); s.log('walls'); s.street(fine); s.log('street'); s.ironwork(); s.log('iron'); m.commit(); s.green(); s.log('green')
         if far: s.far(); s.log('far')
         m.commit()
@@ -72,6 +72,12 @@ class Town:
         """cut-out pictures (house fronts) on their own, so rays that hit anything else are quick"""
         P,N,U,C,F,Mt=H.out(); a=Mt.astype(str)=='front'
         for q in(a,~a): v,i=np.unique(F[q],return_inverse=True); s.m.put(s.solid((P[v],N[v],U[v],C[v],i.reshape(-1,3),Mt[q])))
+    def trodden(s,x,z,r=.32):
+        for L in s.paths:
+            for a,b in zip(L[:-1],L[1:]):
+                a,b,q=np.array(a),np.array(b),np.array([x,z]); t=np.clip((q-a)@(b-a)/max((b-a)@(b-a),1e-9),0,1)
+                if np.hypot(*(q-a-(b-a)*t))<r: return True
+        return False
     def clearing(s,o):
         """whole flowers and leaves that would stand in the camera's way (s.clear: x y z r) are left out"""
         from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
@@ -146,11 +152,14 @@ class Town:
         for i,n in enumerate(pl['name']):
             p=pl['P'][i].astype(float); w,h=pl['S'][i]; y=r.uniform(0,6.28)
             if n.startswith('spruce'):
-                if np.hypot(p[0]-7,p[2]-19)<4.6: continue
+                if np.hypot(p[0]-7,p[2]-19)<4.6 or np.hypot(p[0]-9.5,p[2]-12.4)<.8: continue
                 put(sp[int(n[-1])],(p[0],s.ground(p[0],p[2])-.05,p[2]),y,(w/3.3,h/6.3,w/3.3),(1,1,1.08))
             elif n.startswith('tuft'):
+                if s.trodden(p[0],p[2]): continue
                 k=int(n[-1]); g=s.ground(p[0],p[2]); put(tf[k],(p[0],g-.01,p[2]),y,max(h/.36,.7)*r.uniform(.9,1.2))
-            elif n.startswith('bush'): s.bushes.append((p,put(bs[int(n[-1])],(p[0],s.ground(p[0],p[2])-.05,p[2]),r.choice([0,np.pi])+r.uniform(-.5,.5),(w/1.55,h/1.0,w/1.55))))
+            elif n.startswith('bush'):
+                if np.hypot(p[0]-3.71,p[2]-12.)<.1: p=p-[.30,0,0]   # a step back from the gate, or her cloak goes through it
+                s.bushes.append((p,put(bs[int(n[-1])],(p[0],s.ground(p[0],p[2])-.05,p[2]),r.choice([0,np.pi])+r.uniform(-.5,.5),(w/1.55,h/1.0,w/1.55))))
             elif n.startswith('ivy'):
                 d,nn=wallward(p-[0,h*.3,0]); 
                 if d is None: d,nn=0.,np.array([0,0,1.])
@@ -164,7 +173,7 @@ class Town:
                 d,nn=wallward(p); 
                 if d is not None and d<1.6: hh=Heap(); k=int(w*h*260); a=unit(np.cross([0,1,0],nn)); q=np.c_[r.normal(0,.22,k)*w,r.normal(0,.20,k)*h]; b=p-nn*(-.0)+a*q[:,:1]+np.array([0,1,0])*q[:,1:]-nn*(d-.03)+nn*r.uniform(0,.13,(k,1)); nf=k//2; ww=r.uniform(0,1,(nf,1)); plants.blossoms(hh,b[:nf],unit(nn+r.normal(0,.45,(nf,3))),r.uniform(.022,.040,nf),(np.array([.34,.02,.20])*(1-ww)+np.array([.50,.05,.42])*ww)*r.uniform(.5,1.3,(nf,1)),r,5); g=r.uniform(.5,1.3,(k-nf,1)); leaves(hh,'leaf',b[nf:],unit(nn+r.normal(0,.8,(k-nf,3))),nn+[0,.5,0],.05,.015,plants.LEAF_,.7,.3,np.array([.022,.05,.026])*g,np.array([.05,.09,.04])*g); m.put(s.solid(hh))
         # more grass where the ground is bare earth, thickest along the edge of the stones
-        k=26000; x=r.uniform(-19.8,19.8,k); z=r.uniform(-19.8,19.8,k); q=s.path(x,z); dens=np.where(q>.42,0,.30+.9*ss(.02,.25,q)); ok=r.uniform(0,1,k)<dens*(.55+.45*noise2(x,z,2.2,17)); x,z=x[ok],z[ok]; gy=s.ground(x,z); up=m.probe(np.c_[x,gy+.02,z],(0,1,0)); free=(up[:,0]<0)|(up[:,0]>1.2); lo=gy>-1.3
+        k=26000; x=r.uniform(-19.8,19.8,k); z=r.uniform(-19.8,19.8,k); q=s.path(x,z); dens=np.where(q>.42,0,.30+.9*ss(.02,.25,q)); ok=r.uniform(0,1,k)<dens*(.55+.45*noise2(x,z,2.2,17)); x,z=x[ok],z[ok]; gy=s.ground(x,z); up=m.probe(np.c_[x,gy+.02,z],(0,1,0)); free=((up[:,0]<0)|(up[:,0]>1.2))&~np.array([bool(s.trodden(a,b)) for a,b in zip(x,z)]); lo=gy>-1.3
         for a,b,g in zip(x[free&lo],z[free&lo],gy[free&lo]): put(tf[r.integers(0,9)],(a,g-.012,b),r.uniform(0,6.28),r.uniform(.45,1.05))
         s.log(f'{(free&lo).sum()} more tufts'); s.herbs=[(e['n'],np.array([e['x'],s.ground(e['x'],e['z']),e['z']],float)) for e in V['herbs']]
     def far(s):

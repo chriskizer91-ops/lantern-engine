@@ -37,7 +37,7 @@ def depth(a):
 LIT=((200,285,297,447),(168,680,314,870),(668,243,782,402),(505,705,545,778),(803,690,864,808),(1265,200,1442,380),(1072,552,1134,660),(1528,548,1592,672),(1093,942,1190,1082),(1073,1247,1207,1408),(110,2242,222,2408),(510,2248,588,2505),(393,2260,432,2430),(722,2322,788,2440),(1668,2178,1768,2340),(1592,2510,1905,2658))
 def glows(k,a,L,x0,y0):
     """which parts of a painting are lamplight"""
-    r,g,b=[a[:,:,i].astype(np.float32)/255. for i in range(3)]; q=ss(.55,.85,r)*ss(.10 if k in('chapel','lancet') else .25,.55,g)*ss(.02,.14,r-b)*ss(.30,.50,L)
+    r,g,b=[a[:,:,i].astype(np.float32)/255. for i in range(3)]; q=ss(.55,.85,r)*ss(.10 if k in('chapel','lancet') else .25,.55,g)*np.maximum(ss(.02,.14,r-b),ss(.62,.80,L)*ss(.70,.85,r))*ss(.30,.50,L)
     if k in('chapel','lancet'): q=np.maximum(q,ss(.55,.85,r)*ss(.15,.45,r-b)*(.45 if k=='chapel' else 1.))
     m=np.zeros_like(L)
     for i,j,i1,j1 in LIT: cv2.rectangle(m,((i-x0)*4,(j-y0)*4),((i1-x0)*4,(j1-y0)*4),1.,-1)

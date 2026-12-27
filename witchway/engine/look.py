@@ -48,12 +48,20 @@ def soften(img,z,focus,ap,most=.016,far=1e9):
         lo=L[i-1] if i else -1; up=L[i+1] if i+1<len(L) else 1e9; w=np.where(back<=r,np.clip((back-lo)/max(r-lo,1e-6),0,1),np.clip((up-back)/(up-r),0,1))
         if i==0: w=np.where(back<=0,1.,np.clip((L[1]-back)/L[1],0,1))
         if w.max()>0: o+=lv[i]*w[...,None].astype(np.float32)
-    # things nearer than the sharp place spill over what is behind them
-    if front.max()>1.:
-        for lo,r in((.8,2.4),(3.2,6.),(8.,13.),(17.,24.)):
-            m=ss(lo*.6,lo*1.3,front)*(1-(ss(r*1.0,r*1.7,front) if r<20 else 0))
-            if m.max()<=.02 or r>most*W*1.4: continue
-            k=disc(r/2); a=cv2.resize(hi*m[...,None],(W//2,H//2),interpolation=cv2.INTER_AREA); b=cv2.resize(m,(W//2,H//2),interpolation=cv2.INTER_AREA); a=cv2.resize(cv2.filter2D(a,-1,k,borderType=cv2.BORDER_REPLICATE),(W,H)); b=cv2.resize(cv2.filter2D(b,-1,k,borderType=cv2.BORDER_REPLICATE),(W,H)); al=np.clip(b*1.25,0,1)[...,None]; o=o*(1-al)+a/np.maximum(b,1e-3)[...,None]*al
+    # things nearer than the sharp place: taken out (what is behind them is guessed from around their outline), made soft, and laid back on top
+    if front.max()>.8:
+        h2,w2=H//2,W//2; half=lambda a: cv2.resize(a,(w2,h2),interpolation=cv2.INTER_AREA); full=lambda a: cv2.resize(a,(W,H),interpolation=cv2.INTER_LINEAR); wn=ss(.5,2.2,front)
+        wb=half((1-ss(.5,1.4,front)).astype(np.float32)); q=half(o.astype(np.float32))*wb[...,None]; fill=np.zeros_like(q); left=np.ones_like(wb)
+        for sg in(2.,6.,18.,54.,160.):
+            z=max(1,int(sg/4)); g=lambda a: cv2.resize(cv2.GaussianBlur(cv2.resize(a,(max(w2//z,2),max(h2//z,2)),interpolation=cv2.INTER_AREA),(0,0),sg/z),(w2,h2),interpolation=cv2.INTER_LINEAR); b=g(wb); k=left*(ss(.03,.30,b) if sg<100 else 1.); fill+=(g(q)/np.maximum(b,1e-4)[...,None])*k[...,None]; left=left*(1-k)
+        k=ss(1.2,3.,front)[...,None]; o=o*(1-k)+full(fill)*k; A=np.zeros((H,W),np.float32); C=np.zeros_like(o); R=(1.2,3.,6.5,13.,24.); R=[r for r in R if r<=most*W*1.4]
+        for i,r in enumerate(R):
+            lo=R[i-1] if i else 0.; w=np.clip((front-lo)/(r-lo),0,1) if i else np.ones_like(front); w=np.where(front>r,np.clip((R[i+1]-front)/(R[i+1]-r),0,1) if i+1<len(R) else 1.,w); w=(w*wn).astype(np.float32)
+            if w.max()<=.01: continue
+            if r<5: k=disc(r); a=cv2.filter2D(hi*w[...,None],-1,k,borderType=cv2.BORDER_REPLICATE); b=cv2.filter2D(w,-1,k,borderType=cv2.BORDER_REPLICATE)
+            else: k=disc(r/2); a=full(cv2.filter2D(half(hi*w[...,None]),-1,k,borderType=cv2.BORDER_REPLICATE)); b=full(cv2.filter2D(half(w),-1,k,borderType=cv2.BORDER_REPLICATE))
+            A+=b; C+=a
+        al=np.clip(A,0,1)[...,None]; o=o*(1-al)+C/np.maximum(A,1e-4)[...,None]*al
     return o
 def glow(x,k=.10,s=1.):
     """bright things bleed a little, wide and soft"""

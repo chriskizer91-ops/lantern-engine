@@ -44,10 +44,16 @@ def glb(path):
         return r[:,0] if w==1 else r
     def img(i): v=J['bufferViews'][J['images'][i]['bufferView']]; o=v.get('byteOffset',0); return cv2.imdecode(np.frombuffer(D[o:o+v['byteLength']],np.uint8),-1)
     return J,acc,img
+def cloakrule():
+    """how her cloak makes room for an arm, and where her hands end. Both are read out of the game when this runs; nothing of it is kept here"""
+    import ast,re; ns={'np':np}
+    for n in ast.parse(open(f'{V3}/io/source/glb.py',encoding='utf8').read()).body:
+        if isinstance(n,ast.FunctionDef) and n.name in('smooth','tuck'): exec(compile(ast.Module([n],[]),'glb.py','exec'),ns)
+    v=[float(x) for x in re.search(r'\.set\(k\?([-.\d]+):([-.\d]+),k\?([-.\d]+):([-.\d]+),k\?([-.\d]+):([-.\d]+)\)\.applyQuaternion',open(f'{G}/js.bin',encoding='utf8').read()).groups()]; return ns['tuck'],{'L':np.array(v[1::2]),'R':np.array(v[0::2])}
 def rigpage():
     """a bare page with only Io's own code on it, so she can be walked and posed without the game"""
     f=os.path.join(B,'rig','page.html'); os.makedirs(os.path.dirname(f),exist_ok=True)
     if not os.path.exists(f):
-        js=open(f'{G}/js.bin',encoding='utf8').read(); js=js[:js.index('var Wf=`uniform sampler2D tA;uniform vec2 uAS;uniform vec4 uPB[3]')]+'\nwindow.X={V3:q,ut,Xr,C,Rt,je,In,Bt,gn,At,yt,Jn,Rg,VM,Hf,zn};\n})();'
+        js=open(f'{G}/js.bin',encoding='utf8').read(); js=js[:js.index('var Wf=')]+'\nwindow.X={V3:q,ut,Xr,C,Rt,je,In,Bt,gn,At,yt,Jn,Rg,VM,Hf,zn};\n})();'
         io=open(f'{G}/io.bin',encoding='utf8').read(); open(f,'w',encoding='utf8').write('<!DOCTYPE html><meta charset=utf-8><body><canvas id=c></canvas><script id="io" type="text/plain">'+io+'</script><script>'+js.replace('</script>','<\\/script>')+'</script>')
     return f

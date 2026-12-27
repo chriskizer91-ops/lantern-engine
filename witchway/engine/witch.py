@@ -5,7 +5,10 @@ from shapes import unit,Heap
 import moon as M
 ss=lambda a,b,x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 lin=lambda c: np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
-KNIFE=[14,15]
+KNIFE=[14,15]   # the dagger and its chain (23 is the fist around it)
+def egg(n=14,m=9):
+    """a unit ball"""
+    a,b=np.meshgrid(np.linspace(0,np.pi,m),np.arange(n)*2*np.pi/n,indexing='ij'); P=np.stack([np.sin(a)*np.cos(b),np.cos(a),np.sin(a)*np.sin(b)],-1).reshape(-1,3); i,j=np.meshgrid(np.arange(m-1),np.arange(n),indexing='ij'); i,j=i.ravel(),j.ravel(); q=lambda i,j: i*n+j%n; return P,np.r_[np.c_[q(i,j),q(i,j+1),q(i+1,j)],np.c_[q(i,j+1),q(i+1,j+1),q(i+1,j)]]
 class Witch:
     def __init__(s,m):
         s.m=m; U=json.load(open(f'{game.G}/io.bin')); s.U=U; N=U['n2']; n=N['n']; b=game.b64(N['b'],np.uint8); o=0; A={}
@@ -18,25 +21,23 @@ class Witch:
         s.P=A['position'][:,:3]/16000.; s.N=unit(A['nr'][:,:3]/127.); s.bi=A['bi'].astype(int); s.bw=A['bw']/255.; s.bw/=s.bw.sum(1,keepdims=True); s.h=np.array([x['h'] for x in U['bones']]); s.id={x['n']:i for i,x in enumerate(U['bones'])}
         a=np.c_[A['at'][:,2]/255.,A['nr'][:,3]/127.,A['at'][:,3]/16.,A['position'][:,3]/8.]; C=np.c_[key//256,key%256,s.jewels(N,U),np.ones(len(key))]
         pal=np.array([[int(c[i:i+2],16) for i in(0,2,4)] for c in U['pal']])/255.; r=game.b64(N['ramp'],np.uint8).reshape(-1,32); R=np.zeros((32,32,3),np.float32); R[:len(r)]=lin(pal[np.minimum(r,50)]); s.ramp=R; s.pal=pal
+        # the heels are open just above the shoe: a small dark egg inside closes them
+        E,FE=egg(); boot=np.where(s.part==12)[0]
+        for l,x in(('L',.215),('R',-.215)):
+            q=E*[.050,.062,.050]+[x,.102,.008]; i=boot[((s.P[boot]-q.mean(0))**2).sum(1).argmin()]; n=len(s.P); k=len(q); s.P=np.r_[s.P,q]; s.N=np.r_[s.N,E]; s.bi=np.r_[s.bi,np.full((k,4),s.id['ft'+l])]; s.bw=np.r_[s.bw,np.tile([1.,0,0,0],(k,1))]; a=np.r_[a,np.tile(a[i],(k,1))]; C=np.r_[C,np.tile(C[i],(k,1))]; s.part=np.r_[s.part,np.full(k,12)]; F=np.r_[F,FE+n]
         m.mat('io',M.IO); m.tex('face',np.zeros((1040,1040,4),np.uint8),False); m.tex('face2',np.zeros((8,8,4),np.uint8),False); M.D.moon_io(m.w,M.p(M.f32(R)),m.tid['face'],m.tid['face2'],M.F(0.)); s.last=None; s.face(); kn=np.isin(s.part[F[:,2]],KNIFE); s.F=F; s.mesh=m.mesh(s.P,s.N,None,C,F[~kn],'io',a,s.P,dyn=True); s.inst=m.put(s.mesh); s.blade=m.mesh(s.P,s.N,None,C,F[kn],'io',a,s.P,dyn=True); s.binst=m.put(s.blade); s.wt=None
-        s.cloak=(s.part==8)|(s.part==27)
+        s.cloak=(s.part==8)|(s.part==27); s.tuck,s.hands=game.cloakrule()
+    give=1.
     dry=False   # True: only answer where her hands are, leave the picture alone
     def pose(s,J):
         """J: 79 rows of 12 numbers, straight from the game's own rig"""
         J=np.asarray(J,float).reshape(-1,3,4); at=lambda b,d=0.: J[s.id[b],:,:3]@(s.h[s.id[b]]+d)+J[s.id[b],:,3]
         if s.dry: return at
         T=np.einsum('vk,vkij->vij',s.bw,J[s.bi]); P=np.einsum('vij,vj->vi',T[:,:,:3],s.P)+T[:,:,3]; N=unit(np.einsum('vij,vj->vi',T[:,:,:3],s.N))
-        # the cloak gives way to a lowered arm (the same rule as in the game)
-        q=P[s.cloak]; X=[0,2]; lo,hi=at('hips'),at('neck')
-        for k,l in enumerate('LR'):
-            a=[at('up'+l),at('fo'+l),at('ha'+l),at('ha'+l,np.array([-.0758,-.0136,.0211] if k else [.0958,.0491,.0423]))]; low=ss(.5,.85,-unit(a[2]-a[1])[1])
-            if low<=0: continue
-            far=np.full(len(q),9.); out,w,r=np.zeros((3,len(q))); way=np.zeros((len(q),2))
-            for j in range(3):
-                A,Bb=a[j],a[j+1]; t=np.clip((q-A)@(Bb-A)/((Bb-A)@(Bb-A)),0,1); c=A+(Bb-A)*t[:,None]; d=q-c
-                if j==2: d[(t>=1)&(d[:,1]<0),1]*=.5
-                u=unit(c[:,X]-(lo[X]+(hi-lo)[X]*np.clip((c[:,1]-lo[1])/(hi[1]-lo[1]),-1,1.5)[:,None])); du=(d[:,X]*u).sum(1); e=np.hypot(np.linalg.norm(d[:,X]-u*du[:,None],axis=1),d[:,1]); m=e<far; far=np.where(m,e,far); out=np.where(m,du,out); way[m]=u[m]; w=np.where(m,ss(.25,.85,t) if j==0 else 1.,w); r=np.where(m,.03+.045*t if j==0 else .08 if j==1 else .062,r)
-            w=low*w*(1-ss(.075,.20,far)); mv=np.where(out>-r,(-r-out)*w,0); q[:,X]+=way*mv[:,None]
+        # the cloak gives way to a lowered arm: the game's own rule, read from his game. In a walk it would pinch at every swing, so `give` turns it down
+        q=P[s.cloak]
+        if s.give>0:
+            for l,h in s.hands.items(): q+=s.give*s.tuck(q,np.array([at('up'+l),at('fo'+l),at('ha'+l),at('ha'+l,h)]),at('hips'),at('neck'))
         P[s.cloak]=q; g=s.floor(P) if s.wt else None
         if g is not None: P[:,1]=np.maximum(P[:,1],g)
         s.m.pose(s.mesh,P,N); s.m.pose(s.blade,P,N); s.now=(P,N); return at
