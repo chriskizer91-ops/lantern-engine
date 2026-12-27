@@ -18,7 +18,7 @@ DEVW.off.far=1;
 const hour=e=>{const n=EL.length;let i=0;while(i<n-2&&e>EL[i+1])i++;const a=EL[i],b=EL[i+1],u=cl((e-a)/(b-a)),A=K.sky.info[DAY(a)].level,B=K.sky.info[DAY(b)].level,l=Math.exp(mix(Math.log(A),Math.log(B),u));K.sky.mix(DAY(a),DAY(b),abs(A-B)<1e-6?u:(A-l)/(A-B));
   const az=K.shot.look.sunAz;R.U.uDiscDir=K.sunAt(az,e*PI/180);if(e>.6)SKY.sun=K.sunAt(az,e*PI/180);};
 /* from the stars into the first violet: q 0..1 */
-const violet=q=>K.sky.mix('stars','day-10',q);
+const violet=q=>{const A=K.sky.info.stars.level,B=K.sky.info['day-10'].level,l=Math.exp(mix(Math.log(A),Math.log(B),q));K.sky.mix('stars','day-10',abs(A-B)<1e-6?q:(A-l)/(A-B));};
 /* the blue in the mud: at night only, and gone before the sun is up */
 const BLUE=[.04,.52,1],CYAN=[.08,.78,.95],GLOW=T=>T<8?1-ss(4.4,6.6,T):T<t(12)-.04?0:1;
 
