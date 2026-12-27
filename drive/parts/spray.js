@@ -153,7 +153,7 @@ const SHF=LIT+OUT+`in vec3 vP,vN,vA,vF;in vec4 vQ;in vec3 vG;in float vZ,vR;unif
 void main(){float m=vQ.x,e=vQ.y,u=vQ.z,fa=vQ.w;if(fa<.004||fa>1.05||e<-.01||e>1.14||u<-.01||u>1.05||vZ<.05)discard;   /* (slivers: the renderer's sums run away there) */
   /* a sheet that rushes by while the shutter is open: only its long streaks are left */
   float cr=uLy.x>2.5?1.:0.,wn=mix(uWh.w+uLy.x*.37+uLy.w*.71,uLy.w*3.1,cr),mt=mix(m*.80,m,cr)+wn*3.7;vec2 p=vec2(mt,e*.92+uLy.w*.31),px=dFdx(p),py=dFdy(p);
-  float fp=max(length(px),length(py)),fm=max(abs(px.x),abs(py.x)),run=smoothstep(.05,.26,vR),far=smoothstep(3.2,5.2,log2(max(fp*1024.,1.))),soft_=max(max(run,far),.72*(1.-uGs)),shp=1.-soft_;
+  float fp=max(length(px),length(py)),fm=max(abs(px.x),abs(py.x)),run=smoothstep(.03,.15,vR),far=smoothstep(3.2,5.2,log2(max(fp*1024.,1.))),soft_=max(max(run,far),.72*(1.-uGs)),shp=1.-soft_;
   vec3 V=normalize(uCam-vP),N0=normalize(vN);if(dot(N0,V)<0.)N0=-N0;vec3 N=N0;float sd=soft(vZ,.12);if(sd<=0.)discard;
   /* jets run up the sheet from the wheel to the crest; what the shutter smears runs along it */
   float lj=log2(max(max(fm,vR*.6)*512.*.13,1.)),lc=log2(max(max(fm,vR*.6)*512.*.17,1.));
@@ -168,7 +168,9 @@ void main(){float m=vQ.x,e=vQ.y,u=vQ.z,fa=vQ.w;if(fa<.004||fa>1.05||e<-.01||e>1.
     vec2 b=(f.gb-.5)*(1.+.8*uMd);N=normalize(N0+(uRt*b.x+uUp*b.y)*1.15*(1.-rim)+(uRt*o_.x+uUp*o_.y)*tl*2.2*smoothstep(1.3,2.6,wr));rope=mix(comb,f.r*.6+comb*.4,shp);lip=rim*step(.02,lipe);}
   /* smeared, or far away: thick at the wheel, torn into jets towards the crest */
   float ds=(cu-e)*1.25+(comb-.52)*1.15-th*.62,bs=smoothstep(-.05,.42,ds)*mix(.14+.36*far,1.,smoothstep(.12,.74,comb))*(uLy.x>1.5&&uLy.x<2.5?.70:1.);body=mix(body,bs,soft_);rim*=shp;
-  float al=min(body*smoothstep(0.,.05,e)*fa*sd*uFade*(1.+.45*uMd),1.);if(al<.003)discard;
+  /* no straight cuts: a tail frays out below as it does above, a smeared sheet thins out before its last row, and none reaches the glass of the lens */
+  float ta=step(1.5,uLy.x)*step(uLy.x,2.5),lo=smoothstep(0.,mix(.05,.46,ta),e-ta*.30*(1.-comb)),hi=1.-soft_*smoothstep(.80,1.07-.03*cr,e+.12*(1.-comb));
+  float al=min(body*lo*hi*fa*sd*uFade*(1.+.45*uMd),1.)*(uIn>.5?1.:smoothstep(.30,1.40,vZ));if(al<.003)discard;
   float nv=max(dot(N,V),.02),n0=max(dot(N0,V),.05),F=p5(nv);
   /* what is white in it: ropes, bubbles, everything that rushes; the skin itself is glass */
   float air=clump;float foam=mix(.05+.42*smoothstep(.45,.92,rope)+.26*smoothstep(.50,.95,air)*(1.-.5*rim)+.14*rim+.22*smoothstep(.45,.95,u),.62+.55*smoothstep(.25,.75,rope),soft_)*mix(1.,.72,smoothstep(.2,.9,u)*soft_);foam=clamp(foam*(1.+.6*uMd),0.,1.);
@@ -376,7 +378,7 @@ const lampsFor=(U,c)=>{const L=[],D=U.uDyn,add=(q,k)=>{const d=Math.hypot(q[0]-c
 const build=(S,p)=>{ready();const s=K.s,U=R.U,Y=p.lev,X0=RO[0],Z0=RO[2],o=[0,0,0],q0=[0,0,0],eye=[S.cam.pos[0]+X0,S.cam.pos[1],S.cam.pos[2]+Z0],big=p.big??1,mud=cl(p.dirt??p.mud??0),fine=p.fine??1,M=X.mist,sb=Math.sqrt(big);M.n=0;let ne=0;const EX=X.E;
   /* while the shutter is open this much of the stunt's time goes by. (With K.subs a picture is several, each with its own short shutter.) */
   const sub=window.__lens&&window.__lens.pass&&window.__lens.pass.n>1,gap=K.T-(W.pT??-9),sp=K.shot?K.speedAt(K.shot,K.T):1;W.dt=sp*(K.shutter??.5)*(sub&&gap>0&&gap<.06?gap:1/30)*mix(.22,1,ss(.12,.75,sp))*(p.shut??.35);   /* (water is filmed with a short shutter, and slow motion with a very short one: there drops are round) */
-  {const h=sp*(gap>1e-5&&gap<.06?gap:1/30);X.gs=p.glass??1-ss(.25,.85,sp);W.vc=W.pe&&!S.cut&&K.T>W.pT&&gap<.06&&h>1e-6?[0,1,2].map(i=>(eye[i]-W.pe[i])/h):[0,0,0];W.pe=eye;W.pT=K.T;}
+  {const h=sp*(gap>1e-5&&gap<.06?gap:1/30);X.gs=p.glass??.7*(1-ss(.25,.85,sp));W.vc=W.pe&&!S.cut&&K.T>W.pT&&gap<.06&&h>1e-6?[0,1,2].map(i=>(eye[i]-W.pe[i])/h):[0,0,0];W.pe=eye;W.pT=K.T;}
   const px=R.H/2*Math.abs(U.uProj[5]);   /* dots a metre is wide at a distance of a metre */
   const drop=(x,y,z,r,vx,vy,vz,a,age)=>{if(ne>=EXW/2*EXH)return;const i=ne++*8;EX[i]=x-X0;EX[i+1]=y;EX[i+2]=z-Z0;EX[i+3]=r;EX[i+4]=vx;EX[i+5]=vy;EX[i+6]=vz;EX[i+7]=Math.floor(cl(age*.5,0,.999)*100)+cl(a,0,.99);};
   /* ---- the trucks ---- */

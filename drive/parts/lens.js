@@ -379,7 +379,7 @@ K.__glass=(rr,U,texs)=>{if(!fin())return;const P=glassP();G.use(P);G.set(P,U);G.
 /* how muddy one truck is: car.mud, or K.mudDirt for all; how wet (car.mudWet, K.mudWet, 1), and its own pattern */
 const mudOf=t=>{const c=(v,d)=>Math.max(0,Math.min(1,v??d));return [c(t.mud??K.mudDirt,0),c(t.mudWet??K.mudWet,1),(cars().indexOf(t)%7)*53,0];};
 /* how bright a truck's own lamps are: out when it is dark, and dimmed with the light they throw */
-const lampOf=t=>APP.lights&&!t.dark?(K.lampK??1)*(t.lampK??1):0;
+const lampOf=t=>APP.lights&&!t.dark?(K.lampK??1)*(t.lampK??1)*((K.L&&K.L.face)??1):0;
 {const c0=carUniformsW.base||carUniformsW;carUniformsW=function(t,v,d){c0(t,v,d);if(fin()){gl.uniform1f(CUR.u.uLamps,lampOf(t));if(CUR.P&&CUR.P.u.uMk)G.uni(CUR.P,'uMk',mudOf(t));}};carUniformsW.base=c0;}
 /* the red pool behind a truck fades out instead of ending in a hard arc */
 {const c0=carLights.lens?carLights.base:carLights,e0=Math.cos(1.3);carLights=function(t,L){c0(t,L);if(fin())for(const q of L.dyn)if(q.type===1&&Math.abs(q.cosO-e0)<1e-9){q.type=0;q.pos=q.pos.map((v,i)=>v+q.dir[i]*.4);q.r=q.r>8?8:5;q.col=q.col.map(v=>v*.35);}};carLights.lens=true;carLights.base=c0;}
