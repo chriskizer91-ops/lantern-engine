@@ -12,7 +12,7 @@ TOAD=(SX+.270,SZ+.35)           # the snail's red toadstool cap, bottom right
 DEN=(SX-.42,1.25);DENYAW=-2.5;BIG=3.3            # the red hill: the mother asleep with her back to us
 FERN=(SX+.62,SZ-.42)            # the big fern the cub likes
 LIT8=dict(late=.80,first=.92,pale=.80,fresh=.78,moon=1.,day=.8)               # Shot.ex for each light
-GAPS8=dict(late=[((SX-.05,SZ+.1),0,1.05),((DEN[0]-.02,DEN[1]),.35,.62)],first=[((SX,SZ-.1),0,.35),((SX-.5,1.2),.75,1.0)],pale=[((SX,SZ-.1),0,.8),((SX-.5,1.4),.3,1.3)],fresh=[((SX,SZ-.1),0,.8),((SX-.5,1.4),.3,1.1)],moon=[((.2,2.2),0,1.8)],day=[((.4,2.2),0,2.4)])
+GAPS8=dict(late=[((SX-.05,SZ+.1),0,1.05),((.52,1.50),.24,.62)],first=[((SX,SZ-.1),0,.35),((SX-.5,1.2),.75,1.0)],pale=[((SX,SZ-.1),0,.8),((SX-.5,1.4),.3,1.3)],fresh=[((SX,SZ-.1),0,.8),((SX-.5,1.4),.3,1.1)],moon=[((.2,2.2),0,1.8)],day=[((.4,2.2),0,2.4)])
 def on(w,x,z,up=0.):return A([x,w.y(x,z)+up,z])
 # ---------------------------------------------------------------- the home camera: the same picture five times (0:00, 0:12, 1:52, 1:57, 2:40)
 def homeeye(w):return A([SX-.06,w.y(SX,SZ)+.25,SZ+1.42])

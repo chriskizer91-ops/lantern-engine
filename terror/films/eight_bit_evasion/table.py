@@ -3,7 +3,7 @@ import subprocess
 from film import *
 SIGN=(165.9,168.35);TAIL=.5
 def blows():
-    B={t:(.010,2.2) for t in KICK}                             # every falling kick is felt a little
+    B={t:(.010,2.2) for t in KICK} if PART=="act" else {}      # the first draft felt every falling kick; the hiding game keeps its cameras still and lets HIM do it
     for m in ACTS:
         try:
             for t,z,k in getattr(importlib.import_module(m),'BLOW',[]):B[t]=(z,k)
