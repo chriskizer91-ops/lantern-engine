@@ -1,0 +1,11 @@
+# made on the spot by setup.sh
+build/
+out/
+__pycache__/
+# films and songs never go in here
+*.mp4
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg

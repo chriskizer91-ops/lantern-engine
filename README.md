@@ -48,6 +48,12 @@ It can also film stunts: trucks that jump, roll and drift inside the driving gam
 
 Each driving film is choreographed for its own song, so it takes longer than a winter film.
 
+## Night Show
+
+A tropical night over a mirror of still water: lanterns, flocks of birds, the harp whale, northern lights, numbers written by light, a family watching. It has its own folder, `nightshow`, with pictures and its own guide, and needs nothing from the rest of this repo.
+
+> Work in the `nightshow` folder. Make a film to this song.
+
 ## What it hears (fireworks look)
 
 | In the song | On the lake |
