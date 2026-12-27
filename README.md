@@ -40,6 +40,12 @@ A little scribbled monster who turns whatever he touches into blocks and only wa
 
 > Work in the `terror` folder. Make the next episode, to this song.
 
+## Where the Sound Begins
+
+![the eye](where_the_sound_begins/look/let%20it%20hold%20you.jpg)
+
+A music video in one unbroken shot, from dusk to dawn, about a field, a sky, and who is looking. The words are a poem by Claude, the song is by noiz. It has its own folder, `where_the_sound_begins`, with its own guide.
+
 ## Driving films
 
 It can also film stunts: trucks that jump, roll and drift inside the driving game Hollow Creek, with every landing on a drum. Attach both repos and a song, and say something like:
@@ -83,6 +89,7 @@ About one second of work per picture, 30 pictures per second of film, shared bet
 | `engine/` | The listener, the two choreographers, the painter, the fireworks, the storm, the music maker |
 | `places/packed/` | Nine finished places, every lamp stored as its own layer of light |
 | `films/` | Two films made by hand: *The Light Comes Back* and *Midnight on the Ice* |
+| `where_the_sound_begins/` | One unbroken shot from dusk to dawn, to a poem and a song |
 | `drive/` | Driving films: stunts cut to a song, filmed inside the driving game Hollow Creek |
 | `blender/` | How the places, trees, houses and people were modelled |
 | `data/` | The people, the elk, the lettering |

@@ -173,7 +173,10 @@ def main():
             for _ in P.imap_unordered(piece,J):pass
         print('all pieces drawn')
     elif a.what=='join':
-        song,to=a.names;F=sorted(f for f in os.listdir(a.out) if f.endswith('.mp4') and 'part' not in f);l=a.out+'/list.txt';open(l,'w').write(''.join(f"file '{f}'\n" for f in F));st=int(F[0][:6])/30
-        cmd=lambda o,crf,ex,ab:['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',l,'-ss',str(st),'-i',song,'-map','0:v','-map','1:a','-c:v','libx264','-preset','slow','-crf',crf,*ex,'-pix_fmt','yuv420p','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-c:a','aac','-b:a',ab,'-af','apad','-shortest','-movflags','+faststart',o]
-        subprocess.run(cmd(to,'17',['-tune','grain'] if not a.phone else [],'320k'),check=True);print(to)
+        song,to=a.names;F=sorted(f for f in os.listdir(a.out) if f.endswith('.mp4') and 'part' not in f);l=a.out+'/list.txt';open(l,'w').write(''.join(f"file '{f}'\n" for f in F));st=int(F[0][:6])/30;n=len(F)*2;col=['-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-pix_fmt','yuv420p']
+        src=['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',l,'-ss',str(st),'-i',song];snd=['-map','0:v','-map','1:a','-af','apad','-t',str(n),'-c:a','aac','-movflags','+faststart','-metadata','title=Where the Sound Begins','-metadata','artist=noiz']
+        if a.phone:   # 1280 x 720, about 100 MB, in two passes
+            v=['-vf','scale=1280:720:flags=lanczos','-c:v','libx264','-preset','medium','-b:v','2800k','-maxrate','6000k','-bufsize','12000k',*col,'-passlogfile',a.out+'/pass'];subprocess.run(src+['-map','0:v',*v,'-pass','1','-an','-f','null','-'],check=True);subprocess.run(src+[*v,'-pass','2',*snd,'-b:a','192k',to],check=True)
+        else:subprocess.run(src+['-c:v','libx264','-preset','medium','-crf','21','-maxrate','30000k','-bufsize','60000k',*col,*snd,'-b:a','320k',to],check=True)
+        print(to)
 if __name__=='__main__':main()
