@@ -5,6 +5,7 @@ if(typeof window==='undefined')module.exports={code:`
  F.head+='\\nuniform sampler2D mirMap;uniform vec4 mirSet;\\n';
  F.post=\`
   if(mirSet.x>.001){float mz=length(ray)*z,mt=dir.y<-1e-5?(mirSet.y-model[3].y)/dir.y:1e9;vec3 W=model[3].xyz+dir*mt;float onW=mt>0.&&mt<mz+.03?1.-smoothstep(1500.,2500.,mt):0.;
+   onW*=smoothstep(.02,.15,1.-sceneInk.a);  // only on water: ground, grass and trees have a full alpha there
    if(onW>.001){
     vec2 a=texture2D(filmWind,W.xz/21.+aetherTime*vec2(.011,.007)).rg+texture2D(filmWind,W.xz/7.3-aetherTime*vec2(.017,-.012)).gr-1.;
     vec2 b=texture2D(filmWind,W.xz/2.1+aetherTime*vec2(.05,.03)).rg-.5;

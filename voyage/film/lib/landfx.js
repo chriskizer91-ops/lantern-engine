@@ -1,5 +1,6 @@
 // Finishing touches for the land shots, all in the finishing pass. Use:  code:require('../lib/landfx.js')({water:{…},gold:{…},castle:{…}})
 //  water  {k,rough,y,far}   water mirrors what stands behind it (cliffs, hills, trees, castle), read out of the picture itself and lit like it. y = height of the water (0 = sea), a number or words for the shader ('mirSet.y' with lib/landmirror.js)
+//                           past = 1: where a near thing (a tower with wide eaves) hides what the water mirrors, look just beside it instead of leaving the water bare
 //                           even = one light on all of the water (0 shade … 1 sun) instead of hard-edged shadows on it
 //  gold   {k,c,p}           water between us and the sun turns the colour c instead of pale lilac
 //  grass  {k,c}   yellow-green grass and leaves pulled to the colour c (dry gold) before the light is laid on
@@ -21,11 +22,11 @@ module.exports=(o={})=>{const n=x=>(+x).toFixed(5),v=a=>'vec3('+a.map(n).join(',
   mid+='col+=cGlow;'}
  if(o.gold){const g=o.gold;pre+=`if(onSea){float gw=pow(max(0.,.5+.5*dot(normalize(dir.xz),normalize(sunDir.xz))),${n(g.p||60)});float gY=dot(col,vec3(.3,.6,.1));col=mix(col,gY*${v(g.c||[1.75,.86,.36])},gw*${n(g.k??.9)});}`}
  if(o.grass){const g=o.grass;pre+=`if(!isSky&&!onSea){float gk=smoothstep(.62,.90,col.g/max(col.r,.001))*smoothstep(.30,.62,(col.g-col.b)/max(col.g,.001));float gY=dot(col,vec3(.3,.6,.1));col=mix(col,gY*${v(g.c||[1.0,.66,.26])},gk*${n(g.k??.7)});}`}
- if(o.water){const w=o.water,Y=typeof w.y==='string'?w.y:n(w.y??0);if(w.even!=null)pre+=`{float w0=dir.y<-.0008?(${Y}-model[3].y)/dir.y:1e9;if(w0>0.&&w0<far+.05)shadow=mix(shadow,${n(w.even)},.8);}`;mid+=`{float wt0=dir.y<-.0008?(${Y}-model[3].y)/dir.y:1e9;bool wet=wt0>0.&&wt0<far+.05;if(wet&&wt0<${n(w.far||6000)}){float keepF=far;far=wt0;vec3 keepQ=Q;Q=model[3].xyz+dir*far;
+ if(o.water){const w=o.water,Y=typeof w.y==='string'?w.y:n(w.y??0),dry=typeof w.y==='string'?'&&sceneInk.a<.9':'',past=w.past?'for(int m=0;m<7&&dz<far*.8;m++){float q=float(m);e.x=clamp(p.x+(mod(q,2.)<.5?-1.:1.)*ceil(q*.5)*.004,.001,.999);dz=linearDepth(e);}':'';if(w.even!=null)pre+=`{float w0=dir.y<-.0008?(${Y}-model[3].y)/dir.y:1e9;if(w0>0.&&w0<far+.05${dry})shadow=mix(shadow,${n(w.even)},.8);}`;mid+=`{float wt0=dir.y<-.0008?(${Y}-model[3].y)/dir.y:1e9;bool wet=wt0>0.&&wt0<far+.05${dry};if(wet&&wt0<${n(w.far||6000)}){float keepF=far;far=wt0;vec3 keepQ=Q;Q=model[3].xyz+dir*far;
    vec2 a1=texture2D(filmWind,Q.xz/43.+aetherTime*vec2(.013,.007)).rg-.5,a2=texture2D(filmWind,Q.xz/11.-aetherTime*vec2(.016,-.011)).gr-.5,a3=texture2D(filmWind,Q.xz/3.1+aetherTime*vec2(.05,.03)).rg-.5;
    vec2 wv=(a1*.8+a2*.7+a3*.6)*${n(w.rough??.05)};vec3 A=vec3(0.);float W0=0.;
    for(int i=0;i<5;i++){float j=(float(i)+rand(gl_FragCoord.xy+float(i)*17.))/5.-.35;vec3 rd=normalize(vec3(dir.x+wv.x*.4,abs(-dir.y+wv.y)+abs(j)*${n(w.rough??.05)}*1.6+.0004,dir.z+wv.x*.4));float t=max(60.,${n(w.guess||900)}-far);vec2 e=vec2(-1.);float dz=0.;vec3 P=Q;
-    for(int k=0;k<3;k++){P=Q+rd*t;vec3 c=(P-model[3].xyz)*mat3(model);if(c.z>-.1){e=vec2(-1.);break;}e=(c.xy/-c.z-vec2(proj[3].x,proj[3].y))/vec2(proj[0].x,proj[1].y)*.5+.5;if(e.x<.001||e.x>.999||e.y<.001||e.y>.999)break;dz=linearDepth(e);t=clamp(length(c)*dz/max(.1,-c.z)-far,2.,60000.);}
+    for(int k=0;k<3;k++){P=Q+rd*t;vec3 c=(P-model[3].xyz)*mat3(model);if(c.z>-.1){e=vec2(-1.);break;}e=(c.xy/-c.z-vec2(proj[3].x,proj[3].y))/vec2(proj[0].x,proj[1].y)*.5+.5;if(e.x<.001||e.x>.999||e.y<.001||e.y>.999)break;dz=linearDepth(e);${past}t=clamp(length(c)*dz/max(.1,-c.z)-far,2.,60000.);}
     if(e.x<.001||e.x>.999||e.y<.001)continue;float up=1.-smoothstep(.93,.998,e.y);if(up<=0.)continue;e.y=min(e.y,.998);
     if(texture2D(dist,e).r>=.9999999||dz<far*.8)continue;P=Q+rd*t;if(P.y<${Y}+.6)continue;
     float s2=filmSun(P+vec3(0.,6.+t*.0012,0.));A+=texture2D(view,e).rgb*mix(${v(w.shadeC||[.2,.24,.44])},${v(w.sunC||[2.2,1.1,.5])},s2)*${n(w.gain??.92)}*up;W0+=up;}

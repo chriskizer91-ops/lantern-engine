@@ -125,11 +125,11 @@ window.ISLE=(()=>{const OLD=window.ISLE,T=THREE,A=AETHER,V=(...a)=>new T.Vector3
  void main(){vec3 W=vP-kEye;float far=length(W),px=far*.0009;float x=vU.x,y=vU.y*kLen;   // y metres fallen
   float t=sqrt(y+1.5)*.4515-uTime*kSp;                                // seconds of falling: the streaks keep pace with real water
   float tr=vU.y,l=px*.55;vec4 a=textureLod(cNoi,vec3(x*.10+vL.x,t*.42,.13+vL.x),max(0.,log2(px*128./30.))),b=textureLod(cNoi,vec3(x*.27,t*.9,.57+vL.x),max(0.,log2(px*128./9.))),c=textureLod(cNoi,vec3(x*.8,t*1.7,.31),max(0.,log2(px*128./4.)));
-  float s=a.g*.55+b.r*.30+c.g*.15,e=abs(vL.y*2.-1.);float body=smoothstep(.30+.10*tr,.56+.12*tr,s+.34*(1.-e*e)-.10);float al=mix(.35,1.,body)*smoothstep(1.,.45,e+.9*(b.g-.5))*mix(1.,.7,tr)*smoothstep(1.,.62,tr+.30*(a.g-.5));
+  float s=a.g*.55+b.r*.30+c.g*.15,e=abs(vL.y*2.-1.);float body=smoothstep(.30+.10*tr,.56+.12*tr,s+.34*(1.-e*e)-.10);float al=mix(.35,1.,body)*smoothstep(1.,.45,e+.9*(b.g-.5))*mix(1.,.7,tr)*smoothstep(.97,.50,tr+.30*(a.g-.5))*smoothstep(0.,.022,tr-.010*e*e);
   vec3 N=normalize(vN+vec3(a.g-.5,0.,0.)*2.);vec3 col=(amb(N)*1.7+kSunC*.20*max(0.,dot(N,kSun)+.35))*mix(vec3(.50,.62,.86),vec3(.98,1.,1.06),smoothstep(.40,.64,a.g*.3+b.r*.4+c.g*.3));
   
  #ifdef MARK
- if(al<.30)discard;${TAIL}
+ if(al<.05+.90*fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))+uTime*150.+floor(uTime*24.+.01)*.0773))discard;${TAIL}
  #else
  if(al<.03)discard;${TAIL} gl_FragColor.a=al;
  #endif

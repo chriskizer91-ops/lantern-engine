@@ -28,8 +28,8 @@ def wave(at=None,way=(1,0,0),w=.5,before=1.,after=1.,amp=0.):
 def rings(rows=()):
     """rings on the water: x,y,z, seconds since it was touched, how strong (.3 a drop, 1 a foot), how wide one ring is"""
     r=f32(rows).reshape(-1,6) if len(rows) else np.zeros((0,6),np.float32);D.wood_rings(len(r),p(r))
-def night(name='n1',rays=40,rounds=2,verbose=True):
-    t=time.time();w=hollow(DATA,unit=UNIT,skip=('Moon moth •','Nectar proboscis'),extra=[(range(5,11),second_vine())],verbose=False);w.unit=UNIT;w.mood('night',**NIGHT);q=f32(TEAL).reshape(-1,4) if len(TEAL) else np.zeros((0,4),np.float32);D.wood_teal(len(q),p(q));shafts(w);puffs();eyes();wave();rings();light(w,name,rays,rounds);w.gain(2,.55);w.commit()
+def night(name='n1',rays=40,rounds=2,verbose=True,hide=()):
+    t=time.time();w=hollow(DATA,unit=UNIT,skip=('Moon moth •','Nectar proboscis'),extra=[(range(5,11),second_vine())],verbose=False,hide=(HIM+'/../meeting/pieces.npy',hide) if len(hide) else None);w.unit=UNIT;w.mood('night',**NIGHT);q=f32(TEAL).reshape(-1,4) if len(TEAL) else np.zeros((0,4),np.float32);D.wood_teal(len(q),p(q));shafts(w);puffs();eyes();wave();rings();light(w,name,rays,rounds);w.gain(2,.55);w.commit()
     if verbose:print(f'the Hollow by night {time.time()-t:.0f}s',flush=True)
     return w
 def eyes(rows=(),glints=(),crisp=0):

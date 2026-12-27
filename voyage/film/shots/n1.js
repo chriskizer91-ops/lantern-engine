@@ -2,6 +2,8 @@
 // the moon and its road of light straight ahead; Kore crosses the middle of the moon at s=2.53
 require('../lib/coven-run.js')('n1',{zone:'zone-1',at:[1346.7,2246.7],cast:{kore:process.env.KORE||'kore_dive'},
  async setup(C,X){const p=__land.mapData().places.find(p=>p.name==='Bogmire');X.P=p;X.cx=(p.x0+p.x1)/2;X.cz=(p.z0+p.z1)/2;X.oy=__land.height(X.cx,X.cz);
+  // the post under the lantern before the moon ended 3 cm too low: its top ring goes up into the plate
+  {const v=new THREE.Vector3(),lx=X.cx-2,lz=X.cz+16.4;__w3d.P.scene.traverse(o=>{if(!o.isMesh||o.name!=='dry')return;o.updateMatrixWorld(true);const p=o.geometry.attributes.position,I=[];let t=-1e9;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(Math.hypot(v.x-lx,v.z-lz)<.16){I.push([i,v.y]);t=Math.max(t,v.y)}}for(const [i,y] of I)if(y>t-.02)p.setY(i,p.getY(i)+.06);if(I.length)p.needsUpdate=true})}
   let wy=null;__w3d.P.scene.traverse(o=>{if(o.name==='water'&&o.isMesh){o.updateMatrixWorld(true);o.geometry.computeBoundingBox();const b=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);if(b.min.x<X.cx&&b.max.x>X.cx&&b.min.z<X.cz&&b.max.z>X.cz)wy=b.max.y}});X.wy=wy;C.U.uWY.value=wy;
   C.hide(/^(fair|fair-glow|torso|arm|matte|skin|tulle|skirt|boot|hand.*|face|wire|lens|felt)$/)},
  page(X,{C}){const U=C.U,q=C.post.uniforms,W=X.wy,D=Math.PI/180,V=(az,el)=>[Math.sin(az*D)*Math.cos(el*D),Math.sin(el*D),-Math.cos(az*D)*Math.cos(el*D)];

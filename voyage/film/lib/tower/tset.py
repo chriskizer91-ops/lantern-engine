@@ -29,7 +29,7 @@ def tkinds(J):
         if n in('mist',) or 'erMaterial'==n.strip():q.update(kind=-1)
         K.append(q)
     return K
-DET=[('moss',104),('bone',105),('petals',106),('coral',106),('honey lips',106),('brass',103),('electrum',103),('gold',103),('metal',103),('verdigris',103),('copper',103),('bark',101),('wood',101),('timber',101),('buttress',101),('cambium',101),('vine',101),('masonry',102),('slate',102),('basalt',102),('granite',102),('obsidian',102),('schist',102),('matte',102),('marble',102),('tile',102),('rubble',102)]
+DET=[('moss',104),('bone',105),('petals',106),('coral',106),('honey lips',106),('brass',103),('electrum',103),('gold',103),('metal',103),('verdigris',103),('copper',103),('bark',101),('wood',101),('timber',101),('buttress',101),('cambium',101),('vine',101),('masonry',102),('slate',102),('basalt',102),('granite',102),('obsidian',110),('schist',102),('matte',102),('marble',102),('tile',102),('rubble',102)]
 WARM=(3.0,1.55,.50);GCOL={'Candle amber':(.9,.62,.30),'Amber vessel':(.60,.34,.13)};GLOW={'lamp':(4.,2.1,.7),'aura':WARM,'Candle amber':(3.6,2.6,1.7),'Amber vessel':(11.,9.5,6.5),'Lantern panes':(3.6,1.9,.62),'Violet panes':(1.5,.5,2.6),'pane':(3.4,4.2,13.),'Violet glass':(2.2,.8,4.2),'glowMush':(1.1,.35,1.9),'glowWitch':(1.1,.35,1.9),'runeWitch':(1.1,.35,1.9)}
 def glasses(J):
     """32 of the 46 road lanterns have a lid floating over nothing: give each the glass and bars of a finished one"""
@@ -51,11 +51,12 @@ def tload(drop=None,K=None):
             if k in('col','em'):getattr(m,k)[:]=list(v)
             else:setattr(m,k,max(v,0) if k=='kind' else v)
     D.wood_mats(w.w,len(K),M);P,N,C,U,I,mt=[],[],[],[],[],[];base=0
-    more=glasses(J)
+    more=glasses(J);green=np.fromfile(f'{TD}/m67.im',np.float32).reshape(-1,4,4)[:,3,[0,2]]      # where the far sequoias have needles: 3 of the 17 trunks have none and are shrunk to a point (not dropped, the baked light counts the vertices)
     for o in J['objs']:
         q=K[o['mat']];i=o['id']
         if q['kind']<0 or o['name'].startswith('Sky of'):continue
         rd=lambda e,k:np.fromfile(f"{TD}/m{i}.{e}",np.float32).reshape(-1,k);v=rd('3p',3);f=np.fromfile(f'{TD}/m{i}.i',np.uint32).reshape(-1,3);nn=rd('3n',3) if o['has']['n'] else np.zeros_like(v);c=rd('3c',3) if o['has']['c'] else np.ones_like(v);u=rd('2u',2) if o['has']['u'] else np.zeros((len(v),2),np.float32);X=np.array(o['mw']).reshape(4,4).T;XX=[X];tint=None
+        if i==79:r=(np.arange(290,dtype=np.uint32)[:,None]*291+np.arange(290,dtype=np.uint32)).ravel();f=np.stack([r,r+291,r+1,r+291,r+292,r+1],1).reshape(-1,3)      # the ground: in the file 3360 of its 84100 squares are missing (holes) and as many are there twice
         if o['inst']:
             im=rd('im',16).reshape(-1,4,4).transpose(0,2,1);XX=[X@a for a in im]
             XX+=more.get(i,[])
@@ -64,7 +65,7 @@ def tload(drop=None,K=None):
             if drop and o['inst'] and drop(o['name'],A[:3,3]):continue
             try:R=np.linalg.inv(A[:3,:3]).T
             except np.linalg.LinAlgError:continue
-            P.append(f32(v@A[:3,:3].T+A[:3,3]));z=nn@R.T;N.append(f32(z/(np.linalg.norm(z,axis=1,keepdims=True)+1e-12)));C.append(c if tint is None or j>=len(tint) else c*tint[j]);U.append(u);I.append(f+np.uint32(base));mt.append(np.full(len(f),o['mat'],np.uint16));base+=len(v)
+            P.append(f32((v*0 if o['name']=='giant_sequoia_far' and not any(np.hypot(a-A[0,3],b-A[2,3])<1 for a,b in green) else v)@A[:3,:3].T+A[:3,3]));z=nn@R.T;N.append(f32(z/(np.linalg.norm(z,axis=1,keepdims=True)+1e-12)));C.append(c if tint is None or j>=len(tint) else c*tint[j]);U.append(u);I.append(f+np.uint32(base));mt.append(np.full(len(f),o['mat'],np.uint16));base+=len(v)
     P,N,C,U,I,mt=map(np.concatenate,(P,N,C,U,I,mt));cut=np.array([q['cut']>0 for q in K]);o=np.argsort(cut[mt],kind='stable');I,mt=I[o],mt[o];ns=int((~cut[mt]).sum());I=np.ascontiguousarray(I,np.uint32);w.count=len(I)
     D.wood_scene(w.w,len(P),p(f32(P)),p(f32(N)),p(f32(C)),p(f32(U)),len(I),p(I),p(np.ascontiguousarray(mt)),ns);w.commit();w.P=P[:,:1];w.nv=len(P);w.blk={};w.K=K;D.wood_nmats.argtypes=[ct.c_void_p];D.wood_ntex.argtypes=[ct.c_void_p];return w
 # trees that would stand between the lens of the wide view and the Tower
@@ -143,7 +144,11 @@ class Ship:
             more.append(q)
         assert addmats(w,more)==base;V,Fc,n=[],[],0
         for o in O:v=np.zeros((len(o['p']),12),np.float32);v[:,:3]=o['p'];v[:,3:6]=o['n'];v[:,6:9]=o['c'];v[:,9:11]=o['u'];v[:,11]=100+base+o['mat'];V.append(v);Fc.append(o['f']+n);n+=len(v)
-        s_=V[11];assert len(O)==15 and s_[:,2].max()<-12.3;s_[:,6:9]*=np.float32([.20,.085,.04])      # the rudder has no colour of its own in the file: dark wood, not white
+        s_=V[11];assert len(O)==15 and s_[:,2].max()<-12.3;s_[:,11]=100+base+O[13]['mat'];s_[:,6:9]*=np.float32([.75,.6,.5]);s_[:,9]=s_[:,2]*.38;s_[:,10]=s_[:,1]*.38      # the rudder is a white metal plate in the file: the ship's dark planks instead
+        from scipy.interpolate import PchipInterpolator as Q_      # the knobs on the rail posts have only 11 x 7 points: turned again, round, in the same outline
+        for k0 in(*range(11568,12781,101),13511,13612,13713,13814,13957,14100):
+            q=V[3][k0:k0+77].copy();x0,z0=(q[:,0].min()+q[:,0].max())/2,(q[:,2].min()+q[:,2].max())/2;g_=q[0:14:2];t_,u_=np.linspace(0,6,25),np.linspace(0,2*np.pi,49);R_,Y_=Q_(range(7),np.hypot(g_[:,0]-x0,g_[:,2]-z0)),Q_(range(7),g_[:,1]);T_,U_=[a.ravel() for a in np.meshgrid(t_,u_,indexing='ij')];r_,dr,dy=R_(T_),R_(T_,1),Y_(T_,1);v=np.repeat(q[:1],len(T_),0);v[:,:3]=np.stack([x0+r_*np.cos(U_),Y_(T_),z0+r_*np.sin(U_)],1);d_=np.stack([dy*np.cos(U_),-dr,dy*np.sin(U_)],1);v[:,3:6]=d_/(np.linalg.norm(d_,axis=1,keepdims=True)+1e-9)
+            i_=(np.arange(24)[:,None]*49+np.arange(48)).ravel();V[3][k0:k0+77,:3]=q[0,:3];V.append(v);Fc.append(np.concatenate([np.stack([i_,i_+49,i_+1],1),np.stack([i_+1,i_+49,i_+50],1)])+n);n+=len(v)
         s.v=np.concatenate(V);s.f=np.concatenate(Fc).astype(np.uint32);s.O=O
     def put(s,w,k,M):putthing(w,k,s.v,s.f,M);s.M=M
     def lamps(s,k=1.,fog=0.,M=None):M=s.M if M is None else M;return [(tuple(M[:3,:3]@np.array(g)+M[:3,3]),.55,(34.*k,14.5*k,4.2*k),fog) for g in s.GEMS]

@@ -37,7 +37,7 @@ class Way:
         return x
     def at(s,d):a=s.xz(d);f=s.xz(d+.06)-s.xz(d-.06);return np.array([a[0],float(np.interp(d,s.q,s.h)),a[1]]),math.atan2(f[0],f[1])
 class Act:
-    id='';mo=dict();dew=12;lit=True;samples=11;looks=3;extra=None
+    id='';hide=();mo=dict();dew=12;lit=True;samples=11;looks=3;extra=None
     def __init__(s,w,h):
         from paintcli import shot;s.w,s.h=w,h;s.a=shot(s.id)['a'];s.b=shot(s.id)['b'];s.setup()
     def setup(s):pass
@@ -152,6 +152,13 @@ def side(a,m,b,k):a,m,b=(np.asarray(z,float) for z in(a,m,b));return a*(1-k)**2+
 class E4(Act):
     """soft. he scampers after her: along the bank, then through the stream; he stumbles, looks up, goes on"""
     id='e4';CUT=103.56;dew=5;samples=23
+    # nothing may pass between the lens and his eyes: four fern fronds (stem and leaflets), one flower, and single leaflets and grass blades. found by shooting rays from the lens to both eyes in every picture
+    hide=(32736,38456,38655,38693,38734,38757,39055,41000,43625,44052,44200,46716,
+          31805,28494,28625,28640,28689,29401,29684,30510,31593,32937,46947,47011,47482,
+          30251,28193,29836,29946,30181,30557,30741,47120,47747,48059,48127,48230,
+          32768,33889,33994,34209,34868,34941,36409,36570,36597,37230,37576,
+          45196,45572,45907,45980,46005,46009,46148,46217,46280,
+          28262,28396,28410,28942,29212,29701,31251,31325,31493,31555,32113,32846,33080)
     def setup(s):
         s.w1=Way([(-2.0,2.48),(-1.6,2.46),(-1.2,2.40),(-.8,2.42),(-.45,2.38),(.0,2.42)]);s.w2=Way([(-.30,2.16),(.05,2.30),(.40,2.38),(.75,2.43),(1.10,2.52),(1.60,2.70)],wet=True)
         s.K2=[(103.2,.23),(103.56,.50),(104.19,.50+GAIT),(104.52,.50+GAIT+.17),(105.30,.50+GAIT+.185),(105.77,.50+GAIT+.40),(106.09,.50+GAIT+.66),(106.4,.50+GAIT+.92)]
@@ -207,12 +214,12 @@ class E4(Act):
         k=(T-s.CUT)/(s.b-s.CUT);e=mix([1.10,.235,3.30],[1.20,.185,3.24],ss(0,1,k)*.5+.5*k);to=np.array([x[0]+mix(.10,.0,ss(0,1,k)),mix(x[1],u[1],.25)+.150+.055*ss(105.5,106.09,T),x[2]]);return look(e+[0,.004*wob(T,.8),0],to,52,lens=.0040,focus=float(np.linalg.norm(e-u-[0,.18,0])),near=.2,roll=-1.2*wob(T,.5))
 ACTS=dict(e1=E1,e2=E2,e3=E3,e4=E4,e7=E7)
 _S={}
-def stage(rough=False):
-    if 'w' not in _S:_S['w']=night(*(('n1_draft',14,1) if rough else ('n1',)));_S['h']=Him(_S['w'])
+def stage(rough=False,hide=()):
+    if 'w' not in _S:_S['w']=night(*(('n1_draft',14,1) if rough else ('n1',)),hide=hide);_S['h']=Him(_S['w'])
     return _S['w'],_S['h']
 def play(id):
     from paintcli import frames,save as keep,W,H,N
     A=None
     for f,s,q in frames(id):
-        if A is None:A=ACTS[id](*stage())
+        if A is None:A=ACTS[id](*stage(hide=ACTS[id].hide))
         t=time.time();x=A.frame(s,W,H,N);keep(q,x);print(f'{time.time()-t:.1f}s',flush=True)

@@ -4,6 +4,8 @@ require('../lib/coven-run.js')('n2',{zone:'zone-1',at:[0,0],
   // the smithy's fire was one flat orange board: now embers below, dark above
   __w3d.P.scene.traverse(o=>{if(!o.isMesh||o.name!=='glass'||!o.geometry.attributes.color)return;o.updateMatrixWorld(true);const g=o.geometry,p=g.attributes.position,c=g.attributes.color,v=[0,1,2].map(()=>new THREE.Vector3()),at=new THREE.Vector3(14.84,1.41,-7.6),I=[];let lo=1e9,hi=-1e9;for(let i=0;i+2<p.count;i+=3){v.forEach((q,k)=>q.fromBufferAttribute(p,i+k).applyMatrix4(o.matrixWorld));const a=v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).length()/2;if(a>.3&&v[0].distanceTo(at)<3)v.forEach((q,k)=>{I.push([i+k,q.y]);lo=Math.min(lo,q.y);hi=Math.max(hi,q.y)})}
    for(const [i,y] of I){const h=(y-lo)/(hi-lo);c.setXYZ(i,.27*(1-h)+.006*h,.068*(1-h)+.001*h,.010*(1-h)+.0005*h)}if(I.length){c.needsUpdate=true;X.fire=[I.length,lo,hi]}});
+  // the flower beds' walls are drawn from both sides: the right one had no end
+  __w3d.P.scene.traverse(o=>{if(o.isMesh&&o.name==='dry'){o.material.side=THREE.DoubleSide;o.material.needsUpdate=true}});
   C.hide(/^(p_.*|jester.*|fair|fair-glow|torso|arm|matte|skin|tulle|skirt|boot|hand.*|face|wire|lens|felt|oakLeaves)$/)},
  page(X,{C}){const U=C.U,q=C.post.uniforms,D=Math.PI/180,V=(az,el)=>[Math.sin(az*D)*Math.cos(el*D),Math.sin(el*D),-Math.cos(az*D)*Math.cos(el*D)];
   X.moon=(az,el,r,laz=az+58,lel=40)=>{U.uMoonP.value.set(...V(az,el));U.uMoonD.value.set(...V(laz,lel));U.uMoonR.value=r;if(C.focus)C.shadow(...C.focus)};

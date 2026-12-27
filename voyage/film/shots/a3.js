@@ -11,7 +11,8 @@ const FARSEA=`if(!isSky&&K.a>0.){vec2 b=max(-Q.xz,Q.xz-vec2(46080.,30720.));floa
    float gl=pow(max(0.,dot(normalize(vec3(dir.x,-dir.y,dir.z)),normalize(vec3(sunDir.x,max(sunDir.y,.02),sunDir.z)))),7.),nz=textureLod(cNoi,vec3(Q.x*.6,0.,Q.z)/9000.,max(0.,log2(far*cPix/70.))).g-.5,nw=textureLod(cNoi,vec3(Q.x,0.,Q.z*.5)/2600.+.3,max(0.,log2(far*cPix/20.))).r-.5;
    nz*=exp(-far/110000.);nw*=exp(-far/60000.);
    vec3 sea=mix(vec3(.012,.015,.050),hor*.40,pow(1.-min(1.,abs(dir.y)),9.))*(1.+nz*.8)+vec3(1.25,.44,.13)*gl*.75*max(0.,1.+nz*2.4+nw*1.6);
-   vec3 nc=mix(col,sea,o);nc=mix(nc,hor*.80,f);col=nc;}`;
+   vec3 nc=mix(col,sea,o);float hz=(1.-smoothstep(0.,.055,-dir.y))*smoothstep(50000.,80000.,far),sr=length(dir-sunDir);vec3 brim=hor+vec3(1.5,.70,.28)*(.5*exp(-6.5*sr)+.85*exp(-12.*sr));   // the sea dissolves into the sky that stands right above it: no ruled line
+   nc=mix(nc,mix(hor*.80,brim,hz*hz),max(f,hz));col=nc;}`;
 // from ten kilometres up the woods, fields and rock still have grain: the raking sun finds it
 const GRAIN=`if(onSea||far>9000.){float lp=log2(far*cPix),hs=filmHt(Q.xz);vec3 e=sunDir*vec3(1.,.5,1.);
     #define GR(q,T) textureLod(cNoi,(q)/T,max(0.,lp-log2(T/128.)))

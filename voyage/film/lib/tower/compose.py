@@ -14,5 +14,6 @@ r("else{S.em=S.alb*h.emi*V(s.gain[4]);if(S.kind==FUR)","else if(S.kind==EYE&&EYS
 r("if(k==CUBE)return h.col*h.E*.3183f+h.T*V(s.gain[3]);","if(k==CUBE)return h.col*h.E*.3183f+h.T*V(s.gain[3]);if(k==EYE&&EYS.size()){V a,em,nd,ns;eyelook(h.p,wo*-1.f,a,em,nd,ns);return a*(V(s.sky)*V(s.gain[1])*.5f)+em*V(s.gain[4]);}")
 r("        c=T*c;float m=mx(c),lim=s.clampv*3;","        if(kind==EYE&&EYS.size()){const Eye*e=eyeat(h.p);V n=unit(h.p-V(e->c));float F=fres(dot(n,wo),.045f)*e->wet;c=c*(1-F*.8f)+vmin(view(w,h.p+n*6e-4f,refl(d,n),2e-4f,R),s.clampv)*F;if(CRISP<=0)c+=glints(w,h.p,d);}\n        c=T*c;float m=mx(c),lim=s.clampv*3;")
 r("            sum+=C*(1-ks)+V(S0)*ks;}","            sum+=C*(1-ks)+V(S0)*ks;if(CRISP>0&&ok&&h.mat==-1-EYE&&EYS.size())sum+=glints(w,h.p,d);}")
+r("if(ks>=1){sum+=V(S0);continue;}","if(ks>=1){sum+=V(S0);if(CRISP>0&&ok&&h.mat==-1-EYE&&EYS.size())sum+=glints(w,h.p,d);continue;}")   # the glint stays lit when the eye is a little out of focus
 s=s.rstrip();assert s.endswith('}');s=s[:-1]+"void wood_eyes(int n,const float*r,int m,const float*g,float crisp){EYS.assign((const Eye*)r,(const Eye*)r+n);GLI.assign((const Glint*)g,(const Glint*)g+m);CRISP=crisp;}\n}\n"
 open(H+'/wood.cpp','w').write(s)

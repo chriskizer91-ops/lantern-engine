@@ -184,16 +184,21 @@ static Surf stuff(const World*w,const Hit&h,V wo){
     V nx(0.f);float T1=1/(len(h.T)+1e-9f),B1=1/(len(h.B)+1e-9f);
     if(m.nrm>=0){w->tx[m.nrm].at(h.u,h.v,lod,false,b);nx+=h.T*(T1*(b[0]-.5f)*2.2f)+h.B*(B1*(b[1]-.5f)*2.2f);}
     if(m.kind==SOIL||m.kind==BARK||m.kind==ROCK){ // finer grain from the same pictures, laid again smaller
-        float k=m.kind==BARK?5.f:4.3f,nr=1-ss(.5f,3.5f,near);if(nr>0){w->tx[m.map].at(h.u*k+.31f,h.v*k,lod+log2f(k),true,r);w->tx[m.nrm].at(h.u*k+.31f,h.v*k,lod+log2f(k),false,b);float f=lum(V(r))/.11f;if(m.kind==ROCK)f=lum(V(r))/.16f;S.alb=S.alb*mix(1.f,min(max(.45f+.55f*f,.35f),1.8f),nr);nx+=(h.T*(T1*(b[0]-.5f))+h.B*(B1*(b[1]-.5f)))*(1.6f*nr);}
+        float k=m.kind==BARK?5.f:4.3f,nr=1-ss(.5f,3.5f,near);
+        if(nr>0&&m.kind==ROCK){ // on stones the fine grain is laid on from three sides, so that no steep face pulls it into streaks
+            V g(fabsf(h.n.x),fabsf(h.n.y),fabsf(h.n.z));g=V(powf(g.x,5),powf(g.y,5),powf(g.z,5));g=g*(1/(g.x+g.y+g.z+1e-9f));const float K=11.f;float l2=log2f(max(h.t*LODK*K*w->tx[m.map].w,1e-6f)/max(fabsf(dot(ng,wo)),.25f)),f=0;V bn(0.f);
+            for(int i=0;i<3;i++){float gi=i==0?g.x:i==1?g.y:g.z;if(gi<.02f)continue;float a=(i==0?h.p.z:h.p.x)*K,c=(i==1?h.p.z:h.p.y)*K;w->tx[m.map].at(a+.31f,c,l2,true,r);w->tx[m.nrm].at(a+.31f,c,l2,false,b);f+=gi*lum(V(r))/.16f;bn+=((i==0?V(0,0,1):V(1,0,0))*(b[0]-.5f)+(i==1?V(0,0,1):V(0,1,0))*(b[1]-.5f))*gi;}
+            float nb=1-ss(.55f,1.4f,near);S.alb=S.alb*mix(1.f,min(max(.62f+.38f*f,.55f),1.40f),nr);nx=nx*(1-.80f*nb)+bn*((1.2f-.75f*nb)*nr);}  // right at the lens the coarse relief is gentler: moonlight along it made hard black and white dashes
+        else if(nr>0){w->tx[m.map].at(h.u*k+.31f,h.v*k,lod+log2f(k),true,r);w->tx[m.nrm].at(h.u*k+.31f,h.v*k,lod+log2f(k),false,b);float f=lum(V(r))/.11f;if(m.kind==ROCK)f=lum(V(r))/.16f;S.alb=S.alb*mix(1.f,min(max(.45f+.55f*f,.35f),1.8f),nr);nx+=(h.T*(T1*(b[0]-.5f))+h.B*(B1*(b[1]-.5f)))*(1.6f*nr);}
         float green=cl((q[1]-q[0])/(q[0]+.02f)*2.2f);if(m.kind==ROCK)green*=.8f;S.rough=mix(.80f,.95f,green);S.spec=mix(.035f,.015f,green);
         float wt=1-ss(.02f,.10f,h.p.y+.02f*noise(h.p*23.f));if(m.kind!=BARK){S.alb=S.alb*(1-.45f*wt);S.rough=mix(S.rough,.22f,wt*.9f);}
         S.rough=mix(S.rough,.35f,s.wet*(1-green)*ss(-.1f,.25f,noise(h.p*9.f)));S.alb=S.alb*(1-.25f*s.wet);
-        if(green>.1f){float f=noise(h.p*620.f);nx+=(h.T*T1*f+h.B*B1*noise(h.p*620.f+V(9.f)))*(1.3f*green*nr);S.alb=S.alb*(1+.5f*f*green*nr);S.trans=0;}}
+        if(green>.1f){float f=noise(h.p*620.f);nx+=(h.T*T1*f+h.B*B1*noise(h.p*620.f+V(9.f)))*(1.3f*green*nr*(m.kind==ROCK?1-.78f*(1-ss(.55f,1.4f,near)):1.f));S.alb=S.alb*(1+.5f*f*green*nr);S.trans=0;}}
     else if(m.bump>=0){float e=1.5f/w->tx[m.bump].w*powf(2,max(lod,0.f));w->tx[m.bump].at(h.u+e,h.v,lod,true,r);w->tx[m.bump].at(h.u,h.v+e,lod,true,b);float a0=q[1];nx+=(h.T*(T1*(a0-r[1]))+h.B*(B1*(a0-b[1])))*m.bk;}
     if(m.kind==CAP){float rad=sqrtf(h.u*h.u+h.v*h.v),ph=atan2f(h.u,h.v);float c=noise(h.p*V(38.f))+.5f*noise(h.p*V(90.f));float pl=powf(.5f+.5f*cosf(ph*183+4*sinf(ph*15+2*rad)),3)*ss(.58f,.99f,rad)*(1-ss(.6f,2.6f,near));S.alb=S.alb*(1+.22f*c-.25f*pl);S.rough=.20f+.12f*c+.2f*pl;S.spec=.045f;nx+=(h.T*T1*noise(h.p*260.f)+h.B*B1*noise(h.p*260.f+V(5.f)))*.12f;}
     if(m.kind==METAL){S.spec=.5f;S.rough=min(S.rough,.38f);}
     if(m.kind==FLESH){float c=noise(h.p*V(60.f,12.f,60.f))+.5f*noise(h.p*V(220.f,30.f,220.f));S.alb=S.alb*(1+.3f*c);nx+=h.T*T1*(.35f*c);}
-    if(m.grp>=0){V e(m.em);if(m.kind==GILL)e=e*(.43f+h.u*.87f);S.em=e*S.alb*V(s.gain[m.grp]);if(m.kind==VEIN)S.em=e*V(s.gain[m.grp]);S.em=S.em*glowk(h.p);}
+    if(m.grp>=0){V e(m.em);if(m.kind==GILL)e=e*(.43f+h.u*.87f);S.em=e*S.alb*V(s.gain[m.grp]);if(m.kind==VEIN){float c=cl((dot(S.n,wo)-.22f)/.78f);S.em=e*mix(V(.62f,.45f,.95f),V(1.f),c)*V(s.gain[m.grp])*((.19f+1.30f*powf(c,1.25f))*(1+.24f*noise(h.p*42.f)));}/* a round root with light inside: darker and more violet towards its edges */S.em=S.em*glowk(h.p);}
     S.n=unit(S.n+nx);float c=dot(S.n,wo);if(c<.04f)S.n=unit(S.n+wo*(.05f-c));S.rough=min(max(S.rough,.06f),1.f);S.alb=V(cl(S.alb.x),cl(S.alb.y),cl(S.alb.z));return S;}
 // what a second look sees: colour times the light already worked out there
 static V second(const World*w,const Hit&h,V wo){

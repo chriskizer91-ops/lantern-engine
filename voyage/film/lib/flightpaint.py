@@ -59,7 +59,8 @@ def moon(P,x,z,c0,az,el,r=.045,col=(1.0,1.08,1.25),k=1.,halo=.25):
     """a big moon where the light comes from, behind everything that stands in the way"""
     H,W=z.shape;d=P.rays(c0,W,H);S=np.float32(sunvec(az,el));mx=np.cross([0,1,0],S);mx/=np.linalg.norm(mx);my=np.cross(S,mx);u=d@np.float32(mx)/r;v=d@np.float32(my)/r;q=np.hypot(u,v);front=(d@S>0);sky=np.where(z>900,1.,0.).astype(np.float32);disc=np.clip((1-q)*r*W/(2*c0[12])*1.0+.5,0,1)*front;lim=np.sqrt(np.clip(1-q*q,0,1))
     a=nz(u*60+200,v*60+140).reshape(H,W);b=nz(u*170+20,v*170+90).reshape(H,W);sea=np.clip((a-.40)/.22,0,1);face=(.55+.45*sea)*(.80+.4*b)*(.6+.4*lim);c=np.float32(col)*k
-    x=x*(1-(disc*sky)[...,None])+c*(face*disc*sky)[...,None];return x+c*(halo*np.exp(-np.maximum(0,q-1)*.9)*(1-disc)*front*(.25+.75*sky))[...,None]
+    x=x*(1-(disc*sky)[...,None])+c*(face*disc*sky)[...,None];far=np.where(sky>0,np.maximum(0,q-1),np.hypot(q,1)-1)          # on what stands before the moon the glow has no rim, or a disc would show on her skirt
+    return x+c*(halo*np.exp(-far*.9)*(1-disc*sky)*front*(.25+.75*sky))[...,None]
 
 def mend(P,x,z,c0,up=1.4,far=40.):
     """small holes in the captured ground (a ray that goes down and meets nothing) take the colour of the ground round them"""
@@ -68,7 +69,8 @@ def mend(P,x,z,c0,up=1.4,far=40.):
     k=(~hole).astype(np.float32);o=x.copy();left=hole.copy()
     for s in(.004,.012,.04,.12):
         g=max(3,int(W*s*3))|1;a=cv2.GaussianBlur(x*k[...,None],(g,g),W*s);b=cv2.GaussianBlur(k,(g,g),W*s);m=left&(b>.08);o[m]=(a[m]/b[m][:,None]);left&=~m
-    z=np.where(hole,np.minimum(z,t),z).astype(z.dtype);return o,z
+    f=np.clip((-d[...,1]-.13)/.07,0,1);f=f*f*(3-2*f)          # just under the horizon the mended ground lies far off and goes into the mist, so that it ends in no line
+    z=np.where(hole,np.minimum(z,t/np.maximum(f,.02)),z).astype(z.dtype);return o,z
 
 def crisp(P,z,c0,threads=4):
     """the painter tells distances in steps of two dots; this asks for the edges again at every dot, so that mist and blur leave no stairs round dark shapes"""

@@ -1,6 +1,7 @@
 // low over the flowering wood, along the sun: she comes on with the light on her bow, sweeps past the lens a few metres off (planks and rivets), and goes away dark into the burning sky
 const {moods}=require('../lib/look.js');
-module.exports={mood:{...moods.dusk,az:285,el:7},ship:true,near:.6,shutter:1/240,film:{treeMul:1.45},code:require('../lib/shipshade.js')({fill:.26,sail:.8,thru:.6,lamp:1.35}),page(X,{A}){
+module.exports={mood:{...moods.dusk,az:285,el:7},ship:true,near:.6,shutter:1/480,film:{treeMul:1.45},code:require('../lib/shipshade.js')({fill:.26,sail:.8,thru:.6,lamp:1.35})+require('../lib/treewhole.js'),page(X,{A}){
+ X.before=()=>FILM.wholeTrees();   // no net of dots in the far wood and on the crest
  const D=Math.PI/180,yaw=-105*D,sx=Math.sin(yaw),sz=Math.cos(yaw),px=14560,pz=9960,T=[[-1,34],[.3,34],[1.2,40],[2.0,36],[4,36]];
  const run=s=>{let a=0;const n=40;for(let i=0;i<n;i++)a+=SMO(T,(i+.5)*s/n,.5)[0]*s/n;return a},r1=run(.95);
  const g0=Math.max(A.groundY(px,pz),A.groundY(px-60,pz-10),A.groundY(px+60,pz+10));

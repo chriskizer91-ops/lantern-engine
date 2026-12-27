@@ -21,7 +21,7 @@
 | `lib/foxwood/` | the light painter with a real fur coat, for the sleeping fox (`build.sh` makes `wood.cpp` out of the painter's own) |
 | `finish.py`, `grade.json` | colour, glow, grain, title, credit, the quarter-second low-bit blink on the five biggest booms, sound |
 | `final.py`, `final.json` | draws every shot in full size one after another, carries on where it stopped |
-| `cuts.py`, `sheet.py`, `steady.py` | both sides of every cut, contact sheets, a finder of jumps |
+| `cuts.py`, `sheet.py`, `steady.py`, `strip.py` | both sides of every cut, contact sheets, a finder of jumps, a run of neighbouring pictures |
 | `bin/slot.sh`, `bin/fair.py` | two drawing slots, first come first served |
 
 Not here, because it belongs to other repositories: the page itself, the airship kit, the height map (`data/`), the captured people (`cast/`).
@@ -35,4 +35,9 @@ Not here, because it belongs to other repositories: the page itself, the airship
 - Every region gets its own colour, or everything turns orange and violet.
 - Stills hide jumps. Run `steady.py` on every finished shot.
 - Close to the lens the game's own models look like toys. What fills the picture has to be built anew for that one shot.
+- Look at every shot at full size before drawing it all. The half-size sheets hid about 50 small flaws: leaves over his eyes, holes in the ground, dots in far trees.
+- Things that fade in by a net of dots (trees, cacti, leaves near the lens) show the net on a big picture. Decide once for the shot: whole or absent (`lib/treewhole.js`). Where a fade is needed, share its steps evenly between the sub-pictures, so they add up to a smooth one.
+- Sheer cloth needs a layer of its own (`lib/veil.js`, `veil:true` in `lib/railset.js`), or the haze and the sea behind it cut through it in a straight line.
+- Water that climbs up steep rock: `lib/dryrock.js`.
+- Fast shots: a shorter shutter with more sub-pictures (`more` in `final.json`) looks better than many ghost copies.
 - `steady.py` also reports every blink of his eyes and every very fast camera swing. Look at the two pictures before calling it a fault.

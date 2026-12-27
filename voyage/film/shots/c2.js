@@ -1,5 +1,5 @@
 // the hush: her feet leave the rail; a third of the real speed. The lens falls beside her, the ship's side slides up and out
-module.exports=require('../lib/railset.js')({near:.2,shutter:1/110,cast:{kore:'kore_fall',io:'io_watch'},page(X,{A,F,shot}){
+module.exports=require('../lib/railset.js')({veil:true,near:.2,shutter:1/110,cast:{kore:'kore_fall',io:'io_watch'},page(X,{A,F,shot}){
  const R=.80/(shot.b-shot.a);   // real seconds in a second of film
  X.seat=s=>RS.seat(shot.a+s*.34);
  X.cast=s=>({kore:RS.at(-1.0,s*R*120),io:RS.hold(1.75,(5.23+s*.4)*30)});
