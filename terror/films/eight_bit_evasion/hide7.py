@@ -129,14 +129,14 @@ class ears(Clearing):
         """how far the lens goes up with him: later and softer than he, so that the wood sinks away behind him, much further every time"""
         a,b,c=s.PUSH;return .10*ss(a-.05,a+.13,T)+.20*ss(b-.05,b+.13,T)+.42*ss(c-.05,c+.24,T)
     def draw(s,T):
-        w=s.w;w.mum.size=s.BIGGER;flat=1.25;e1=keys(T,(106.30,flat),(106.50,-.10),(106.63,.05),(106.77,0.));e2=keys(T,(106.54,flat),(106.77,-.10),(106.90,.05),(107.04,0.));j=[fall(T,t,.10) for t in s.PUSH]
+        w=s.w;w.mum.size=s.BIGGER;flat=1.25;e1=keys(T,(106.21,flat),(106.42,-.10),(106.55,.05),(106.69,0.));e2=keys(T,(106.54,flat),(106.77,-.10),(106.90,.05),(107.04,0.));j=[fall(T,t,.10) for t in s.PUSH]
         tip=lambda t:-.5*math.sin(math.pi*min(max((T-t)/.30,0),1));flick=.38*ss(107.24,107.304,T)*(1-ss(107.31,107.40,T));lag=.07*j[0]+.10*j[1]+.13*ss(107.75,107.85,T)          # her ears bend back a little with every push
-        k=FX.K_(**{**s.LOW,'ears':(e1+lag,e2+lag),'eartip':(tip(106.34)+1.2*lag,tip(106.58)+1.2*lag+flick),'earturn':(-.10,-.10),'head':(0,.12-.07*sum(j),.04*(j[0]-j[1])+.05*ss(107.75,107.86,T)),'breath':.9})
+        k=FX.K_(**{**s.LOW,'ears':(e1+lag,e2+lag),'eartip':(tip(106.25)+1.2*lag,tip(106.58)+1.2*lag+flick),'earturn':(-.10,-.10),'head':(0,.12-.07*sum(j),.04*(j[0]-j[1])+.05*ss(107.75,107.86,T)),'breath':.9})
         at=on(w,*s.AT);o=s.base();up,go=s.rise(T),s.lift(T);pl,_=w.mum.crown(at,0.,fore=.45,**k);at=at+A([0,o[1]+up+go-pl[1],0]);m=w.mum.pose(at,0.,**k);pl,R=w.mum.crown(at,0.,fore=.45,**k)
         snug={**BALL,'yaw':.06,'squash':.86,'lean':0.,'spike':.55,'hands':A(_h(.115,.010,.020)),'feet':A(_h(.060,.0,.050)),'open':.54,'smile':1.,'gaze':A([.10,.35])}
         huh={**snug,'open':1.,'spike':.8,'smile':.7};one={**huh,'yaw':-.55,'gaze':A([-.75,.45]),'tilt':.06,'smile':.35};two={**huh,'yaw':.62,'gaze':A([.75,.45]),'tilt':-.06,'smile':.1};oh={**huh,'yaw':.05,'gaze':A([.10,.30]),'smile':-.4,'spike':1.05,'squash':.90}
         d=keys(T,(106.30,snug),(106.50,snug),(106.66,huh),(106.80,{**huh,'gaze':A([-.7,.35])}),(106.97,one),(107.075,one),(107.155,two),(107.30,{**two,'smile':-.1,'spike':.9}),(107.41,{**two,'yaw':.60,'smile':-.2,'spike':.95}),(107.50,{**oh,'gaze':A([.12,-.20]),'hands':A(_h(.125,.030,.030))}),(107.58,{**oh,'gaze':A([.12,-.45]),'hands':A(_h(.130,.040,.030))}),(107.68,{**oh,'gaze':A([.12,-.20]),'hands':A(_h(.150,.060,.030)),'spike':1.15}),(107.76,{**oh,'gaze':A([.10,.05]),'hands':A(_h(.160,.075,.025)),'spike':1.15}),(107.86,{**oh,'gaze':A([.10,.40]),'hands':A(_h(.185,.110,.010)),'spike':1.3}),(107.95,{**oh,'gaze':A([.10,.45]),'hands':A(_h(.190,.125,.010)),'spike':1.35}))
-        d['squash']*=1-.16*sum(j)+.022*math.sin(2*math.pi*1.4*(T-106.3))*(1-ss(106.55,106.7,T));d['tilt']+=.05*fall(T,106.44,.16)-.05*fall(T,106.68,.16)          # a small wriggle of comfort, and each ear nudges him as it comes up
+        d['squash']*=1-.16*sum(j)+.022*math.sin(2*math.pi*1.4*(T-106.3))*(1-ss(106.55,106.7,T));d['tilt']+=.05*fall(T,106.36,.16)-.05*fall(T,106.68,.16)          # a small wriggle of comfort, and each ear nudges him as it comes up
         P=FX.ride(posed(alive(d,T,.5,4.),A([0,0,0])),(pl+R[:,1]*.03,R));c=pl+A([0,.05,0]);roof_,g=dawn(w,c,.45,'ears',sig=.08,fogc=(.30,.32,.52))
         s.show(T,P,far=[m,roof_],gaps=g,key=.45,eyes=.004,glow=.16);w.mum.size=BIG
         return cam(o+A([.10,.17+.80*go,1.55]),o+A([0,.273+1.06*go,0]),35,T,hand=.4,lens=.0022)
