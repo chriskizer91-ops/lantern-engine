@@ -35,7 +35,7 @@ def lines():
 SAY=lines()
 class Film:
     def __init__(s,fine=1.,say=False,size=(W,H)):
-        s.W,s.H=size; s.m=m=M.Moon(); M.D.moon_tune(2,5); s.T=T=town.Town(m,fine,say=say,clear=LENS,paths=[[p[1:] for p in k['path']] for k in TAKES if k['name'].split('@')[0] in('boots','gate','away')]); s.io=witch.Witch(m); s.R=witch.record(TAKES); s.hil=folk.hilde(m); s.ag=folk.Folk(m,'agnes',('body','before_face','hair','before_brow','hat'),ghost=True); s.br=folk.Folk(m,'bram',('body','before_face','hair','cap','moth'),ghost=True)
+        s.W,s.H=size; s.m=m=M.Moon(); M.D.moon_tune(2,5); s.T=T=town.Town(m,fine,say=say,clear=LENS,paths=[[p[1:] for p in k['path']] for k in TAKES if k['name'].split('@')[0] in('boots','gate','away')]); s.io=witch.Witch(m); s.R={k:(witch.calm(J,s.io.h,s.io.id),E) for k,(J,E) in witch.record(TAKES).items()}; s.hil=folk.hilde(m); s.ag=folk.Folk(m,'agnes',('body','before_face','hair','before_brow','hat'),ghost=True); s.br=folk.Folk(m,'bram',('body','before_face','hair','cap','moth'),ghost=True)
         m.mat('moonpetal',M.LEAF,rough=.42,spec=.03,trans=.75,em=(.012,.016,.030),grain=.05,gscale=400.); s.fl=[]; y=float(T.ground(HERB[:1],HERB[2:])[0]); s.herb=np.array([HERB[0],y+.005,HERB[2]])
         for i in range(NF+1): s.fl.append(m.put(T.solid(plants.moonpetal(1,i/NF)),place(s.herb,.35))); m.move(s.fl[-1],on=0)
         s.cutf=m.put(T.solid(plants.moonpetal(1,1.,skip=(0,))),place(s.herb,.35)); m.move(s.cutf,on=0); s.sp=m.put(T.solid(plants.sprig(),True),np.eye(4)[:3]); m.move(s.sp,on=0); s.other=[m.put(T.solid(plants.moonpetal(6+i,o)),place((p[0],float(T.ground(np.array([p[0]]),np.array([p[2]]))[0]),p[2]),(i+3)*1.7)) for i,(p,o) in enumerate((((-5.0,0,6.85),.35),((-3.05,0,6.35),.2),((-5.35,0,6.0),.6)))]
@@ -61,9 +61,9 @@ class Film:
         """the plant itself, i 0..1 how far awake"""
         if i is None: return
         j=int(round(np.clip(i,0,1)*NF)); s.want[s.fl[j]]=1; s.petal=max(s.petal,k*5); s.lamps.append((s.herb+[.02,.50,.10],.05,np.array([.42,.55,1.])*k*.6,.5))
-    def hand(s,p,k=1.,to=(0,0,1.),tilt=.50):
+    def hand(s,p,k=1.,to=(0,0,1.),tilt=.50,size=1.):
         """the picked flower, standing on her palm, its face turned to the place `to`"""
-        d=np.asarray(to,float)-p; X=place(p,math.atan2(d[0],d[2])); c,q=math.cos(tilt),math.sin(tilt); X[:,:3]=X[:,:3]@np.array([[1,0,0],[0,c,-q],[0,q,c]]); s.want[s.sp]=1; s.dry or s.m.move(s.sp,X); s.petal=max(s.petal,min(k*3,1.6)); s.lamps.append((p+np.array([.01,.30,.05]),.05,np.array([.46,.58,1.])*k*.7,.6)); s.flower=p+np.array([.01,.17,.02])
+        d=np.asarray(to,float)-p; X=place(p,math.atan2(d[0],d[2])); c,q=math.cos(tilt),math.sin(tilt); X[:,:3]=X[:,:3]@np.array([[1,0,0],[0,c,-q],[0,q,c]])*size; s.want[s.sp]=1; s.dry or s.m.move(s.sp,X); s.petal=max(s.petal,min(k*3,1.6)); s.lamps.append((p+np.array([.01,.30,.05]),.05,np.array([.46,.58,1.])*k*.7,.6)); s.flower=p+np.array([.01,.17,.02])
     def motes(s,c,r,n,t,col,size=.0022,up=.05,seed=0,k=1.):
         """dust and pollen adrift around c, within r"""
         a=s.dust[seed:seed+n]; p=np.stack([(a[:,0]+t*.012*(a[:,3]-.5)+.012*np.sin(t*.9+a[:,4]*40))%1,(a[:,1]+t*up*(.4+a[:,5])/(2*r[1]))%1,(a[:,2]+t*.012*(a[:,4]-.5)+.012*np.cos(t*.7+a[:,3]*40))%1],1); e=np.minimum(1,np.minimum(p,1-p).min(1)*8); s.dots.add(np.asarray(c)+(p-.5)*2*np.asarray(r),size*(.6+a[:,5]),np.asarray(col)*(e*(.35+.65*np.sin(t*(1+a[:,3]*2)+a[:,4]*30)**2)*k)[:,None])
@@ -99,7 +99,7 @@ class Film:
         if n==9:   # cut and lifted
             u=mix(1.55,2.62,ss(.0,1.,q)*.35+q*.65); p=io('kneel',u,smile=.8,look=(.1,.8),lid=.15); f=s.herb; c=ss(2.18,2.28,u); 
             if c<=0: s.bloom(1.,.18)
-            else: v=ss(2.18,2.55,u); s.want[s.cutf]=1; q0=s.palm+[-.01,.01,.0]+np.array([-.044,-.089,-.016])*(1-v); s.hand(q0,.155+.045*v,f+[.2,.5,.9],.15); s.petal=.9-.3*v; s.lamps.append((f+[0,.3,.05],.03,np.array([.42,.55,1.])*.08*v,.4))   # from its stem into her hand
+            else: v=ss(2.18,2.55,u); s.want[s.cutf]=1; q0=s.palm+[-.01,.01,.0]+np.array([-.051,-.073,-.009])*(1-v); s.hand(q0,.155+.045*v,f+[.2,.5,.9],.15,.935+.065*v); l=s.lamps[-1]; s.lamps[-1]=(mix(f+[.02,.50,.10],l[0],v),)+tuple(l[1:]); s.petal=.9-.3*v; s.lamps.append((f+[0,.3,.05],.03,np.array([.42,.55,1.])*.08*v,.4))   # from its stem into her hand
             s.motes(f+[.05,.4,0],(.45,.4,.35),120,t,(.5,.7,1.5),size=.0011,up=.08,k=1.+1.2*c); lamp(f+[.9,.8,.6],(.14,.12,.16),.2); return f+mix((.12,.52,.92),(.22,.56,.90),q),mix(f+[.03,.305,-.05],f+[.12,.345,-.12],ss(.4,1.,q)),34,s.palm+[0,.04,.05],.022
         if n==10:   # it is quiet. she holds it up
             p=io('hold',t,smile=.7,look=(mix(.6,.1,ss(.35,.6,q)),mix(.35,-.15,ss(.35,.6,q))),lid=max(.06,s.blink(t,1.15)),knife=False); h=s.at('head'); w=s.walks(); s.hand(p+[0,.02,0],.24,w+[.36,.7,1.35]); l=s.lamps[-1]; s.lamps[-1]=(l[0]+np.array([0,.08,.03]),)+tuple(l[1:]); s.motes(w+[.1,1.05,.3],(.8,.6,.5),100,t,(.5,.7,1.5),size=.0013,up=.05); lamp(w+[1.2,1.0,1.3],(.30,.20,.14),.2); return w+mix((.42,.66,1.42),(.30,.70,1.28),q),w+mix((.02,1.03,.0),(.0,1.05,.0),q),39,h+[.04,.05,.15],.014

@@ -86,6 +86,15 @@ def paintstrip(lid=0.,look=(0.,0.),smile=.45,talk=0.,brow=0.,nose=1.,S=1040,rows
     if talk>.02: over(H('3a0d10'),np.clip(np.minimum(y-line,line+op-y)/(px*2)+.5,0,1)*inl*(op>.3)); over(H('f4e7dc'),np.clip(np.minimum(y-line,line+op*.32-y)/(px*2)+.5,0,1)*(np.abs(u)<.62)*(op>1.2)); over(H('b8433f'),np.clip(np.minimum(y-line-op*.66,line+op-y)/(px*3)+.5,0,1)*(np.abs(u)<.55)*(op>1.2))
     over(H('35100f'),aa(np.abs(y-line)-.55*(1-.6*u*u),2.)*inl*(1-min(talk*3,1))); [over(H('35100f'),.8*np.exp(-(((x-mx-sg*mw)/1.8)**2+((y-my+smile*2.6)/1.2)**2))) for sg in(-1,1)]
     return np.dstack([np.clip(C*255+.5,0,255),np.clip(A*255+.5,0,255)]).astype(np.uint8)
+def calm(J,h,I,s=2.5):
+    """her ponytail and the tip of her hat are springs in the game: a sudden change of pace crumples them for single pictures.
+    Averaged over a few pictures, seen from her head, they only swing. J: pictures x 79 x 12"""
+    J=J.reshape(-1,79,3,4).astype(float); g=np.exp(-.5*(np.arange(-8,9)/s)**2); g/=g.sum(); f=lambda a: np.stack([np.convolve(np.pad(v,8,'edge'),g,'valid') for v in a.T],1)
+    for r,B in(('head',('pony_1','pony_2','pony_3')),('hatb',('hat_1','hat_2','hat_3'))):
+        H=J[:,I[r],:,:3].copy(); o=J[:,I[r],:,3].copy()
+        for k in(I[b] for b in B):
+            u,_,v=np.linalg.svd(f((H.transpose(0,2,1)@J[:,k,:,:3]).reshape(-1,9)).reshape(-1,3,3)); q=f(np.einsum('tji,tj->ti',H,J[:,k,:,:3]@h[k]+J[:,k,:,3]-o)); R=H@(u@v); J[:,k,:,3]=np.einsum('tij,tj->ti',H,q)+o-R@h[k]; J[:,k,:,:3]=R
+    return J.reshape(-1,79,12)
 def bones(): return {x['n']:i for i,x in enumerate(json.load(open(f'{game.G}/io.bin'))['bones'])}
 def record(takes,out=None):
     """walks her in the game's own code (see rig.mjs). -> {name: (pictures x 79 x 12, notes)}"""

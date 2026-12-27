@@ -78,4 +78,4 @@ def moonpetal(seed=1,open_=1.,scale=1.,skip=()):
 def sprig(seed=5,scale=1.):
     """one picked flower, its stem ending at 0,0,0"""
     r=np.random.default_rng(seed); h=Heap(); t=np.linspace(0,1,10)[:,None]; p=np.array([.012,.150,.018])*scale; pa=np.array([p[0],0,p[2]])*(1.5*t-.5*t*t)*t+np.array([0,p[1],0])*t; tube(h,'leaf',pa,np.linspace(.0042,.0030,10)*scale,8,(.055,.095,.045)); trumpet(h,pa[-1],np.array([.12,.86,.42]),.105*scale,.070*scale,1.,r)
-    q=np.array([.30,.52,.74]); b=np.stack([np.interp(q,t[:,0],pa[:,i]) for i in range(3)],1); a=np.array([.6,2.9,4.6]); d=np.c_[np.cos(a),[.2,.3,.1],np.sin(a)]; fans(h,'leaf',b,d,(0,1,0),np.array([.058,.050,.040])*scale,HEART,(.040,.085,.045),(.020,.050,.032),.10); return h.out()
+    q=np.array([.52,.74]); b=np.stack([np.interp(q,t[:,0],pa[:,i]) for i in range(3)],1); a=np.array([2.9,4.6]); d=np.c_[np.cos(a),[.3,.1],np.sin(a)]; fans(h,'leaf',b,d,(0,1,0),np.array([.050,.040])*scale,HEART,(.040,.085,.045),(.020,.050,.032),.10); return h.out()

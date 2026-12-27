@@ -15,7 +15,7 @@ for n in pick:
     F.last=None; i0=todo[0]; tn=time.time()
     if not fast:   # settle the light before the first picture that is kept
         for k in range(7): F.light(max(i0/FPS-(7-k)*.25/FPS,a),seed=i0*17+901+k,clean=None)
-    for i in range(i0,I[-1]+1,step):
+    for i in range(i0,todo[-1]+1,step):
         T=i/FPS; d=.25/FPS; c0,c1=F.camat(max(T-d,a)),F.camat(min(T+d,b-1e-4)); x,aux=F.light(T,seed=i*17+3,clean=2 if fast else 1,**(dict(keep=0,half=0) if fast else {}))
         while len(jobs)>2: jobs.pop(0).result()
         if not os.path.exists(name(i)): jobs.append(pool.submit(save,F.later(),i,x,aux,c0,c1)); done+=1
