@@ -28,7 +28,8 @@ Not here, because it belongs to other repositories: the page itself, the airship
 
 ## Learned the hard way
 
-- One worker already uses more than three of four processors. A second one saves almost nothing.
+- One queue uses two to three of four processors. A second one (`final.py --only …`) makes each picture slower but the film ready sooner; a page shot beside a light-painter shot goes best. Never give the same shot to both.
+- Stopping `final.py` leaves its painter running, and that one dies at its next message. Count the pictures of the shot afterwards and start it again.
 - Drawing shadows once per picture saves almost nothing either, and the sails lose their shadow on each other.
 - Kore wears wine red with gold thread, plum veils, a black two-horned cap. Never put her against red rock: sky, shade or sea behind her.
 - A title goes where nothing solid passes. Over cloud it needs shade underneath.
@@ -46,3 +47,4 @@ Not here, because it belongs to other repositories: the page itself, the airship
 - Bristles bent by the wind need about 36 pieces and a bend that ends softly, or they look like broken twigs. Fur left out around the mouth shows as a bald patch in a close-up (`Him(near=...)`).
 - Petals that come near the lens must shrink, or one of them fills a fifth of the picture as a white plate.
 - Have the finished pictures looked at by somebody who did not make them, and have every finding checked by a second one: of 77 reports, 10 were worth drawing again.
+- Falling water sparkles in every small square, so `tests/flash.py` counts too many there. Its last line says whether a whole quarter of the picture really flashes at once.
