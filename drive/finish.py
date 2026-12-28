@@ -1,11 +1,12 @@
 """Pictures + song -> film.   python3 drive/finish.py out/apesanteur song.mp3 [--phone] [--part 0:20]
 Reads show.json (written by render.js from the film's own K.WORDS): the title, the credit, the silences.
-In a silence the black bars close in; on the drop they are open again."""
+In a silence the black bars close in; on the drop they are open again.
+--key 300 --crf 19 for calm films: a whole new picture every ten seconds, not every two, or the still ones give a faint tick each time."""
 import sys,os,json,subprocess,argparse
 from multiprocessing import Pool
 import numpy as np
-from PIL import Image,ImageDraw,ImageFont
-P=argparse.ArgumentParser();P.add_argument('dir');P.add_argument('song');P.add_argument('--phone',action='store_true');P.add_argument('--part');P.add_argument('--crf',type=int,default=22);P.add_argument('--name')
+from PIL import Image,ImageDraw,ImageFont,ImageFilter
+P=argparse.ArgumentParser();P.add_argument('dir');P.add_argument('song');P.add_argument('--phone',action='store_true');P.add_argument('--part');P.add_argument('--crf',type=int,default=22);P.add_argument('--key',type=int,default=60);P.add_argument('--name')
 HERE=os.path.dirname(os.path.abspath(__file__));FPS=30
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(min(1,max(0,(x-a)/(b-a))))
 def face(weight,size):
@@ -61,6 +62,9 @@ def lines(a,T):
                 x+=w+H*q['size']*q.get('track',.3)
             x-=H*q['size']*q.get('track',.3);G['letters'][key]=(x,[(c-x/2,im) for c,im in o])
         w,L=G['letters'][key];m=len(L);i,o=q.get('in',1.6),q.get('out',1.6);gone=1-ss(q['b']-o,q['b'],T)
+        if q.get('calm'):                                      # stars go out softly behind small words, or they read as accents on the letters
+            s=H*q['size'];x0,x1,y0,y1=(int(max(0,v)) for v in(W/2-w/2-3*s,W/2+w/2+3*s,H*q['y']-1.6*s,H*q['y']+1.6*s));c=a[y0:y1,x0:x1];d=np.asarray(Image.fromarray(np.clip(c,0,255).astype(np.uint8)).filter(ImageFilter.MedianFilter(11)).filter(ImageFilter.GaussianBlur(3)),np.float32)
+            Y,X=np.mgrid[0:y1-y0,0:x1-x0].astype(np.float32);e=np.clip(np.minimum(np.minimum(X,x1-x0-1-X)/(2*s),np.minimum(Y,y1-y0-1-Y)/(.8*s)),0,1);e=e*e*(3-2*e)*ss(q['a']-.8,q['a']+i,T)*gone*q['calm'];hot=np.maximum(c-d,0).max(2);c-=(np.maximum(c-d,0)*(e*np.clip(hot/14,0,1))[...,None])
         for j,(x,im) in enumerate(L):
             d=q.get('sweep',.9)*j/max(1,m-1);u=ss(q['a']+d,q['a']+d+i,T)
             if u*gone>.002:put(a,im,W/2+x*(1+q.get('grow',.004)*(T-q['a'])),H*q['y'],u*gone*q.get('k',.94),col=q.get('col',(1,.965,.90)))
@@ -115,8 +119,8 @@ if __name__=='__main__':
     show['_joins']=joins(d,show)
     name=A.name or show['name']+(f" ({A.part.replace(':','-')})" if A.part else '');out=f'{A.dir}/{name}.mp4';wav=f'{A.dir}/song.wav'
     if not os.path.exists(wav):subprocess.run(['ffmpeg','-v','error','-y','-i',A.song,'-ar','48000','-ac','2',wav],check=True)
-    x=['-c:v','libx264','-preset','medium','-crf',str(A.crf),'-maxrate','14M','-bufsize','28M','-tune','film','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-g','60','-c:a','aac','-b:a','256k','-movflags','+faststart']
-    f=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(n0/FPS),'-t',str((n1-n0)/FPS),'-i',wav,'-map','0:v','-map','1:a',*(['-af',f'afade=t=in:d=0.05,afade=t=out:st={max(0,(n1-n0)/FPS-.4)}:d=0.4'] if n0 or n1<round(show['end']*FPS) else []),'-vf','scale=out_color_matrix=bt709:out_range=tv',*x,out+'.new.mp4'],stdin=subprocess.PIPE)
+    x=['-c:v','libx264','-preset','medium','-crf',str(A.crf),'-maxrate','14M','-bufsize','28M','-tune','film','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-g',str(A.key),'-c:a','aac','-b:a','256k','-movflags','+faststart']
+    f=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(n0/FPS),'-t',str((n1-n0)/FPS),'-i',wav,'-map','0:v','-map','1:a','-af',f'afade=t=in:d=0.05,afade=t=out:st={max(0,(n1-n0)/FPS-.4)}:d=0.4' if n0 or n1<round(show['end']*FPS) else f'afade=t=out:st={(n1-n0)/FPS-.25}:d=0.25','-vf','scale=out_color_matrix=bt709:out_range=tv',*x,out+'.new.mp4'],stdin=subprocess.PIPE)
     with Pool(os.cpu_count(),setup,(d,show,W,H)) as p:
         q=[];i=n0      # at most 48 finished pictures wait for the film: each is 5 MB, and the workers are quicker than ffmpeg
         for k in range(n1-n0):
@@ -127,4 +131,4 @@ if __name__=='__main__':
     if f.wait():sys.exit('the film did not come together')
     os.replace(out+'.new.mp4',out);print(out,round(os.path.getsize(out)/1e6,1),'MB')
     if A.phone:
-        o=out.replace('.mp4',' (phone).mp4');subprocess.run(['ffmpeg','-v','error','-y','-i',out,'-vf','scale=1280:-2:flags=lanczos','-c:v','libx264','-preset','medium','-crf','25','-maxrate','4M','-bufsize','8M','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',o],check=True);print(o,round(os.path.getsize(o)/1e6,1),'MB')
+        o=out.replace('.mp4',' (phone).mp4');subprocess.run(['ffmpeg','-v','error','-y','-i',out,'-vf','scale=1280:-2:flags=lanczos','-c:v','libx264','-preset','medium','-crf','23' if A.key>60 else '25','-maxrate','4M','-bufsize','8M','-aq-mode','3','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',o],check=True);print(o,round(os.path.getsize(o)/1e6,1),'MB')

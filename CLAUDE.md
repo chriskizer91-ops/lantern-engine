@@ -99,7 +99,7 @@ The same with the slow camera (below): `node drive/render.js apesanteur_slow out
 | `films/*.js` | A film: `K.LOOKS` (light), then `shot(id, from, to, {look, trucks, each, cam, key, warp})`. `s` is the stunt clock, 0 at `key`; `warp` slows time down without moving the landing |
 | `render.js`, `finish.py` | Pictures, then the film |
 | `films/hollow_creek.js`, `hollow_creek_ideas.md` | First stills and three written plans for the film that goes with the game |
-| `films/high_country.js` | The serene film to "Harp and Flute" (below) |
+| `films/high_country.js`, `films/high_country_mend.py` | The serene film to "Harp and Flute" (below), and its last touches on finished pictures |
 | `films/views.js` | 32 calm views in the game, lens, truck and light, each checked against the ground. Copy from here |
 | `looks.js`, `nature.js`, `rings.js`, `plucks.js`, `speed.js`, `patches.json` | Light, living air, rings on water, the harp's notes, the quick hands (below) |
 | `set.js` | Keeps a set open on a port, for trying things: opening takes a minute, a picture less than a second |
@@ -133,6 +133,9 @@ Christopher wants these "absolutely beautiful scenic and Serene": no jumps, no h
 - A scene drives exactly the same way every time (`K.fresh` wipes the game's memory of tyres, ripples and spray before each one), so pieces and redrawn pictures join to the millimetre. If you add something to a scene that keeps a memory, wipe it there too. `turn:[a,b,c,d]` in a shot is the angle its wheels start at.
 - Look at the beginning and the end of every scene, not only its middle (`fade` lets a scene run on longer than its bars). Reeds stand in front of the lens there, trucks lean, tracks begin in the open.
 - Night into day needs a long melt (2.9 s); 1.1 s feels like a hit.
+- Calm films: `finish.py … --key 300 --crf 19`. With a whole new picture every two seconds the still scenes tick faintly. `calm:1` on a line of `K.WORDS` puts out the stars behind it (they read as accents on small letters).
+- Small faults in finished pictures can be mended in minutes instead of drawn again: `films/high_country_mend.py` (sparkle in a mirror, puddles in ruts that snap, a hop or a jump of light at a join). It writes a second folder, `finish.py` runs on that one. `python3 drive/nod.py out/high_country 2355 2530` finds hops of the whole picture.
+- Before sending, let several fresh eyes go through the finished film scene by scene, and one sceptic check what they found. That found ten things after I had called it good.
 - To redo a scene, delete its pictures in `pictures` and in `tails`.
 - `K.track` and `K.stand` tilt the lens a little on every bass drum. In a calm film say `{hand:0,thump:0}`. `K.rehearse` does not show it (no drums there), only the drawn pictures do.
 

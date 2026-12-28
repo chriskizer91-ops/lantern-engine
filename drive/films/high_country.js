@@ -164,7 +164,7 @@ shot('two',t(57),t(59),{look:look('hc_dusk',-2.65,.02,SEA),dirt:MUD[6],trucks:()
 shot('last',t(59),192.8,{look:look('hc_night',.75,.34,SEA),dirt:MUD[6],trucks:()=>[park(3182.4,8524.4,-2.1),park(3187.4,8527.4,-2.1,{dirt:[[.5,.1,.2,.5],.6,.05]})],cam:(K,T,s)=>{const u=ss(-10,10,s),g=K.gy(3228,8470)+2.2+7.8*u,p=.235-.035*u;return {eye:[3228,g,8470],at:[3177.5,g+100*p,8556.3],fov:.86};},slow:{n:10}});
 K.WORDS={name:'HIGH COUNTRY',start:0,end:192.8,open:2.6,close:2.6,silences:[],lines:[
   {text:'HIGH COUNTRY',y:.335,size:.105,track:.42,a:t(62,1),b:192.2,in:1.8,out:1.6,sweep:1.6},
-  {text:'NOIZY STUDIO PRODUCTIONS',y:.505,size:.032,track:.50,a:t(63),b:192.2,in:1.2,out:1.6,sweep:.8,k:.8}]};
+  {text:'NOIZY STUDIO PRODUCTIONS',y:.505,size:.032,track:.50,a:t(63),b:192.2,in:1.2,out:1.6,sweep:.8,k:.8,calm:1}]};
 /* the truer mirror wherever still water fills the picture (not in 'rise': silver water stands better against the golden dune) */
 for(const S of L)if('hush rose beads lip black peat lift shore mirror grip clay alpen sunpath copper'.split(' ').includes(S.id))S.mirror=1;
 for(let i=0;i<L.length-1;i++){const f=L[i].fade=L[i].fade??1.1;L[i].b-=f/2;L[i+1].a-=f/2;}   /* half in on the bar */
