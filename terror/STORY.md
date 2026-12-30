@@ -47,9 +47,9 @@ Short scenes, 16 to 19 seconds each, to find out which story pulls at Christophe
 
 **His theme** is three notes his own song keeps repeating from 1:10: G, E flat, C. The notes never change, the chord under them does: lonely over C minor, warm over A flat, at home over E flat.
 
-## Being talked about
+## Not in this one
 
-*He Looks* (working title), a two-minute nature documentary of the Hollow with him as the reason the camera looks: `films/he_looks/STORY.md`. Not decided.
+The nature film of the Hollow (`films/hollow_flight/`) began with him as its guide. On 30 December 2026 Christopher took him out: it is a camera flight through the woods without any character. The idea with him is kept in `films/hollow_flight/earlier_idea_with_him.md`.
 
 ## Where he is now
 

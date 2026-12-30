@@ -1,4 +1,4 @@
-# He Looks (working title, not decided)
+# Earlier idea, dropped by Christopher on 30 December 2026: the Hollow with the little furball as guide
 
 A two-minute nature documentary about Honeysuckle Hollow. **Being talked through with Christopher: nothing here is decided until he says so, and nothing of the film is drawn yet.**
 
