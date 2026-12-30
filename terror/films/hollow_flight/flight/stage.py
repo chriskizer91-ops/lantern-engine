@@ -136,7 +136,7 @@ def splash(g,T):
     if -.30<u<2.6:
         x=g.astype(np.float32);wob=float(ss(-.25,0.,u))*math.exp(-max(u,0)/.42);veil=math.exp(-(u/.13)**2) if u<0 else math.exp(-u/.26)
         if wob>.02:i=math.floor(u*3);k=float(ss(0,1,u*3-i));N=lambda sd:_soft(H,W,9,5,sd+i)*(1-k)+_soft(H,W,9,5,sd+i+1)*k;x=_bend(x,N(100)*110*s1*wob,N(200)*110*s1*wob)
-        i=math.floor(T*5);k=float(ss(0,1,T*5-i));foam=np.clip((_soft(H,W,7,4,i)*(1-k)+_soft(H,W,7,4,i+1)*k)*.5+.62+.35*(.5-np.linspace(0,1,H,dtype=np.float32)[:,None]),0,1)[...,None];y=cv2.GaussianBlur(x,(0,0),34*s1);k=min(veil,1.)*(.74+.26*foam);x=x*(1-k)+(y*.45+np.float32([176,214,204])*(.55+.45*foam))*k
+        i=math.floor(T*5);k=float(ss(0,1,T*5-i));foam=np.clip((_soft(H,W,7,4,i)*(1-k)+_soft(H,W,7,4,i+1)*k)*.5+.62+.35*(.5-np.linspace(0,1,H,dtype=np.float32)[:,None]),0,1)[...,None];y=cv2.GaussianBlur(x,(0,0),34*s1);k=min(veil,1.)*(.70+.24*foam);x=x*(1-k)+(y*.52+np.float32([140,176,168])*(.50+.42*foam))*k
         r=np.random.default_rng(77);n=95;bx=.5+r.normal(size=n)*.27;by=r.random(n)*1.2;rad=3+20*r.random(n)**2.6;life=.5+1.5*r.random(n);sp=.38+.35*r.random(n)+rad*.008;ph=r.random(n)*6.28;t=u
         for j in np.argsort(rad):
             a=float(ss(-.06,.05,t)*(1-ss(life[j]*.75,life[j]+.25,t)));R=rad[j]*s1*(1+.10*math.sin(t*11+ph[j]));cx=(bx[j]+.012*math.sin(t*7+ph[j])+(bx[j]-.5)*.25*(1-math.exp(-max(t,0)*3)))*W;cy=(by[j]+.12-sp[j]*(t+.25*(1-math.exp(-max(t,0)*5))))*H;m=int(R*1.35)+2;ix,iy=int(cx),int(cy)
@@ -148,7 +148,12 @@ def splash(g,T):
         if run>.01:      # water on the glass: ripples that run down, thinning from the top
             o=int((1-math.exp(-max(v+.2,0)*1.1))*1.9*H);F_=_soft(H*3,W,13,13,301)+.35*_soft(H*3,W,30,24,302);f=cv2.GaussianBlur(F_[2*H-o:3*H-o],(0,0),9*s1);yy=np.mgrid[0:H,0:W][0].astype(np.float32)/H;wet=np.clip((yy+.55-1.7*float(ss(0,1.0,v))+f*.9)*2.,0,1)*run;gx=cv2.Sobel(f,cv2.CV_32F,1,0,ksize=3)/s1;gy=cv2.Sobel(f,cv2.CV_32F,0,1,ksize=3)/s1
             x=_bend(x,gx*75*s1*wet,gy*75*s1*wet);x=x*(1+np.clip(-gy*3.2-gx*1.6,-.35,.6)*wet)[...,None]
-        foam=np.clip(_soft(H,W,6,4,50)*.6+.65,0,1)[...,None];y=cv2.GaussianBlur(x,(0,0),30*s1);k=min(veil,1.)*(.72+.25*foam);x=x*(1-k)+(y*.5+np.float32([206,220,206])*(.5+.4*foam))*k;g=np.clip(x,0,255).astype(np.uint8)
+        foam=np.clip(_soft(H,W,6,4,50)*.6+.65,0,1)[...,None];y=cv2.GaussianBlur(x,(0,0),30*s1);k=min(veil,1.)*(.70+.24*foam);x=x*(1-k)+(y*.58+np.float32([160,172,162])*(.46+.36*foam))*k;g=np.clip(x,0,255).astype(np.uint8)
+    for c,out in((107.9,False),(111.83,True)):      # at night: a soft dark sheet of water passes over the lens, and what lies behind comes up slowly
+        v=T-c
+        if -.45<v<1.1:
+            x=g.astype(np.float32);run=float(ss(-.40,-.02,v)*(1-ss(.10,1.0,v)));k=float(ss(-.42,-.03,v)*(1-ss(.06,.95,v)));i=math.floor(T*3);q=float(ss(0,1,T*3-i));N=lambda sd:_soft(H,W,9,6,sd+i)*(1-q)+_soft(H,W,9,6,sd+i+1)*q;x=_bend(x,N(500)*95*s1*run,N(700)*95*s1*run);y=cv2.GaussianBlur(x,(0,0),(6+34*k)*s1);up=float(ss(-.02,.85,v)) if out else 1.;x=x*(1-k)+y*k
+            dim=(.16+.84*up) if out and v>=0 else 1-.45*k;g=np.clip(x*dim+np.float32([7,17,27])*k,0,255).astype(np.uint8)
     return g
 # ---------------------------------------------------------------- words that hang in the wood beside what they name
 FT=TERROR+'/fonts/cg600.ttf'
