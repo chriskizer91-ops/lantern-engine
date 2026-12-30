@@ -5,7 +5,7 @@ from multiprocessing import Pool
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 P=argparse.ArgumentParser();P.add_argument('dir');P.add_argument('--phone',action='store_true');P.add_argument('--part');P.add_argument('--every',type=int,default=1);P.add_argument('--sub',default='pictures');P.add_argument('--crf',type=int,default=17);P.add_argument('--out');P.add_argument('--stills',help='times, e.g. 5.5,120')
-HERE=os.path.dirname(os.path.abspath(__file__));FPS=30;END=123.1;BLACK=118.62;W,H=1920,1080
+HERE=os.path.dirname(os.path.abspath(__file__));FPS=30;END=123.1;BLACK=118.6;W,H=1920,1080
 F=lambda n,s:ImageFont.truetype(f'{HERE}/../data/fonts/{n}.ttf',int(s))
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(min(1,max(0,(x-a)/(b-a))))
 # what is written, when: (text, font, size, spacing, height on the picture, from, fully there, starts to go, gone)
