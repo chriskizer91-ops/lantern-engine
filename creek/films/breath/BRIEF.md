@@ -61,10 +61,10 @@ Your part is `creek/films/breath/<part>.js`, plain code with `K.shot(id, from, t
 start of path [-99.5,12.2], Tom's studio [-104.5,21.7] · Heron Pool [-62,-5] · stock pond centre [-62,42] radius 11×8, windmill [-48.5,33.2], turtle log [-56.5,39.5] · fallen log over the creek [-27.7,-3.3] · Dry Falls lip [-15.5,-45.7], plunge pool [-15.5,-43.6], flat rock [-18.4,-42.4] · footbridge [12,1] · cave [12,-26] (fire [12,-26.5]) · Blue Hole [50,6.6] · lookout on the bluff [44,-31.5], bench [41.8,-30.6] · spring grotto [31,58.7] · road crossing [72.4,6.1] · old oak and rope swing [88,8.4], stump [91,12.5] · trestle [96,9.3] deck height 4.0, rails run north–south · lone oak (lightning) [-79,27.5]. Trails: `K.W.trails` (X, Z arrays). Trees: `K.W.trees`.
 
 ### Trying things
-Open your own set (each has its own port, one processor thread), then ask for stills:
+Open a set (each on its own port), then ask for stills:
 
-    /tmp/claude-0/s/067571643676/scratchpad/up.sh 7031 1.0 1            # port, sharpness (1.0 to try, 1.5 is the film), threads. About 10 s
-    node creek/try.js 7031 breath/1_dawn walk 1.5 out.jpg [s2 out2.jpg]  # loads your part afresh and draws the shot at 1.5 s (a few seconds each)
+    LP_NUM_THREADS=1 node creek/set.js 7031 1920 1080 1.0 &              # port, size, sharpness (1.0 to try, 1.5 is the film). About 10 s, says "ready"
+    node creek/try.js 7031 breath/1_dawn walk 1.5 out.jpg [s2 out2.jpg]  # loads the part afresh and draws the shot at 1.5 s (a few seconds each)
 
 Look at every still with your own eyes (Read the jpg), at the start, the middle and the end of each shot. Look hard: is it beautiful, is it clear in one second, is anything broken? Then change it. Expect many rounds.
-Four crews share four processors: keep each command under a minute, never run two sets, and stop your set when done (`kill $(cat /tmp/claude-0/s/067571643676/scratchpad/set7031.pid)`).
+Several crews can work at once: one part file, one set and one processor thread each.

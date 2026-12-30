@@ -84,6 +84,7 @@ About one second of work per picture, 30 pictures per second of film, shared bet
 | `places/packed/` | Nine finished places, every lamp stored as its own layer of light |
 | `films/` | Two films made by hand: *The Light Comes Back* and *Midnight on the Ice* |
 | `drive/` | Driving films: stunts cut to a song, filmed inside the driving game Hollow Creek |
+| `creek/` | Creek films: the Philosopher King's valley from What the Water Brings, filmed with a real lens |
 | `blender/` | How the places, trees, houses and people were modelled |
 | `data/` | The people, the elk, the lettering |
 

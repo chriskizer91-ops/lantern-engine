@@ -111,6 +111,36 @@ Learned the hard way:
 - Lightning (`strobe` in the film) flickers twice. Two strikes within a second make four flashes: give the second one `again=0`.
 - After big landings trucks hug the ground (`hug:0` turns that off).
 
+## Creek films (`creek/`)
+
+Same idea as the driving films, for the game *What the Water Brings* (the `what-the-water-brings` repo beside this one, or `WATER_BRINGS=` its folder). The Philosopher King's valley, filmed with a real lens: perspective, a sky with sun, stars and ridges, water that mirrors, real leaves, mist, focus. The game is never changed: a patched copy goes to the temp folder. First film: `films/breath/` ("Breath of the Sands", 2:03, with David's recorded voice).
+
+Needs Playwright with Chromium and `apt-get install -y libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri`. Without `libegl1` it silently falls back to a renderer several times slower: the set must say "llvmpipe", not "SwiftShader".
+
+```
+python3 creek/sound.py song.mp3 out/creek/breath                    # song cut to two minutes, David's lines, creek sounds, voice.json
+node creek/render.js breath out/creek/breath --workers 4            # pictures; carries on where it stopped. About 1.6 s each with 4 processors
+python3 creek/finish.py out/creek/breath --phone                    # title, credit, film and phone copy. --stills 5,121 shows only the words
+```
+
+A moving draft in about 9 minutes, always worth it before the real one: `--ss 1.0 --size 960x540 --every 3 --dir draft`.
+
+| File | What it does |
+|---|---|
+| `kit.js` | Everything a shot needs inside the game, as `K`: `shot`, `walker`, `creek`, `grass`, `put`, light of the hour, the mirror |
+| `painter.js` | The film's painter: paints, leaves, sky, water, outlines, air, bloom, focus |
+| `films/breath/BRIEF.md` | How to write shots, the places of the valley, the taste. Read it first |
+| `films/breath/1_…4_*.js` | The shots. 3 and 4 also add to the painter while it runs, by looking for exact pieces of its text: if `painter.js` changes there, they stop with an error |
+| `set.js`, `try.js` | A set that stays open, and stills from it |
+
+Learned the hard way:
+
+- A shot is drawn in pieces by several workers, so it must come out the same however it is begun. Anything that remembers (drifting clouds, leaves, dice) is reset in `K.begin`; new things belong there too. three.js itself throws dice whenever it makes a mesh.
+- In a shader, write `highp` before `sampler2D` for depth, or it is read at half precision and flat ground gets stripes. `pow()` of a negative number is undefined: it cut the Milky Way in half.
+- `K.creek(x)` gives points half a metre apart. To glide along it, mix two of them.
+- The game's own creatures, ripples and fireflies are blocks: hide them near the lens.
+- David's voice is only ever his own recordings (`voice/` in the game's repo), cut at his pauses. Never a computer voice.
+
 ## Tests
 
 `python3 tests/listener.py` makes songs whose beats are known exactly and grades the listener. Run it after touching `song.py` or `listen.c`. Expect 97% or better on every song.
