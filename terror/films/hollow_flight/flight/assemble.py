@@ -1,7 +1,7 @@
 """python3 assemble.py REPO SKYDIR SONG.wav OUTDIR [check]    takes the finished pieces from the helpers' branches, looks whether every picture is there, and makes the film: sky, wood, words over the sky, song
-   check: only says what is missing"""
+   check: only says what is missing.   PART=1130:1410 makes only that stretch"""
 import sys,os,subprocess,re,math,numpy as np,cv2
-repo,sky,song,out=sys.argv[1:5];os.makedirs(out+'/pieces',exist_ok=True);FPS,W,H=24,1920,1080;R=lambda *a:subprocess.run(['git','-C',repo,*a],capture_output=True,check=True).stdout
+repo,sky,song,out=sys.argv[1:5];OUT_,SONG_=out,song;os.makedirs(out+'/pieces',exist_ok=True);FPS,W,H=24,1920,1080;R=lambda *a:subprocess.run(['git','-C',repo,*a],capture_output=True,check=True).stdout
 P={}
 for b in re.findall(r'origin/(helper-\d+)',R('branch','-r').decode()):
     for f in R('ls-tree','--name-only',f'origin/{b}','pieces/').decode().split():
@@ -15,23 +15,26 @@ for a in sorted(P):
     need=max(need,P[a][0])
 if need<2880:gaps.append((need,2880))
 ns=sum(os.path.exists(f'{sky}/f{i:05d}.jpg') for i in range(431));print(f'wood: {sum(z-a for a,(z,_,_) in P.items())} of 2450 pictures; missing {gaps}; sky: {ns} of 431')
-if len(sys.argv)>5 or gaps or ns<431:sys.exit(0 if len(sys.argv)>5 else 'not everything is there yet')
-def wood():
+PART=[int(x) for x in os.environ.get('PART','0:2880').split(':')];ONE=PART!=[0,2880]
+if len(sys.argv)>5 or ((gaps or ns<431) and not ONE):sys.exit(0 if len(sys.argv)>5 else 'not everything is there yet')
+def pieces():
     for a in sorted(P):
         z,o,_=P[a];C=cv2.VideoCapture(o)
+        if z<=PART[0] or a>=PART[1]:continue
         for i in range(a,z):
             ok,g=C.read();assert ok,(o,i);yield i,g
 import importlib.util as U;sys.argv=['join',sky,'-',str(W),str(FPS),'-'];src=open(os.path.dirname(os.path.abspath(__file__))+'/join.py').read();cut=src.index('last=None;p=');exec(src[:cut]);PALE=(226,214,220)
 import wave;d=wave.open(song).getnframes()/wave.open(song).getframerate();print('song',d)
-enc=lambda size,crf,name:['-map','0:v','-map','1:a','-vf',f'scale={size}:flags=lanczos:out_color_matrix=bt709','-c:v','libx264','-preset','slow','-crf',str(crf),'-pix_fmt','yuv420p','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-c:a','aac','-b:a','320k','-shortest','-movflags','+faststart',name]
-p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-i',song,*enc('1920:1080',15,out+'/film 1080p.mp4'),*enc('1280:720',21,out+'/film 720p.mp4')],stdin=subprocess.PIPE);G=wood();nxt=next(G);sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from flow import Flow;FL=Flow();r=np.random.default_rng(3);noise=[cv2.GaussianBlur(r.normal(0,1.35,(H,W)).astype(np.float32),(0,0),.6) for _ in range(12)]
-for i in range(120*FPS):
+enc=lambda size,crf,name:['-map','0:v','-map','1:a','-vf',f'scale={size}:flags=lanczos+accurate_rnd+full_chroma_int:out_color_matrix=bt709','-c:v','libx264','-preset','slow','-crf',str(crf),'-pix_fmt','yuv420p','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-c:a','aac','-b:a','320k','-shortest','-movflags','+faststart',name]
+p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(PART[0]/FPS),'-i',SONG_,*enc('1920:1080',15,OUT_+('/part' if ONE else '/film')+' 1080p.mp4'),*enc('1280:720',21,OUT_+('/part' if ONE else '/film')+' 720p.mp4')],stdin=subprocess.PIPE);G=pieces();nxt=next(G,None);sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from flow import Flow;FL=Flow();r=np.random.default_rng(3);noise=[cv2.GaussianBlur(r.normal(0,1.35,(H,W)).astype(np.float32),(0,0),.6) for _ in range(12)]
+while nxt and nxt[0]<PART[0]:nxt=next(G,None)
+for i in range(*PART):
     T=i/FPS;w=ss(17.95,18.95,T)
     if i<430:
         x=rd(sky,i).astype(np.float32)
         if T>17.3:k=ss(17.4,17.85,T);x=np.minimum(x,255*(1-k)+np.float32(PALE)*k)
     else:
-        assert nxt[0]==i,(nxt[0],i);x=FL.close(nxt[1],T)[0].astype(np.float32);nxt=next(G,None)
+        assert nxt[0]==i,(nxt[0],i);x=FL.close(nxt[1],T)[0].astype(np.float32)+1.1;nxt=next(G,None)
         if w<1:x=np.float32(PALE)*(1-w)+x*w
     if A0<=T<B0:
         k=ss(A0,A0+.9,T)*(1-ss(B0-.9,B0,T));z=1+.012*(T-A0);M=np.float32([[z,0,W*.075*(1-z)],[0,z,H*.80*(1-z)]]);t=cv2.warpAffine(B,M,(W,H));s1=W/1280;sh=np.clip(cv2.GaussianBlur(t,(0,0),11*s1)*1.7+cv2.GaussianBlur(t,(0,0),2.4*s1)*.7,0,.7)[...,None]*k;x=x*(1-sh);x=x*(1-t[...,None]*k)+t[...,None]*k*np.float32([228,243,250])
