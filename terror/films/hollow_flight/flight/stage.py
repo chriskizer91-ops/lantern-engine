@@ -31,7 +31,7 @@ class Stage(seg5.Night):
     def sun_on_fungus(s,T):
         """the low sun that reaches the shelves one after another at 85.2, 86.0, 86.8, 87.8 (a lamp far off, warm)"""
         a,e=math.radians(s.LA),math.radians(s.LE);v=s.n0*math.cos(a)*math.cos(e)-s.s0*math.sin(a)*math.cos(e)+A([0,math.sin(e),0]);LP=s.c0+A([0,.03,0])+v*1.2;k=float(ss(84.3,85.0,T)*(1-ss(92,96,T)));return LP,k
-    SPO=.8
+    SPO=.24
     LA,LE=-20,26
     CLIMB=[(84.5,.12),(85.25,.232),(85.5,.236),(86.05,.292),(86.3,.296),(86.85,.340),(87.1,.346),(87.9,.52)]
     def shade(s,T):
@@ -73,13 +73,13 @@ class Stage(seg5.Night):
         if s.motes is None:s.motes=s.r.random((9000,4))
         B=2.4;q=s.motes[:,:3]*B+(A([.05,-.03,.04]) if not under else A([.012,-.004,-.05]))*T+.05*np.sin(T*.5+s.motes[:,3:]*40);q=np.mod(q-e+B/2,B)-B/2+e;out.append((q,.035*(1-.6*float(ss(98,104,T)))*np.ones(len(q)),None if not under else 'water'))
         if k>.01 or 83<T<101:
-            r=np.random.default_rng(3);n=90000;i=r.integers(0,4,n);a=(r.random(n)-.5)*2.6;P0=A([p_ for p_,_ in s.shelf])[i];R=A([b for _,b in s.shelf])[i];d=np.sqrt(.25+.75*r.random(n))*R*.95;u=(r.random(n)+(T-80)*.10)%1.;h=u**1.15*.30;kk=(h/.30)**1.15;w1=2*np.pi*(h/.16+i*.37-T*.22);st=.30+.70*np.clip(np.sin(a*5.2+1.1*i+1.6*np.sin(w1*.6+i))*.5+.5+.25*np.sin(a*11+T*.5),0,1)**1.6
+            r=np.random.default_rng(3);n=260000;i=r.integers(0,4,n);a=(r.random(n)-.5)*2.6;P0=A([p_ for p_,_ in s.shelf])[i];R=A([b for _,b in s.shelf])[i];d=np.sqrt(.25+.75*r.random(n))*R*.95;u=(r.random(n)+(T-80)*.10)%1.;h=u**1.15*.30;kk=(h/.30)**1.15;w1=2*np.pi*(h/.16+i*.37-T*.22);st=.30+.70*np.clip(np.sin(a*5.2+1.1*i+1.6*np.sin(w1*.6+i))*.5+.5+.25*np.sin(a*11+T*.5),0,1)**1.6
             p_=P0+(d*np.cos(a))[:,None]*s.n0+(d*np.sin(a))[:,None]*s.s0+(np.sin(w1+a*1.3)*.045*kk+.07*kk)[:,None]*s.s0+((np.cos(w1*.8+a)*.040+.035)*kk)[:,None]*s.n0+(-h)[:,None]*A([0,1.,0])+r.normal(size=(n,3))*(.0012+.010*kk)[:,None];lit=s.w.sees(p_,np.broadcast_to(LP,p_.shape))>.999;out.append((p_[lit],s.SPO*k*st[lit]*np.minimum(1,u[lit]*12)*(1-u[lit])**.8,'spore'))
         g=s.golden(T)
         if g>.01:
             r=np.random.default_rng(5);n=400000;B=A([5.8,2.5,6.8]);lo=A([-2.6,.03,-3.2]);Q=r.random((n,3))*B;f=r.random((n,1))*6.28;Q=np.mod(Q+s.wind(T)+.03*np.concatenate([np.sin(T*.5+f),np.cos(T*.4+f*2),np.sin(T*.45+f*3)],1),B)+lo;K=s.sunny(Q)*r.random(n)**5;m=K>.02;out.append((Q[m],s.GOLD[0]*g*(1+1.6*float(ss(92.8,93.6,T)*(1-ss(94.5,97.5,T))))*K[m],'gold'))
         return out
-    GOLD=[1.4,4.4]
+    GOLD=[.30,4.4]
     def wind(s,T):
         """how far the air has drifted: a slow stir, then the breath of the blow at 93 that runs down the creek"""
         t=np.linspace(92.6,max(T,92.6),60);return A([-.02,.015,-.03])*(T-88)+A([.10,.03,-1.])*float(np.trapezoid(.85*ss(92.8,93.7,t)*(1-ss(94.2,98.5,t)),t))
@@ -110,7 +110,7 @@ class Stage(seg5.Night):
             if not len(z):continue
             vis=s.w.sees(np.broadcast_to(e,d.shape),e+d)>.99;dn=d/np.linalg.norm(d,axis=1,keepdims=True);c=dn@sun;ph=.51/(1.49-1.4*c*.7)**1.5 if kind!='spore' else np.full(len(d),.6);col={None:(1.,.86,.62),'water':(.6,.95,.9),'spore':(1.,.62,.22),'gold':(1.,.62,.22)}[kind];near={None:.35,'water':.25,'spore':.16,'gold':1.9}[kind];val=(B*ph*vis*{None:1.,'water':1.3,'spore':1.,'gold':1.6}[kind]*(near/np.maximum(z,near))**2*(W/1280)**2*30).astype(np.float32);im=np.zeros((H,W),np.float32);ix,iy=px.astype(int),py.astype(int);fx,fy=px-ix,py-iy
             for ox,oy,q in((0,0,(1-fx)*(1-fy)),(1,0,fx*(1-fy)),(0,1,(1-fx)*fy),(1,1,fx*fy)):np.add.at(im,(iy+oy,ix+ox),(val*q).astype(np.float32))
-            fine=cv2.GaussianBlur(im,(0,0),max(.75*W/1280,.55));x=x+fine[...,None]*np.float32(col)*.6
+            fine=cv2.GaussianBlur(im,(0,0),max((.42 if kind in('gold','spore') else .75)*W/1280,.55));x=x+fine[...,None]*np.float32(col)*.6
             if kind in('spore','gold'):x=x+cv2.GaussianBlur(im,(0,0),8*W/1280)[...,None]*np.float32(col)*1.6
         return x
     def linear(s,way,T,W,H,spp=1,lit='half',looks=2,lens=None,seed=1,shift=(0.,0.)):
