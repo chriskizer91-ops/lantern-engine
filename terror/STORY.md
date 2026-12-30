@@ -8,6 +8,8 @@ Christopher wants a **series** with him in it. After the first film (26 December
 
 - He comes from the cover of the song *Bitcrushed Terror*: a black scribble, two ringed red eyes, a zigzag mouth, crayon sparks in teal, yellow, purple and red. The sparks still fly off everything he breaks.
 - 27 cm tall. Quills on his back and head, three long claws on each hand, two big eyes. **The eyes do the acting.** He never speaks.
+- He is a little furball, not a dog or any pet (Christopher, 30 December 2026): a round ball that settles, tips and shuffles. No straight front arms, no paw held out, no sniffing.
+- He is all furry now: no blocks going back and forth (27 December 2026).
 - He looks like a monster and is gentle. He wants to hold things. He is easily startled, easily delighted, and sorry straight away.
 - The song crushes the sound, so he crushes the world. The harder the hit, the bigger the blocks.
 - He never means to break anything. That is what makes him sad and what makes him funny.
@@ -44,6 +46,10 @@ Short scenes, 16 to 19 seconds each, to find out which story pulls at Christophe
 | Under the Ice | He walks out on a frozen lake with his block. Something with a heart is under there. He touches the ice, and the harp whale from *Harp and Grime* lights up string by string, plays, and opens her eyes |
 
 **His theme** is three notes his own song keeps repeating from 1:10: G, E flat, C. The notes never change, the chord under them does: lonely over C minor, warm over A flat, at home over E flat.
+
+## Being talked about
+
+*He Looks* (working title), a two-minute nature documentary of the Hollow with him as the reason the camera looks: `films/he_looks/STORY.md`. Not decided.
 
 ## Where he is now
 

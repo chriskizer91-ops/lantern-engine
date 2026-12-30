@@ -1,0 +1,5 @@
+exec(open('/tmp/claude-0/s/937269759220/scratchpad/quality/head.py').read())
+BALL=dict(squash=.80,lean=.24,lift=-.03,hands=[(-.060,.050,.128),(.060,.050,.128)],feet=[(-.070,.0,.075),(.070,.0,.075)],spike=.55)
+y=math.radians(95);clean();P=crouch(S1,y,**BALL);P.gaze=gazeto(P,S1+fw(y)*.55+A([0,-.12,0]));him(P);key(P,1.6,side=-.3)
+e=A([2.55,.31,1.97]);cam=look(e,A([.50,.385,1.50]),46,lens=.0035,focus=float(np.linalg.norm(e-S1)-.08),near=.3);w.commit()
+t=time.time();x=w.shot(cam,3840,2160,5,lit=None);g=cv2.resize(grade(x,1.22,grain=0.),(1920,1080),interpolation=cv2.INTER_AREA);cv2.imwrite('hero.png',g[...,::-1]);cv2.imwrite('hero.jpg',g[...,::-1],[1,95]);print('hero',f'{time.time()-t:.0f}s')
