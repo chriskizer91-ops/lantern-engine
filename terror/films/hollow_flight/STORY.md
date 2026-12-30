@@ -40,4 +40,6 @@ The Hollow is not on his Aethermoor map: the fall goes to the big honeysuckle wo
 - `sky/`: the dive in his Aethermoor page. `node draw.js --from 0 --to 18.1 --w 1920 --fps 24 --n 5 --dir out/final`, keys in `keys.js`. `lib-cloud.js` is our copy of `cloud.js`; the cloud maps come from `../aether/mkcloud.py`; `film.js` and `look.js` are the ones in `voyage/film/lib` of the Digital studio.
 - `hollow/`: the Hollow without blocks and the water one can go under. `sketch/`, `aether/`: the earlier tests.
 
-The scripts still carry the folder names of the computer they were made on (`/tmp/claude-0/…`): change those first. No songs, pictures or films are kept here.
+`sh prepare.sh` gets a fresh machine ready (libraries, the Hollow, our painter). `flight/` then runs as it is; `SONG=two_minutes.wav` names the cut of the song. `Stage.fine` is the finished quality: several moments in every picture, each a part of a pixel aside. The older tests in `sketch/`, `aether/` and `hollow/` still carry the folder names of the computer they were made on.
+
+**Many hands:** several sessions can draw different parts at once. The finished pieces travel through the private repo `hollow-flight-pieces` (Christopher said yes on 30 December 2026). The song never goes in there. No songs, pictures or films are kept here.

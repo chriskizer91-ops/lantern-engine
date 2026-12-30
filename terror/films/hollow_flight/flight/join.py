@@ -1,7 +1,7 @@
 """python3 join.py SKYDIR WOODDIR W FPS out.mp4 [crf]   the dive, the flight, the words over the sky, the song"""
 import sys,os,math,subprocess,numpy as np,cv2;from PIL import Image,ImageDraw,ImageFont
 sky,wood,W,fps,out=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4]),sys.argv[5];crf=sys.argv[6] if len(sys.argv)>6 else '19';H=W*9//16//2*2
-FT='/home/user/chriskizer91-ops/digital-studio-/terror/fonts/cg600.ttf';ss=lambda a,b,x:(lambda k:k*k*(3-2*k))(min(max((x-a)/(b-a),0.),1.))
+FT=os.path.dirname(os.path.abspath(__file__))+'/../../../fonts/cg600.ttf';ss=lambda a,b,x:(lambda k:k*k*(3-2*k))(min(max((x-a)/(b-a),0.),1.))
 def board(text,size):
     F=ImageFont.truetype(FT,int(size*W/1280));im=Image.new('L',(W,H),0);d=ImageDraw.Draw(im);L=text.split('\n');lh=size*1.18*W/1280;y=H*.80-lh*len(L)/2
     for l in L:d.text((W*.075,y),l,font=F,fill=255);y+=lh
@@ -9,7 +9,7 @@ def board(text,size):
 B=board('Aethermoor. 166 islands.\nWe are looking for one wood.',58);A0,B0=4.0,9.3
 def rd(d,i):
     f=f'{d}/f{i:05d}.jpg';g=cv2.imread(f);return cv2.resize(g,(W,H),interpolation=cv2.INTER_AREA) if g is not None and g.shape[1]!=W else g
-last=None;p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(fps),'-i','-','-i','/tmp/claude-0/s/937269759220/scratchpad/song/two_minutes.wav','-map','0:v','-map','1:a','-c:v','libx264','-preset','slow','-crf',crf,'-pix_fmt','yuv420p','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-c:a','aac','-b:a','256k','-shortest','-movflags','+faststart',out],stdin=subprocess.PIPE);miss=0
+last=None;p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(fps),'-i','-','-i',os.environ.get('SONG','two_minutes.wav'),'-map','0:v','-map','1:a','-c:v','libx264','-preset','slow','-crf',crf,'-pix_fmt','yuv420p','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-c:a','aac','-b:a','256k','-shortest','-movflags','+faststart',out],stdin=subprocess.PIPE);miss=0
 for i in range(120*fps):
     T=i/fps;w=ss(18.15,19.35,T);g=None
     if T<18.05:g=rd(sky,i)

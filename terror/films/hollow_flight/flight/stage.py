@@ -109,11 +109,23 @@ class Stage(seg5.Night):
             fine=cv2.GaussianBlur(im,(0,0),max(.75*W/1280,.55));x=x+fine[...,None]*np.float32(col)*.6
             if kind in('spore','gold'):x=x+cv2.GaussianBlur(im,(0,0),8*W/1280)[...,None]*np.float32(col)*1.6
         return x
-    def picture(s,way,T,W=480,H=270,spp=1,lit='half',looks=2,lens=None,soft=True,words=True):
-        w=s.w;ex=s.light(T);e,d,f,u,r,v=way.at(T);under=e[1]<.025;day=T<60;s.water(along(T,[(34,.6),(38.5,.24),(40.2,.24),(41,.6)]),under,.40 if under and day else .7);w.S.time=T;w.S.sig=.02 if under and day else w.S.sig;foc=float(np.clip(np.linalg.norm(way.L[min(int((T-way.a)*way.hz),len(way.L)-1)]-e),.08,6));lens=min(.0035,foc*(.005 if under and day else .010))*s.pin(T) if lens is None else lens;c=cam(way,T,near=.0015 if abs(e[1]-.025)<.03 else .015,lens=lens,focus=foc)
+    def linear(s,way,T,W,H,spp=1,lit='half',looks=2,lens=None,seed=1,shift=(0.,0.)):
+        """the light of one moment, before it becomes a picture. shift: parts of a pixel. gives light, exposure, camera"""
+        w=s.w;ex=s.light(T);e,d,f,u,r,v=way.at(T);under=e[1]<.025;day=T<60;s.water(along(T,[(34,.6),(38.5,.24),(40.2,.24),(41,.6)]),under,.40 if under and day else .7);w.S.time=T;w.S.sig=.02 if under and day else w.S.sig;foc=float(np.clip(np.linalg.norm(way.L[min(int((T-way.a)*way.hz),len(way.L)-1)]-e),.08,6));lens=min(.0035,foc*(.005 if under and day else .010))*s.pin(T) if lens is None else lens;c=cam(way,T,near=.0015 if abs(e[1]-.025)<.03 else .015,lens=lens,focus=foc);c[16]=shift[0]*2*c[12]/W;c[17]=shift[1]*2*c[12]/W
         w.thing(2,*s.school(T)) if (e[1]<1.2 and (30<T<52 or T>98)) else w.thing(2)
         w.thing(3,*s.stair);m=s.moth_at(T);w.thing(1,*m) if m else w.thing(1);LP,k=s.sun_on_fungus(T);sd=s.shade(T);w.thing(0,*sd) if sd else w.thing(0);w.lamps(([(tuple(LP),.03,tuple(k*A([9.,5.4,2.5])),0.)] if k>.004 else [])+s.moonlamp(T));w.commit()
-        x=w.shot(c,W,H,spp,seed=1,lit={'half':(W//2,H//2),'full':None}.get(lit,lit),looks=looks);x=s.stars(s.add(s.beams(x,c,T),c,T),c,T);g=splash(s.grade(x,ex*(1.5 if under and T<98 else s.wet(T)),grain=0.),T);return (put_words(g,c,T) if words else g),c
+        x=w.shot(c,W,H,spp,seed=seed,lit={'half':(W//2,H//2),'full':None}.get(lit,lit),looks=looks);x=s.stars(s.add(s.beams(x,c,T),c,T),c,T);return x,ex*(1.5 if under and T<98 else s.wet(T)),c
+    def picture(s,way,T,W=480,H=270,spp=1,lit='half',looks=2,lens=None,soft=True,words=True):
+        x,ex,c=s.linear(way,T,W,H,spp,lit,looks,lens);g=splash(s.grade(x,ex,grain=0.),T);return (put_words(g,c,T) if words else g),c
+    def fine(s,way,T,W=1920,H=1080,moments=4,spp=2,lit='full',looks=1,shutter=.5/24,words=True,draw=None):
+        """a finished picture out of several: each a little later (the shutter is open) and a part of a pixel aside (smooth edges), drawn at `draw` size and brought down"""
+        Wd,Hd=draw or (W,H);acc=None
+        for k in range(moments):
+            t=min(T+shutter*((k+.5)/moments-.5),way.b-.001);q=((k*.7548777+.5)%1-.5,(k*.5698403+.5)%1-.5);x,ex,c=s.linear(way,t,Wd,Hd,spp,lit,looks,seed=1+k,shift=q);x=np.minimum(x*ex,60.)
+            if (Wd,Hd)!=(W,H):x=cv2.resize(x,(W,H),interpolation=cv2.INTER_AREA)
+            acc=x if acc is None else acc+x
+        g=splash(s.grade(acc/moments,1.,grain=0.),T)
+        return (put_words(g,cam(way,T,near=.015),T) if words else g)
 # ---------------------------------------------------------------- through the surface: in at 40.2, out at 48.2
 IN,OUT=40.2,48.2
 def _soft(h,w,a,b,seed):r=np.random.default_rng(seed).random((b+3,a+3)).astype(np.float32);return cv2.resize(r,(w,h),interpolation=cv2.INTER_CUBIC)-.5
@@ -139,7 +151,7 @@ def splash(g,T):
         foam=np.clip(_soft(H,W,6,4,50)*.6+.65,0,1)[...,None];y=cv2.GaussianBlur(x,(0,0),30*s1);k=min(veil,1.)*(.72+.25*foam);x=x*(1-k)+(y*.5+np.float32([206,220,206])*(.5+.4*foam))*k;g=np.clip(x,0,255).astype(np.uint8)
     return g
 # ---------------------------------------------------------------- words that hang in the wood beside what they name
-FT='/home/user/chriskizer91-ops/digital-studio-/terror/fonts/cg600.ttf'
+FT=TERROR+'/fonts/cg600.ttf'
 WORDS=[]      # (from, to, text, place, height of a letter in metres, seconds at which it faces the camera squarely)
 _tx={}
 def _mask(text):

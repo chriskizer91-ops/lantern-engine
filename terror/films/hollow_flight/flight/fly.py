@@ -18,7 +18,7 @@ def main():
         for i,g in enumerate(L):o[i//c*288:i//c*288+288,i%c*512:i%c*512+512]=g
         f=f'{FL_}/out/strip_{a[1]}_{a[2]}.jpg';cv2.imwrite(f,o[...,::-1],[1,86]);print(f)
     if a[0]=='film':
-        W,fps=opt('w',480),opt('fps',12);H=W*9//16//2*2;p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(fps),'-i','-','-ss',str(A0),'-t',str(B0-A0),'-i','/tmp/claude-0/s/937269759220/scratchpad/song/two_minutes.wav','-map','0:v','-map','1:a','-c:v','libx264','-crf','20','-preset','fast','-pix_fmt','yuv420p','-c:a','aac','-shortest',a[3]],stdin=subprocess.PIPE);t=time.time();n=0
+        W,fps=opt('w',480),opt('fps',12);H=W*9//16//2*2;p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(fps),'-i','-','-ss',str(A0),'-t',str(B0-A0),'-i',os.environ.get('SONG','two_minutes.wav'),'-map','0:v','-map','1:a','-c:v','libx264','-crf','20','-preset','fast','-pix_fmt','yuv420p','-c:a','aac','-shortest',a[3]],stdin=subprocess.PIPE);t=time.time();n=0
         for i in range(math.ceil(A0*fps-1e-6),math.ceil(B0*fps-1e-6)):p.stdin.write(S_.picture(W_,i/fps,W,H,opt('spp',1),words=bool(opt('words',1)))[0].tobytes());n+=1
         p.stdin.close();p.wait();print(a[3],n,'pictures',f'{time.time()-t:.0f}s')
 if __name__=='__main__':main()

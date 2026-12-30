@@ -1,7 +1,7 @@
 """one flight through Honeysuckle Hollow.  from kit import *  opens the place (about 6 s) with the way cleared.
    PATH in path.py is the only list of where the camera is. seconds are film time (0 = song 0:33.4)"""
 import sys,os,time,json,hashlib
-HH='/tmp/claude-0/s/937269759220/scratchpad/hollow';FL_=os.path.dirname(os.path.abspath(__file__));os.makedirs(FL_+'/out',exist_ok=True);os.environ['HOLLOW']=os.path.realpath('/home/user/chriskizer91-ops/digital-studio-/terror/places/ready/hollow');os.environ['OUT']=FL_+'/out';sys.path.insert(0,HH+'/films/bitcrushed_terror');sys.path.insert(0,HH+'/engine')
+FL_=os.path.dirname(os.path.abspath(__file__));TERROR=os.path.realpath(FL_+'/../../..');HH=os.environ.get('FLIGHT_SET',TERROR+'/build/flight');os.environ.setdefault('HOLLOW',TERROR+'/places/ready/hollow');os.environ.setdefault('OUT',FL_+'/out');os.makedirs(FL_+'/out',exist_ok=True);sys.path.insert(0,HH+'/films/bitcrushed_terror');sys.path.insert(0,HH+'/engine')      # HH is made by prepare.sh
 import numpy as np,cv2,math
 from scipy.interpolate import PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
