@@ -3,7 +3,7 @@
    python3 fly.py check   speed, turning, how near the lens comes to solid things"""
 import sys,subprocess;from stage import *;import stage,path
 def way():
-    import importlib;W_=Way(path.KEYS);stage.WAY[0]=W_;stage.WORDS[:]=path.WORDS;return W_
+    import importlib;W_=Way(path.KEYS);stage.WAY[0]=W_;y=W_.E[:,1]-.025;c=[float(W_.t[i]) for i in np.where((y[1:]<0)!=(y[:-1]<0))[0]];assert len(c)==4,c;stage.CROSS[:]=c;stage.WORDS[:]=path.WORDS;return W_
 def main():
     a=sys.argv[1:];W_=way();opt=lambda k,d:type(d)(a[a.index('--'+k)+1]) if '--'+k in a else d
     S_=Stage(corridor(W_));w=S_.w;w.thing(3,*S_.stair);w.commit()

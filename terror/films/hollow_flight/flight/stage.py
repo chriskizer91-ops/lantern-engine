@@ -20,10 +20,14 @@ class Stage(seg5.Night):
     # ---- light through the day. (sun colour, sky, ground, haze colour, haze, sun direction, gains sun sky glow, exposure)
     def light(s,T):
         w=s.w;M=s.MORN;N=WD.MOODS['night'];g=float(ss(86.6,88.6,T)*(1-ss(95.5,101,T)));sh=float(ss(82.4,84.4,T)*(1-ss(86.9,88.5,T)));n=float(ss(96,103,T))      # g: golden hour, sh: cool shade before the light comes, n: night
-        sunc=lerp(lerp(M['sunc'],(44,26,9),g),N['sunc'],n);sky=lerp(M['sky'],N['sky'],n);gnd=lerp(M['gnd'],N['gnd'],n);fog=lerp(lerp(M['fogc'],(.42,.27,.23),g),N['fogc'],n);sig=M['sig']*(1-n)+N['sig']*n+.007*g
-        d=lambda v:A(v,float)/np.linalg.norm(v);sun=d(M['sun'])*(1-n)+d(N['sun'])*n;w.mood('morning',**{**M,'sun':tuple(sun),'sunc':sunc,'sky':sky,'gnd':gnd,'fogc':fog,'sig':sig,'g':.60+.16*g+.1*n});w.gain(0,(1-.45*n)*(1-.7*sh));w.gain(1,1-.38*sh);w.gain(2,(.55+.35*n+.2*g)*(1-.5*sh)*(1+s.beat(T)))
-        hi=float(ss(20.4,22.3,T)*(1-ss(24.8,29.0,T)));w.S.sig=sig*(1-.65*hi);ex=(1.2*(1-n)+2.3*n)*(1-.14*float(1-ss(20.4,21.8,T)))*(1+.35*hi)*(1+.28*float(ss(73.6,75.2,T)*(1-ss(79.2,80.6,T))))      # looking down from the treetops; the back of the tree
+        sunc=lerp(lerp(M['sunc'],(44,26,9),g),N['sunc'],n);sky=lerp(M['sky'],N['sky'],n);gnd=lerp(M['gnd'],N['gnd'],n);fog=lerp(lerp(M['fogc'],(.42,.27,.23),g),N['fogc'],n);sig=M['sig']*(1-n)+N['sig']*n+.004*g
+        d=lambda v:A(v,float)/np.linalg.norm(v);sun=d(M['sun'])*(1-n)+d(N['sun'])*n;w.mood('morning',**{**M,'sun':tuple(sun),'sunc':sunc,'sky':sky,'gnd':gnd,'fogc':fog,'sig':sig,'g':.60+.16*g+.1*n});w.gain(0,(1-.45*n)*(1-.55*sh));w.gain(1,1-.20*sh);w.gain(2,(.55+.35*n+.2*g)*(1-.3*sh)*(1+s.beat(T)+.35*s.swell(T,93.15,.8,2.4)))
+        hi=float(ss(20.4,22.3,T)*(1-ss(24.8,29.0,T)));w.S.sig=sig*(1-.65*hi);ex=(1.2*(1-n)+2.3*n)*(1-.14*float(1-ss(20.4,21.8,T)))*(1+.35*hi)*(1+.55*float(ss(73.2,75.0,T)*(1-ss(78.6,80.4,T))))*(1+.09*max(s.swell(T,q,.5,1.7) for q in(44.3,52.5,56.5,60.5,64.6)))      # looking down from the treetops; the back of the tree
         return s.night(T,n,ex)
+    @staticmethod
+    def swell(T,at,up,down):
+        """rises softly before a moment, is 1 on it, sinks again"""
+        return float(ss(at-up,at,T)*(1-ss(at,at+down,T)))
     def sun_on_fungus(s,T):
         """the low sun that reaches the shelves one after another at 85.2, 86.0, 86.8, 87.8 (a lamp far off, warm)"""
         a,e=math.radians(s.LA),math.radians(s.LE);v=s.n0*math.cos(a)*math.cos(e)-s.s0*math.sin(a)*math.cos(e)+A([0,math.sin(e),0]);LP=s.c0+A([0,.03,0])+v*1.2;k=float(ss(84.3,85.0,T)*(1-ss(92,96,T)));return LP,k
@@ -97,7 +101,7 @@ class Stage(seg5.Night):
         if g<.01:return x
         H,W=x.shape[:2];e,X,Y,Z=[A(cam_[i:i+3],float) for i in(0,3,6,9)];tw=float(cam_[12]);gw,gh,N=200,112,30;u,v=np.meshgrid((np.arange(gw)+.5)/gw*2-1,1-(np.arange(gh)+.5)/gh*2);D_=(Z+(u*tw)[...,None]*X+(v*tw*H/W)[...,None]*Y).reshape(-1,3);D_/=np.linalg.norm(D_,axis=1,keepdims=True);t=s.w.probe(np.broadcast_to(e,D_.shape),D_)[:,6];t=np.where(t>0,t,7.);t=np.minimum(t,7.);k=(np.arange(N)+.5)/N;k=k**1.5;dk=np.gradient(k);j=(np.random.default_rng(1).random(len(D_))-.5)*.9/N
         q=np.clip(k[None]+j[:,None],0,1)*t[:,None];Q=e+D_[:,None]*q[...,None];F_=s.sunny(Q.reshape(-1,3)).reshape(q.shape);R=Q-s.wind(T)*1.2;tex=.74+.26*np.sin(R@A([5.1,3.3,4.7])+1.8*np.sin(R@A([3.1,-6.9,2.2]))+2*np.sin(R@A([-3.7,4.8,5.6])));I=(F_*tex*np.exp(-.12*q)*dk[None]).sum(1)*t
-        sun=A(s.MORN['sun'],float);sun/=np.linalg.norm(sun);c=D_@sun;ph=.35+.65*((1-.36)/(1.36-1.2*c)**1.5)/2.;im=cv2.GaussianBlur((I*ph).reshape(gh,gw).astype(np.float32),(0,0),.8);im=cv2.resize(im,(W,H),interpolation=cv2.INTER_CUBIC);return x+np.maximum(im,0)[...,None]*np.float32((1.,.55,.17))*s.GOLD[1]*g
+        sun=A(s.MORN['sun'],float);sun/=np.linalg.norm(sun);c=D_@sun;ph=.35+.65*((1-.36)/(1.36-1.2*c)**1.5)/2.;im=cv2.GaussianBlur((I*ph).reshape(gh,gw).astype(np.float32),(0,0),.8);im=cv2.resize(im,(W,H),interpolation=cv2.INTER_CUBIC);return x+np.maximum(im,0)[...,None]*np.float32((1.,.55,.17))*s.GOLD[1]*g*(1+.45*s.swell(T,93.15,.8,2.6))
         return out
     def add(s,x,cam_,T):
         H,W=x.shape[:2];e,X,Y,Z=[A(cam_[i:i+3],float) for i in(0,3,6,9)];tw=float(cam_[12]);sun=A(list(s.w.S.sun))
@@ -111,7 +115,7 @@ class Stage(seg5.Night):
         return x
     def linear(s,way,T,W,H,spp=1,lit='half',looks=2,lens=None,seed=1,shift=(0.,0.)):
         """the light of one moment, before it becomes a picture. shift: parts of a pixel. gives light, exposure, camera"""
-        w=s.w;ex=s.light(T);e,d,f,u,r,v=way.at(T);under=e[1]<.025;day=T<60;s.water(along(T,[(34,.6),(38.5,.24),(40.2,.24),(41,.6)]),under,.40 if under and day else .7);w.S.time=T;w.S.sig=.02 if under and day else w.S.sig;foc=float(np.clip(np.linalg.norm(way.L[min(int((T-way.a)*way.hz),len(way.L)-1)]-e),.08,6));lens=min(.0035,foc*(.005 if under and day else .010))*s.pin(T) if lens is None else lens;c=cam(way,T,near=.0015 if abs(e[1]-.025)<.03 else .015,lens=lens,focus=foc);c[16]=shift[0]*2*c[12]/W;c[17]=shift[1]*2*c[12]/W
+        w=s.w;ex=s.light(T);e,d,f,u,r,v=way.at(T);under=e[1]<.025;day=T<60;s.water(along(T,[(33.,.6),(36.6,.20),(40.2,.18),(41,.6)]),under,.40 if under and day else .7);w.S.time=T;w.S.sig=.02 if under and day else w.S.sig;foc=float(np.clip(np.linalg.norm(way.L[min(int((T-way.a)*way.hz),len(way.L)-1)]-e),.08,6));lens=min(.0035,foc*(.005 if under and day else .010))*s.pin(T) if lens is None else lens;c=cam(way,T,near=.0015 if abs(e[1]-.025)<.03 else .015,lens=lens,focus=foc);c[16]=shift[0]*2*c[12]/W;c[17]=shift[1]*2*c[12]/W
         w.thing(2,*s.school(T)) if (e[1]<1.2 and (30<T<52 or T>98)) else w.thing(2)
         w.thing(3,*s.stair);m=s.moth_at(T);w.thing(1,*m) if m else w.thing(1);LP,k=s.sun_on_fungus(T);sd=s.shade(T);w.thing(0,*sd) if sd else w.thing(0);w.lamps(([(tuple(LP),.03,tuple(k*A([9.,5.4,2.5])),0.)] if k>.004 else [])+s.moonlamp(T));w.commit()
         x=w.shot(c,W,H,spp,seed=seed,lit={'half':(W//2,H//2),'full':None}.get(lit,lit),looks=looks);x=s.stars(s.add(s.beams(x,c,T),c,T),c,T);return x,ex*(1.5 if under and T<98 else s.wet(T)),c
@@ -127,12 +131,12 @@ class Stage(seg5.Night):
         g=splash(s.grade(acc/moments,1.,grain=0.),T)
         return (put_words(g,cam(way,T,near=.015),T) if words else g)
 # ---------------------------------------------------------------- through the surface: in at 40.2, out at 48.2
-IN,OUT=40.2,48.2
+CROSS=[40.3,48.1,107.4,111.6]      # when the lens really touches the surface: worked out from the way (fly.way)
 def _soft(h,w,a,b,seed):r=np.random.default_rng(seed).random((b+3,a+3)).astype(np.float32);return cv2.resize(r,(w,h),interpolation=cv2.INTER_CUBIC)-.5
 def _bend(x,dx,dy):H,W=x.shape[:2];yy,xx=np.mgrid[0:H,0:W].astype(np.float32);return cv2.remap(x,np.float32(xx+dx),np.float32(yy+dy),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
 def splash(g,T):
     """the painter changes from above to under water in one picture: a bright soft veil hides it. going in: wobbling water and bubbles. coming out: a sheet of water that runs off the lens"""
-    H,W=g.shape[:2];s1=W/1280;u,v=T-IN,T-OUT
+    H,W=g.shape[:2];s1=W/1280;u,v=T-CROSS[0],T-CROSS[1]
     if -.30<u<2.6:
         x=g.astype(np.float32);wob=float(ss(-.25,0.,u))*math.exp(-max(u,0)/.42);veil=math.exp(-(u/.13)**2) if u<0 else math.exp(-u/.26)
         if wob>.02:i=math.floor(u*3);k=float(ss(0,1,u*3-i));N=lambda sd:_soft(H,W,9,5,sd+i)*(1-k)+_soft(H,W,9,5,sd+i+1)*k;x=_bend(x,N(100)*110*s1*wob,N(200)*110*s1*wob)
@@ -149,15 +153,15 @@ def splash(g,T):
             o=int((1-math.exp(-max(v+.2,0)*1.1))*1.9*H);F_=_soft(H*3,W,13,13,301)+.35*_soft(H*3,W,30,24,302);f=cv2.GaussianBlur(F_[2*H-o:3*H-o],(0,0),9*s1);yy=np.mgrid[0:H,0:W][0].astype(np.float32)/H;wet=np.clip((yy+.55-1.7*float(ss(0,1.0,v))+f*.9)*2.,0,1)*run;gx=cv2.Sobel(f,cv2.CV_32F,1,0,ksize=3)/s1;gy=cv2.Sobel(f,cv2.CV_32F,0,1,ksize=3)/s1
             x=_bend(x,gx*75*s1*wet,gy*75*s1*wet);x=x*(1+np.clip(-gy*3.2-gx*1.6,-.35,.6)*wet)[...,None]
         foam=np.clip(_soft(H,W,6,4,50)*.6+.65,0,1)[...,None];y=cv2.GaussianBlur(x,(0,0),30*s1);k=min(veil,1.)*(.70+.24*foam);x=x*(1-k)+(y*.58+np.float32([160,172,162])*(.46+.36*foam))*k;g=np.clip(x,0,255).astype(np.uint8)
-    for c,out in((107.9,False),(111.83,True)):      # at night: a soft dark sheet of water passes over the lens, and what lies behind comes up slowly
+    for c,out in((CROSS[2],False),(CROSS[3],True)):      # at night: a soft dark sheet of water passes over the lens, and what lies behind comes up slowly
         v=T-c
-        if -.45<v<1.1:
-            x=g.astype(np.float32);run=float(ss(-.40,-.02,v)*(1-ss(.10,1.0,v)));k=float(ss(-.42,-.03,v)*(1-ss(.06,.95,v)));i=math.floor(T*3);q=float(ss(0,1,T*3-i));N=lambda sd:_soft(H,W,9,6,sd+i)*(1-q)+_soft(H,W,9,6,sd+i+1)*q;x=_bend(x,N(500)*95*s1*run,N(700)*95*s1*run);y=cv2.GaussianBlur(x,(0,0),(6+34*k)*s1);up=float(ss(-.02,.85,v)) if out else 1.;x=x*(1-k)+y*k
+        if -.30<v<.7:
+            x=g.astype(np.float32);run=float(ss(-.28,-.02,v)*(1-ss(.05,.6,v)));k=float(ss(-.26,-.03,v)*(1-ss(.03,.42,v)));i=math.floor(T*3);q=float(ss(0,1,T*3-i));N=lambda sd:_soft(H,W,9,6,sd+i)*(1-q)+_soft(H,W,9,6,sd+i+1)*q;x=_bend(x,N(500)*95*s1*run,N(700)*95*s1*run);y=cv2.GaussianBlur(x,(0,0),(6+34*k)*s1);up=float(ss(-.02,.42,v)) if out else 1.;x=x*(1-k)+y*k
             dim=(.16+.84*up) if out and v>=0 else 1-.45*k;g=np.clip(x*dim+np.float32([7,17,27])*k,0,255).astype(np.uint8)
     return g
 # ---------------------------------------------------------------- words that hang in the wood beside what they name
 FT=TERROR+'/fonts/cg600.ttf'
-WORDS=[]      # (from, to, text, place, height of a letter in metres, seconds at which it faces the camera squarely)
+WORDS=[]      # (from, to, text, place, height of a letter in metres, seconds at which it faces the camera squarely[, how much it drifts along with the camera: 0 stands still in the wood … 1 stays in the picture])
 _tx={}
 def _mask(text):
     if text not in _tx:
@@ -166,9 +170,9 @@ def _mask(text):
 def put_words(g,c,T,W_=None):
     """draws the words of now into a finished picture (rgb)"""
     H,W=g.shape[:2];e,X,Y,Z=[A(c[i:i+3],float) for i in(0,3,6,9)];tw=float(c[12]);x=None
-    for a,b,text,at,h,facing in WORDS:
+    for a,b,text,at,h,facing,*more in WORDS:
         if not a<=T<b:continue
-        k=float(ss(a,a+.7,T)*(1-ss(b-.7,b,T)));m=_mask(text);mh,mw=m.shape;sc=h/72.;q=PLACE(at,facing);P=[q[0]+q[1]*(u-mw/2)*sc-q[2]*(v-mh/2)*sc for u,v in((0,0),(mw,0),(mw,mh),(0,mh))];D_=[p_-e for p_ in P];z=[d@Z for d in D_]
+        k=float(ss(a,a+.5,T)*(1-ss(b-.5,b,T)));m=_mask(text);mh,mw=m.shape;sc=h/72.;q=PLACE(at,facing+(T-facing)*(more[0] if more else 0.));P=[q[0]+q[1]*(u-mw/2)*sc-q[2]*(v-mh/2)*sc for u,v in((0,0),(mw,0),(mw,mh),(0,mh))];D_=[p_-e for p_ in P];z=[d@Z for d in D_]
         if min(z)<.02:continue
         dst=np.float32([[(d@X/zz/tw+1)*W/2,H/2-d@Y/zz/tw*W/2] for d,zz in zip(D_,z)]);M=cv2.getPerspectiveTransform(np.float32([[0,0],[mw,0],[mw,mh],[0,mh]]),dst);t=cv2.warpPerspective(m,M,(W,H),flags=cv2.INTER_AREA).astype(np.float32)/255;s1=W/1280;sh=np.clip(cv2.GaussianBlur(t,(0,0),9*s1)*1.7+cv2.GaussianBlur(t,(0,0),2.2*s1)*.7,0,.72)[...,None]*k;x=g.astype(np.float32) if x is None else x;x=x*(1-sh);x=x*(1-t[...,None]*k)+t[...,None]*k*np.float32([250,243,228])
     return g if x is None else np.clip(x,0,255).astype(np.uint8)

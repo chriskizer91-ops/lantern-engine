@@ -3,20 +3,20 @@ X=(-1.,0,0);Y=(0,1.,0)
 KEYS=[
  (103.8,(.90,.18,.10),(1.20,.30,-.95),56),
  (106.0,(.73,.092,-.08),(.86,.18,-1.1),56),
- (107.2,(.655,.060,-.20),(.54,.045,-.84),55),
- (107.9,(.63,.027,-.265),(.44,-.03,-.54),54,None,.4),
- (108.8,(.615,-.045,-.33),(.41,-.055,-.41),54),
- (111.0,(.610,-.045,-.42),(.41,-.055,-.45),54,None,.6),
- (111.5,(.620,-.022,-.44),(.34,-.005,-.44),55,None,.3),
- (112.1,(.66,.032,-.46),(-.70,.55,-.10),58,None,.4),
+ (106.85,(.655,.060,-.20),(.54,.045,-.84),55),
+ (107.45,(.63,.024,-.265),(.44,-.03,-.54),54,None,.4),
+ (108.3,(.615,-.045,-.33),(.41,-.055,-.41),54),
+ (110.6,(.610,-.045,-.42),(.41,-.055,-.45),54,None,.6),
+ (111.15,(.620,-.022,-.44),(.34,-.005,-.44),55,None,.3),
+ (111.75,(.66,.035,-.46),(-.70,.55,-.10),58,None,.4),
  (113.0,(.85,.62,-.20),(-.85,2.1,.05),62),
  (114.0,(1.20,1.95,.60),(-.20,5.4,.66),64),
  (115.0,(1.62,4.35,1.70),(.95,9.5,1.75),66),
  (116.0,(1.98,6.55,2.40),(1.50,13.,2.45),67),
- (117.4,(2.12,7.40,2.62),(1.62,15.,2.68),67),
- (120.1,(2.16,7.85,2.74),(1.66,16.,2.80),66),
+ (117.4,(2.12,7.55,2.62),(1.62,15.,2.68),67),
+ (120.1,(2.20,8.35,2.80),(1.74,16.5,2.86),66),
 ]
-WORDS=[(108.55,111.4,'The shiners are asleep now,\nwith their eyes open.',('see',.0,.055,.33),.0106,110.),(117.4,120.2,'NOIZY STUDIO PRODUCTIONS',('see',-.38,.05,6.),.18,118.8)]
+WORDS=[(107.8,111.3,'The shiners sleep\nwith their eyes open.',('see',-.022,.038,.22),.0071,109.6),(116.5,120.2,'NOIZY STUDIO PRODUCTIONS',('see',-.224,.202,3.4),.140,118.4,.6)]
 # ---------------------------------------------------------------- the night of this stretch: stage.py's Stage is built on Night, rig.py opens the GAP
 import math,numpy as np,cv2
 A=np.array;ss=lambda a,b,x:(lambda k:k*k*(3-2*k))(np.clip((x-a)/(b-a),0,1))
@@ -25,23 +25,23 @@ GAP=[((2.1-.18*(y-7.),float(y),2.55),float(.36+.52*(y-8.2))) for y in np.arange(
 class Night:
     # ---- the night: four slow heartbeats, a moon that finds the leaves, stars
     def moonlamp(s,T):
-        k=float(ss(107.2,109.0,T)*(1-ss(111.2,112.4,T)));return [((.62,.42,-.36),.05,tuple(k*A([.11,.17,.27])),0.)] if k>.004 else []
+        k=float(ss(106.7,107.9,T)*(1-ss(110.9,112.0,T)));return [((.62,.42,-.36),.05,tuple(k*A([.18,.28,.44])),0.)] if k>.004 else []
     def pin(s,T):
         """a smaller opening while the lens goes through the surface: near and far both stay clear"""
-        return 1-.8*float(ss(106.6,107.3,T)*(1-ss(108,108.6,T))+ss(111.1,111.5,T)*(1-ss(112,112.6,T)))
+        return 1-.8*float(ss(106.2,106.9,T)*(1-ss(107.6,108.2,T))+ss(110.7,111.1,T)*(1-ss(111.6,112.2,T)))
     def wet(s,T):
         """the eye opens a little in the dark water and closes again before it comes out: no jump of brightness at the surface"""
-        return 1+.75*float(ss(107.85,108.5,T)*(1-ss(111.1,111.75,T)))
+        return 1+1.0*float(ss(107.42,107.95,T)*(1-ss(110.9,111.5,T)))
     def beat(s,T):
         return sum(.24*float(ss(b-.75,b+.15,T)*(1-ss(b+.15,b+2.6,T))) for b in(103.8,107.9,112.,116.))
     def night(s,T,n,ex):
         """after 104 the eye has got used to the dark: a bluer sky and a stronger moon, most of all up in the crown"""
         if T<102:return ex
-        w=s.w;m=float(ss(102,106,T));up=float(ss(111.9,114.9,T));q=w.S
+        w=s.w;m=float(ss(102,106,T));up=float(ss(111.7,113.5,T));q=w.S
         q.sky[:]=[a*(1+.5*m*(1-up)+b*up) for a,b in zip(q.sky,(-.86,-.82,-.72))];q.fogc[:]=[a*(1+.4*m-1.12*up) for a in q.fogc];q.sig*=1-.94*up;q.skyglow*=1-.8*up;w.gain(0,[1-.45*n+.5*m+b*up for b in(-.30,.35,1.6)]);w.gain(2,[(.55+.35*n)*(1-.25*m)*(1+s.beat(T))*(1+b*up) for b in(-.28,0.,.15)]);return ex*(1+.12*m)
     def stars(s,x,cam_,T):
         """stars are places far away in the sky, so leaves pass in front of them"""
-        k=float(ss(110,113,T))
+        k=float(ss(110,112,T))
         if k<=0:return x
         if not hasattr(s,'_st'):
             r=np.random.default_rng(4);n=9000;d=r.normal(size=(n,3));band=A([.55,.25,-.80]);band/=np.linalg.norm(band);d[4200:]-=np.outer((d[4200:]@band)*.86,band);d[:,1]=np.abs(d[:,1]);d/=np.linalg.norm(d,axis=1,keepdims=True);h=r.random((n,1));s._st=(d,np.clip(.10*(1-r.random(n))**-.62,0,5.)*np.where(np.arange(n)<4200,1,.55),A([.72,.84,1.])*(1-h)+A([1.,.84,.66])*h,r.random(n)*6.28)

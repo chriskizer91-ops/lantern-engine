@@ -1,7 +1,7 @@
-"""python3 draft.py worker n DIR W FPS [SPP]   draws the Hollow's pictures 18.0 to 120 s into DIR/f00000.jpg (number = time x fps), carries on where it stopped"""
+"""python3 draft.py worker n DIR W FPS [SPP]   draws the Hollow's pictures 17.8 to 120 s into DIR/f00000.jpg (number = time x fps), carries on where it stopped"""
 from fly import *;import sys
 i,n,D_,W,fps=int(sys.argv[1]),int(sys.argv[2]),sys.argv[3],int(sys.argv[4]),int(sys.argv[5]);spp=int(sys.argv[6]) if len(sys.argv)>6 else 1
-os.makedirs(D_,exist_ok=True);W_=way();S_=Stage(corridor(W_));H=W*9//16//2*2;todo=list(range(math.ceil(18.*fps),120*fps));B=24;t=time.time();k=0
+os.makedirs(D_,exist_ok=True);W_=way();S_=Stage(corridor(W_));H=W*9//16//2*2;todo=list(range(math.ceil(17.8*fps),120*fps));B=24;t=time.time();k=0
 for b in range(0,len(todo),B):
     if (b//B)%n!=i:continue
     for f in todo[b:b+B]:
