@@ -3,7 +3,7 @@
 import sys,subprocess,numpy as np
 W,H,G=64,36,(16,9)
 def read(p,fps=30):
-    r=subprocess.run(['ffmpeg','-v','error','-i',p,'-an','-vf',f'scale={W}:{H}:flags=area','-pix_fmt','rgb24','-f','rawvideo','-'],capture_output=True).stdout;a=np.frombuffer(r,np.uint8).reshape(-1,H,W,3).astype(np.float32)/255;a=np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4);return a
+    r=subprocess.run(['ffmpeg','-v','error','-i',p,'-an','-vf',f'fps={fps},scale={W}:{H}:flags=area','-pix_fmt','rgb24','-f','rawvideo','-'],capture_output=True).stdout;a=np.frombuffer(r,np.uint8).reshape(-1,H,W,3).astype(np.float32)/255;a=np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4);return a
 def flashes(x,step,dark):
     """turning points of one light curve that move by at least step"""
     o=[];hi=lo=x[0];d=0;t0=0

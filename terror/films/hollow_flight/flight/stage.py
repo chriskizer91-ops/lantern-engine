@@ -22,7 +22,7 @@ class Stage(seg5.Night):
         w=s.w;M=s.MORN;N=WD.MOODS['night'];g=float(ss(86.6,88.6,T)*(1-ss(95.5,101,T)));sh=float(ss(82.4,84.4,T)*(1-ss(86.9,88.5,T)));n=float(ss(96,103,T))      # g: golden hour, sh: cool shade before the light comes, n: night
         sunc=lerp(lerp(M['sunc'],(44,26,9),g),N['sunc'],n);sky=lerp(M['sky'],N['sky'],n);gnd=lerp(M['gnd'],N['gnd'],n);fog=lerp(lerp(M['fogc'],(.42,.27,.23),g),N['fogc'],n);sig=M['sig']*(1-n)+N['sig']*n+.004*g
         d=lambda v:A(v,float)/np.linalg.norm(v);sun=d(M['sun'])*(1-n)+d(N['sun'])*n;w.mood('morning',**{**M,'sun':tuple(sun),'sunc':sunc,'sky':sky,'gnd':gnd,'fogc':fog,'sig':sig,'g':.60+.16*g+.1*n});w.gain(0,(1-.45*n)*(1-.55*sh));w.gain(1,1-.20*sh);w.gain(2,(.55+.35*n+.2*g)*(1-.3*sh)*(1+s.beat(T)+.35*s.swell(T,93.15,.8,2.4)))
-        hi=float(ss(20.4,22.3,T)*(1-ss(24.8,29.0,T)));w.S.sig=sig*(1-.65*hi);ex=(1.2*(1-n)+2.3*n)*(1-.14*float(1-ss(20.4,21.8,T)))*(1+.35*hi)*(1+.55*float(ss(73.2,75.0,T)*(1-ss(78.6,80.4,T))))*(1+.08*max(s.swell(T,q,.6,1.8) for q in(44.3,52.5,64.6)))*(1-.24*float(ss(56.9,58.2,T)*(1-ss(60.2,62.2,T))))      # looking down from the treetops; the back of the tree
+        hi=float(ss(20.4,22.3,T)*(1-ss(24.8,29.0,T)));w.S.sig=sig*(1-.65*hi);ex=(1.2*(1-n)+2.3*n)*(1-.14*float(1-ss(20.4,21.8,T)))*(1+.35*hi)*(1+.55*float(ss(74.1,75.5,T)*(1-ss(78.6,80.4,T))))*(1+.08*max(s.swell(T,q,.6,1.8) for q in(44.3,52.5,64.6)))*(1-.22*float(ss(56.8,58.2,T)*(1-ss(60.6,63.,T))))      # looking down from the treetops; the back of the tree
         return s.night(T,n,ex)
     @staticmethod
     def swell(T,at,up,down):
