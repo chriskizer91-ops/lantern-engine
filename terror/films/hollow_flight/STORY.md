@@ -1,5 +1,7 @@
 # One flight through Honeysuckle Hollow (no title yet)
 
+**Finished and sent to Christopher on 31 December 2026** (1080p and a 720p phone copy, 2:00, 2,880 pictures). He has not said yet what he thinks of it.
+
 Two minutes, one unbroken camera flight from high over Aethermoor down into the Hollow and up again to the stars. **No character. No voice.** A few narrator words hang in the wood beside what they name, so that the song leads. A nature documentary.
 
 ## What Christopher said (30 December 2026)
@@ -42,7 +44,9 @@ The Hollow is not on his Aethermoor map: the fall goes to the big honeysuckle wo
 
 `sh prepare.sh` gets a fresh machine ready (libraries, the Hollow, our painter). `flight/` then runs as it is; `SONG=two_minutes.wav` names the cut of the song. `Stage.fine` is the finished quality: several moments in every picture, each a part of a pixel aside.
 
-**The finished film:** `final.py` draws the pictures (number = seconds x 24, the Hollow is 430 to 2879, the sky 0 to 430). `assemble.py REPO SKYDIR SONG.wav OUTDIR [check]` takes the pieces from the helpers, says what is missing, and joins everything with the words over the sky and the song; `PART=1130:1410` makes only that stretch. `flow.py` belongs to it: where the lens or the moth's wings are fast, four moments show as four ghost copies, so it smears each point by exactly the way it moves between two moments. That takes a third of a second a picture and nothing has to be drawn again.
+**The finished film:** `final.py` draws the pictures (number = seconds x 24, the Hollow is 430 to 2879, the sky 0 to 430). `assemble.py REPO SKYDIR SONG.wav OUTDIR [check]` takes the pieces from the helpers, says what is missing, and joins everything with the words over the sky and the song; `PART=1130:1410` makes only that stretch. `flow.py` belongs to it: where the lens or the moth's wings are fast, four moments show as four ghost copies, so it smears each point by exactly the way it moves between two moments. That takes a third of a second a picture and nothing has to be drawn again. `repairs.py` holds the small repairs on the finished pictures (spray, a toadstool's stem, a strand's end, gold dust, the night crossings, an even night sky).
+
+**Still in it, known and small:** fast violet leaves near the end (1:54 to 1:55) show a fine weave if one stops the film; the tip of a petal lies over the moth's wing for a tenth of a second at 0:56.8.
 
 **How long it takes:** 20 to 25 seconds a picture on four processors, about 45 where the lens looks down into still water (pictures 684 to 967 and 2484 to 2577). Give those to the fastest machine first.
  The older tests in `sketch/`, `aether/` and `hollow/` still carry the folder names of the computer they were made on.
