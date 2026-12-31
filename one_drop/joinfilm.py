@@ -1,4 +1,4 @@
-"""the finished film from the frames in final/.   python3 finish.py [workers]      → final/one_drop.mp4 (with the card), final/one_drop_no_card.mp4, final/one_drop_phone.mp4
+"""the finished film from the frames in final/.   python3 joinfilm.py [workers]      → final/one_drop.mp4 (with the card), final/one_drop_no_card.mp4, final/one_drop_phone.mp4
 the picture is packed in pieces of 480 frames, several at a time, joined without packing again; a piece that is there is kept (delete final/pack to begin again)"""
 import os,sys,subprocess;os.environ['FILM']='final'
 import film;from concurrent.futures import ThreadPoolExecutor
