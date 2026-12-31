@@ -83,11 +83,14 @@ class Web:
         return I*np.float32(D0/D/float(s.t['g99'])*(f/F0)**-2*(D/D0)**0/S**0)
     def project(s,P,D,f):z=P[:,2]+D;k=f/z;return s.shift(960+s.off[0]+P[:,0]*k,402+s.off[1]-P[:,1]*k)+(z/D,)
     def grains(s,D,f,gain=None,move=None,soft=None):
-        t=s.t;tint=(1+s.warm*np.array([.16,-.05,-.45],np.float32)).astype(np.float32);I=np.zeros((s.h,s.w,3),np.float32);z=1+t['P'][:,2]/D;w=fog(z,.08,.092)/np.maximum(z,.25)**1.6
+        t=s.t;I=np.zeros((s.h,s.w,3),np.float32);z=1+t['P'][:,2]/D;w=fog(z,.08,.092)/np.maximum(z,.25)**1.6
         if gain is not None:w=w*gain
         k=np.where(w*t['L']**1.3>2e-5)[0];x,y,_=s.project(t['P'][k],D,f)
         if move is not None:x=x+move[k,0];y=y+move[k,1]
-        return dots(I,x*s.S,y*s.S,np.maximum(np.hypot(t['s'][k],0 if soft is None else soft[k]),SOFT)*s.S,t['c'][k]*tint*(w[k]*s.S**2)[:,None])
+        return dots(I,x*s.S,y*s.S,np.maximum(np.hypot(t['s'][k],0 if soft is None else soft[k]),SOFT)*s.S,s.golden(t['c'][k])*(w[k]*s.S**2)[:,None])
+    def golden(s,c):
+        """while the grains turn into the light of the fibres they take on its gold"""
+        q=.72*s.warm;return c if q<=0 else (c*(1-q)+q*(c@LU)[:,None]*np.array([1.486,.92,.357])).astype(np.float32)
     def knots(s,D,f,gain=None,grow=1.5,move=None,soft=None):
         t=s.t;I=np.zeros((s.h,s.w,3),np.float32);P=t['hP'];z=1+P[:,2]/D;w=fog(z,.08,.088)*t['hw']/z**1.2*(D0/D)**grow
         if gain is not None:w=w*gain

@@ -58,3 +58,59 @@ flora_PM21250 | python3 parts/P1/flora.py 21.25,21.71,22.18 layers=PM w=1920 pas
 flora_P22670 | python3 parts/P1/flora.py 22.67,23.72,25.47,23.18 layers=P w=1920 passes=4 spp=24 out=flora | 7.8 | 9 | parts/P1/f/flora/P22670.exr parts/P1/f/flora/P23720.exr parts/P1/f/flora/P25470.exr parts/P1/f/flora/P23180.exr
 flora_P24440 | python3 parts/P1/flora.py 24.44,26.86,22.92,23.44 layers=P w=1920 passes=4 spp=24 out=flora | 7.6 | 9 | parts/P1/f/flora/P24440.exr parts/P1/f/flora/P26860.exr parts/P1/f/flora/P22920.exr parts/P1/f/flora/P23440.exr
 flora_P24000 | python3 parts/P1/flora.py 24.0,24.92,26.12,27.6 layers=P w=1920 passes=4 spp=24 out=flora | 7.3 | 9 | parts/P1/f/flora/P24000.exr parts/P1/f/flora/P24920.exr parts/P1/f/flora/P26120.exr parts/P1/f/flora/P27600.exr
+wood_F14400 | python3 parts/P1/woodkeys.py F 14.4 w=1280 spp=24 out=wood | 3.0 | 8 | parts/P1/f/wood/F14400.exr
+wood_F16580 | python3 parts/P1/woodkeys.py F 16.58 w=1280 spp=24 out=wood | 3.0 | 8 | parts/P1/f/wood/F16580.exr
+wood_I16350 | python3 parts/P1/woodkeys.py I 16.35,17.25,16.81,17.68,16.58 w=1920 spp=48 out=wood | 13.2 | 8 | parts/P1/f/wood/I16350.exr parts/P1/f/wood/I17250.exr parts/P1/f/wood/I16810.exr parts/P1/f/wood/I17680.exr parts/P1/f/wood/I16580.exr
+wood_F18290 | python3 parts/P1/woodkeys.py F 18.29 w=1920 spp=24 out=wood | 5.8 | 8 | parts/P1/f/wood/F18290.exr
+wood_F19830 | python3 parts/P1/woodkeys.py F 19.83 w=1920 spp=24 out=wood | 5.8 | 8 | parts/P1/f/wood/F19830.exr
+wood_I17030 | python3 parts/P1/woodkeys.py I 17.03,17.46,17.88 w=1920 spp=48 out=wood | 8.1 | 8 | parts/P1/f/wood/I17030.exr parts/P1/f/wood/I17460.exr parts/P1/f/wood/I17880.exr
+wood_F21300 | python3 parts/P1/woodkeys.py F 21.3 w=1920 spp=24 out=wood | 5.8 | 8 | parts/P1/f/wood/F21300.exr
+wood_F22820 | python3 parts/P1/woodkeys.py F 22.82 w=1920 spp=36 out=wood | 8.3 | 8 | parts/P1/f/wood/F22820.exr
+wood_TI18090 | python3 parts/P1/woodkeys.py TI 18.09,18.88,19.64 w=1920 spp=48 out=wood | 14.2 | 8 | parts/P1/f/wood/T18090.exr parts/P1/f/wood/I18090.exr parts/P1/f/wood/T18880.exr parts/P1/f/wood/I18880.exr parts/P1/f/wood/T19640.exr parts/P1/f/wood/I19640.exr
+wood_F24320 | python3 parts/P1/woodkeys.py F 24.32 w=1920 spp=48 out=wood | 10.8 | 8 | parts/P1/f/wood/F24320.exr
+wood_F25350 | python3 parts/P1/woodkeys.py F 25.35 w=1920 spp=48 out=wood | 10.8 | 8 | parts/P1/f/wood/F25350.exr
+wood_TI20380 | python3 parts/P1/woodkeys.py TI 20.38,18.49,19.27 w=1920 spp=48 out=wood | 14.2 | 8 | parts/P1/f/wood/T20380.exr parts/P1/f/wood/I20380.exr parts/P1/f/wood/T18490.exr parts/P1/f/wood/I18490.exr parts/P1/f/wood/T19270.exr parts/P1/f/wood/I19270.exr
+wood_F26730 | python3 parts/P1/woodkeys.py F 26.73 w=1920 spp=64 out=wood | 14.1 | 8 | parts/P1/f/wood/F26730.exr
+wood_F28230 | python3 parts/P1/woodkeys.py F 28.23 w=1920 spp=64 out=wood | 14.1 | 8 | parts/P1/f/wood/F28230.exr
+wood_TI20020 | python3 parts/P1/woodkeys.py TI 20.02,18.29,18.69 w=1920 spp=48 out=wood | 14.2 | 8 | parts/P1/f/wood/T20020.exr parts/P1/f/wood/I20020.exr parts/P1/f/wood/T18290.exr parts/P1/f/wood/I18290.exr parts/P1/f/wood/T18690.exr parts/P1/f/wood/I18690.exr
+wood_F15600 | python3 parts/P1/woodkeys.py F 15.6 w=1280 spp=24 out=wood | 3.0 | 8 | parts/P1/f/wood/F15600.exr
+wood_F17460 | python3 parts/P1/woodkeys.py F 17.46 w=1280 spp=24 out=wood | 3.0 | 8 | parts/P1/f/wood/F17460.exr
+wood_TI19080 | python3 parts/P1/woodkeys.py TI 19.08,19.46,19.83 w=1920 spp=48 out=wood | 14.2 | 8 | parts/P1/f/wood/T19080.exr parts/P1/f/wood/I19080.exr parts/P1/f/wood/T19460.exr parts/P1/f/wood/I19460.exr parts/P1/f/wood/T19830.exr parts/P1/f/wood/I19830.exr
+wood_F19080 | python3 parts/P1/woodkeys.py F 19.08 w=1920 spp=24 out=wood | 5.8 | 8 | parts/P1/f/wood/F19080.exr
+wood_F20570 | python3 parts/P1/woodkeys.py F 20.57 w=1920 spp=24 out=wood | 5.8 | 8 | parts/P1/f/wood/F20570.exr
+wood_TI20200 | python3 parts/P1/woodkeys.py TI 20.2,20.57 w=1920 spp=48 out=wood | 9.6 | 8 | parts/P1/f/wood/T20200.exr parts/P1/f/wood/I20200.exr parts/P1/f/wood/T20570.exr parts/P1/f/wood/I20570.exr
+wood_F22040 | python3 parts/P1/woodkeys.py F 22.04 w=1920 spp=36 out=wood | 8.3 | 8 | parts/P1/f/wood/F22040.exr
+wood_F23650 | python3 parts/P1/woodkeys.py F 23.65 w=1920 spp=36 out=wood | 8.3 | 8 | parts/P1/f/wood/F23650.exr
+wood_TIW20750 | python3 parts/P1/woodkeys.py TIW 20.75,21.48,22.23 w=1920 spp=48 out=wood | 20.1 | 8 | parts/P1/f/wood/T20750.exr parts/P1/f/wood/I20750.exr parts/P1/f/wood/W20750.exr parts/P1/f/wood/T21480.exr parts/P1/f/wood/I21480.exr parts/P1/f/wood/W21480.exr parts/P1/f/wood/T22230.exr parts/P1/f/wood/I22230.exr parts/P1/f/wood/W22230.exr
+wood_F24800 | python3 parts/P1/woodkeys.py F 24.8 w=1920 spp=48 out=wood | 10.8 | 8 | parts/P1/f/wood/F24800.exr
+wood_F25990 | python3 parts/P1/woodkeys.py F 25.99 w=1920 spp=48 out=wood | 10.8 | 8 | parts/P1/f/wood/F25990.exr
+wood_TIW23020 | python3 parts/P1/woodkeys.py TIW 23.02,23.87,24.8 w=1920 spp=48 out=wood | 20.1 | 8 | parts/P1/f/wood/T23020.exr parts/P1/f/wood/I23020.exr parts/P1/f/wood/W23020.exr parts/P1/f/wood/T23870.exr parts/P1/f/wood/I23870.exr parts/P1/f/wood/W23870.exr parts/P1/f/wood/T24800.exr parts/P1/f/wood/I24800.exr parts/P1/f/wood/W24800.exr
+wood_F27480 | python3 parts/P1/woodkeys.py F 27.48 w=1920 spp=64 out=wood | 14.1 | 8 | parts/P1/f/wood/F27480.exr
+wood_F15400 | python3 parts/P1/woodkeys.py F 15.4 w=1280 spp=24 out=wood | 3.0 | 8 | parts/P1/f/wood/F15400.exr
+wood_TIW21110 | python3 parts/P1/woodkeys.py TIW 21.11,21.86,22.62 w=1920 spp=48 out=wood | 20.1 | 8 | parts/P1/f/wood/T21110.exr parts/P1/f/wood/I21110.exr parts/P1/f/wood/W21110.exr parts/P1/f/wood/T21860.exr parts/P1/f/wood/I21860.exr parts/P1/f/wood/W21860.exr parts/P1/f/wood/T22620.exr parts/P1/f/wood/I22620.exr parts/P1/f/wood/W22620.exr
+wood_F16110 | python3 parts/P1/woodkeys.py F 16.11 w=1280 spp=24 out=wood | 3.0 | 8 | parts/P1/f/wood/F16110.exr
+wood_F17030 | python3 parts/P1/woodkeys.py F 17.03 w=1280 spp=24 out=wood | 3.0 | 8 | parts/P1/f/wood/F17030.exr
+wood_TIW23440 | python3 parts/P1/woodkeys.py TIW 23.44,24.32,20.93 w=1920 spp=48 out=wood | 20.1 | 8 | parts/P1/f/wood/T23440.exr parts/P1/f/wood/I23440.exr parts/P1/f/wood/W23440.exr parts/P1/f/wood/T24320.exr parts/P1/f/wood/I24320.exr parts/P1/f/wood/W24320.exr parts/P1/f/wood/T20930.exr parts/P1/f/wood/I20930.exr parts/P1/f/wood/W20930.exr
+wood_F17880 | python3 parts/P1/woodkeys.py F 17.88 w=1920 spp=24 out=wood | 5.8 | 8 | parts/P1/f/wood/F17880.exr
+wood_F18690 | python3 parts/P1/woodkeys.py F 18.69 w=1920 spp=24 out=wood | 5.8 | 8 | parts/P1/f/wood/F18690.exr
+wood_TIW21300 | python3 parts/P1/woodkeys.py TIW 21.3,21.67,22.04 w=1920 spp=48 out=wood | 20.1 | 8 | parts/P1/f/wood/T21300.exr parts/P1/f/wood/I21300.exr parts/P1/f/wood/W21300.exr parts/P1/f/wood/T21670.exr parts/P1/f/wood/I21670.exr parts/P1/f/wood/W21670.exr parts/P1/f/wood/T22040.exr parts/P1/f/wood/I22040.exr parts/P1/f/wood/W22040.exr
+wood_F19460 | python3 parts/P1/woodkeys.py F 19.46 w=1920 spp=24 out=wood | 5.8 | 8 | parts/P1/f/wood/F19460.exr
+wood_F20200 | python3 parts/P1/woodkeys.py F 20.2 w=1920 spp=24 out=wood | 5.8 | 8 | parts/P1/f/wood/F20200.exr
+wood_TIW22430 | python3 parts/P1/woodkeys.py TIW 22.43,22.82,23.23 w=1920 spp=48 out=wood | 20.1 | 8 | parts/P1/f/wood/T22430.exr parts/P1/f/wood/I22430.exr parts/P1/f/wood/W22430.exr parts/P1/f/wood/T22820.exr parts/P1/f/wood/I22820.exr parts/P1/f/wood/W22820.exr parts/P1/f/wood/T23230.exr parts/P1/f/wood/I23230.exr parts/P1/f/wood/W23230.exr
+wood_F20930 | python3 parts/P1/woodkeys.py F 20.93 w=1920 spp=24 out=wood | 5.8 | 8 | parts/P1/f/wood/F20930.exr
+wood_F21670 | python3 parts/P1/woodkeys.py F 21.67 w=1920 spp=36 out=wood | 8.3 | 8 | parts/P1/f/wood/F21670.exr
+wood_TIW23650 | python3 parts/P1/woodkeys.py TIW 23.65,24.09,24.56 w=1920 spp=48 out=wood | 20.1 | 8 | parts/P1/f/wood/T23650.exr parts/P1/f/wood/I23650.exr parts/P1/f/wood/W23650.exr parts/P1/f/wood/T24090.exr parts/P1/f/wood/I24090.exr parts/P1/f/wood/W24090.exr parts/P1/f/wood/T24560.exr parts/P1/f/wood/I24560.exr parts/P1/f/wood/W24560.exr
+wood_F22430 | python3 parts/P1/woodkeys.py F 22.43 w=1920 spp=36 out=wood | 8.3 | 8 | parts/P1/f/wood/F22430.exr
+wood_F23230 | python3 parts/P1/woodkeys.py F 23.23 w=1920 spp=36 out=wood | 8.3 | 8 | parts/P1/f/wood/F23230.exr
+wood_TIWH25070 | python3 parts/P1/woodkeys.py TIWH 25.07,26.35,27.85 w=1920 spp=48 out=wood | 23.5 | 8 | parts/P1/f/wood/T25070.exr parts/P1/f/wood/I25070.exr parts/P1/f/wood/W25070.exr parts/P1/f/wood/H25070.exr parts/P1/f/wood/T26350.exr parts/P1/f/wood/I26350.exr parts/P1/f/wood/W26350.exr parts/P1/f/wood/H26350.exr parts/P1/f/wood/T27850.exr parts/P1/f/wood/I27850.exr parts/P1/f/wood/W27850.exr parts/P1/f/wood/H27850.exr
+wood_F24090 | python3 parts/P1/woodkeys.py F 24.09 w=1920 spp=36 out=wood | 8.3 | 8 | parts/P1/f/wood/F24090.exr
+wood_F24560 | python3 parts/P1/woodkeys.py F 24.56 w=1920 spp=48 out=wood | 10.8 | 8 | parts/P1/f/wood/F24560.exr
+wood_F25070 | python3 parts/P1/woodkeys.py F 25.07 w=1920 spp=48 out=wood | 10.8 | 8 | parts/P1/f/wood/F25070.exr
+wood_TIWH25660 | python3 parts/P1/woodkeys.py TIWH 25.66,27.1,28.6 w=1920 spp=48 out=wood | 23.5 | 8 | parts/P1/f/wood/T25660.exr parts/P1/f/wood/I25660.exr parts/P1/f/wood/W25660.exr parts/P1/f/wood/H25660.exr parts/P1/f/wood/T27100.exr parts/P1/f/wood/I27100.exr parts/P1/f/wood/W27100.exr parts/P1/f/wood/H27100.exr parts/P1/f/wood/T28600.exr parts/P1/f/wood/I28600.exr parts/P1/f/wood/W28600.exr parts/P1/f/wood/H28600.exr
+wood_F25660 | python3 parts/P1/woodkeys.py F 25.66 w=1920 spp=48 out=wood | 10.8 | 8 | parts/P1/f/wood/F25660.exr
+wood_F26350 | python3 parts/P1/woodkeys.py F 26.35 w=1920 spp=48 out=wood | 10.8 | 8 | parts/P1/f/wood/F26350.exr
+wood_TIWH25350 | python3 parts/P1/woodkeys.py TIWH 25.35,25.99,26.73 w=1920 spp=48 out=wood | 23.5 | 8 | parts/P1/f/wood/T25350.exr parts/P1/f/wood/I25350.exr parts/P1/f/wood/W25350.exr parts/P1/f/wood/H25350.exr parts/P1/f/wood/T25990.exr parts/P1/f/wood/I25990.exr parts/P1/f/wood/W25990.exr parts/P1/f/wood/H25990.exr parts/P1/f/wood/T26730.exr parts/P1/f/wood/I26730.exr parts/P1/f/wood/W26730.exr parts/P1/f/wood/H26730.exr
+wood_F27100 | python3 parts/P1/woodkeys.py F 27.1 w=1920 spp=64 out=wood | 14.1 | 8 | parts/P1/f/wood/F27100.exr
+wood_F27850 | python3 parts/P1/woodkeys.py F 27.85 w=1920 spp=64 out=wood | 14.1 | 8 | parts/P1/f/wood/F27850.exr
+wood_F28600 | python3 parts/P1/woodkeys.py F 28.6 w=1920 spp=64 out=wood | 14.1 | 8 | parts/P1/f/wood/F28600.exr
+wood_TIWH27480 | python3 parts/P1/woodkeys.py TIWH 27.48,28.23 w=1920 spp=48 out=wood | 15.8 | 8 | parts/P1/f/wood/T27480.exr parts/P1/f/wood/I27480.exr parts/P1/f/wood/W27480.exr parts/P1/f/wood/H27480.exr parts/P1/f/wood/T28230.exr parts/P1/f/wood/I28230.exr parts/P1/f/wood/W28230.exr parts/P1/f/wood/H28230.exr

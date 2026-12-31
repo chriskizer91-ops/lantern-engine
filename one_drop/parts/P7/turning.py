@@ -26,7 +26,7 @@ class Turning:
         dg=np.select([g==0,g==4,(g==6)&(S>1.5),g==7],[3.8,3.5,3.5,2.8],3.2).astype(np.float32);k0=np.select([g==4,(g==6)&(S>1.5),g==7,g>=5],[1.,1.,1-.45*bd,.14],.10+.06*v).astype(np.float32);tk=(t0-1.4*late*(g<3)+np.where(g==0,2.4,1.6)).astype(np.float32);dk=np.minimum(218.7-tk,6.2).astype(np.float32);dk*=np.where(g==0,1-.3*np.clip(1-rad/16,0,1),1).astype(np.float32)
 # cell bodies start nearly as large as they will be, but dim, so that nothing grows while we back away; the far blurred branches begin before the last grains on the right are gone
         fat=np.linalg.norm(t['o'].astype(np.float32),axis=1);b1=(sv(3.5,7.,fat)*((g==1)|(g==2))).astype(np.float32);b2=(bd*(((g==5)|(g==6))&(S<=1.5))).astype(np.float32);t0+=(214.0-t0)*b1+(214.0+.7*np.minimum(S,1.5)-t0)*b2;dg+=(4.6-dg)*b1;dg+=(np.minimum(5.2,218.6-t0)-dg)*b2;k0+=(.86-k0)*np.maximum(b1,b2);k=g==4;t0[k]=213.9;dg[k]=4.7;s.solid=np.where(np.maximum(b1,b2)>.02)[0];s.solidity=np.maximum(b1,b2)[s.solid]
-        s.when=(t0,dg,tk,dk,k0);s.crowd=(g==7);s.k=np.empty(n,np.float32);s.g=np.empty(n,np.float32);s.gh=np.ones(n,np.float32);s.beads=np.where((g==7)&(bd>.3))[0];s.beadn=bd[s.beads].astype(np.float32);s.signals()
+        s.when=(t0,dg,tk,dk,k0);s.crowd=(g==7);s.k=np.empty(n,np.float32);s.g=np.empty(n,np.float32);s.gh=np.ones(n,np.float32);s.beads=np.where((g==7)&(bd>.3))[0];s.beadn=(bd[s.beads]*(1-sv(.45,1.,fat[s.beads]))).astype(np.float32);s.coral=np.where((g==7)&(fat>.6))[0];s.coraln=sv(.6,1.3,fat[s.coral]);s.signals()
         s.match()
     # ------------------------------------------------ the web's side
     def match(s):
@@ -75,7 +75,9 @@ class Turning:
     def cells(s,T):
         if T>=218.75:k=g=None
         else:_when(th(T),*s.when,0.,s.k,s.g);k,g=s.k,s.g;g[s.crowd]*=np.float32(1+1.3*(1-ss(214.2,218.6,th(T))))          # while nothing else shines yet, the violet threads carry the light of the web's gas
-        if g is not None:g[s.beads]*=1+s.beadn*np.float32(2.4*ss(211.2,213.6,th(T))*(1-ss(215.6,218.7,th(T))))          # the swellings on them take over from the grains of gold that go out
+        if g is not None:g[s.beads]*=1+s.beadn*np.float32(2.4*ss(211.2,213.6,th(T))*(1-ss(215.6,218.7,th(T))))
+        if g is not None:g[s.coral]*=1-s.coraln*np.float32(.7*(1-ss(214.5,217.5,th(T))))          # the few great swellings stay back until the lens opens: sharp and alone they look like coral
+        # the swellings on them take over from the grains of gold that go out
         on=ss(217.0,218.2,T)
         s.gh[:]=1;s.B.gh=None if g is None else s.gh
         def extra(P,e,h):

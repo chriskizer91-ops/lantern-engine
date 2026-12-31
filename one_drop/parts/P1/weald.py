@@ -1,29 +1,101 @@
 """the wood of P1 at any moment, at full size: layers from woodkeys.py (what stands behind something is there too), each carried to the camera of the moment from the two nearest key pictures; fresh mist and beams (mix.py) laid in by distance; the blur of the open lens for every layer by itself; then laid over each other from far to near. the ivy and the wisteria move a little in the air"""
 import sys,os,math,glob,numpy as np,cv2;H_='/home/user/lantern-engine/one_drop';sys.path[:0]=[H_+'/parts/P1',H_]
-import path as WAY,mix,surf,place as P0
+from numba import njit;import path as WAY,mix,surf,place as P0
 OUT=os.environ.get('ONEDROP_DATA',H_+'/data')+'/parts/P1/';WD=OUT+'f/'+os.environ.get('WOOD','wood')+'/';OVER=1.08;ss=WAY.ss
 _T={};_K={};NEAR='FWTHI'                                                                                              # from far to near
 def times(l,folder=None):
     f=folder or WD
     if (l,f) not in _T:_T[l,f]=sorted(int(os.path.basename(p)[1:-4])/1000 for p in glob.glob(f+l+'[0-9]*.exr'))
     return _T[l,f]
+JUMP=.035                                                                                                             # two neighbouring points further apart than this share of their distance belong to different things
 class Key:
     def __init__(s,l,T,folder=None):
         C,a,z,(x0,y0,W,H)=surf.load((folder or WD)+f'{l}{round(T*1000):05d}.exr');h,w=a.shape;s.l,s.T,s.c=l,T,WAY.at(T);s.x0,s.y0,s.W,s.H=x0,y0,W,H
-        if l=='F':z=np.where((a<.5)|(z<=0),110.,z);z=mix.clean(z.astype(np.float32));a=np.ones_like(a)
-        if l!='F':                                                                                                    # single rays that slipped past what stands in front are counted as cover although they saw nothing of this layer: they are far too far away
-            far=z>s.c['d']+dict(T=2.6,I=3.2,W=9.,H=.7)[l];a=np.where(far,0,a);C=np.where(far[...,None],0,C);z=np.where(far,0,z)
-            q=(a>.5).astype(np.uint8)
-            a=np.where((a<.5)&(C.max(-1)<.0015*a),0,a)
-            if l in 'IWH':a=np.where((a<.10)&(cv2.dilate(q,np.ones((5,5),np.uint8))==0)&(C.max(-1)<.02*np.maximum(a,1e-6)),0,a)
+        if l=='F':
+            z=np.where((a<.5)|(z<=0),110.,z);z=mix.clean(z.astype(np.float32));a=np.ones_like(a)
+            if T<27.4:                                                                                                # from close by the mist mirrored in the pool is a little less bright than in still 03 (the approved rough film held it back far more)
+                P=surf.points(np.minimum(z,95),dict(s.c,tan=s.c['tan']*OVER),(x0,y0,W,H));m=np.exp(-((P[...,2]+.17)/.16)**4)*mix.sm(5.6,5.9,P[...,1])*(1-mix.sm(10.5,13,P[...,1]))*mix.sm(.8,1.3,P[...,0])*(1-float(ss(24.6,27.4,T)));C=C*(1-cv2.GaussianBlur((m*.35).astype(np.float32),(0,0),1.5))[...,None]
+        else:                                                                                                         # single rays that slipped past what stands in front are counted as cover although they saw nothing of this layer
+            far=z>s.c['d']+dict(T=2.6,I=3.2,W=9.,H=.7)[l];a=np.where(far&(a<.5),0,a);a=np.where((a<.5)&(C.max(-1)<.0015*a),0,a);C=np.where(a[...,None]>0,C,0)
         if l=='T':                                                                                                    # a trunk has no holes: where single rays slipped through the moss the light around closes them
-            b=cv2.morphologyEx(a,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)));n_,lb,st,_=cv2.connectedComponentsWithStats((b<.6).astype(np.uint8));ok_=np.array([0<i and st[i,0]>0 and st[i,1]>0 and st[i,0]+st[i,2]<w and st[i,1]+st[i,3]<h and st[i,4]<900 for i in range(n_)]);b=np.where(ok_[lb],1.,b).astype(np.float32);b=np.maximum(b,cv2.GaussianBlur(np.where(ok_[lb],1.,0).astype(np.float32),(0,0),1.));m=b>a+.02;q=cv2.GaussianBlur(np.dstack([C,a]),(0,0),1.6)+.01*cv2.GaussianBlur(np.dstack([C,a]),(0,0),7.);C=np.where(m[...,None],C+q[...,:3]/np.maximum(q[...,3:],.002)*(b-a)[...,None],C);zf=cv2.GaussianBlur(np.where(a>.6,z,0).astype(np.float32),(0,0),2.)/np.maximum(cv2.GaussianBlur((a>.6).astype(np.float32),(0,0),2.),1e-3);z=np.where(m,zf,z);a=np.maximum(a,b)
-        s.C=np.dstack([C,a]).astype(np.float32);ok=(a>.5)&(z>0);q=ok.astype(np.float32);L=np.where(ok,np.log(np.maximum(z,.05)),0).astype(np.float32);N=np.zeros((h,w),np.float32);M=N.copy();d=math.log(s.c['d']+(1. if l=='F' else 0))
-        for sg,k in((1.6,1.),(6.,.02),(24.,5e-4),(100.,1e-5)):                                                        # a smooth sheet of distances that goes on beyond every edge
-            r=max(1,int(sg/2.5));f=lambda A:cv2.resize(cv2.GaussianBlur(cv2.resize(A,(max(2,w//r),max(2,h//r)),interpolation=cv2.INTER_AREA) if r>1 else A,(0,0),sg/r),(w,h),interpolation=cv2.INTER_LINEAR);N+=k*f(L*q);M+=k*f(q)
-        s.L=((N+1e-8*d)/(M+1e-8)).astype(np.float32)
-        if l!='F':z0=np.exp(s.L);z0=np.where(ok,z,z0).astype(np.float32);zm=cv2.medianBlur(z0,5);L=np.where(np.abs(np.log(np.maximum(z0,.05)/np.maximum(zm,.05)))>.10,np.log(np.maximum(zm,.05)),np.log(np.maximum(z0,.05))).astype(np.float32);s.L=cv2.GaussianBlur(L,(0,0),1.3)
-        s.R=np.where(ok,L,s.L).astype(np.float32) if l=='F' else s.L                        # L for moving, R as sharp as it was drawn, for the mist
+            b=cv2.morphologyEx(a,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)));n_,lb,st,_=cv2.connectedComponentsWithStats((b<.6).astype(np.uint8));ok_=np.array([0<i and st[i,0]>0 and st[i,1]>0 and st[i,0]+st[i,2]<w and st[i,1]+st[i,3]<h and st[i,4]<900 for i in range(n_)]);b=np.where(ok_[lb],1.,b).astype(np.float32);b=np.maximum(b,cv2.GaussianBlur(np.where(ok_[lb],1.,0).astype(np.float32),(0,0),1.))
+            m=b>a+.02;q=cv2.GaussianBlur(np.dstack([C,a]),(0,0),1.6)+.01*cv2.GaussianBlur(np.dstack([C,a]),(0,0),7.);C=np.where(m[...,None],C+q[...,:3]/np.maximum(q[...,3:],.002)*(b-a)[...,None],C);a=np.maximum(a,b);z=np.where(far|m,0,z)
+        # distances: every point that shows something gets one; what only a few rays told (rims, single wrong rays) is asked from its neighbours; nothing is averaged across an edge
+        good=(a>.55)&(z>0)
+        if l!='F':good&=z<s.c['d']+dict(T=2.6,I=3.2,W=9.,H=.7)[l]
+        need=np.ones_like(good) if l=='F' else cv2.dilate((a>.004).astype(np.uint8),np.ones((5,5),np.uint8))>0;s.Z=_tidy(np.where(good,z,0).astype(np.float32),a.astype(np.float32),need,JUMP)
+        s.C=np.dstack([C,a]).astype(np.float32);s.V=s.Z>0
+@njit(cache=True)
+def _tidy(z,a,need,jump):
+    """z: 0 where nothing is known. lone wrong distances go; rims ask the neighbour that covers most; then the rim of a nearer thing, where both are mixed in one point, goes with the nearer thing"""
+    H,W=z.shape;o=z.copy()
+    for i in range(H):
+        for j in range(W):
+            if z[i,j]<=0:continue
+            n=0
+            for y in range(max(0,i-1),min(H,i+2)):
+                for x in range(max(0,j-1),min(W,j+2)):
+                    if (y!=i or x!=j) and z[y,x]>0 and abs(z[y,x]-z[i,j])<.6*jump*z[i,j]:n+=1
+            if n<2:o[i,j]=0
+    for k in range(6):
+        p=o.copy();left=0
+        for i in range(H):
+            for j in range(W):
+                if p[i,j]>0 or not need[i,j]:continue
+                b=-1.;v=0.
+                for y in range(max(0,i-1),min(H,i+2)):
+                    for x in range(max(0,j-1),min(W,j+2)):
+                        if p[y,x]>0:
+                            g=a[y,x]+(.05 if y==i or x==j else 0.)
+                            if g>b:b=g;v=p[y,x]
+                if b>=0:o[i,j]=v
+                else:left+=1
+        if left==0:break
+    p=o.copy()
+    for i in range(H):
+        for j in range(W):
+            if p[i,j]<=0:continue
+            m=p[i,j]
+            for y in range(max(0,i-1),min(H,i+2)):
+                for x in range(max(0,j-1),min(W,j+2)):
+                    if p[y,x]>0 and p[y,x]<m*(1-jump) and a[y,x]>.5:m=p[y,x]
+            o[i,j]=m
+    return o
+@njit(cache=True,fastmath=True)
+def _net(X,Y,Z,A,w,h,Z1,U1,V1,Z2,U2,V2,R,UR,VR,jump):
+    """a net over all points of a key, drawn into the new picture: which place of the key does every pixel show, on the nearest thing (1) and on the one behind it (2); R: places nobody saw, bridged from the farther side"""
+    H,W=Z.shape
+    for i in range(H-1):
+        for j in range(W-1):
+            for t in range(2):
+                if t==0:ia,ja,ib,jb,ic,jc=i,j,i,j+1,i+1,j
+                else:ia,ja,ib,jb,ic,jc=i+1,j+1,i+1,j,i,j+1
+                za,zb,zc=Z[ia,ja],Z[ib,jb],Z[ic,jc]
+                if za<=0 or zb<=0 or zc<=0:continue
+                xa,ya,xb,yb,xc,yc=X[ia,ja],Y[ia,ja],X[ib,jb],Y[ib,jb],X[ic,jc],Y[ic,jc];x0=max(0,int(math.ceil(min(xa,xb,xc)-.5)));x1=min(w-1,int(math.floor(max(xa,xb,xc)-.5)))
+                if x1<x0:continue
+                y0=max(0,int(math.ceil(min(ya,yb,yc)-.5)));y1=min(h-1,int(math.floor(max(ya,yb,yc)-.5)))
+                if y1<y0:continue
+                d=(xb-xa)*(yc-ya)-(xc-xa)*(yb-ya)
+                if abs(d)<1e-9:continue
+                lo=min(za,zb,zc);hi=max(za,zb,zc);cut=hi-lo>jump*lo
+                if cut and (d<0 or x1-x0>24 or y1-y0>24 or min(A[ia,ja],A[ib,jb],A[ic,jc])<.6):continue
+                if za>=zb and za>=zc:fi,fj=ia,ja
+                elif zb>=zc:fi,fj=ib,jb
+                else:fi,fj=ic,jc
+                for q in range(y0,y1+1):
+                    for p in range(x0,x1+1):
+                        x=p+.5;y=q+.5;l1=((x-xa)*(yc-ya)-(xc-xa)*(y-ya))/d;l2=((xb-xa)*(y-ya)-(x-xa)*(yb-ya))/d;l0=1-l1-l2
+                        if l0<-1e-5 or l1<-1e-5 or l2<-1e-5:continue
+                        if cut:
+                            if hi>R[q,p]:R[q,p]=hi;UR[q,p]=fj;VR[q,p]=fi
+                            continue
+                        z=l0*za+l1*zb+l2*zc;u=l0*ja+l1*jb+l2*jc;v=l0*ia+l1*ib+l2*ic
+                        if z<Z1[q,p]*(1-jump):
+                            if Z1[q,p]<1e8:Z2[q,p]=Z1[q,p];U2[q,p]=U1[q,p];V2[q,p]=V1[q,p]
+                            Z1[q,p]=z;U1[q,p]=u;V1[q,p]=v
+                        elif z<Z1[q,p]:Z1[q,p]=z;U1[q,p]=u;V1[q,p]=v
+                        elif z>Z1[q,p]*(1+jump) and z<Z2[q,p]:Z2[q,p]=z;U2[q,p]=u;V2[q,p]=v
 def key(l,T,folder=None):
     k=(l,T,folder)
     if k not in _K:
@@ -36,17 +108,23 @@ def sway(l,P,T):
     """metres. ivy: leaves that stand out from the bark nod in a slow breath of air, every one a little differently. wisteria: the long bunches swing, most at their lower ends"""
     x,y,z=P[...,0],P[...,1],P[...,2]
     if l=='I':
-        o=np.clip(np.hypot(x-TR[0],y-TR[1])-.86,0,.9);k=CALM(T)*(.0016+.030*o/(o+.35));g=.55+.45*math.sin(.42*T+.6);a=np.sin(1.35*T+x*3.1+z*2.3)*g+.55*np.sin(2.3*T+x*11+z*17+y*9)+.30*np.sin(3.7*T+x*23-z*29+y*19);b=np.sin(1.05*T+1.+y*4-z*3)*g+.6*np.sin(2.7*T+x*19-z*13);return np.stack([k*a,k*.4*b,k*.55*b],-1)
+        o=np.clip(np.hypot(x-TR[0],y-TR[1])-.86,0,.9);k=CALM(T)*(.0010+.026*o/(o+.35));g=.55+.45*math.sin(.42*T+.6);a=np.sin(1.35*T+x*2.1+z*1.7)*g+.40*np.sin(2.3*T+x*5+z*6+y*4)+.10*np.sin(3.7*T+x*11-z*13+y*9);b=np.sin(1.05*T+1.+y*3-z*2)*g+.40*np.sin(2.7*T+x*6-z*5);return np.stack([k*a,k*.4*b,k*.55*b],-1)
     if l=='W':o=np.clip(3.7-z,0,1.6);k=CALM(T)*.016*o;g=.6+.4*math.sin(.31*T+2);a=np.sin(1.0*T+x*1.7+y*1.1)*g+.35*np.sin(1.9*T+x*7+y*5);return np.stack([k*a,k*.3*a,.0*x],-1)
 def carry(k,c,w,h,T):
-    n=2;gw,gh=w//n+1,h//n+1;X,Y=np.meshgrid(((np.arange(gw)+.5)*n).astype(np.float32),((np.arange(gh)+.5)*n).astype(np.float32));x=(X/w-.5)*2*c['tan'];y=(.5*h/w-Y/w)*2*c['tan'];R=c['R'].astype(np.float32);ray=x[...,None]*R[0]+y[...,None]*R[1]+R[2];E=c['eye'].astype(np.float32);Rk=k.c['R'].astype(np.float32);f=k.W/2/(k.c['tan']*OVER);dz=float((c['eye']-k.c['eye'])@c['R'][2]);z=np.full((gh,gw),6.,np.float32);sw=k.l in'IW'
-    for i in range(6):
-        P=E+ray*z[...,None]
-        if sw:P=P-(sway(k.l,P,T)-0)
-        q=(P-k.c['eye'].astype(np.float32))@Rk.T;q2=np.maximum(q[...,2],.05);mx=k.W/2+q[...,0]/q2*f-k.x0-.5;my=k.H/2-q[...,1]/q2*f-k.y0-.5
-        if i<5:z=np.maximum(np.exp(cv2.remap(k.L,mx.astype(np.float32),my.astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE))-dz,.08).astype(np.float32)
-    A=np.array([[1/n,0,(.5-.5*n)/n],[0,1/n,(.5-.5*n)/n]]);u=lambda M:cv2.warpAffine(M.astype(np.float32),A,(w,h),flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP,borderMode=cv2.BORDER_REPLICATE);mx,my=u(mx),u(my);hh,ww=k.R.shape
-    o=cv2.remap(k.C,mx,my,cv2.INTER_CUBIC,borderMode=cv2.BORDER_CONSTANT if k.l!='F' else cv2.BORDER_REPLICATE);r=np.maximum(np.exp(cv2.remap(k.R,mx,my,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE))-dz,.08);return o,np.clip(np.minimum(np.minimum(mx+.5,ww-.5-mx),np.minimum(my+.5,hh-.5-my))/6,0,1).astype(np.float32),r
+    """the key as this camera sees it → light × cover and cover, how sure we are, distance"""
+    H,W=k.Z.shape;f=k.W/2/(k.c['tan']*OVER);x=((np.arange(W)+k.x0+.5-k.W/2)/f).astype(np.float32);y=((k.H/2-(np.arange(H)+k.y0+.5))/f).astype(np.float32);z=np.where(k.V,k.Z,1.).astype(np.float32);Rk=k.c['R'].astype(np.float32);R=c['R'].astype(np.float32);X,Y=x[None]*z,y[:,None]*z
+    if k.l in'IW' and CALM(T)>0:P=X[...,None]*Rk[0]+Y[...,None]*Rk[1]+z[...,None]*Rk[2]+k.c['eye'].astype(np.float32);q=(P+sway(k.l,P,T).astype(np.float32)-c['eye'].astype(np.float32))@R.T;xn,yn,zn=q[...,0],q[...,1],q[...,2]
+    else:M=Rk@R.T;t=((k.c['eye']-c['eye'])@c['R'].T).astype(np.float32);xn,yn,zn=[X*M[0,i]+Y*M[1,i]+z*M[2,i]+t[i] for i in range(3)]
+    fc=w/2/c['tan'];ok=k.V&(zn>.06);zi=np.where(ok,zn,1.);xs=(w/2+xn/zi*fc).astype(np.float32);ys=(h/2-yn/zi*fc).astype(np.float32);zn=np.where(ok,zn,0).astype(np.float32);N=lambda v:np.full((h,w),v,np.float32);Z1,U1,V1,Z2,U2,V2,B,UB,VB=N(1e9),N(-9),N(-9),N(1e9),N(-9),N(-9),N(0),N(-9),N(-9)
+    _net(xs,ys,zn,k.C[...,3],w,h,Z1,U1,V1,Z2,U2,V2,B,UB,VB,JUMP);g=lambda U,V,m:cv2.remap(k.C,U,V,m,borderMode=cv2.BORDER_CONSTANT)
+    a1=(Z1<1e8);O=np.maximum(g(U1,V1,cv2.INTER_CUBIC),0)*a1[...,None];O[...,3]=np.minimum(O[...,3],1);s2=(Z2<1e8)&(O[...,3]<.995)
+    if s2.any():O=O+(1-O[...,3:])*np.clip(g(U2,V2,cv2.INTER_LINEAR),0,None)*s2[...,None]
+    r=(B>0)&~a1&~(Z2<1e8)
+    if r.any():O=np.where(r[...,None],g(UB,VB,cv2.INTER_NEAREST),O)
+    Zo=np.where(a1,np.where((O[...,3]>.5)&(cv2.remap(k.C[...,3],U1,V1,cv2.INTER_LINEAR)<.3)&(Z2<1e8),Z2,Z1),np.where(B>0,B,1e3));e=np.where(r,.004,1.).astype(np.float32);hh,ww=k.Z.shape
+    if k.l=='F':e=np.where(a1|r,e,1e-5)
+    # near the edges of the key picture the other key takes over
+    q=(np.stack(np.meshgrid((np.arange(w)+.5-w/2)/fc,(h/2-np.arange(h)-.5)/fc),-1)).astype(np.float32);zz=np.minimum(Zo,60.);t=((c['eye']-k.c['eye'])@k.c['R'].T).astype(np.float32);M=R@Rk.T;xk,yk,zk=[(q[...,0]*M[0,i]+q[...,1]*M[1,i]+M[2,i])*zz+t[i] for i in range(3)];zk=np.maximum(zk,.05);mx=k.W/2+xk/zk*f-k.x0;my=k.H/2-yk/zk*f-k.y0;e=e*np.clip(np.minimum(np.minimum(mx,ww-mx),np.minimum(my,hh-my))/8,1e-4,1);return O.astype(np.float32),e.astype(np.float32),np.minimum(Zo,110.).astype(np.float32)
 def layer(l,c,w,h,T,folder=None):
     """→ light × cover and cover, distance; from the two keys around this moment"""
     Ts=times(l,folder)
