@@ -16,3 +16,4 @@ out/
 one_drop/data/
 one_drop/scenes/**/*.so
 one_drop/scenes/**/*.blend*
+one_drop/rough/
