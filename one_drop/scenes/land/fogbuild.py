@@ -2,7 +2,7 @@
    South of the crest: the real fog of that morning, from the weather satellite (GOES-19, 11:10 UTC). North of it: valley fog laid along the real streams (made up)."""
 import sys,time;from lib import *;from lib import _l;from numba import njit;import heapq
 K_=int(os.environ.get('FOGK','1'));PRE='F_' if K_==1 else 'f_'
-X0,Y0,DD,NX,NY=-32000.,-11960.,40.*K_,1600//K_,1448//K_;NZ,Z0,DZ=28,-276.,12.;G1=.18;SIG=.045;AMP,WIS=24.,.9
+X0,Y0,DD,NX,NY=-32000.,-11960.,40.*K_,1600//K_,1448//K_;NZ,Z0,DZ=28,-276.,12.;G1=.18;SIG=.045;AMP,WIS=24.,.9;PB,PT=1420.,1690.
 _l.set_fog.argtypes=[p_]*6+[i_,i_,i_,d_,d_,f_,f_,f_,p_,f_,f_,f_];_l.set_fogmax.argtypes=[p_];_l.fog_dens.argtypes=[p_,p_,i_,i_,i_,d_,d_,f_,f_,f_];_l.fog_beam.argtypes=[p_]*4+[i_,i_,i_]+[f_]*5;_l.fog_light.argtypes=[p_]*3+[i_,i_,i_]+[f_]*7+[i_]
 def noise3(seed=3,n=128):
     """a block of smooth noise that repeats, about -1…1 → bytes"""
@@ -55,14 +55,15 @@ def sheet(near=1.,seed=5,pseed=23):
     yc=5200+.12*np.maximum(X,0)-.10*np.minimum(X,0)*0;F=smooth(F,4);big=fbm(h.shape,70,seed,3);F=F+big*22-55*(1-pres)-260*np.clip((Y-(yc-3200))/3200,0,1)**1.5
     # ---- south: what the satellite saw
     g=np.load(D+'goes.npy');q=cv2.remap(g,((X+60000)/100).astype(np.float32),((Y+20000)/100).astype(np.float32),cv2.INTER_CUBIC);q=q+3.2*fbm(h.shape,22,seed+7,5,.62);m=np.clip((q-13.5)/9,0,1);crest=np.clip((Y-yc)/1500,0,1)
-    bright=smooth(m,6);T=smooth(h*bright,28)/np.maximum(smooth(bright,28),1e-3);sd=np.sqrt(np.maximum(smooth(h*h*bright,28)/np.maximum(smooth(bright,28),1e-3)-T*T,0));Fs=np.clip(T+.62*sd,900,1720);Fs=smooth(Fs.astype(np.float32),10)
-    lump=fbm(h.shape,26,seed+1,4);bump=np.clip((Fs-1250)/300,0,1);Fs=smooth(Fs+lump*(14+40*bump)-(1-m)**1.4*170,4)
-    # ---- small clouds against the crest, also from the satellite
-    puff=np.clip((q+5.*fbm(h.shape,14,pseed+9,4,.75)-23.)/12,0,1)*np.clip((X+9000)/2000,0,1)*np.clip((9500-X)/2000,0,1)*np.clip((h-1050)/250,0,1)*(1-crest)*np.clip((Y+500)/800,0,1)
-    s=SIG*np.where(crest>.02,np.clip(crest*3,0,1)*np.clip(smooth(m,1.5)*2.2-.15,0,1)**1.3,np.clip((yc-Y)/1800,0,1));S=np.where(crest>.02,Fs,F);bot=np.full(h.shape,-2000,np.float32)
-    E=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*max(1,round(n/K_))+1,)*2);val=(S>h+8)&(s>.002);puff=puff*(1-np.clip(smooth(cv2.dilate(val.astype(np.uint8),E(9)).astype(np.float32),4)*1.6,0,1));puff=smooth(puff.astype(np.float32),2.);k=cv2.dilate((puff>.04).astype(np.uint8),E(5))>0;k&=~val
-    hs=smooth(h,9);P_=smooth(puff,5);S=np.where(k,hs+60+190*np.sqrt(np.maximum(P_,0))+18*lump,S);bot=np.where(k,hs-10-60*(1-P_),bot);t=np.clip((puff-.04)/.45,0,1);s=np.where(k,.05*t*t*(3-2*t),s);s=np.where((cv2.dilate(k.astype(np.uint8),E(2))>0)&~k&~val,0,s)
-    s=np.where((~k)&(crest<=.02)&(pres<=0),0,s);z=smooth(s.astype(np.float32),1.);s=np.where(s<=0,0,z);s[(S<h-60)&~k]=0
+    # its top is nearly flat: from the heights of the ground that it covers
+    bright=smooth(m,6);W=80;T=smooth(h*bright,W)/np.maximum(smooth(bright,W),1e-3);sd=np.sqrt(np.maximum(smooth(h*h*bright,W)/np.maximum(smooth(bright,W),1e-3)-T*T,0));Fs=smooth(np.clip(T+.62*sd,900,1720).astype(np.float32),20)
+    lump=fbm(h.shape,26,seed+1,4);bump=np.clip((Fs-1250)/300,0,1);Fs=smooth(Fs+lump*(9+40*bump)-(1-m)**1.4*60,4)
+    s=SIG*np.where(crest>.02,np.clip((crest-.10)*3,0,1)*np.clip(smooth(m,1.5)*2.2-.15,0,1)**1.3,np.clip((yc-Y)/1800,0,1));S=np.where(crest>.02,Fs,F);bot=np.full(h.shape,-2000,np.float32)
+    # ---- shreds of low cloud against the crest, where the satellite saw them: one layer of air, PB to PT
+    puff=np.clip((q+5.*fbm(h.shape,14,pseed+9,4,.7)-22.)/12,0,1)*np.clip((X+5200)/2500,0,1)*np.clip((9500-X)/2000,0,1)*np.clip((h-820)/250,0,1)*(1-crest)*np.clip((Y+500)/800,0,1)
+    E=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*max(1,round(n/K_))+1,)*2);val=(S>h+8)&(s>.002);puff=puff*(1-np.clip(smooth(cv2.dilate(val.astype(np.uint8),E(9)).astype(np.float32),4)*1.6,0,1));puff=smooth(puff.astype(np.float32),2.);k=cv2.dilate((puff>.02).astype(np.uint8),E(5))>0;k&=~(cv2.dilate(val.astype(np.uint8),E(4))>0)
+    S=np.where(k,PT+22*lump,S);bot=np.where(k,PB,bot);s=np.where(k,.05*np.clip((puff-.02)/.5,0,1),s);s=np.where((cv2.dilate(k.astype(np.uint8),E(2))>0)&~k&~val,0,s)
+    s=np.where((~k)&(crest<=.02)&(pres<=0),0,s);z=smooth(s.astype(np.float32),1.);s=np.where(s<=0,0,z);s[S<h-60]=0
     for n_,a in(('F',S),('B',bot),('s',s),('g',h)):np.save(D+PRE+f'{n_}.npy',np.ascontiguousarray(a,np.float32))
     return h,S,s,A,q
 def use(light=True,amp=AMP,wis=WIS):

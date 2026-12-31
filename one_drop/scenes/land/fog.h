@@ -15,11 +15,11 @@ static inline float dens_fog(double x,double y,float z,float*Fz){float u=(float)
  // big slow waves on the top, then small torn ones
  float w=n3(Fo.n3,(float)(x*.0016),(float)(y*.0016),5.5f);double xx=x+150*w,yy=y-120*w;
  float t=bill(Fo.n3,xx,yy,z*.6f,900)*.55f+bill(Fo.n3,xx+900,yy*.8,z,330)*.30f+bill(Fo.n3,x,y,z*1.3f,120)*.15f;
- float top=F+Fo.amp*1.7f*t,g=(top-z)/(22.f);float k=ss(-.15f,1.f,g);if(B>-500){k*=ss(-40,30,z-B+Fo.amp*2.f*t);if(k<=0)return 0;
-   float e=bill(Fo.n3,xx+500,yy,z*1.2f,520)*.55f+bill(Fo.n3,x,y+77,z*1.8f,190)*.30f+bill(Fo.n3,x+55,y,z*2.f,75)*.15f;return s*1.5f*k*ss(0.f,.75f,e*1.5f+1.5f*s/.05f-.85f-.35f*(1-clampf((top-z)/60.f,0,1)));}
+ float top=F+Fo.amp*1.7f*t,g=(top-z)/(22.f);float k=ss(-.15f,1.f,g);if(B>-500){float c=s/.05f,e=.50f*n3(Fo.n3,(float)(xx*.0200),(float)(yy*.0200),z*.050f)+.27f*n3(Fo.n3,(float)(x*.046),(float)(y*.046),z*.10f)+.15f*n3(Fo.n3,(float)(x*.105),(float)(y*.105),z*.21f)+.08f*n3(Fo.n3,(float)(x*.23),(float)(y*.23),z*.4f);   // shreds: bumpy above, ragged and flat below
+   float up=(z-B)/(F-B),sh=ss(-.20f,.55f,up)*(1-ss(.45f,1.12f,up));return .055f*ss(.0f,.62f,e*1.25f+1.05f*c-.62f-.75f*(1-sh));}
  if(k<=0)return 0;
  // tears: where the sheet is thin the small noise eats it
- float e=.5f+.5f*(bill(Fo.n3,x+333,y,z*1.5f,210)*.6f+bill(Fo.n3,x,y+99,z*2,70)*.4f)*1.3f;float thick=clampf(g/3.f,0,1);k*=1-Fo.wis*(1-thick)*ss(.35f,.75f,e);return s*k;}
+ float e=.5f+.5f*(bill(Fo.n3,x+333,y,z*1.5f,210)*.6f+bill(Fo.n3,x,y+99,z*2,70)*.4f)*1.3f;float thick=clampf(g/3.f,0,1);k*=1-Fo.wis*(1-thick)*ss(.35f,.75f,e);if(s<.044f)k*=ss(.05f,.75f,1.5f*s/.045f-.45f+(1-e)*1.1f-.35f);return s*k;}
 // light: beam from the Sun through the fog, then diffusion (P1), column by column. vis = sunlight at each cell (0..255) before the fog
 // sg = scattering per m as light feels it after many turns (1-g)*s. out: phi for unit beam and for unit sky
 void fog_dens(float*sg,const float*ground,int nx,int ny,int nz,double x0,double y0,float d,float z0,float dz){

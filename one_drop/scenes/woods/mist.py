@@ -4,7 +4,7 @@
 import numpy as np,cv2,sys,os,glob,math,time;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,'/home/user/lantern-engine/one_drop')
 from numba import njit,prange;import place as P0
 DW='/home/user/lantern-engine/one_drop/data/woods/';T0=time.time()
-K=dict(thick=.030,low=.045,hs=.9,wisp=.9,g=.74,sun=9.,beam=1.,amb=.055,sky=.10,scatter=.10,ev=0.,far=95.,att=.35,sunr=1.,sung=.60,sunb=.26,sr=.66,sg=.78,sb=1.25,ar=.60,ag=.58,ab=1.0,tower=.0,tx=8.,ty=.5,th=6.,air=1.,contrast=1.12,colour=1.18,back=1.,bloom=.07,vig=.14,dn=1.,desat=0.)
+K=dict(thick=.0055,low=.016,hs=.75,wisp=1.35,g=.72,sun=22.,beam=1.,amb=.18,sky=.33,scatter=.03,ev=.1,far=95.,att=.35,sunr=1.,sung=.77,sunb=.48,sr=.80,sg=.86,sb=1.12,ar=.40,ag=.42,ab=1.04,tower=.0,tx=8.,ty=.5,th=6.,air=1.,contrast=1.2,colour=1.18,back=1.,bloom=.07,vig=.14,dn=1.,desat=0.)
 def grid(k):
     gx,gy,nz=480,201,170;zn=np.concatenate([[0],np.geomspace(1.6,k['far'],nz)]);return gx,gy,nz,zn
 @njit(cache=True,fastmath=True)
@@ -52,7 +52,7 @@ def air(k,cache=True):
         c=np.load(f,allow_pickle=True)
         if str(c['sig'])==sig:return c['V'].astype(np.float32),c['S'].astype(np.float32),zn
     s=np.load(DW+'sun.npz');x=np.arange(-60,60,.25);y=np.arange(-12,96,.25);La=np.minimum(P0.land(x[:,None],y[None],False),P0.land(x[:,None],y[None],False)).astype(np.float32);r=np.random.default_rng(4);T=r.random((64,64,64)).astype(np.float32)
-    V,S=march(P0.EYE,P0.look(),P0.FPX,P0.W,P0.H,gx,gy,zn,s['d'].astype(np.float32),s['e'],float(s['X']),La,-60.,-12.,.25,T,0,0,(k['thick'],k['low'],k['hs'],k['wisp']),r.random(4096));np.savez(f,V=V.astype(np.float16),S=S.astype(np.float16),sig=sig);print('air',f'{time.time()-T0:.0f}s');return V,S,zn
+    V,S=march(P0.EYE,P0.look(),P0.FPX,P0.W,P0.H,gx,gy,zn,s['d'].astype(np.float32),s['e'],float(s['X']),La,-60.,-12.,.25,T,0,0,(k['thick'],k['low'],k['hs'],k['wisp']),r.random(4096));V=np.stack([cv2.GaussianBlur(V[...,q],(0,0),.7) for q in range(V.shape[-1])],-1);np.savez(f,V=V.astype(np.float16),S=S.astype(np.float16),sig=sig);print('air',f'{time.time()-T0:.0f}s');return V,S,zn
 def light(k,V,S,zn):
     """light the mist sends to the eye up to each depth (F), and how much of what lies behind gets through (T)"""
     gy,gx,nz=V.shape;R=P0.look();x=((np.arange(gx)+.5)/gx-.5)*P0.W/P0.FPX;y=(.5-(np.arange(gy)+.5)/gy)*P0.H/P0.FPX;X,Y=np.meshgrid(x,y);d=X[...,None]*R[0]+Y[...,None]*R[1]+R[2];ln=np.linalg.norm(d,axis=-1);d/=ln[...,None];c=d@P0.SUN;hg=lambda g:(1-g*g)/(4*np.pi*(1+g*g-2*g*c)**1.5);ph=.62*hg(k['g'])+.38*hg(.2)
@@ -66,13 +66,13 @@ def denoise(c,a,n):
 def tower(k,w,h):
     """his Honeysuckle Tower, only a shape, tx degrees to the right, its foot ty degrees under the horizon, th degrees tall → 0…1"""
     if not k['tower']:return None
-    I=cv2.imread(DW+'tower.png',0).astype(np.float32)/255;R=P0.look();pit=math.degrees(math.asin(R[2,2]));s=w/P0.W;f=P0.FPX*s;px=w/2+math.tan(math.radians(k['tx']))*f;y0=h/2-math.tan(math.radians(-k['ty']-pit))*f;y1=h/2-math.tan(math.radians(k['th']-k['ty']-pit))*f;sc=(y0-y1)/(254*6);M=np.array([[sc,0,px-I.shape[1]/2*sc],[0,sc,y1]]);J=cv2.warpAffine(cv2.GaussianBlur(I,(0,0),.45/sc),M,(w,h),flags=cv2.INTER_AREA);return cv2.GaussianBlur(J,(0,0),1.6*s)
+    I=cv2.imread(DW+'tower.png',0).astype(np.float32)/255;R=P0.look();pit=math.degrees(math.asin(R[2,2]));s=w/P0.W;f=P0.FPX*s;px=w/2+math.tan(math.radians(k['tx']))*f;y0=h/2-math.tan(math.radians(-k['ty']-pit))*f;y1=h/2-math.tan(math.radians(k['th']-k['ty']-pit))*f;sc=(y0-y1)/(254*6);M=np.array([[sc,0,px-I.shape[1]/2*sc],[0,sc,y1]]);J=cv2.warpAffine(cv2.GaussianBlur(I,(0,0),.45/sc),M,(w,h),flags=cv2.INTER_AREA);v=np.clip((y0-np.arange(h))/(y0-y1),0,1);v=np.clip((v-.12)/.55,0,1);return cv2.GaussianBlur(J,(0,0),2.0*s)*(v*v*(3-2*v))[:,None]
 def run(tag,k,dn=True,limit=None):
     V,S,zn=air(k);F,T,d,c=light(k,V,S,zn);fs=sorted(glob.glob(DW+f'pass_{tag}/*.npz'))[:limit];o=None;l0=math.log(zn[1]);dl=math.log(zn[2])-l0;sc=np.array([k['sunr'],k['sung'],k['sunb']])*k['sun'];sk=np.array([k['sr'],k['sg'],k['sb']])*k['sky'];tw=None
     for f in fs:
         z=np.load(f);dep=z['z'].astype(np.float32);h,w=dep.shape;Fo,To=lay(dep,F,T,l0,dl,zn[1],w,h)
         if o is None:o=np.zeros((h,w,3),np.float64);a=np.zeros((h,w,3));n=np.zeros((h,w,3));tw=tower(k,w,h);D3=np.zeros((h,w))
-        q=(z['sun']*sc*math.exp(-k['att']*.045*30)+z['sky']*sk+z['air']*k['air']*k['amb']/.055*.35)*To[...,None]+Fo;inf=dep>200
+        q=(z['sun']*sc*math.exp(-k['att']*.045*30)+z['sky']*sk+z['air']*k['air'])*To[...,None]+Fo;inf=dep>200
         if tw is not None:q=np.where((inf|(dep>70))[...,None],q*(1-k['tower']*tw[...,None]*np.array([1.,.86,.62])),q)
         o+=q;a+=z['alb']/255.*To[...,None]*np.where(inf,0,1)[...,None]+.5*(1-To[...,None]);n+=z['nor']/127.*To[...,None];D3+=np.minimum(dep,100)
     m=len(fs);o/=m;a/=m;n/=m;print(m,'passes',o.shape,f'{time.time()-T0:.0f}s');return (denoise(o,a,n) if dn and k['dn'] else o),o,D3/m

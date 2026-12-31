@@ -1,0 +1,9 @@
+"""the great trunk alone, at the size it has in the picture, to look after its bark"""
+import sys,os,resource,time;t9=time.time();HERE=os.path.dirname(os.path.abspath(__file__));src=open(HERE+'/build.py').read().split("exec(open(")[0].replace('__file__',repr(HERE+'/build.py'))
+exec(src);import mathutils
+A=eval(os.environ.get('ARGS','{}'));kind=A.pop('kind','tulip');T0=trunk('hero',kind,.82,4.2,41,A.pop('du',.0042),A.pop('dz',.0042),**dict(dict(flare=.62,lam=.40,depth=.062,lean=(-.012,.02),at=(-1.55,.20),back=5.,nl=7),**A));print('built',f'{time.time()-t9:.1f}s')
+def lamp(d,e,c,ang):s=bpy.data.objects.new('s',bpy.data.lights.new('s','SUN'));S.collection.objects.link(s);s.data.energy=e;s.data.color=c;s.data.angle=ang;s.rotation_euler=mathutils.Vector(d).to_track_quat('-Z','Y').to_euler()
+lamp((.4,.8,-.5),1.2,(.75,.85,1.),1.2);lamp(tuple(-SUN),4,(1,.7,.4),.01)
+w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.4,.42,.55,1);w.node_tree.nodes['Background'].inputs[1].default_value=.5
+cam=bpy.data.objects.new('c',bpy.data.cameras.new('c'));S.collection.objects.link(cam);S.camera=cam;cam.data.sensor_width=36;cam.data.lens=P0.LENS;R=P0.look();cam.matrix_world=mathutils.Matrix(np.vstack([np.c_[np.stack([R[0],R[1],-R[2]],1),EYE],[0,0,0,1]]).tolist())
+Q=S.render;Q.engine='CYCLES';Q.resolution_x=1920;Q.resolution_y=804;Q.use_border=True;Q.use_crop_to_border=True;Q.border_min_x=.15;Q.border_max_x=.42;Q.border_min_y=0;Q.border_max_y=1;S.cycles.samples=24;S.cycles.use_denoising=True;S.cycles.max_bounces=3;S.view_settings.view_transform='AgX';S.view_settings.exposure=.6;Q.threads_mode='FIXED';Q.threads=2;Q.filepath=sys.argv[-1];bpy.ops.render.render(write_still=True);print('MB',resource.getrusage(resource.RUSAGE_SELF).ru_maxrss//1024,f'{time.time()-t9:.1f}s')

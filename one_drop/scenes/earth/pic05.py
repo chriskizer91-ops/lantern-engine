@@ -3,7 +3,7 @@ import sys,time,cv2
 from earth import *
 from kit import *
 SCR='/tmp/claude-0/s/325160146313/scratchpad'
-a=dict(out='draft',w='960',tex='10800',h='16000',fov='75',roll='0',ss='2',moon='.008',city='.08',ev='1.4',wind='6',name='',crop='',contrast='1.12',colour='1.18',stars='0',gold='0',bloom='.06');a.update(q.split('=') for q in sys.argv[1:]);n=lambda k:float(a[k])
+a=dict(out='draft',w='1920',tex='10800',h='16000',fov='75',roll='0',ss='3',moon='.007',city='.08',ev='2.3',wind='3',name='',crop='',contrast='1.45',colour='1.12',stars='0',gold='.4',bloom='.06');a.update(q.split('=') for q in sys.argv[1:]);n=lambda k:float(a[k])
 w=int(a['w']);h=round(w*804/1920);r=math.radians(n('roll'));cam=Cam(UP*(6371+n('h')),(0,0,0),NORTH*math.cos(r)+EAST*math.sin(r),n('fov'),w,h);t=time.time();T=Tex(int(a['tex']));ss=int(a['ss']);x0,y0,x1,y1=map(int,a['crop'].split(',')) if a['crop'] else (0,0,w,h)
 O=[]
 for y in range(y0,y1,64):                                                              # in strips, to stay small

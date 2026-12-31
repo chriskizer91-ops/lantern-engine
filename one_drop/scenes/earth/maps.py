@@ -25,7 +25,7 @@ from numba import njit,prange
 HS=np.array([0.,3.,7.,12.])
 def merc(a,lat,lon):
     """the world mosaic of heat / light pictures (3000 x 5000, +-72.7 deg) at these places"""
-    m=lambda q:np.log(np.tan(np.pi/4+np.radians(q)/2));y=(m(72.71541)-m(np.clip(lat,-80,80)))/(m(72.71541)-m(-72.73677))*2999;x=((lon+179.92838)/359.928*4999)+1;b=np.concatenate([a[:,1:],a[:,:2]],1);return cv2.remap(b.astype(np.float32),(x-1).astype(np.float32),y.astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT,borderValue=-1)
+    m=lambda q:np.log(np.tan(np.pi/4+np.radians(q)/2));y=(m(72.71541)-m(np.clip(lat,-80,80)))/(m(72.71541)-m(-72.73677))*2999;x=(lon+180.0004)/.072;b=np.concatenate([a,a[:,:2]],1);return cv2.remap(b.astype(np.float32),x.astype(np.float32),y.astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT,borderValue=-1)
 def step_height():
     T=np.load(mp('map_T')).astype(np.float32);w=np.load(mp('map_Tw')).astype(np.float32);c=np.asarray(netCDF4.Dataset(gm('LW'))['data'][0]);g=np.where(c>176,418-c,(660-c)/2.).astype(np.float32);g[c<1]=290
     la,lo=grid(0,H);m=np.where(np.abs(la)<72.5,merc(g,la,lo),-1);ok=(w>1e-3)&(m>0);print('mosaic minus GOES',np.percentile((m-T)[ok],[5,50,95]))
@@ -74,9 +74,9 @@ def step_merge():
     from polar import st
     rd=lambda n:np.load(mp(n),mmap_mode='r');g,gw,hh,bm,T,Bt,ref,city=[rd('map_'+n) for n in('g19','g19w','h','bm','Tall','B','ref','city')];vm=np.asarray(netCDF4.Dataset(gm('VIS'))['data'][0]).astype(np.float32);Pm,Tm=tables(0.,[640.]);Pm,Tm=Pm[:,:,:,0].mean(2),Tm[:,:,:,0].mean(2)
     pol=[]
-    for s_,pr in(('n20',1.15),('n21',.5),('n20b',.12),('n21a',.12),('n20a',.05)):
-        a=np.load(D+f'polar_{s_}.npz')['a'];n=np.maximum(a[0],1e-9);c=(a[0]>0).astype(np.uint8);c=cv2.morphologyEx(c,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8));e=np.clip(cv2.distanceTransform(c,cv2.DIST_L2,5)/40,0,1);L=np.where(a[0]>0,(a[1]/n/.01442-a[2]/n)/np.maximum(a[3]/n,.2),0);bad=(a[0]<=0)|(L<0);g1=np.where(bad,0,1).astype(np.float32);L=np.where(bad,cv2.GaussianBlur((L*g1).astype(np.float32),(0,0),2.5)/(cv2.GaussianBlur(g1,(0,0),2.5)+1e-4),L);pol.append((L.astype(np.float32),(e*pr).astype(np.float32)))
-    a=sum(L*(e>0) for L,e in pol);b=sum((e>0).astype(np.float32) for L,e in pol);k=lambda q,s_:cv2.GaussianBlur(q.astype(np.float32),(0,0),s_);far=(k(a,18)+.02*k(a,80))/(k(b,18)+.02*k(b,80)+1e-6);pol.append((far,np.full(far.shape,4e-3,np.float32)))      # last resort near the pole: the light round about, smeared
+    for s_ in('n20a','n21a','n20b','n21','n20'):                                   # laid over each other, the nearest in time on top, every edge faded over 160 km
+        a=np.load(D+f'polar_{s_}.npz')['a'];n=np.maximum(a[0],1e-9);c=(a[0]>0).astype(np.uint8);c=cv2.morphologyEx(c,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8));e=np.clip(cv2.distanceTransform(c,cv2.DIST_L2,5)/40,0,1);L=np.where(a[0]>0,(a[1]/n/.01442-a[2]/n)/np.maximum(a[3]/n,.2),0);bad=(a[0]<=0)|(L<0);g1=np.where(bad,0,1).astype(np.float32);L=np.where(bad,cv2.GaussianBlur((L*g1).astype(np.float32),(0,0),2.5)/(cv2.GaussianBlur(g1,(0,0),2.5)+1e-4),L);pol.append((L.astype(np.float32),e.astype(np.float32)))
+    a=sum(L*(e>0) for L,e in pol);b=sum((e>0).astype(np.float32) for L,e in pol);k=lambda q,s_:cv2.GaussianBlur(q.astype(np.float32),(0,0),s_);far=(k(a,18)+.02*k(a,80))/(k(b,18)+.02*k(b,80)+1e-6);pol.insert(0,(far,np.ones(far.shape,np.float32)))      # last resort near the pole: the light round about, smeared
     lam=[470.,550.,640.];A=air.build(lam,haze=.04,alb=.1);mus=np.linspace(-.12,1,400);hs=np.array([0.,2,5,9,14]);E=np.stack([air.groundlight(np.full(400,z),mus,A) for z in hs])      # sunlight on level ground
     dif=np.zeros_like(E)
     for k,z in enumerate(hs):
@@ -89,10 +89,10 @@ def step_merge():
         # light arriving, at the height of whatever is on top
         j=np.clip((mu+.12)/1.12*399,0,398.99);a=j.astype(int);f=(j-a)[...,None];zi=np.clip(np.interp(h,hs,np.arange(5)),0,3.999);z0=zi.astype(int);zf=(zi-z0)[...,None];Eg=((E[z0,a]*(1-f)+E[z0,a+1]*f)*(1-zf)+(E[z0+1,a]*(1-f)+E[z0+1,a+1]*f)*zf).astype(np.float32)
         # the other two sources give one colour (red light): split it into cloud and ground
-        v=merc(vm,la,lo);z=((la-90)/-.5-.5).astype(np.float32),((lo+180)/.5-.5).astype(np.float32);p=cv2.remap(Pm,z[1],z[0],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);t=cv2.remap(Tm,z[1],z[0],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);met=np.maximum(((np.maximum(v,0)/255)**2-p)/np.maximum(t,.3),0);east=(lo>40);met=np.where(east,np.maximum((np.maximum(v,0)/255)**2-.045*np.clip(mu*3,0,1),0)/.72,met);wm=np.where(v>=0,1.,0)*sst(-la,-72.3,-68)*np.where(east,.6,sst(lo,-28.4,-27.5)*sst(-vza(la,lo,0.),-80,-72))
-        X,Y=st(la,lo);num=0;den=1e-6
-        for L,e in pol:q=cv2.remap(L,X.astype(np.float32),Y.astype(np.float32),cv2.INTER_LINEAR);c=cv2.remap(e,X.astype(np.float32),Y.astype(np.float32),cv2.INTER_LINEAR)*sst(la,50,58);num=num+q*c;den=den+c
-        pl=num/den;wp=np.clip(den*30,0,1)*(den>5e-3)+(den<=5e-3)*sst(la,70,73);rs=1-w;om=wm*rs;rs=rs-om;op=wp*rs;rs=rs-op
+        v=merc(vm,la,lo);z=((la-90)/-.5-.5).astype(np.float32),((lo+180)/.5-.5).astype(np.float32);p=cv2.remap(Pm,z[1],z[0],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);t=cv2.remap(Tm,z[1],z[0],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);met=np.maximum(((np.maximum(v,0)/255)**2-p)/np.maximum(t,.3),0);east=(lo>40);edge=sst(180-lo,2,25);met=np.where(east,np.maximum((np.maximum(v,0)/255)**2-.045*np.clip(mu*3,0,1),0)/.72,met);wm=np.where(v>=0,1.,0)*sst(-la,-72.3,-68)*np.where(east,.6*edge,sst(lo,-28.4,-27.5)*sst(-vza(la,lo,0.),-80,-72))
+        X,Y=st(la,lo);pl=0;den=0
+        for k_,(L,e) in enumerate(pol):q=cv2.remap(L,X.astype(np.float32),Y.astype(np.float32),cv2.INTER_LINEAR);c=cv2.remap(e,X.astype(np.float32),Y.astype(np.float32),cv2.INTER_LINEAR);c=c*c*(3-2*c);pl=pl*(1-c)+q*c;den=den*(1-c)+c if k_ else 0*c
+        wp=np.maximum(den*sst(la,50,58),sst(la,70,73));rs=1-w;om=wm*rs;rs=rs-om;op=wp*rs;rs=rs-op
         # nothing saw it: cloud from its coldness
         tt=np.array(T[y:y+BL],np.float32);cold=np.where(tt>150,np.clip((ref[y:y+BL]-tt-6)/38,0,1)**.8,.55);guess=(clr[...,2]*(1-cold)+.7*cold)*Eg[...,2];red=(met*om+pl*op+guess*rs)/np.maximum(om+op+rs,1e-6);rho=red/np.maximum(Eg[...,2],.004);k=np.clip((rho-clr[...,2])/(.75-clr[...,2]),0,1.25)[...,None]
         tone=np.array([1.05,1.02,1.],np.float32)*np.minimum(k,1)+np.array([.93,.98,1.],np.float32)*(1-np.minimum(k,1));one=np.maximum((clr*(1-np.minimum(k,1))+.80*k)*tone*np.maximum(Eg[...,2:],.0),0);one*=np.clip(red/np.maximum(one[...,2],1e-4),0,1.6)[...,None]

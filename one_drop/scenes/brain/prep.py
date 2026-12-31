@@ -2,10 +2,10 @@
 camera and choice of cells live here; colour and brightness live in shot.py"""
 from cam import *;from cells import _tube
 FULL=[11134,11009,13842,35663,46077,24867];MID=[10016,10729,17605,12521];AXON=[10015,10023,10025,10012,10037,10311,10766]      # AXON: only their long arms on the right, on the way to the middle of the brain
-OUTD=D+'/set';os.makedirs(OUTD,exist_ok=True)
+os.makedirs(OUTD,exist_ok=True)
 def trim(o,base,rg,vol=False,margin=30):
     """drop what the camera cannot see; where the lens blurs, fewer and stronger patches"""
-    P=o['P'];x,y,z=CAM.see(P);b=np.abs(AP*(1/ZF-1/np.maximum(z,1)));k=(z>14)&(z<520)&(x>-b-margin)&(x<W+b+margin)&(y>-b-margin)&(y<H+b+margin)
+    P=o['P'];x,y,z=CAM.see(P);b=np.abs(AP*(1/ZF-1/np.maximum(z,1)));k=(z>14)&(z<ZF+360)&(x>-b-margin)&(x<W+b+margin)&(y>-b-margin)&(y<H+b+margin)
     s=np.maximum(b*z/CAM.f/(5. if vol else 9.),base);p=np.minimum((base/s)**(3 if vol else 2),1.);
     if vol:p=np.maximum(p,.03)
     k&=rg.random(len(P))<p;return {**{q:v[k] for q,v in o.items() if np.ndim(v) and len(v)==len(P)},'a':(o['a'][k]/p[k]).astype(np.float32)}
@@ -21,8 +21,8 @@ if __name__=='__main__':
         np.savez(p,**c);say(b,n1,len(c['P']))
     # the crowd: cells chosen by chance, with sparks (signals just passing). real surfaces where they are sharp, fine tubes where the lens blurs them
     if not os.path.exists(OUTD+'/crowd.npz'):
-        L=pd.read_pickle(D+'/seen.pkl');rg=np.random.default_rng(4);used=[MAIN]+FULL+MID+[int(s[0]) for s in som];o=L[(L.big<60)&~L.b.isin(used)];o=o[(rg.random(len(o))<.02)|((o.near>40)&(rg.random(len(o))<.05))];ids=np.sort(o.b.values.astype(int));C=Crowd();a=C.see(CAM,ZF,AP,12,520,30);C=None;t=pd.read_pickle(D+'/table.pkl').set_index('bodyId').mesh
-        near=[int(b) for b in o.b[(o.near>12)] if t.get(b,99e6)<14e6];say('sharp',len(near),'of',len(ids));many(lambda b:mesh(b),near,8);say('fetched')
+        L=pd.read_pickle(SEEN);rg=np.random.default_rng(4);used=[MAIN]+FULL+MID+[int(s[0]) for s in som];o=L[(L.big<60)&~L.b.isin(used)];o=o[(rg.random(len(o))<.02)|((o.near>40)&(rg.random(len(o))<.05))];ids=np.sort(o.b.values.astype(int));C=Crowd();a=C.see(CAM,ZF,AP,12,ZF+360,30);C=None;t=pd.read_pickle(D+'/table.pkl').set_index('bodyId').mesh
+        near=[int(b) for b in o.b[(o.near>25)] if t.get(b,99e6)<14e6 and ZF<200 or t.get(b,99e6)<3e6];say('sharp',len(near),'of',len(ids));many(lambda b:mesh(b),near,8);say('fetched')
         k=np.isin(a['b'],ids)&~(np.isin(a['b'],near)&(np.abs(a['z']-ZF)<22));s=np.where(k,np.clip(np.abs(a['blur'])/CAM.f*a['z']/4,.055,1.),0);X,N,A,J,R=_tube(a['P'].astype(np.float64),a['r'].astype(np.float64),a['par'],s.astype(np.float64),1);cell=a['b'][J];G=[dict(P=X,N=N,a=A,r=R,cell=cell,z=a['z'][J])]
         for b in near:
             c=skin(b,.06);z=CAM.see(c['P'])[2];m=np.abs(z-ZF)<22;c=trim(dict(P=c['P'][m],N=c['N'][m],a=c['a'][m],r=c['r'][m],z=z[m]),.06,rg);c['cell']=np.full(len(c['P']),b);G.append(c)

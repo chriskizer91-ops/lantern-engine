@@ -26,29 +26,30 @@ for k,(a,b) in enumerate(((-14,6.6),(6.6,14.5),(14.5,40))):
     y=np.arange(a,b+.01,.2);w=1.9;X=np.stack([stream(y)-w,stream(y)+w],1);V=np.stack([X,np.repeat(y[:,None],2,1),np.repeat(water(np.minimum(y,b-.05))[:,None],2,1)],-1);mesh(f'water{k}',V.reshape(-1,3),grid(len(y),2)[:,::-1],mat=WM,link=W_)
 say('ground')
 # ------------------------------------------------------------------ the great trunks
-T0=trunk('hero','tulip',.82,13.,41,.0042,.0042,flare=.62,lam=.40,depth=.050,lean=(-.012,.02),at=(-1.55,.20),back=5.,zfine=3.6,nl=7);say('hero trunk')
-TR=dict(right=trunk('right','old',.62,13.,8,.007,.007,flare=.6,depth=.040,lean=(.03,.0),at=(4.55,4.6),back=5.,zfine=4.6),left=trunk('left','hemlock',.50,13.,15,.008,.008,flare=.55,depth=.028,lean=(-.02,.01),at=(-4.7,5.8),back=5.,zfine=4.8),mid=trunk('mid','old',.44,13.,23,.009,.009,flare=.55,depth=.034,lean=(.015,0),at=(.45,10.6),back=5.,zfine=5.2));say('trunks')
+T0=trunk('hero','tulip',.82,13.,41,.0042,.0042,flare=.62,lam=.40,depth=.062,lean=(-.012,.02),at=(-1.55,.20),back=5.,zfine=3.6,nl=7);say('hero trunk')
+TR=dict(right=trunk('right','old',.62,13.,8,.007,.007,flare=.6,depth=.040,lean=(.03,.0),at=(4.55,4.6),back=5.,zfine=4.6),left=trunk('left','hemlock',.50,13.,15,.008,.008,flare=.55,depth=.028,lean=(-.02,.01),at=(-4.7,5.8),back=5.,zfine=4.8),mid=trunk('mid','old',.47,13.,23,.009,.009,flare=.55,depth=.040,lean=(.012,0),at=(-.12,9.2),back=5.,zfine=5.));say('trunks')
 far=col('P_far');LIB['far']=far
 for k,(kd,r0) in enumerate((('old',.42),('hemlock',.36),('tulip',.55),('hemlock',.30))):
     T=trunk(f'far{k}',kd,r0,17.,60+k,.018,.02,flare=.55,depth=.035,lean=(rng(k).normal(0,.02),rng(k+9).normal(0,.02)),at=(0,0),zfine=7.)
     for o in(T['o'],T['seam']):W_.objects.unlink(o)
     z0=float(land(0,0,False));o=T['o'];v=T['V'].copy();v[...,2]-=z0;T['o'].data.vertices.foreach_set('co',v.astype(np.float32).ravel());o.name=f'P_far_{k:03d}';far.objects.link(o)
 VL.layer_collection.children['P_far'].exclude=True
-# the rest of the forest: trunks kept apart from each other, out of the stream, and out of the way of the light that must reach the flower
-r=rng(MASTER);pts=[(-1.55,.2,1.6),(4.55,4.6,1.6),(-4.7,5.8,1.4),(.45,10.6,1.4)];FT=[];sh=np.array([SUN[0],SUN[1]])/np.hypot(*SUN[:2]);sp=np.array([-sh[1],sh[0]])
-def try_tree(x,y,s,gap):
-    if abs(x-float(stream(y)))<1.3 and y<45:return
-    if any((x-a)**2+(y-b)**2<(gap+c)**2 for a,b,c in pts):return
+# ------------------------------------------------------------------ lanes for the light: along each of them nothing may stand that would keep the low sun from what it must reach
+sh=np.array([SUN[0],SUN[1]])/np.hypot(*SUN[:2]);sp=np.array([-sh[1],sh[0]]);RISE=SUN[2]/math.hypot(SUN[0],SUN[1])
+LANES=[(-.04,.42,1.2),(-1.45,.30,.1),(-2.80,.34,0.),(-4.35,.45,1.9),(3.10,.35,.1),(-7.7,.4,.2)]                                                              # (how far to the side, half as wide, lowest thing to light)
+def stands_in_light(x,y,w,h):q=np.array([x,y]);al=q@sh;ac=q@sp;return al>.5 and any(abs(ac-c)<w+lw and z+al*RISE<h for c,lw,z in LANES)
+at_sun=lambda al,ac:al*sh+ac*sp
+glade=lambda x,y,m=0.:(y>10.5)&(.070-m<(x-EYE[0])/(y-EYE[1]))&((x-EYE[0])/(y-EYE[1])<.160+m)                      # an open lane in the wood, right of the middle: only mist in it, and far behind it the Tower
+r=rng(MASTER);pts=[(-1.55,.2,1.6),(4.55,4.6,1.6),(-4.7,5.8,1.4),(-.12,9.2,1.4)];FT=[]
+def try_tree(x,y,s,gap,rad=.42):
+    if(abs(x-float(stream(y)))<1.3 and y<45) or glade(x,y,.42*s/(y+8.7)*1.6+.004):return
     q=np.array([x,y]);al=q@sh;ac=q@sp
-    if 0<al<60 and any(abs(ac-c)<w for c,w in((0.,.42),(-1.7,.35),(2.6,.5),(-5.2,.5),(6.5,.6))):return                                              # lanes for the sun
+    if any((x-a)**2+(y-b)**2<(gap+c)**2 for a,b,c in pts) or stands_in_light(x,y,rad*s,17) or(al>40 and -11<ac<7):return                                       # beyond 40 m towards the sun the wood is open
     pts.append((x,y,.6));FT.append((x,y,s))
+for al,ac,s_ in((13,-.72,.75),(24,-.80,.8),(17,-2.12,.62),(31,-2.10,.7),(20,-3.50,.6),(11.5,-5.55,.8),(27,-5.7,1.5),(15,4.35,1.2),(9.5,2.1,.8),(22,1.4,1.2),(30,.95,1.1),(26,5.9,1.4),(18,-6.7,.8),(33,-9.2,1.5),(12,5.6,1.5),(17,7.2,1.6),(23,4.4,1.7),(29,-3.55,1.),(36,-.75,1.1),(36,3.9,1.5),(9.,1.55,1.3),(14,.95,1.1)):x,y=at_sun(al,ac);pts.append((x,y,.6));FT.append((x,y,s_))      # these cut the light into beams
 for _ in range(1500):
     y=9+66*r.random()**.8;x=(y+9)*r.uniform(-.62,.56);try_tree(x,y,float(np.clip(r.lognormal(-.08,.38),.5,1.9)),1.7+y*.018)
-    if len(FT)>92:break
-for _ in range(500):                                                                                                                                # trunks to the left, outside the picture: they cut the light into beams
-    al=r.uniform(6,42);ac=r.uniform(-9,14);x,y=al*sh+ac*sp
-    if x>-(y+9)*.46:continue
-    try_tree(x,y,float(np.clip(r.lognormal(-.1,.3),.6,1.6)),1.5)
+    if len(FT)>100:break
 FT=np.array(FT);n=len(FT);p=ground(FT[:,0],FT[:,1]);p[:,2]-=.05;put('far_trunks','far',p,spin(n,3,.018),np.stack([FT[:,2],FT[:,2],0*FT[:,2]+1.],1),seed=4);say('forest',n)
 # ------------------------------------------------------------------ stones
 r=rng(5);q=[]
@@ -60,13 +61,13 @@ for y,sg in((6.7,0),(6.55,-.55),(6.8,.5),(14.4,.1),(14.6,-.6)):q.append((float(s
 q+=[(3.35,1.6,1.05),(2.9,-.9,.75),(4.2,2.6,.8),(-.15,3.1,.62),(3.6,8.4,1.2),(.6,1.9,.34)];q=np.array(q);p=ground(q[:,0],q[:,1]);p[:,2]-=q[:,2]*r.uniform(.12,.24,len(q));put('stones','stone',p,spin(len(q),6,.16),np.stack([q[:,2]*r.uniform(.8,1.2,len(q)),q[:,2]*r.uniform(.8,1.2,len(q)),q[:,2]*r.uniform(.55,.95,len(q))],1),seed=7);STONES=q
 r=rng(15);n=2600;y=r.uniform(-3.,13,n);x=stream(y)+r.normal(0,1,n)*half(y)*.75;put('pebbles','stone',ground(x,y)-[0,0,.004],spin(n,16,.6),r.lognormal(-3.2,.5,n).clip(.015,.12),seed=17)
 # ------------------------------------------------------------------ a fallen trunk over the stream, a stump, dead wood
-a=ground(np.array([.75]),np.array([7.4]))[0];put('log','log',np.array([[1.9,7.9,.22]]),np.array([[.0,.03,.33]]),np.array([1.05]),[0]);put('stump','stump',ground(np.array([-3.3]),np.array([3.4]))-[0,0,.06],np.array([[0,0,1.]]),np.array([.8]),[0])
+a=ground(np.array([.75]),np.array([7.4]))[0];put('log','log',np.array([[2.35,7.4,.12]]),np.array([[.9,.05,.42]]),np.array([1.15]),[0]);put('stump','stump',ground(np.array([-3.3]),np.array([3.4]))-[0,0,.06],np.array([[0,0,1.]]),np.array([.8]),[0])
 r=rng(25);n=130;y=r.uniform(-4,12,n);x=r.uniform(-6,6,n);k=np.abs(x-stream(y))>half(y)*.7;x,y=x[k],y[k];n=len(x);p=ground(x,y);p[:,2]+=.015;put('twigs','twig',p,spin(n,26,.10)+[0,0,0],r.uniform(.35,1.1,n),seed=27)
 n=240;y=r.uniform(-4,12,n);x=r.uniform(-6,6,n);k=np.abs(x-stream(y))>half(y);x,y=x[k],y[k];put('debris','debris',ground(x,y)+[0,0,.006],spin(len(x),29,.12),r.uniform(.2,.6,len(x)),seed=28)
 # ------------------------------------------------------------------ roots of the great tree
 r=rng(33)
 for k,(la,lh) in enumerate(zip(T0['la'],T0['lh'])):
-    a=la-pi/2;st=T0['r0']*(1+.45*lh);L_=r.uniform(.9,2.3)*(.6+.5*lh);m=36;s=np.linspace(0,1,m);am=a+np.cumsum(r.normal(0,.05,m))+.25*np.sin(s*3+r.uniform(0,6))*s;x=T0['at'][0]+st*math.cos(a)*.86+np.cumsum(np.cos(am))*L_/m;y=T0['at'][1]+st*math.sin(a)*.86+np.cumsum(np.sin(am))*L_/m;rr=(.125*lh+.035)*(1-s)**.8+.010;z=land(x,y)+rr*(.55-1.25*s**1.5)+.10*(1-s)**3;root(f'root{k}','tulip',np.stack([x,y,z],1),rr,40+k)
+    a=la-pi/2;st=T0['r0']*(1+.45*lh);L_=r.uniform(.9,2.3)*(.6+.5*lh);m=36;s=np.linspace(0,1,m);am=a+np.cumsum(r.normal(0,.05,m))+.25*np.sin(s*3+r.uniform(0,6))*s;x=T0['at'][0]+st*math.cos(a)*.86+np.cumsum(np.cos(am))*L_/m;y=T0['at'][1]+st*math.sin(a)*.86+np.cumsum(np.sin(am))*L_/m;rr=((.105*lh+.03)*(1-s)**.9+.010)*(1+.22*np.sin(s*17+k*2)*np.sin(s*7+k));z=land(x,y)+rr*(.30-1.45*s**1.2)+.11*(1-s)**3+.03*np.sin(s*11+k)*s;RV,RD,RM=root(f'root{k}','tulip',np.stack([x,y,z],1),rr,40+k,moss=.95);kk=(RD[...,2]>.35)&(RM>r.uniform(.25,.75,RM.shape))&(r.random(RM.shape)<.5);put(f'root{k}_moss','moss',RV[kk]-RD[kk]*.006,onto(RD[kk]+[0,0,.4],r.uniform(0,6.28,kk.sum())),r.uniform(.4,.8,kk.sum()),seed=700+k)
 say('roots')
 # ------------------------------------------------------------------ moss that stands up: ground, roots of the trunks, stones, log
 r=rng(51);n=60000;y=-4.5+17*r.random(n)**1.25;x=r.uniform(-6.5,6.5,n);k=(mossy(x,y)>r.uniform(.35,1.,n))&(np.abs(x-stream(y))>half(y)*1.05)&inview(ground(x,y),60);x,y=x[k][:15000],y[k][:15000];n=len(x);put('moss_ground','moss',ground(x,y)-[0,0,.004],onto(normal(x,y),r.uniform(0,6.28,n)),r.uniform(.7,1.5,n)*(1+.03*np.maximum(y,0)),seed=52);say('moss',n)
@@ -75,7 +76,7 @@ def moss_on(T,n,seed,s=(.45,.95),zmax=3.4):
 moss_on(T0,16000,61);moss_on(TR['right'],7000,62,(.6,1.1));moss_on(TR['left'],5000,63,(.7,1.2));moss_on(TR['mid'],4000,64,(.7,1.3))
 # ------------------------------------------------------------------ fallen leaves and petals
 r=rng(71);n=90000;y=-5+19*r.random(n)**1.15;x=r.uniform(-7,7,n);wet=np.abs(x-stream(y))<half(y);keep=np.where(wet,r.random(n)<.03,r.random(n)<1-.72*mossy(x,y));k=keep&inview(ground(x,y),60);x,y=x[k][:30000],y[k][:30000];n=len(x);p=ground(x,y);w=np.abs(x-stream(y))<half(y)*.98;p[:,2]=np.where(p[:,2]<water(y),water(y)+.002,p[:,2]+r.uniform(.004,.028,n));E_=onto(normal(x,y)+r.normal(0,.22,(n,3))*np.where(p[:,2:]<water(y)[:,None]+.01,0,1),r.uniform(0,6.28,n));put('litter','litter',p,E_,r.uniform(.65,1.15,n),seed=72);say('leaves',n)
-r=rng(81);n=2600;cx=np.r_[r.normal(3.0,1.5,n*2//3),r.normal(-.5,2.6,n-n*2//3)];cy=np.r_[r.normal(2.2,2.,n*2//3),r.uniform(-4,9,n-n*2//3)];p=ground(cx,cy);iw=p[:,2]<water(cy);p[:,2]=np.where(iw,water(cy)+.003,p[:,2]+r.uniform(.012,.04,n));k=inview(p,30);i=r.integers(0,5,n);put('petals','petal',p[k],spin(n,82,.35)[k]*np.where(iw[k][:,None],[.05,.05,1],1),r.uniform(.8,1.25,n)[k],i[k]);n=170;a=r.uniform(0,6.28,n);d=np.abs(r.normal(0,.42,n));p=ground(.05+d*np.cos(a),d*np.sin(a)-.05);p[:,2]+=.02;put('petals_gold','petal',p,spin(n,83,.4),r.uniform(.8,1.1,n),r.integers(5,8,n))
+r=rng(81);n=620;cx=np.r_[r.normal(3.0,1.5,n*2//3),r.normal(-.5,2.6,n-n*2//3)];cy=np.r_[r.normal(2.2,2.,n*2//3),r.uniform(-4,9,n-n*2//3)];p=ground(cx,cy);iw=p[:,2]<water(cy);p[:,2]=np.where(iw,water(cy)+.003,p[:,2]+r.uniform(.012,.04,n));k=inview(p,30)&~(iw&(r.random(n)<.75));i=r.integers(0,5,n);put('petals','petal',p[k],spin(n,82,.35)[k]*np.where(iw[k][:,None],[.05,.05,1],1),r.uniform(.8,1.25,n)[k],i[k]);n=170;a=r.uniform(0,6.28,n);d=np.abs(r.normal(0,.42,n));p=ground(.05+d*np.cos(a),d*np.sin(a)-.05);p[:,2]+=.02;put('petals_gold','petal',p,spin(n,83,.4),r.uniform(.8,1.1,n),r.integers(5,8,n))
 # ------------------------------------------------------------------ ferns and small green things
 r=rng(91);F_=[(-3.05,-1.2,1.0),(-2.55,-2.2,1.15),(-3.6,-.2,1.1),(.95,.35,.72),(2.75,.55,.9),(3.3,-.3,1.),(2.6,3.2,.9),(-2.95,1.8,.95),(-3.8,2.4,1.15),(3.7,3.4,1.05),(.55,3.6,.8),(.2,4.9,.9),(-1.1,3.9,.9)];F_=np.array(F_);n=420;y=r.uniform(-3.4,17,n);x=r.uniform(-9,9,n);k=(np.abs(x-stream(y))>half(y)*1.15)&(fbm(x*.5,y*.5,31,3)>-.02)&((x-T0['at'][0])**2+(y-T0['at'][1])**2>1.7)&(((x-.1)**2+(y+.3)**2)>.8);x=np.r_[F_[:,0],x[k]];y=np.r_[F_[:,1],y[k]];s=np.r_[F_[:,2],r.uniform(.45,1.15,k.sum())];n=len(x);put('ferns','fern',ground(x,y)-[0,0,.02],spin(n,92,.12),s,np.where(s>.75,r.integers(1,3,n),r.choice([0,3],n)));say('ferns',n)
 n=2600;y=-3.6+17*r.random(n);x=r.uniform(-8,8,n);k=(np.abs(x-stream(y))>half(y)*1.08)&(fbm(x*.8,y*.8,41,3)>.02);x,y=x[k],y[k];n=len(x);put('herbs','herb',ground(x,y)-[0,0,.01],spin(n,94,.15),r.uniform(.5,1.15,n),seed=95)
@@ -84,10 +85,10 @@ n=700;y=-3.6+13*r.random(n)**1.3;x=r.uniform(-7,7,n);k=(np.abs(x-stream(y))>half
 # ------------------------------------------------------------------ rhododendron: dark walls of leathery leaves
 def thicket(name,c,rx,ry,n,hgt,seed):
     r=rng(seed);a=r.uniform(0,6.28,n);d=r.random(n)**.5;x=c[0]+rx*d*np.cos(a);y=c[1]+ry*d*np.sin(a);h=hgt*(1-.75*d**2)*r.uniform(.1,1,n)**.7;p=ground(x,y);p[:,2]+=h-.25;k=np.abs(x-stream(y))>half(y)*1.1;put(name,'rhodo',p[k],spin(n,seed+1,.35)[k],r.uniform(.55,1.05,n)[k],seed=seed+2)
-thicket('rh1',(6.6,8.6),2.4,2.6,70,2.3,101);thicket('rh2',(-7.2,10.5),2.6,2.2,60,2.3,104);thicket('rh3',(5.6,17.),3.,2.4,60,2.8,107);thicket('rh4',(-2.6,17.5),2.2,2.,40,2.0,110);thicket('rh5',(11.,14.),3,3,60,3.,113)
+thicket('rh1',(6.6,8.6),2.4,2.6,70,2.3,101);thicket('rh2',(-7.6,11.),2.6,2.2,55,1.35,104);thicket('rh3',(5.6,17.),3.,2.4,60,2.8,107);thicket('rh4',(-2.6,17.5),2.2,2.,40,2.0,110);thicket('rh5',(11.,14.),3,3,60,3.,113)
 # ------------------------------------------------------------------ young hemlocks, young broad-leaved trees
-HM=np.array([(6.9,12.5,.62),(-6.4,14.5,.70),(3.1,19.,.62),(-2.0,24.,.9),(9.5,21.,1.),(-11.,20.,.9),(6.,30.,1.1),(-6.5,33.,1.15),(1.2,38.,1.1),(14.,33.,1.1),(-15.,31.,1.1),(10.,42.,1.2),(-1.,50.,1.3),(-12.,47.,1.3)]);p=ground(HM[:,0],HM[:,1]);p[:,2]-=.1;put('hemlocks','fir',p,spin(len(HM),121,.03),HM[:,2],np.arange(len(HM))%3)
-SAP=[(-3.5,7.6,4.2),(2.9,11.5,4.6),(-1.6,13.2,5.),(7.8,6.6,4.5),(-7.9,7.6,4.6),(4.6,14.8,5.),(-9.6,14.,5.5),(1.,22.,6.),(8.2,25.,6.),(-5.,25.,6.),(-14.,25.,6.5),(4.,34.,7.),(-9.,40.,7.),(15.,27.,6.5),(12.5,38.,7.),(0.,44.,8.),(-18.,38.,8.),(20.,40.,8.)]
+HM=np.array([(6.9,12.5,.62),(-4.2,16.6,.45),(3.1,19.,.62),(-2.0,24.,.9),(9.5,21.,1.),(-11.,20.,.9),(6.,30.,1.1),(-6.5,33.,1.15),(1.2,38.,1.1),(14.,33.,1.1),(-15.,31.,1.1),(10.,42.,1.2),(-1.,50.,1.3),(-12.,47.,1.3)]);HM=np.array([q for q in HM if not glade(q[0],q[1],1.5*q[2]/(q[1]+8.7)) and not stands_in_light(q[0],q[1],1.7*q[2],8.*q[2])]);HM=np.concatenate([HM,[(*at_sun(13.,6.6),.8),(*at_sun(19,5.2),1.1),(*at_sun(30,7.),1.3),(*at_sun(34,1.4),1.0)]]);p=ground(HM[:,0],HM[:,1]);p[:,2]-=.1;put('hemlocks','fir',p,spin(len(HM),121,.03),HM[:,2],np.arange(len(HM))%3)
+SAP=[(-6.1,6.9,4.0),(2.9,11.5,4.6),(-1.6,13.2,5.),(7.8,6.6,4.5),(-9.2,7.9,4.6),(4.6,14.8,5.),(-9.6,14.,5.5),(1.,22.,6.),(8.2,25.,6.),(-5.,25.,6.),(-14.,25.,6.5),(4.,34.,7.),(-9.,40.,7.),(15.,27.,6.5),(12.5,38.,7.),(0.,44.,8.),(-18.,38.,8.),(20.,40.,8.)]
 def saplings(name,L_,seed,per=(16,30)):
     r=rng(seed);pp=[];ee=[];ss=[];ii=[]
     for k,(x,y,h) in enumerate(L_):
@@ -95,12 +96,14 @@ def saplings(name,L_,seed,per=(16,30)):
         for t in np.sort(r.uniform(.22,1,n)):
             i=min(m-1,int(t*(m-1)));a=r.uniform(0,6.28);dn=r.uniform(-.35,.12);D=np.array([math.cos(a)*math.cos(dn),math.sin(a)*math.cos(dn),math.sin(dn)]);u=np.array([0,0,1.])-D*D[2];u/=np.linalg.norm(u);pp.append(c[i]);ee.append(np.stack([D,np.cross(u,D),u],1));ss.append((1.15-.65*t)*h/4.6*r.uniform(.8,1.25));ii.append((k*3+r.integers(3))%8)
     put(name,'spray',np.array(pp),euler(np.array(ee)),np.array(ss),np.array(ii));say(name,len(pp))
-saplings('saplings',SAP,131)
-r=rng(141);SL=[]                                                                                                                                    # leaves outside the picture on the sun's side: the dapple
-for _ in range(60):
-    al=r.uniform(7,38);ac=r.uniform(-8,12);x,y=al*sh+ac*sp
-    if x<-(y+9)*.47-1. and not any(abs(ac-c)<w for c,w in((0.,.45),(-1.7,.25),(2.6,.5),(6.5,.5))):SL.append((x,y,r.uniform(3.5,6.5)))
-saplings('sunside',SL[:26],142,(12,24))
+SAP=[q for q in SAP if not glade(q[0],q[1],.9/(q[1]+8.7)) and not stands_in_light(q[0],q[1],.75,q[2])];saplings('saplings',SAP,131)
+r=rng(141);pp=[];ee=[];ss=[]                                                                                                                             # leaves high up on the sun's side, outside the picture: they break the upper light into many thin rays
+for _ in range(520):
+    al=r.uniform(12,38);ac=r.uniform(-11,8);x,y=at_sun(al,ac);up=r.uniform(1.9,8.5)
+    if noise(ac*.9+3,up*.8,3)+.25*noise(ac*2.2,up*2.,4)<(.03 if ac<.6 else -.22) or(x>-(y+9)*.50 and up+al*RISE<5.5):continue
+    a=r.uniform(0,6.28);D=np.array([math.cos(a),math.sin(a),r.uniform(-.3,.1)]);D/=np.linalg.norm(D);u=np.array([0,0,1.])-D*D[2];u/=np.linalg.norm(u);pp.append([x,y,up+al*RISE]);ee.append(np.stack([D,np.cross(u,D),u],1));ss.append(r.uniform(.9,1.9))
+put('sunside','spray',np.array(pp),euler(np.array(ee)),np.array(ss),seed=143);say('sunside',len(pp))
+SL=[(*at_sun(al,ac),h) for al,ac,h in((9.,-.75,2.4),(12.,-2.1,3.),(15.,-3.55,3.6),(10.,4.4,3.4),(16.,1.3,4.5),(19.,-5.6,4.5))];saplings('sunside2',SL,142,(8,14))
 # ------------------------------------------------------------------ the honeysuckle: it climbs the great trunk and leans out into the light
 r=rng(151);hz=np.linspace(-.05,3.7,260)
 def climb(th0,turns,seed,z=hz):
@@ -130,14 +133,14 @@ def curtain(name,P,n,seed,drop=(.25,1.25),w=.05,s=1.,leaves=.55):
             if r.random()<.46*(.5+i/m) or i==m-1:A.append(h[i]);B.append([r.normal(0,.16),r.normal(0,.16),r.uniform(0,6.28)]);C.append(s*r.uniform(.75,1.2));D.append(r.integers(6))
             if r.random()<leaves*(1.1-.8*i/m):a2.append(h[i]);b2.append([r.normal(0,.3),r.uniform(-.2,.7),r.uniform(0,6.28)]);c2.append(r.uniform(.8,1.3));d2.append(r.integers(4))
     put(name+'_f','wist',np.array(A),np.array(B),np.array(C),np.array(D));put(name+'_l','wistleaf',np.array(a2),np.array(b2),np.array(c2),np.array(d2));say(name,len(A),len(a2))
-curtain('wis1',[(5.0,4.3,3.75),(3.9,3.6,3.85),(2.9,3.2,3.8),(1.9,3.1,3.95)],64,171,(.35,1.35),.055)
+curtain('wis1',[(5.0,4.3,3.65),(3.9,3.6,3.70),(2.9,3.2,3.62),(1.7,3.1,3.75)],84,171,(.45,1.65),.055)
 curtain('wis2',[(4.7,4.4,3.3),(5.8,3.0,3.5),(6.6,2.0,3.6)],36,172,(.35,1.3),.05)
 curtain('wis3',[(-4.4,5.6,4.4),(-3.6,5.2,4.35),(-2.4,5.6,4.5)],26,173,(.35,1.25),.045)
-curtain('wis4',[(1.4,12.8,4.9),(2.8,13.,4.8),(4.4,13.2,5.)],34,174,(.4,1.5),.05)
+curtain('wis4',[(3.5,12.8,4.9),(4.8,13.,4.8),(6.4,13.2,5.)],44,174,(.5,1.9),.05)
 # ------------------------------------------------------------------ fly agarics, one small family
-g=np.array([(.74,-.62,1.,4,.10),(.88,-.50,.95,0,-.08),(.66,-.47,1.,1,.05),(.80,-.80,1.,2,.12),(.60,-.68,1.,3,.0),(.97,-.70,.8,1,-.1)]);p=ground(g[:,0],g[:,1]);p[:,2]-=.012;put('agarics','agaric',p,np.stack([g[:,4],-g[:,4]*.7,g[:,0]*40],1),g[:,2],g[:,3].astype(int))
+g=np.array([(0,0,1.,4,.10),(.15,.10,.95,0,-.08),(-.10,.13,1.,1,.05),(.06,-.17,1.,2,.12),(-.15,-.06,1.,3,.0),(.22,-.08,.8,1,-.1)])+[.66,1.52,0,0,0];p=ground(g[:,0],g[:,1]);p[:,2]-=.012;put('agarics','agaric',p,np.stack([g[:,4],-g[:,4]*.7,g[:,0]*40],1),g[:,2],g[:,3].astype(int))
 # ------------------------------------------------------------------ close to the lens, out of focus
-r=rng(181);pp=[(-1.9,-5.3,2.62),(-1.55,-4.9,2.95)];
+
 # ------------------------------------------------------------------ light
 sun=bpy.data.objects.new('sun',bpy.data.lights.new('sun','SUN'));S.collection.objects.link(sun);import mathutils;sun.rotation_euler=mathutils.Vector(tuple(-SUN)).to_track_quat('-Z','Y').to_euler();sun.data.energy=1.;sun.data.angle=math.radians(.53);sun.data.color=(1,1,1);sun.lightgroup='sun'
 w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;t=w.node_tree;t.nodes.clear();N=lambda k,**a:__import__('grow')._new(t,k,a);L=t.links.new;tc=N('TexCoord');mp=N('Mapping');L(tc.outputs['Generated'],mp.inputs[0]);mp.inputs['Rotation'].default_value=(0,0,math.radians(120));e=N('TexEnvironment');e.image=img(SC+'whipple_creek_regional_park_04.hdr');L(mp.outputs[0],e.inputs[0]);bg=N('Background',i_1=1.);L(e.outputs[0],bg.inputs[0]);o=N('OutputWorld');L(bg.outputs[0],o.inputs[0]);w.lightgroup='sky';w.cycles_visibility.camera=False

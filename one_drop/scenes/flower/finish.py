@@ -2,7 +2,7 @@
    python3 finish.py NAME                              a quick look (scratch)"""
 import sys,glob;sys.path[:0]=['/home/user/lantern-engine/one_drop']
 from kit import *
-SC='/tmp/claude-0/s/325160146313/scratchpad'
+SC='/tmp/claude-0/s/325160146313/scratchpad/flower'
 def show(name,out,ex=0.,**k):return develop(exr(f'{HERE}/data/flower/r/{name}.exr'),out,exposure=ex,folder=SC,keep=False,**k)
 def load(p):
     import OpenEXR
@@ -20,6 +20,7 @@ def joined(name,clip=None):
     return I,np.asarray(D),n
 if __name__=='__main__':
     if sys.argv[1]=='joined':
-        I,D,n=joined(sys.argv[2]);k=.92;J=D*k+I*(1-k);print('passes',n);np.save(f'{HERE}/data/flower/r/{sys.argv[2]}.npy',J.astype(np.float16));o=sys.argv[3];ex=float(sys.argv[4]) if len(sys.argv)>4 else 0.
-        develop(J,o,exposure=ex,folder=None if o[:2] in('01','02') else SC,keep=o[:2] in('01','02'))
+        # the plant is built as in a mirror and turned round here: so the sun stands on the left as in the woods, and the vine winds the way honeysuckles do
+        I,D,n=joined(sys.argv[2]);k=.92;J=D*k+I*(1-k);gl=f'{HERE}/data/flower/r/'+('drop' if 'drop' in sys.argv[2] else 'flower')+'_glints.npy';J=J+np.load(gl) if os.path.exists(gl) and 'plain' not in sys.argv else J;J=J[:,::-1].copy();print('passes',n);np.save(f'{HERE}/data/flower/r/{sys.argv[2]}.npy',J.astype(np.float16));o=sys.argv[3];kw={k:float(v) for k,v in(x.split('=') for x in sys.argv[4:] if '=' in x)}
+        develop(J,o,folder=None if o[:2] in('01','02') else SC,keep=o[:2] in('01','02'),**kw)
     else:show(sys.argv[1],sys.argv[1],float(sys.argv[2]) if len(sys.argv)>2 else 0.)

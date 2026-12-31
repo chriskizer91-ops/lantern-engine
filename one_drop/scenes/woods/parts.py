@@ -17,10 +17,10 @@ def bring(folder,names,mats,link,scale=1.,limit=None,keepz=True):
     return out
 # ------------------------------------------------------------------ skins
 M={}
-M['fern']=scanleaf('fern','fern_02',base=(.49,1.05,.75),trans=.55,wet=.5)
+M['fern']=scanleaf('fern','fern_02',base=(.485,1.3,.85),trans=.55,wet=.35)
 M['fir']=scanleaf('fir','fir_sapling_medium',key='twigs',base=(.50,.95,.55),trans=.35,wet=.4,warm=(1.2,1.1,.5))
-M['rhodo']=scanleaf('rhodo','pachira_aquatica_01',key='leaves',base=(.49,.9,.85),trans=.28,wet=.8,rough=.3)
-for k,f in dict(shrub1='shrub_01',nettle='nettle_plant',celandine='celandine_01',weed='weed_plant_02',sorrel='shrub_sorrel_01',grass='grass_medium_02',shrub4='shrub_04').items():M[k]=scanleaf(k,f,base=(.495,.95,.75),trans=.5)
+M['rhodo']=scanleaf('rhodo','pachira_aquatica_01',key='leaves',base=(.49,1.05,.80),trans=.30,wet=.42,rough=.36)
+for k,f in dict(shrub1='shrub_01',nettle='nettle_plant',celandine='celandine_01',weed='weed_plant_02',sorrel='shrub_sorrel_01',grass='grass_medium_02',shrub4='shrub_04').items():M[k]=scanleaf(k,f,base=(.492,1.15,.80),trans=.5,wet=.4)
 M['moss']=scanleaf('moss','moss_01',base=(.535,.95,.62),trans=.45,wet=.2,rough=.55)
 def solid(n,folder,key='',tint=(1,1,1),rough=1.,moss=0.,wet=False,nscale=1.):
     """scanned stone or wood; moss grows where it faces up; dark and shiny near the water (z below .1)"""
@@ -31,7 +31,7 @@ def solid(n,folder,key='',tint=(1,1,1),rough=1.,moss=0.,wet=False,nscale=1.):
         i=N('TexImage');i.image=img(p,d);L(u.outputs[1],i.inputs[0]);return i.outputs[0]
     c=tx('diff',False);q=N('Mix',data_type='RGBA',blend_type='MULTIPLY',i_0=1.);L(c,q.inputs[6]);q.inputs[7].default_value=(*tint,1);c=q.outputs[2];nm=N('NormalMap',i_0=nscale);L(tx('nor_gl',True),nm.inputs[1]);P=N('BsdfPrincipled');rg=N('Math',operation='MULTIPLY',i_1=rough);L(tx('rough',True),rg.inputs[0]);r=rg.outputs[0]
     if moss:
-        g=N('NewGeometry');z=N('SeparateXYZ');L(g.outputs['Normal'],z.inputs[0]);ns=N('TexNoise',i_Scale=2.3,i_Detail=9.,i_Roughness=.68);tc=N('NewGeometry');L(tc.outputs['Position'],ns.inputs['Vector']);a=N('Math',operation='MULTIPLY_ADD',i_1=.75,i_2=moss-1.0);L(z.outputs[2],a.inputs[0]);b=N('Math',operation='ADD');L(a.outputs[0],b.inputs[0]);L(ns.outputs[0],b.inputs[1]);mr=N('MapRange',i_1=.34,i_2=.46);L(b.outputs[0],mr.inputs[0]);n2=N('TexNoise',i_Scale=60.,i_Detail=6.);L(tc.outputs['Position'],n2.inputs['Vector']);cr=N('Mix',data_type='RGBA');L(n2.outputs[0],cr.inputs[0]);cr.inputs[6].default_value=(.006,.012,.002,1);cr.inputs[7].default_value=(.085,.105,.018,1);mx=N('Mix',data_type='RGBA');L(mr.outputs[0],mx.inputs[0]);L(c,mx.inputs[6]);L(cr.outputs[2],mx.inputs[7]);c=mx.outputs[2];rm=N('Mix',data_type='FLOAT',i_3=.85);L(mr.outputs[0],rm.inputs[0]);L(r,rm.inputs[2]);r=rm.outputs[0];bp=N('Bump',i_0=.9,i_1=.02);h=N('Math',operation='MULTIPLY');L(mr.outputs[0],h.inputs[0]);ha=N('Math',operation='ADD',i_1=.6);L(n2.outputs[0],ha.inputs[0]);L(ha.outputs[0],h.inputs[1]);L(h.outputs[0],bp.inputs['Height']);L(nm.outputs[0],bp.inputs['Normal']);nn=bp.outputs[0]
+        g=N('NewGeometry');z=N('SeparateXYZ');L(g.outputs['Normal'],z.inputs[0]);ns=N('TexNoise',i_Scale=3.1,i_Detail=10.,i_Roughness=.74);tc=N('NewGeometry');L(tc.outputs['Position'],ns.inputs['Vector']);a=N('Math',operation='MULTIPLY_ADD',i_1=.70,i_2=moss-1.0);L(z.outputs[2],a.inputs[0]);b=N('Math',operation='ADD');L(a.outputs[0],b.inputs[0]);L(ns.outputs[0],b.inputs[1]);mr=N('MapRange',i_1=.33,i_2=.52);L(b.outputs[0],mr.inputs[0]);n2=N('TexNoise',i_Scale=60.,i_Detail=6.);L(tc.outputs['Position'],n2.inputs['Vector']);cr=N('Mix',data_type='RGBA');L(n2.outputs[0],cr.inputs[0]);cr.inputs[6].default_value=(.003,.007,.0012,1);cr.inputs[7].default_value=(.085,.098,.015,1);mx=N('Mix',data_type='RGBA');L(mr.outputs[0],mx.inputs[0]);L(c,mx.inputs[6]);L(cr.outputs[2],mx.inputs[7]);c=mx.outputs[2];rm=N('Mix',data_type='FLOAT',i_3=.85);L(mr.outputs[0],rm.inputs[0]);L(r,rm.inputs[2]);r=rm.outputs[0];bp=N('Bump',i_0=.9,i_1=.02);h=N('Math',operation='MULTIPLY');L(mr.outputs[0],h.inputs[0]);ha=N('Math',operation='ADD',i_1=.6);L(n2.outputs[0],ha.inputs[0]);L(ha.outputs[0],h.inputs[1]);L(h.outputs[0],bp.inputs['Height']);L(nm.outputs[0],bp.inputs['Normal']);nn=bp.outputs[0]
     else:nn=nm.outputs[0]
     if wet:
         g=N('NewGeometry');z=N('SeparateXYZ');L(g.outputs['Position'],z.inputs[0]);w=N('MapRange',i_1=-.30,i_2=-.16,i_3=1.,i_4=0.);L(z.outputs[2],w.inputs[0]);k=N('Mix',data_type='RGBA',blend_type='MULTIPLY');L(w.outputs[0],k.inputs[0]);L(c,k.inputs[6]);k.inputs[7].default_value=(.35,.35,.38,1);c=k.outputs[2];rm=N('Mix',data_type='FLOAT',i_3=.12);L(w.outputs[0],rm.inputs[0]);L(r,rm.inputs[2]);r=rm.outputs[0]
@@ -72,10 +72,10 @@ M['petal']=colleaf('petal',trans=.45,rough=.5,wet=.35,warm=(1.1,1.,1.),v=.35,h=.
 for k in range(8):
     vio=k<5;v,f,u=leaf('round',r.uniform(.013,.019) if vio else r.uniform(.012,.016),r,6,5,curl=r.uniform(.5,2),bend=r.uniform(-.6,.9),crumple=.05);w=u[:,1:2];cc=(np.array([.40,.24,.62])*(1-w)+np.array([.62,.48,.80])*w) if vio else (np.array([.80,.42,.05])*(1-w)+np.array([.85,.60,.12])*w);mesh(f'P_petal_{k:03d}',v,f,u,cc,M['petal'],link=c)
 # ------------------------------------------------------------------ the yellow honeysuckle, Lonicera flava
-M['honey']=colleaf('honey',trans=.55,rough=.32,wet=.5,warm=(1.12,1.0,.7),v=.12,h=.008);M['hleaf']=colleaf('hleaf',trans=.45,rough=.40,wet=.45,warm=(1.45,1.25,.4),v=.25,h=.012,veins=.35);M['stem']=plain('stem',.6,.25,.2)
+M['honey']=colleaf('honey',trans=.55,rough=.32,wet=.5,warm=(1.12,1.0,.7),v=.12,h=.008);M['hleaf']=colleaf('hleaf',trans=.45,rough=.42,wet=.32,warm=(1.45,1.25,.4),v=.25,h=.012,veins=.35);M['stem']=plain('stem',.6,.25,.2)
 def trumpet(r,L=.024,op=1.):
     """one flower: a slim tube along +z, four upper lobes curled back, one lower lobe, five stamens and the style"""
-    B=Bag();P=curve([[0,0,0],[0,.0008,L*.5],[0,.0030,L]],9);g=np.linspace(0,1,9);v,f,u=tube(P,.0011+.0013*g**1.6,8);tc=np.array([.86,.38,.030]);lc=np.array([.95,.60,.045]);B.add(v,f,u,tc*(1-u[:,1:2]/L*.5)+lc*(u[:,1:2]/L*.5));E=P[-1]
+    B=Bag();P=curve([[0,0,0],[0,.0008,L*.5],[0,.0030,L]],9);g=np.linspace(0,1,9);v,f,u=tube(P,.0011+.0013*g**1.6,8);tc=np.array([.90,.50,.035]);lc=np.array([.97,.70,.07]);B.add(v,f,u,tc*(1-u[:,1:2]/L*.5)+lc*(u[:,1:2]/L*.5));E=P[-1]
     if op<.3:                                                                                           # still a bud
         v,f,u=tube(curve([E,E+[0,.001,.004],E+[0,.0025,.009]],7),np.array([.0024,.0031,.0034,.0033,.0028,.0018,.0003]),8);B.add(v,f,u,[.86,.36,.035]);return B
     def lobe(az,w,l,back):
@@ -119,7 +119,7 @@ if __name__=='__main__':
         """a hanging bunch of pea flowers, from z=0 down"""
         B=Bag();ax=curve([[0,0,0],[r.normal(0,.012),r.normal(0,.012),-L*.5],[r.normal(0,.018),r.normal(0,.018),-L]],24);B.add(*tube(ax,np.linspace(.0014,.0005,24),5),[.12,.10,.05])
         for i in range(n):
-            t=((i+r.random())/n)**.9;A=ax[int(t*23)];az=i*2.4+r.normal(0,.3);open_=np.clip((1.02-t)*3.2,.18,1);s=(.0100+.0035*open_)*r.uniform(.9,1.12)*(1-.25*t);el=r.uniform(-.35,.25)+.45*(t>.85);D=np.array([math.cos(az)*math.cos(el),math.sin(az)*math.cos(el),math.sin(el)]);pd=.011*(1-.55*t)+.002;p=A+D*pd;B.add(*tube(np.stack([A,A+D*pd*.6+[0,0,.001],p]),.00045,3),[.22,.14,.22]);u=np.array([0,0,1.])+r.normal(0,.12,3);y=u-D*(D@u);y/=np.linalg.norm(y);x=np.cross(y,D);T=np.stack([x,y,D],1);age=1-t;cb=np.array([.50,.33,.70])*(.8+.35*age)+np.array([.10,.09,.05])*age;ck=np.array([.27,.11,.50])*(.85+.3*age)
+            t=((i+r.random())/n)**.9;A=ax[int(t*23)];az=i*2.4+r.normal(0,.3);open_=np.clip((1.02-t)*3.2,.18,1);s=(.0100+.0035*open_)*r.uniform(.9,1.12)*(1-.25*t);el=r.uniform(-.35,.25)+.45*(t>.85);D=np.array([math.cos(az)*math.cos(el),math.sin(az)*math.cos(el),math.sin(el)]);pd=.011*(1-.55*t)+.002;p=A+D*pd;B.add(*tube(np.stack([A,A+D*pd*.6+[0,0,.001],p]),.00045,3),[.22,.14,.22]);u=np.array([0,0,1.])+r.normal(0,.12,3);y=u-D*(D@u);y/=np.linalg.norm(y);x=np.cross(y,D);T=np.stack([x,y,D],1);age=1-t;cb=np.array([.60,.45,.76])*(.8+.35*age)+np.array([.10,.09,.05])*age;ck=np.array([.36,.18,.56])*(.85+.3*age)
             g=np.linspace(-1,1,5);h=np.linspace(0,1,5);X,Y=np.meshgrid(g,h);w=np.sqrt(np.clip(1-(1.7*Y-.8)**2*.95,0,1));bx=X*w*s*.62*open_+X*w*s*.25*(1-open_);by=Y*s*1.25-.1*s;bz=.25*s+(1-open_)*.5*s-open_*.55*s*Y**1.6-.30*s*(X*w)**2;V=np.stack([bx,by,bz],-1).reshape(-1,3);cc=np.repeat(cb[None],25,0);f0=(np.exp(-((Y-.18)/.13)**2-(X/.45)**2)).reshape(-1,1);cc=cc*(1-f0*.8)+np.array([.62,.60,.26])*f0*.8;B.add(V@T.T+p,grid(5,5),None,cc)
             for sg in(-1,1):X2,Y2=np.meshgrid(np.linspace(0,1,3),np.linspace(0,1,4));V=np.stack([sg*s*(.10+.16*np.sin(pi*Y2))*(.4+X2),-s*(.05+.55*X2*np.sin(pi*np.clip(Y2,.05,1))**.6)+.08*s,s*(.15+.85*Y2)],-1).reshape(-1,3);B.add(V@T.T+p,grid(4,3),None,ck)
         return B

@@ -73,13 +73,13 @@ def make(k=1.,shot=SHOT,name=None,ssn=4,mix=None,keep=True):
     pl=np.zeros((h,w,3),np.float32)
     # the planets: brightness as seen from Saturn that day (Mallama & Hilton 2018), lifted alike
     for n_,mag,col in(('venus',.2,[1,.95,.85]),('mercury',5.2,[1,.93,.85]),('earth',2.5,[.36,.62,1.]),('mars',5.0,[1,.55,.3]),('jupiter',.4,[1,.9,.75])):
-        x,y,zz=c.see((AUPOS[n_]-SAT)[None],far=True);b=.10*10**(-.4*.55*(mag-1.5));splat(pl,x,y,np.array([col])*b*(3.6 if n_=='earth' else 1.2),.72*max(k,.6));splat(pl,x,y,np.array([col])*b*.5,2.2*max(k,.5))
+        x,y,zz=c.see((AUPOS[n_]-SAT)[None],far=True);b=.10*10**(-.4*.55*(mag-1.5));splat(pl,x,y,np.array([col])*b*(5. if n_=='earth' else 1.3),.72*max(k,.6));splat(pl,x,y,np.array([col])*b*.5,2.2*max(k,.5))
     sky+=pl*m['planets'];x,y,zz=c.see(SUN[None],far=True);yy,xx=np.mgrid[0:h,0:w];rr=np.hypot(xx+.5-x[0],yy+.5-y[0])/k;disc=.5*696340/(np.linalg.norm(SOL-SAT)*KM_AU)*2*1663
     gl=60*np.clip(1.45-rr,0,1)+1.1/(1+(rr/2.6)**2)**1.55+.014/(1+(rr/20)**2)**1.35+.0012/(1+(rr/120)**2)**1.5;sun=(gl[...,None]*np.array([1,.93,.80])).astype(np.float32)*m['sun']
     hid=T[int(np.clip(y[0],0,h-1)),int(np.clip(x[0],0,w-1))]
     I=sky*T[...,None]+sun*hid
     I+=E[...,None]*np.array([.50,.48,1.],np.float32)*.0055*m['E']*T[...,None]+G[...,None]*np.array([.62,.68,1.],np.float32)*.004*m['G']*T[...,None]
-    I+=L['crescent']*m['crescent']+L['shine']*m['shine']+L['rings']*m['rings']+L['ringshine']*m['ringshine']
+    I+=L['crescent']*m['crescent']+L['shine']*m['shine']+L['rings']*np.array([1.04,.985,.86],np.float32)*m['rings']+L['ringshine']*m['ringshine']
     I+=moons(c,k,T)*m['moons'];return I,c,L
 if __name__=='__main__':
     k=float(sys.argv[1]) if len(sys.argv)>1 else 1.;t=time.time();I,c,L=make(k,ssn=4 if k==1 else 3);develop(I,'07_solar_system' if k==1 else 'quick07',exposure=4.3,bloom=.05,vignette=.12,folder=None if k==1 else '/tmp/claude-0/s/325160146313/scratchpad');print(time.time()-t,I.shape)

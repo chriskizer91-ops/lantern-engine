@@ -1,5 +1,11 @@
 """what is far behind the flower: the moth, sun glints, other flowers of the same vine"""
 import numpy as np,math,cv2,os
+def glints():
+    """sunlit wet leaves far off: place, radius, colour, brightness"""
+    r=np.random.default_rng(31);o=[]
+    for x,z,d,k,q in((.262,.030,2600,9.,6.),(.205,.066,3900,5.,5.),(.128,.050,3100,6.,6.),(-.232,.046,2300,5.,5.),(.052,.012,3000,1.15,6.),(.52,.05,3000,7.,6.),(-.45,.02,2600,6.,6.),(.290,.052,420,14.,2.2),(.175,-.022,520,16.,1.8),(.232,-.050,360,12.,2.),(-.19,-.052,460,10.,1.8),(.335,.024,640,11.,2.6),(.142,.078,700,9.,2.6)):
+        o.append((np.array([x*d,d,z*d-.052*d]),q*r.uniform(.8,1.2)*d/2000,(1.,r.uniform(.52,.62),r.uniform(.08,.15)),k))        # some on far trees, some on twigs close behind the flower: near ones make small round lights
+    return o
 def build(g):
     bpy,D,M,mesh,Nodes,G,unit,p,camera=[g[k] for k in('bpy','D','M','mesh','Nodes','G','unit','p','camera')];rng=np.random.default_rng(12)
     # a luna moth, wings 10 cm across, in the air 1.1 m behind the flower
@@ -44,7 +50,5 @@ def build(g):
             if o.name.startswith('far'):continue
             k=o.copy();k.name='farflower';X=np.eye(4);X[:3,:3]=R*s_;X[:3,3]=at;k.matrix_world=M4(X.tolist());bpy.context.scene.collection.objects.link(k)
     # drops and wet leaves far off that catch the sun: small very bright gold points; the lens makes round lights of them
-    for i in range(12):
-        d=np.exp(rng.uniform(math.log(900),math.log(5200)));x=(rng.normal(.10,.24) if i<9 else rng.uniform(-1.2,1.2));z=rng.normal(.03,.07)-.02;q=np.array([x*d,d,z*d])
-        if abs(x-.02)<.075 and abs(z+.05)<.05:continue
-        r=rng.uniform(3.,9.)*d/2000;n=Nodes(f'glint{i}');k=math.exp(rng.normal(math.log(5.),.5));n.out(n.node('ShaderNodeEmission',{'Color':(1.,rng.uniform(.46,.60),rng.uniform(.08,.18),1),'Strength':k}));a=np.linspace(0,np.pi,9);b,_=p.tube_along(np.stack([0*a,0*a,-np.cos(a)*r],1),r*np.sin(a)+1e-3,12,False,up=(1,0,0));o=mesh('glint',p.moved(b,np.eye(3),q),n.mat);o.visible_diffuse=False;o.visible_shadow=False;n.mat.cycles.emission_sampling='NONE'
+    for i,(q,r,col,k) in enumerate(glints()):
+        n=Nodes(f'glint{i}');n.out(n.node('ShaderNodeEmission',{'Color':(*col,1),'Strength':k}));a=np.linspace(0,np.pi,17);b,_=p.tube_along(np.stack([0*a,0*a,-np.cos(a)*r],1),r*np.sin(a)+1e-3,24,False,up=(1,0,0));o=mesh('glint',p.moved(b,np.eye(3),q),n.mat);o.visible_diffuse=False;o.visible_shadow=False;o.visible_camera=False;n.mat.cycles.emission_sampling='NONE'                # seen here only through the drop: glints.py draws them as the lens sees them

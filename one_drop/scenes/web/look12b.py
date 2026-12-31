@@ -20,7 +20,7 @@ if P('kh',.5)>0:
             for m in range(-2,3):
                 x,y,z=cam.see(pH+np.array([i,j,m])*Lb);z=z/cam.d;k=(z>.6)&(z<1.6)&(x>-60)&(x<cam.w+60)&(y>-60)&(y<cam.h+60)
                 if not k.any():continue
-                x,y,z,M_=x[k],y[k],z[k],Mh[k];w=fog(z,P('hf',.08),P('hf',.08)*1.1)*(M_/1e13)**P('hp',.95)/z**1.2;k=w>1e-3;x,y,z,M_,w=x[k],y[k],z[k],M_[k],w[k];R=2.06*(M_/1e15)**(1/3)*cam.f/(z*cam.d);u=np.clip(np.log10(M_/2e12)/2.2,0,1)[:,None];c=(1-u)*np.array([1.,.74,.62])+u*np.array([1.,.60,.20]);c/=(c@np.array([.2126,.7152,.0722]))[:,None]
+                x,y,z,M_=x[k],y[k],z[k],Mh[k];w=fog(z,P('hf',.08),P('hf',.08)*1.1)*(M_/1e13)**P('hp',.95)/z**1.2;k=w>1e-3;x,y,z,M_,w=x[k],y[k],z[k],M_[k],w[k];R=2.06*(M_/1e15)**(1/3)*cam.f/(z*cam.d);u=np.clip(np.log10(M_/2e12)/2.2,0,1)[:,None];c=(1-u)*np.array([1.,.70,.50])+u*np.array([1.,.52,.13]);c/=(c@np.array([.2126,.7152,.0722]))[:,None]
                 for sg,wt in((.035,.42),(.13,.33),(.42,.25)):kit.splat(T_,x,y,c*(w*wt)[:,None],np.maximum(sg*R,.55))
     T_=T_.astype(np.float32);T_/=np.percentile(T_[...,1],99);
 else:T_=0

@@ -65,7 +65,7 @@ def _new(t,k,a):
         if q.startswith('i_'):n.inputs[int(q[2:]) if q[2:].isdigit() else q[2:].replace('_',' ')].default_value=v
         else:setattr(n,q,v)
     return n
-AIR=dict(k=.030,cold=(.10,.105,.165),warm=(.9,.52,.20),sun=(0,1,0))
+AIR=dict(k=.022,cold=(.075,.085,.16),warm=(.62,.46,.30),sun=(0,1,0))
 def air_group():
     """mist for rays the camera does not send itself (mirror images in water, light bounced around): the further, the more of the mist's own light"""
     g=bpy.data.node_groups.get('air')

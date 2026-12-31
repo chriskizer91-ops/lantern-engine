@@ -3,7 +3,7 @@
 import numpy as np,math
 THETA=34.;ALT=8.44                                             # the sun stands this far left of straight ahead, this high (facts.json)
 s_=math.radians(THETA);a_=math.radians(ALT);SUN=np.array([-math.sin(s_)*math.cos(a_),math.cos(s_)*math.cos(a_),math.sin(a_)])
-FLOWER=np.array([0,0,1.50]);EYE=np.array([.30,-9.0,2.35]);LENS=42.;WIDE=36.;W,H=1920,804;FPX=LENS/WIDE*W;CENTRE=(.478,.515)  # where in the picture the flower sits
+FLOWER=np.array([0,0,1.50]);EYE=np.array([.30,-8.7,2.30]);LENS=44.;WIDE=36.;W,H=1920,804;FPX=LENS/WIDE*W;CENTRE=(.478,.515)  # where in the picture the flower sits
 def smooth(a,b,x):t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
 _rng=np.random.default_rng(77);_T=_rng.random((256,256))
 def noise(x,y,seed=0):

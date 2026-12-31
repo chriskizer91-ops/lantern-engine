@@ -15,7 +15,7 @@ def apart(P,R,gap=1.05):
         if dead[i]:continue
         keep.append(i);j=np.array(t.query_ball_point(P[i],(R[i]+Rm)*gap));d=np.linalg.norm(P[j]-P[i],axis=1);dead[j[(d<(R[i]+R[j])*gap)]]=True;dead[i]=True
     return np.array(keep)
-_cap={}
+_cap={};SPARK=[]
 def cap(nu,nv,ang):
     """unit bead cut off where it meets the leaf (ang = angle between leaf and water, degrees), standing on z=0"""
     k=(nu,nv,ang)
@@ -24,13 +24,14 @@ def cap(nu,nv,ang):
     return _cap[k]
 def beads(rng,P,N,R,ang=115,sag=.25,res=(28,14),sink=.03):
     """water beads at P on a skin with outward direction N"""
-    V=[];F=[];n0=0
+    V=[];F=[];n0=0;SPARK.append(np.concatenate([P-N*(math.cos(math.radians(ang))+sink)*R[:,None],R[:,None],N,np.full((len(P),1),math.cos(math.radians(ang)))],1))
     for q,n,r in zip(P,N,R):
         k=min(1.4,max(.42,(r/.22)**.5)) if res[0]>20 or r<.12 else 1.;c,f=cap(max(10,int(res[0]*k)),max(6,int(res[1]*k)),int(ang))
         t=unit(np.cross(n,[.3,.2,.9]));b=np.cross(n,t);w=c.copy();el=1+rng.normal(0,.07);w[:,0]*=el;w[:,1]/=el;w[:,2]*=1-.10*min(1,r/1.)+rng.normal(0,.03)
         v=w[:,:1]*t+w[:,1:2]*b+(w[:,2:]-sink)*n;g=np.array([0,0,-1.]);g=g-n*(g@n);v=v+g*(sag*min(1.4,r/.7))*(w[:,2:]**1.2);V.append(q+v*r);F.append(f+n0);n0+=len(c)
     return dict(v=np.concatenate(V),f=np.concatenate(F)) if V else None
-def balls(P,R,sub=1,squash=None):
+def balls(P,R,sub=1,wet=True):
+    if wet:SPARK.append(np.concatenate([P,R[:,None],np.zeros((len(P),3))+[0,0,1],np.full((len(P),1),-1.)],1))
     a=[(-1,0,G_:=1.618033988749895),(1,0,G_),(-1,0,-G_),(1,0,-G_),(0,G_,1),(0,G_,-1),(0,-G_,1),(0,-G_,-1),(G_,1,0),(-G_,1,0),(G_,-1,0),(-G_,-1,0)];v=unit(np.array(a,float));f=np.array([[1,4,0],[4,9,0],[4,5,9],[8,5,4],[1,8,4],[1,10,8],[10,3,8],[8,3,5],[3,2,5],[3,7,2],[3,10,7],[10,6,7],[6,11,7],[6,0,11],[6,1,0],[10,1,6],[11,0,9],[2,11,9],[5,2,9],[11,2,7]])
     for _ in range(sub):
         e={};V=v.tolist();g=[]
@@ -49,13 +50,13 @@ def main(coarse):
     P=pickle.load(open(D+('/plant_c.pkl' if coarse else '/plant.pkl'),'rb'));rng=np.random.default_rng(77);O={};w=[];tiny=[]
     # ---- the leaves: water does not like their wax, it stands up in beads
     for i,(name,m,r,rim,mids) in enumerate(P['leaf']):
-        T=tris(m);n=4200 if i==0 else 1500;q,nn,k,b=scatter(rng,m['v'],T,n);up=G.A if i==0 else nn.mean(0);nn=nn*np.sign((nn@unit(up)))[:,None];R=np.exp(rng.normal(np.log(.21),.62,n)).clip(.05,1.2);patch=p.Waves(rng,14,40)(q[:,0]+q[:,1]*.5,q[:,2]);R*=np.clip(1+.45*patch,.35,1.7);j=apart(q,R,1.12);w.append(beads(rng,q[j],nn[j],R[j],ang=118,sag=.32))
+        T=tris(m);n=4200 if i==0 else 1500;q,nn,k,b=scatter(rng,m['v'],T,n);up=G.A if i==0 else nn.mean(0);nn=nn*np.sign((nn@unit(up)))[:,None];R=np.exp(rng.normal(np.log(.25),.62,n)).clip(.05,1.3);patch=p.Waves(rng,14,40)(q[:,0]+q[:,1]*.5,q[:,2]);R*=np.clip(1+.45*patch,.35,1.7);j=apart(q,R,1.12);w.append(beads(rng,q[j],nn[j],R[j],ang=118,sag=.32))
         e=r['v'][::8];s=rng.choice(len(e),60 if i==0 else 24,replace=False);low=e[s];R=np.exp(rng.normal(np.log(.22),.5,len(s))).clip(.08,.7);w.append(balls(low+np.array([0,0,-.15])*R[:,None],R,3))       # along the rim
     # ---- petals: fine dew, denser near the tips
     for i,m in enumerate(P['corolla']):
         T=tris(m);S=m['s'][T].mean(1);dd=m['d'][T].mean(1);wt=np.clip((S-4)/14,.1,1);n=2600 if i<2 else 420;q,nn,k,b=scatter(rng,m['v'],T,n,wt)
         c=m['v'][T[:,0]]
-        R=(np.exp(rng.normal(np.log(.045),.62,n)).clip(.014,.24) if i<2 else np.exp(rng.normal(np.log(.12),.5,n)).clip(.04,.42));sg=out_sign(m,T);nn=nn*sg;ok=np.linalg.norm(q-P['place'][0]['tip'],axis=1)>(3.2 if i==0 else 0);q,nn,R=q[ok],nn[ok],R[ok];j=apart(q,R,1.15);w.append(beads(rng,q[j],nn[j],R[j],ang=84,sag=.12,res=(20,9) if i<2 else (18,9)))
+        R=(np.exp(rng.normal(np.log(.055),.75,n)).clip(.014,.36) if i<2 else np.exp(rng.normal(np.log(.12),.5,n)).clip(.04,.42));sg=out_sign(m,T);nn=nn*sg;ok=np.linalg.norm(q-P['place'][0]['tip'],axis=1)>(3.2 if i==0 else 0);q,nn,R=q[ok],nn[ok],R[ok];j=apart(q,R,1.15);w.append(beads(rng,q[j],nn[j],R[j],ang=84,sag=.12,res=(20,9) if i<2 else (18,9)))
     # ---- buds, threads, vine
     for m in P['bud']:
         T=tris(m);q,nn,k,b=scatter(rng,m['v'],T,260);R=np.exp(rng.normal(np.log(.12),.5,len(q))).clip(.04,.4);j=apart(q,R,1.15);w.append(beads(rng,q[j],nn[j]*out_sign(m,T),R[j],ang=88,sag=.12,res=(18,9)))
@@ -69,6 +70,16 @@ def main(coarse):
         t=np.linspace(0,1,240);c=a_+(b_-a_)*t[:,None];c[:,2]-=sagz*4*t*(1-t);silk.append(p.tube_along(c,.006,4,False)[0]);L=np.linalg.norm(b_-a_);n=int(L/.42);u=np.sort(rng.random(n));q=np.stack([np.interp(u,t,c[:,i]) for i in range(3)],1);R=np.exp(rng.normal(np.log(.055),.42,n)).clip(.02,.15);j=apart(q,R,1.25);w.append(balls(q[j],R[j],2))
     O['silk']=p.merge(silk)
     O['water']=p.merge([dict(v=m['v'],f=m['f']) for m in w if m])
+    # a few larger drops that have run together and hang from tips, threads and the lower rims
+    big=[]
+    for i,q in enumerate(P['place'][1:],1):
+        if i!=1 and rng.random()<.7:big.append((q['tip']+[0,0,-.35],rng.uniform(.45,.85)))
+    for a_ in P['anther']:
+        if rng.random()<.22:k=a_['v'][a_['v'][:,2].argmin()];big.append((k+[0,0,-.10],rng.uniform(.22,.48)))
+    for m in P['corolla'][2:]:
+        k=np.where((m['d']<.05)&(m['s']>15))[0]
+        for j in rng.choice(k,6,replace=False):big.append((m['v'][j]+[0,0,-.05],rng.uniform(.10,.34)))
+    b_=[(q,r) for q,r in big if np.hypot(q[0]+.4,q[2]-.4)>5.5];w.append(balls(np.array([q for q,_ in b_]),np.array([r for _,r in b_]),3))
     # ---- hairs near the rims and on the outside of the two trumpets that are seen close
     h=[];tips=[]
     for i in(0,1):
@@ -79,10 +90,10 @@ def main(coarse):
     # ---- pollen
     po=[]
     for i,m in enumerate(P['anther'][:25]):
-        T=tris(m);q,nn,k,b=scatter(rng,m['v'],T,520 if i<10 else 300);R=rng.uniform(.026,.036,len(q));po.append(balls(q,R,1))
+        T=tris(m);q,nn,k,b=scatter(rng,m['v'],T,520 if i<10 else 300);R=rng.uniform(.026,.036,len(q));po.append(balls(q,R,1,False))
     for m in P['corolla'][:2]:
-        T=tris(m);S=m['s'][T].mean(1);q,nn,k,b=scatter(rng,m['v'],T,60,np.clip((S-15)/8,0,1)+1e-6);po.append(balls(q+nn*out_sign(m,T)*.02,rng.uniform(.026,.036,len(q)),1))
-    O['pollen']=p.merge(po);pickle.dump(O,open(D+('/dew_c.pkl' if coarse else '/dew.pkl'),'wb'),4);print({k:len(m['v']) for k,m in O.items()})
+        T=tris(m);S=m['s'][T].mean(1);q,nn,k,b=scatter(rng,m['v'],T,60,np.clip((S-15)/8,0,1)+1e-6);po.append(balls(q+nn*out_sign(m,T)*.02,rng.uniform(.026,.036,len(q)),1,False))
+    O['pollen']=p.merge(po);O['spark']=np.concatenate(SPARK);pickle.dump(O,open(D+('/dew_c.pkl' if coarse else '/dew.pkl'),'wb'),4);print({k:len(m['v']) if k!='spark' else len(m) for k,m in O.items()})
 def out_sign(m,T):
     """are the triangles wound outwards? compare with the enclosed volume"""
     v=m['v'];c=v.mean(0);a,b,d=v[T[:,0]]-c,v[T[:,1]]-c,v[T[:,2]]-c;return np.sign((a*np.cross(b,d)).sum())

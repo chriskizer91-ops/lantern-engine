@@ -34,6 +34,11 @@ def relight(c,h,d,sm=0,C=(.55,.45,.9,.35)):
     ci=(-gx*s[0]-gy*s[1]+s[2])*m
     for i in range(c.shape[-1]):c[...,i]*=np.clip((s[2]+C[i])/(np.maximum(ci,.0)+C[i]),.6,1.8)
     return c
+def clean(c,h,d):
+    """scraps of cloud that were in the satellite picture on more than one day: fill them from the forest round them"""
+    m=((c[...,2]>.080)&(c[...,2]>.72*c[...,0])&(h>800)).astype(np.uint8);r=max(1,round(46/d));k=max(1,round(16/d));m=cv2.dilate(m,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,)*2));w=cv2.GaussianBlur(m.astype(np.float32),(0,0),max(.6,25/d));S=c.shape[1]//k,c.shape[0]//k
+    g=cv2.resize((1.-m),S,interpolation=cv2.INTER_AREA).astype(np.float32);a=cv2.resize(c*(1-m)[...,None].astype(np.float32),S,interpolation=cv2.INTER_AREA);s=170/(d*k);a=cv2.GaussianBlur(a,(0,0),s)/np.maximum(cv2.GaussianBlur(g,(0,0),s),1e-3)[...,None]
+    f=np.clip(np.maximum(w*2,m),0,1)[...,None];f=cv2.GaussianBlur(f,(0,0),max(.6,20/d))[...,None];return c*(1-f)+cv2.resize(a,(c.shape[1],c.shape[0]),interpolation=cv2.INTER_LINEAR)*f
 def pack(c):return np.clip(np.sqrt(np.maximum(c[...,:3],0)/.5)*255+.5,0,255).astype(np.uint8)
 def forest(c):
     nd=(c[...,3]-c[...,0])/(c[...,3]+c[...,0]+1e-6);return np.clip((nd-.62)/.18,0,1)
@@ -67,10 +72,14 @@ def make_B():
     x0,y0,d,nx,ny=G['B'];h=cut(x0,y0,d,nx,ny,'h',heights('mid')).astype(np.float32);say('B heights')
     c8=np.empty((ny,nx,3),np.uint8);hc=np.empty((ny,nx),np.uint8)
     for j in range(0,ny,900):
-        j1=min(ny,j+900);c=relight(summer(x0,y0,d,nx,j,j1),h[j:j1],d,1.);f=forest(c);hc[j:j1]=np.clip(f*18*4*(1-.35*np.clip((h[j:j1]-1500)/400,0,1)),0,255);c8[j:j1]=pack(c)
+        j1=min(ny,j+900);c=clean(relight(summer(x0,y0,d,nx,j,j1),h[j:j1],d,1.),h[j:j1],d);f=forest(c);hc[j:j1]=np.clip(f*18*4*(1-.35*np.clip((h[j:j1]-1500)/400,0,1)),0,255);c8[j:j1]=pack(c)
     save('B_c',c8);save('B_hc',hc);del c8;q=openness(cv2.resize(h,(nx//4,ny//4),interpolation=cv2.INTER_AREA),40.);save('B_a',(cv2.resize(q,(nx,ny))*255).astype(np.uint8));del q
     h-=np.concatenate([drops(x0,y0,d,nx,0,ny)]);save('B_h',h);s=np.load(D+'C_h.npy');h+=hc*.25*.8;save('B_v',sweep_vis(h,d,0.,*edge(x0,y0,d,ny)));say('B')
     S=sweep(cv2.resize(h,(nx//4,ny//4),interpolation=cv2.INTER_AREA),40.,T1,edge(x0+15,y0+15,40.,ny//4,one=True));save('B_S',S)
+def make_Bc():
+    x0,y0,d,nx,ny=G['B'];c8=np.empty((ny,nx,3),np.uint8);h=np.load(D+'B_h.npy')
+    for j in range(0,ny,900):j1=min(ny,j+900);H=h[j:j1]+drops(x0,y0,d,nx,j,j1);c8[j:j1]=pack(clean(relight(summer(x0,y0,d,nx,j,j1),H,d,1.),H,d))
+    save('B_c',c8);say('B colours')
 def edge(x0,y0,d,ny,one=False,src='C'):
     """shadow thrown into a grid from outside, at its sunward edge, for the two rims of the Sun"""
     h=np.load(D+src+'_h.npy',mmap_mode='r');X,Y,s,NX,NY=G[src];o=[]
@@ -81,7 +90,7 @@ def make_A():
     x0,y0,d,nx,ny=G['A'];load_chm();e=edge(x0,y0,d,ny,src='B');say('edge');B=np.load(D+'B_a.npy',mmap_mode='r');bx,by,bd=G['B'][:3]
     H=np.lib.format.open_memmap(D+'A_h.npy','w+',np.float32,(ny,nx));Cc=np.lib.format.open_memmap(D+'A_c.npy','w+',np.uint8,(ny,nx,3));V=np.lib.format.open_memmap(D+'A_v.npy','w+',np.uint8,(ny,nx));Am=np.lib.format.open_memmap(D+'A_a.npy','w+',np.uint8,(ny,nx));src=heights('mid')[-1:];m=16
     for j in range(0,ny,1000):
-        j0,j1=max(0,j-m),min(ny,j+1000+m);n=j1-j0;h=cut(x0,y0+j0*d,d,nx,n,'h',src).astype(np.float32);c=relight(summer(x0,y0,d,nx,j0,j1),h,d,5.);f=forest(c);hc=canopy(j0,j1);fr=(fir(c,h)*255).astype(np.uint8)
+        j0,j1=max(0,j-m),min(ny,j+1000+m);n=j1-j0;h=cut(x0,y0+j0*d,d,nx,n,'h',src).astype(np.float32);c=clean(relight(summer(x0,y0,d,nx,j0,j1),h,d,5.),h,d);f=forest(c);hc=canopy(j0,j1);fr=(fir(c,h)*255).astype(np.uint8)
         hc=(hc*np.clip(f*1.5,0,1)*(1-.30*(fr/255.))).astype(np.uint8);t,w=crowns(h,hc,fr,x0,y0+j0*d);a=leafsky(h)*cv2.remap(np.asarray(B),((x0-bx+np.arange(nx)*d)/bd).astype(np.float32)[None].repeat(n,0),((y0-by+np.arange(j0,j1)*d)/bd).astype(np.float32)[:,None].repeat(nx,1),cv2.INTER_LINEAR)
         t=t/128.;w=(w.astype(np.float32)-128)/100;c[...,0]*=t*(1+.30*w);c[...,1]*=t;c[...,2]*=t*(1-.15*w);h-=drops(x0,y0,d,nx,j0,j1)
         v=sweep_vis(h,d,.4,*[q[j0:j1].copy() for q in e]);k=slice(j-j0,j-j0+min(1000,ny-j));z=slice(j,min(ny,j+1000));H[z]=h[k];Cc[z]=pack(c)[k];V[z]=v[k];Am[z]=np.clip(a[k],0,255).astype(np.uint8);say('A',j)

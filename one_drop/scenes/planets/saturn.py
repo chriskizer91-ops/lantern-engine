@@ -16,7 +16,7 @@ def ringprofile():
     tc=np.clip(.1*(l/.05)**1.25,0,.6);A=(r>122050);tA=np.where(rat<.15,np.interp(rat,[-1,.15],[.9,.48]),.48+.12*(np.clip(rat,.15,.7)-.15));w=ss(91700,92300,r);t=np.where(A,tA,tc*(1-w)+t*w);cd=(r>117570)&(r<122050);t=np.where(cd,np.clip(.12*(l/.06)**.9,0,.7),t)
     t*=ss(.002,.012,np.maximum(l,U.mean(1)));f_=(r>136800);t=np.where(f_,np.where(np.abs(r-140300)<250,.08,0.),t);t[r<74450]=0
     F0=np.exp(-.5*((r-140220)/70)**2)+.16*np.exp(-.5*((r-140060)/45)**2)+.10*np.exp(-.5*((r-140560)/110)**2)+.09*np.exp(-.5*((r-139820)/120)**2)      # the F ring: a bright core with fainter strands beside it
-    U=np.where((r>138500)[:,None],F0[:,None]*np.array([.62,.60,.58]),U);U=U.copy();U[r<74450]=0;U=np.where((f_&(r<138500))[:,None],0,U);np.savez(f,r=r/RS,U=U,L=L,t=t);return r/RS,U,L,t
+    U=np.where((r>138500)[:,None],F0[:,None]*np.array([.92,.90,.90]),U);U=U.copy();U[r<74450]=0;U=np.where((f_&(r<138500))[:,None],0,U);np.savez(f,r=r/RS,U=U,L=L,t=t);return r/RS,U,L,t
 def cum(a):return np.concatenate([np.zeros((1,)+a.shape[1:]),np.cumsum(a,0)])
 HG=lambda c,g:(1-g*g)/(1+g*g-2*g*c)**1.5
 @njit(cache=True)

@@ -70,11 +70,11 @@ def build():
     F=arm_fields();n4=N//4;keys=list(ARMS);J=noise(18,5,n4)*.10+noise(60,6,n4)*.12;D=np.stack([np.where(F[k][0]>50,99,np.abs(F[k][0]-.15)/WID[k])+np.where(F[k][3],1.5,0) for k in keys]);D+=np.stack([J*0+noise(20,20+i,n4)*.08 for i in range(len(keys))]);lab=D.argmin(0);near=np.sort(D,0)
     up=lambda a,m=cv2.INTER_LINEAR:cv2.resize(a.astype(np.float32),(N,N),interpolation=m)
     BL=Blend(ch=1);cache={}
-    # the middle: the bar, its dust lanes and the ring of NGC 1512 (Webb) turned to our bar
-    cen=up((noise(16,40,n4)*.12+noise(50,41,n4)*.18)+cv2.resize(Rr,(n4,n4)));ang=np.arctan2(Y,X)-np.radians(28);br=np.hypot(X*np.cos(np.radians(28))+Y*np.sin(np.radians(28)),(-X*np.sin(np.radians(28))+Y*np.cos(np.radians(28)))*1.12);cw=((br+cen-Rr)<4.35).astype(np.float32)
-    G=np.load(DD+'field_N1512.npy').astype(np.float32) if __import__('os').path.exists(DD+'field_N1512.npy') else __import__('strips').field('N1512')
-    k=1/.80;a=np.radians(52-28);c,s=np.cos(a),np.sin(a);u=(X*c-Y*s)*k;v=(X*s+Y*c)*k;H=G.shape[0];mp=((u/PX+H/2-.5).astype(np.float32),(v/PX+H/2-.5).astype(np.float32));g=np.stack([cv2.remap(G[...,j],*mp,cv2.INTER_LINEAR) for j in (0,1,2,4)],-1)
-    vd=cv2.erode((g[...,3]>.97).astype(np.uint8),np.ones((15,15)));BD=BL;BL=Blend(ch=1);BD.add(np.sqrt(np.maximum(g[...,1:2],0)).astype(np.float32),cw*(vd+1e-4));BL.add(np.zeros((N,N,1),np.float32)+np.float32(-.2),cw*.5)
+    # the middle: the bar, its dust lanes and the ring of NGC 1433 (Webb) turned to our bar
+    cen=up((noise(16,40,n4)*.12+noise(50,41,n4)*.18)+cv2.resize(Rr,(n4,n4)));ang=np.arctan2(Y,X)-np.radians(28);br=np.hypot(X*np.cos(np.radians(28))+Y*np.sin(np.radians(28)),(-X*np.sin(np.radians(28))+Y*np.cos(np.radians(28)))*1.12);cw=((br+cen-Rr)<4.7).astype(np.float32)
+    G=np.load(DD+'field_N1433.npy').astype(np.float32)
+    k=1/.56;a=np.radians(101-28);c,s=np.cos(a),np.sin(a);u=(X*c-Y*s)*k;v=(X*s+Y*c)*k;H=G.shape[0];mp=((u/PX+H/2-.5).astype(np.float32),(v/PX+H/2-.5).astype(np.float32));g=np.stack([cv2.remap(G[...,j],*mp,cv2.INTER_LINEAR) for j in (0,1,2,4)],-1)
+    g[...,1]+=.05;vd=cv2.erode((g[...,3]>.97).astype(np.uint8),np.ones((15,15)));BD=BL;BL=Blend(ch=1);BD.add(np.sqrt(np.maximum(g[...,1:2],0)).astype(np.float32),cw*(vd+1e-4));BL.add(np.zeros((N,N,1),np.float32)+np.float32(-.2),cw*.5)
     for pas,T,wt in ((0,A,1.),(1,B,.015),(2,C,.015)):
         for i,k in enumerate(keys):
             sd,ss,Lk,en=F[k];s0=0.;sj=noise(25,60+i,n4)*.25;m=(lab==i)&~en
@@ -91,7 +91,7 @@ def build():
                     vl=v(3);BL.add(fill(np.log(np.maximum(r[...,0],.2)),vl)[...,None],w*wt*(vl+1e-5))
                 print(pas,k,nm,'%.0f–%.0f kpc'%(s0s,s0),'%.2f %.2f'%(v(3)[w>0].mean(),v(4)[w>0].mean()),flush=True)
                 if last and s0<Lk-.5:print('  short: arm',Lk,'strips',s0)
-    arm=up(np.exp(-(np.min(np.stack([np.where(F[k][0]>50,99,np.abs(F[k][0]-.2)/WID[k]) for k in keys]),0)/.55)**2));e=lambda q:q[...,0] if q.ndim==3 else q
+    ss_=lambda x:np.clip(x,0,1)**2*(3-2*np.clip(x,0,1));arm=up(np.max(np.stack([np.where(F[k][0]>50,0,np.exp(-(np.abs(F[k][0]-.2)/WID[k]/.55)**2))*ss_((F[k][2]-F[k][1])/(7. if k!='loc' else 3.))*np.where(F[k][3],0,1)*(1. if k!='loc' else .8) for k in keys]),0));e=lambda q:q[...,0] if q.ndim==3 else q
     return np.stack([np.exp(e(BL.get())),np.maximum(e(BD.get()),0)**2,cw,arm],-1)
 if __name__=='__main__':
     o=build();np.save(DD+'mw_maps.npy',o.astype(np.float16));s=.45

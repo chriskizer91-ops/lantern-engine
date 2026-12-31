@@ -7,13 +7,14 @@ def world(name='misty_pines',turn=0.,out='world',w=4096):
     I=cv2.imread(f'{D}/hdri/{name}_4k.hdr',-1)[...,::-1].astype(np.float32);h=w//2;I=cv2.resize(I,(w,h),interpolation=cv2.INTER_AREA) if I.shape[1]>w else I
     u=(np.arange(w)+.5)/w;v=(np.arange(h)+.5)/h;az=(.5-u)*2*np.pi;al=(.5-v)*np.pi;ca=np.cos(al)[:,None];d=np.stack([ca*np.cos(az),ca*np.sin(az),np.repeat(np.sin(al)[:,None],w,1)],-1).astype(np.float32)
     I=np.roll(I,int(turn/360*w),1);L=I@np.array([.2126,.7152,.0722],np.float32);el=np.degrees(np.arcsin(np.clip(d[...,2],-1,1)));ang=np.degrees(np.arccos(np.clip(d@G.SUN.astype(np.float32),-1,1)));daz=ang
-    I=L[...,None]+(I-L[...,None])*np.where(el<0,.62,.9)[...,None]                        # calmer greens
+    I=L[...,None]+(I-L[...,None])*np.where(el<-3,.62,.30)[...,None]                        # calmer greens
     L=np.maximum(L,1e-4);k=(L/.35);k=np.where(k>1,1+np.log(k)*.55,k**1.25);I=I/L[...,None]*(k*.35)[...,None]
     s=lambda a,b,x:p.ss(a,b,x).astype(np.float32)
-    amb=np.array([.36,.35,.66],np.float32)*(.30+.22*s(0,50,el))[...,None];warm=np.array([1.,.64,.27],np.float32)*(1.9*np.exp(-(daz/17)**2)+1.35*np.exp(-(daz/33)**2))[...,None]+np.array([1.,.70,.52],np.float32)*(.30*np.exp(-(daz/85)**2))[...,None]
+    air=s(.10,.75,L/.35)[...,None]                                                                                       # bright mist carries the gold, dark trunks against it do not
+    amb=np.array([.32,.315,.66],np.float32)*(.27+.22*s(0,50,el))[...,None]*(1-.75*np.exp(-(daz/40)**2))[...,None];warm=(np.array([1.,.57,.15],np.float32)*(2.5*np.exp(-(daz/17)**2)+1.7*np.exp(-(daz/34)**2))[...,None]+np.array([1.,.64,.38],np.float32)*(.20*np.exp(-(daz/80)**2))[...,None])*(.12+.88*air)
     warm=warm+np.array([1.,.70,.40],np.float32)*(1.25*s(95,150,daz))[...,None]                       # the trees behind the lens stand in full sun and throw gold back
     I=I*(amb+warm);I*=(1-.62*s(6,-14,el))[...,None]
-    haze=np.exp(-np.abs(el-1.5)/7.5)[...,None]*(np.array([.044,.038,.066],np.float32)+np.array([.36,.20,.085],np.float32)*(np.exp(-(daz/38)**2))[...,None]);I=I+haze*(.55 if out=='world' else .5)
+    haze=np.exp(-np.abs(el-1.5)/7.5)[...,None]*(np.array([.040,.036,.068],np.float32)+np.array([.36,.21,.07],np.float32)*(np.exp(-(daz/30)**2))[...,None]);I=I+haze*(.55 if out=='world' else .5)
     OpenEXR.File({'compression':OpenEXR.ZIP_COMPRESSION,'type':OpenEXR.scanlineimage},{'RGB':I.astype(np.float16)}).write(f'{M}/{out}.exr');return I
 if __name__=='__main__':
     a=sys.argv[1:]

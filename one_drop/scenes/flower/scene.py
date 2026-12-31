@@ -14,7 +14,8 @@ def put(name,m,mat,**k):o=mesh(name,m,mat,**k);o.location=OFF.tolist();return o
 w=bpy.data.worlds.new('w');S.world=w;n=Nodes('',w.node_tree);im=bpy.data.images.load(M+'world.exr');im.colorspace_settings.name='Non-Color';e=n.node('ShaderNodeTexEnvironment',image=im,interpolation='Cubic');bg=n.node('ShaderNodeBackground',[e,gf('sky',1.)]);o=n.node('ShaderNodeOutputWorld');n.t.links.new(bg.outputs[0],o.inputs[0]);w.cycles.sampling_method='MANUAL';w.cycles.sample_map_resolution=1024
 SUNE=7.5;SUNC=(1.,.68,.38);CAU=pickle.load(open(M+'caustic.pkl','rb')) if os.path.exists(M+'caustic.pkl') else {}
 l=bpy.data.lights.new('sun','SUN');l.energy=gf('sun',SUNE);l.color=SUNC;l.angle=math.radians(.53);so=bpy.data.objects.new('sun',l);so.rotation_euler=mathutils.Vector(G.SUN.tolist()).to_track_quat('Z','Y').to_euler();S.collection.objects.link(so)
-so.visible_glossy=False;so.visible_transmission=False;MNEE=False
+so.visible_glossy=False;so.visible_transmission=False;MNEE='nomnee' not in sys.argv
+if MNEE:l.cycles.is_caustics_light=True
 # the disc of the sun itself, seen only in water: a small far ball, a little over twice too wide and as much dimmer, so that the spark is caught by enough rays (light falling on a surface divided by the size of the disc in the sky)
 n=Nodes('sundisc');lp=n.node('ShaderNodeLightPath');k=n.m('MULTIPLY',n.m('LESS_THAN',lp.outputs['Diffuse Depth'],.5),lp.outputs['Is Singular Ray']);n.out(n.node('ShaderNodeEmission',{'Color':(*SUNC,1),'Strength':n.m('MULTIPLY',k,gf('spark',1.)*SUNE/(math.pi*math.radians(.60)**2))}));n.mat.cycles.emission_sampling='NONE'
 aa=np.linspace(0,np.pi,24);sd=mesh('sundisc',p.moved(p.tube_along(np.stack([0*aa,0*aa,-np.cos(aa)],1),np.sin(aa)+1e-5,32,False,up=(1,0,0))[0],np.eye(3)*6e4*math.radians(.60),G.SUN*6e4),n.mat);sd.visible_camera=False;sd.visible_diffuse=False;sd.visible_shadow=False
@@ -26,15 +27,15 @@ def petal(i,img,fine=1.):
     n=Nodes(f'petal{i}');uv=n.node('ShaderNodeUVMap').outputs[0];t=n.image(img,uv,interp='Linear');blot,_g,_r=None,None,None;sp=n.node('ShaderNodeSeparateColor',[t]);vein,blot,wear=sp.outputs[0],sp.outputs[1],sp.outputs[2]
     age=n.attr('age');s=n.attr('s');inner=n.attr('inner');obj=n.node('ShaderNodeTexCoord').outputs['Object']
     big=n.noise(obj,.32,2);small=n.noise(obj,1.7,4,.6);A=n.m('ADD',age,n.m('ADD',n.m('MULTIPLY',n.m('SUBTRACT',big,.5),.55),n.m('MULTIPLY',n.m('SUBTRACT',blot,.5),.10)));A=n.m('ADD',A,n.m('MULTIPLY',n.m('SUBTRACT',.5,inner),n.m('MULTIPLY',age,.16)))
-    c=n.ramp(A,[(.0,(.96,.68,.07)),(.22,(.95,.545,.022)),(.46,(.93,.39,.012)),(.74,(.88,.21,.010)),(1.,(.64,.060,.016))])
+    c=n.ramp(A,[(.0,(.99,.80,.11)),(.24,(.98,.655,.040)),(.48,(.95,.46,.016)),(.76,(.90,.235,.010)),(1.,(.66,.070,.016))])
     base=n.mix(n.m('MULTIPLY',n.smooth(s,13.,1.,0.,1.),.75),c,n.ramp(age,[(0,(.80,.68,.20)),(.5,(.86,.52,.10)),(1,(.80,.30,.05))]))
-    v=n.mix(n.m('MULTIPLY',vein,.55),base,n.mix(.5,base,(.62,.20,.02,1),'MULTIPLY'));v=n.mix(n.m('MULTIPLY',n.smooth(small,.3,.8),.18),v,(1.,.80,.35,1),'MULTIPLY');v=n.mix(n.m('MULTIPLY',wear,n.smooth(age,.25,1.,.12,.85)),v,(.16,.055,.018,1))
+    v=n.mix(n.m('MULTIPLY',vein,.72),base,n.mix(.5,base,(.62,.20,.02,1),'MULTIPLY'));v=n.mix(n.m('MULTIPLY',n.smooth(small,.3,.8),.18),v,(1.,.80,.35,1),'MULTIPLY');v=n.mix(n.m('MULTIPLY',wear,n.smooth(age,.25,1.,.12,.85)),v,(.16,.055,.018,1))
     v=n.mix(n.m('MULTIPLY',n.smooth(n.attr('d'),.55,0.),n.smooth(age,.55,1.05,0,.55)),v,(.22,.05,.02,1))                       # old rims go brown
-    h,cv=cells(n,uv,13.8,32.,.032,.056,.0042*fine);hh=n.m('ADD',h,n.m('ADD',n.m('MULTIPLY',vein,.016),n.m('MULTIPLY',n.noise(uv,60,2),.012)))
+    h,cv=cells(n,uv,13.8,32.,.034,.058,.0075*fine);hh=n.m('ADD',h,n.m('ADD',n.m('MULTIPLY',vein,.016),n.m('MULTIPLY',n.noise(uv,60,2),.012)))
     b=n.node('ShaderNodeBump',{'Strength':1.,'Distance':1.,'Height':hh});g=n.node('ShaderNodeNewGeometry')
-    lit=n.mix(1.,v,(gf('kr',.84),)*3+(1,),'MULTIPLY');gam=n.node('ShaderNodeGamma',[v,gf('gt',.62)]);thr=n.mix(1.,gam,n.mix(n.m('MULTIPLY',vein,.8),(1.,1.,1.,1),(.74,.64,.50,1)),'MULTIPLY')
-    dt=n.m('ABSOLUTE',n.v('DOT_PRODUCT',g.outputs['Incoming'],b));fr=n.m('MULTIPLY',gf('gl',.15),n.m('ADD',.035,n.m('MULTIPLY',.965,n.m('POWER',n.m('SUBTRACT',1.,dt),5.))))
-    body=n.node('ShaderNodeMixShader',[gf('tr',.64),n.node('ShaderNodeBsdfDiffuse',{'Color':lit,'Normal':b}),n.node('ShaderNodeBsdfTranslucent',{'Color':thr,'Normal':b})]);gloss=n.node('ShaderNodeBsdfGlossy',{'Color':(1,1,1,1),'Roughness':n.m('ADD',.36,n.m('MULTIPLY',small,.16)),'Normal':b});end=n.node('ShaderNodeMixShader',[fr,body,gloss]).outputs[0]
+    lit=n.mix(1.,v,(gf('kr',.84),)*3+(1,),'MULTIPLY');gam=n.node('ShaderNodeGamma',[v,gf('gt',.62)]);thr=n.mix(1.,gam,n.mix(n.m('MULTIPLY',vein,.9),(1.,1.,1.,1),(.66,.52,.36,1)),'MULTIPLY')
+    dt=n.m('ABSOLUTE',n.v('DOT_PRODUCT',g.outputs['Incoming'],b));fr=n.m('MULTIPLY',gf('gl',.24),n.m('ADD',.035,n.m('MULTIPLY',.965,n.m('POWER',n.m('SUBTRACT',1.,dt),5.))))
+    body=n.node('ShaderNodeMixShader',[gf('tr',.64),n.node('ShaderNodeBsdfDiffuse',{'Color':lit,'Normal':b}),n.node('ShaderNodeBsdfTranslucent',{'Color':thr,'Normal':b})]);gloss=n.node('ShaderNodeBsdfGlossy',{'Color':(1,1,1,1),'Roughness':n.m('ADD',.27,n.m('MULTIPLY',small,.18)),'Normal':b});end=n.node('ShaderNodeMixShader',[fr,body,gloss]).outputs[0]
     if i in CAU and gf('cau',1.):                                                                                      # the light the drop gathers, worked out ray by ray in caustic.py
         ci=n.image(f'{M}caustic{i}.exr',uv,interp='Linear').outputs[0];side=CAU[i][1]>.5;same=inner if side else n.m('SUBTRACT',1.,inner);k=gf('sun',SUNE)/math.pi*.44*gf('cau',1.)
         em=n.node('ShaderNodeEmission',{'Color':n.mix(1.,n.mix(1.,ci,n.mix(same,n.node('ShaderNodeGamma',[v,1.3]),v),'MULTIPLY'),(*SUNC,1),'MULTIPLY'),'Strength':k});n.mat.cycles.emission_sampling='NONE';end=n.node('ShaderNodeAddShader',[end,em]).outputs[0]
@@ -49,7 +50,7 @@ def flesh(name,col,scale=.25,rough=.45,bump=None,radius=(1,.6,.2)):
     if bump:k['Normal']=n.node('ShaderNodeBump',{'Strength':1.,'Distance':1.,'Height':n.m('MULTIPLY',n.noise(n.node('ShaderNodeTexCoord').outputs['Object'],bump[0],bump[2] if len(bump)>2 else 2),bump[1])})
     n.out(n.node('ShaderNodeBsdfPrincipled',k));return n
 f=flesh('thread',(.95,.74,.24,1),.16,.42,(9.,.02));thread=f.mat
-n=Nodes('anther');obj=n.node('ShaderNodeTexCoord').outputs['Object'];vv=n.node('ShaderNodeTexVoronoi',{'Vector':obj,'Scale':17.}).outputs[0];c=n.mix(n.attr('age'),(.88,.50,.055,1),(.46,.17,.03,1));c=n.mix(n.smooth(vv,.1,.6,0,.45),c,(.45,.18,.02,1));n.out(n.node('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':.62,'Subsurface Weight':.6,'Subsurface Radius':(1,.5,.15),'Subsurface Scale':.08,'Specular IOR Level':.25,'Normal':n.node('ShaderNodeBump',{'Strength':1.,'Distance':1.,'Height':n.m('MULTIPLY',n.m('SUBTRACT',1.,n.m('MULTIPLY',vv,vv)),.025)})}));anth=n.mat
+n=Nodes('anther');obj=n.node('ShaderNodeTexCoord').outputs['Object'];vv=n.node('ShaderNodeTexVoronoi',{'Vector':obj,'Scale':17.}).outputs[0];c=n.mix(n.m('MULTIPLY',n.attr('age'),.75),(1.,.78,.20,1),(.66,.33,.07,1));c=n.mix(n.smooth(vv,.15,.7,0,.25),c,(.75,.42,.07,1));n.out(n.node('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':.62,'Subsurface Weight':.4,'Subsurface Radius':(1,.95,.6),'Subsurface Scale':.08,'Specular IOR Level':.25,'Normal':n.node('ShaderNodeBump',{'Strength':1.,'Distance':1.,'Height':n.m('MULTIPLY',n.m('SUBTRACT',1.,n.m('MULTIPLY',vv,vv)),.025)})}));anth=n.mat
 for m in P['thread']:put('thread',m,thread)
 for m in P['anther']:put('anther',m,anth)
 if 'bare' not in sys.argv:put('pollen',DW['pollen'],flesh('pollen',(.92,.56,.07,1),.02,.5).mat)
@@ -68,9 +69,11 @@ def leaf(i,img,above):
     hh=n.m('ADD',n.m('MULTIPLY',main,-.07),n.m('ADD',n.m('MULTIPLY',net,-.028),n.m('ADD',n.m('MULTIPLY',fin,.04),n.m('MULTIPLY',cell,-.003))));bp=n.node('ShaderNodeBump',{'Strength':1.,'Distance':1.,'Height':hh})
     df=n.node('ShaderNodeBsdfDiffuse',{'Color':col,'Normal':bp});tr=n.node('ShaderNodeBsdfTranslucent',{'Color':thr,'Normal':bp});gl=n.node('ShaderNodeBsdfGlossy',{'Color':(.8,.9,1.,1),'Roughness':n.m('ADD',.42,n.m('MULTIPLY',wax,.16)),'Normal':bp});dt=n.m('ABSOLUTE',n.v('DOT_PRODUCT',g.outputs['Incoming'],bp));fr=n.m('ADD',.03,n.m('MULTIPLY',.97,n.m('POWER',n.m('SUBTRACT',1.,dt),5.)))
     n.out(n.node('ShaderNodeMixShader',[n.m('MULTIPLY',fr,.55),n.node('ShaderNodeAddShader',[df,tr]),gl]));return n.mat
-rim=flesh('rim',(.40,.46,.24,1),.2,.4,(3.,.03)).mat
+rim=flesh('rim',(.30,.40,.23,1),.12,.4,(3.,.03),radius=(1,1,.7)).mat
 for i,(nm,m,r,_,_) in enumerate(P['leaf']):put(nm,m,leaf(i,f'{M}leaf{i}.png',1));put(nm+' rim',r,rim)
-vine=flesh('vine',(.30,.20,.13,1),.3,.5,(2.2,.12,4)).mat;stalk=flesh('stalk',(.26,.33,.15,1),.35,.45,(3.,.06)).mat
+n=Nodes('vine');uv=n.node('ShaderNodeUVMap').outputs[0];obj=n.node('ShaderNodeTexCoord').outputs['Object'];_,y,_z=n.sep(uv);big=n.noise(obj,.12,3);fin=n.noise(obj,1.4,4,.6)
+q=n.smooth(n.m('ADD',y,n.m('MULTIPLY',n.m('SUBTRACT',big,.5),90.)),150.,265.);c=n.mix(q,(.33,.155,.105,1),(.25,.27,.135,1));c=n.mix(n.smooth(fin,.35,.75,0,.55),c,(.40,.36,.30,1));c=n.mix(n.smooth(n.noise(obj,.9,2),.60,.72,0,.5),c,(.12,.07,.05,1))
+n.out(n.node('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':.55,'IOR':1.42,'Subsurface Weight':.6,'Subsurface Radius':(1,.7,.4),'Subsurface Scale':.25,'Specular IOR Level':.35,'Normal':n.node('ShaderNodeBump',{'Strength':1.,'Distance':1.,'Height':n.m('ADD',n.m('MULTIPLY',fin,.10),n.m('MULTIPLY',n.noise(n.xyz(n.m('MULTIPLY',n.sep(uv)[0],22.),n.m('MULTIPLY',y,.5)),1.,3),.09))})}));vine=n.mat;stalk=flesh('stalk',(.26,.33,.15,1),.35,.45,(3.,.06)).mat
 n=Nodes('twig');uv=n.node('ShaderNodeUVMap').outputs[0];x,y,_=n.sep(uv);q=n.xyz(n.m('MULTIPLY',x,9.),n.m('MULTIPLY',y,.35));k=n.noise(q,1.6,6,.65);c=n.ramp(k,[(.25,(.035,.024,.018)),(.55,(.13,.095,.07)),(.8,(.26,.22,.18))]);n.out(n.node('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':.85,'Normal':n.node('ShaderNodeBump',{'Strength':1.,'Distance':1.,'Height':n.m('MULTIPLY',k,.55)})}));twig=n.mat
 for nm,m in P['stem']:put(nm,m,dict(stalk=stalk,petiole=stalk,vine=vine,twig=twig)[nm])
 n=Nodes('hair');n.out(n.node('ShaderNodeMixShader',[.5,n.node('ShaderNodeBsdfDiffuse',{'Color':(.95,.80,.45,1)}),n.node('ShaderNodeBsdfTranslucent',{'Color':(.95,.75,.35,1)})]))
@@ -78,19 +81,25 @@ if 'bare' not in sys.argv:put('hair',DW['hair'],n.mat);('silk' in DW) and put('s
 # ---------------------------------------------------------------- water, true optics
 def water(name,cheap):
     n=Nodes(name);gl=n.node('ShaderNodeBsdfGlass',{'Color':(1,1,1,1),'Roughness':0.,'IOR':1.333})
-    if cheap:n.out(n.node('ShaderNodeMixShader',[n.m('MULTIPLY',n.node('ShaderNodeLightPath').outputs['Is Shadow Ray'],.8 if cheap==1 else n.m('MULTIPLY',.92,n.node('ShaderNodeNewGeometry').outputs['Backfacing'])),gl,n.node('ShaderNodeBsdfTransparent',{'Color':(1,1,1,1)})]))         # small beads: their shadows are let through, their bright spots are too small to matter
+    if cheap:n.out(n.node('ShaderNodeMixShader',[n.m('MULTIPLY',n.node('ShaderNodeLightPath').outputs['Is Shadow Ray'],(0. if MNEE else .8) if cheap==1 else n.m('MULTIPLY',.92,n.node('ShaderNodeNewGeometry').outputs['Backfacing'])),gl,n.node('ShaderNodeBsdfTransparent',{'Color':(1,1,1,1)})]))         # small beads: their shadows are let through, their bright spots are too small to matter
     else:n.out(gl)
     return n.mat
 dew=water('dew',1)
 if 'bare' not in sys.argv:put('dew',DW['water'],dew);put('hairdew',DW['hairdew'],dew)
 d=np.load(D+('/drop.npz' if os.path.exists(D+'/drop.npz') else '/drop_raw.npz'));f=d['f'][:,::-1] if 'drop.npz' not in str(d.fid) else d['f'];drop=put('drop',dict(v=d['v'],f=f),water('water',2),normals=d['n'] if 'n' in d else None)
+if MNEE:
+    for o in bpy.data.objects:
+        if o.name.startswith(('corolla','bud','disc','pair') if what!='drop' else ('corolla0','corolla1')) and not o.name.startswith('corolla10'):o.cycles.is_caustics_receiver=True
+        if o.name in('dew','drop'):o.cycles.is_caustics_caster=o.name=='dew'
 # ---------------------------------------------------------------- far things
 import far;far.build(globals())
 # ---------------------------------------------------------------- the lens
 pit=math.radians(gf('pitch',3.));look=np.array([0,math.cos(pit),-math.sin(pit)])
 if what=='drop':dist,high,ap,foc=160.,9.,gf('ap',2.2),160-gf('front',2.2)
 else:dist,high,ap,foc=600.,150.,gf('ap',11.),600.
-if what=='moth':camera(MOTH+[0,-500,0],MOTH+[0,0,-15],fov=30)
+if what=='near':                                                                                                        # a loupe for looking at details: at=x,y,z wide=mm
+    q=np.array([float(v) for v in a['at'].split(',')]);camera(q-look*200,q,fov=2*math.degrees(math.atan(gf('wide',20.)/400)),focus=200,aperture=gf('ap',1.))
+elif what=='moth':camera(MOTH+[0,-500,0],MOTH+[0,0,-15],fov=30)
 else:camera(-look*dist,(0,0,0),fov=2*math.degrees(math.atan(high/2*1920/804/dist)),focus=foc,aperture=ap)
 if 'part' in a:
     i,m=map(int,a['part'].split('/'));S.render.use_border=True;S.render.use_crop_to_border=True;S.render.border_min_x=0;S.render.border_max_x=1;S.render.border_min_y=i/m;S.render.border_max_y=(i+1)/m
