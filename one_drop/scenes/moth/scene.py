@@ -126,9 +126,9 @@ def flashes(cam):
     from body import solid;rg=np.random.default_rng(8);M_=(P-T0)@MR;s_=SUN@MR;t_=np.arange(.25,7,.12);dep=np.zeros(len(P))
     for q in t_:h_=solid(M_+s_*q)[0];dep+=np.clip((.75-h_)/.75,0,1)*(h_>-.3)*.12
     ok&=rg.random(len(P))<np.exp(-dep*1.6)
-    np.savez(f"{D}r/{a.get('out','q')}_flash.npz",P=P[ok],I=(SUNE*np.array(SUNC))[None]*(R[ok]**2*(sig+rf)[ok])[:,None],cam=cam,look=look,fov=fov,focus=DIST-gf('front',1.0),ap=gf('ap',2.6));print('flashes',ok.sum(),'of',len(ok))
+    np.savez(f"{D}r/{a.get('out','q')}_flash.npz",P=P[ok],I=(SUNE*np.array(SUNC))[None]*(R[ok]**2*(sig+rf)[ok])[:,None],cam=cam,look=look,fov=fov,focus=DIST-gf('front',1.0),ap=gf('ap',2.25));print('flashes',ok.sum(),'of',len(ok))
 # ---------------------------------------------------------------- the lens
-HH=gf('high',7.4);DIST=gf('dist',124.);pit=math.radians(3.);look=np.array([0,math.cos(pit),-math.sin(pit)]);to=E+[gf('tx',1.),0,gf('tz',.63)];fov=2*math.degrees(math.atan(HH/2*1920/804/DIST));no('dew') or flashes(to-look*DIST);camera(to-look*DIST,to,fov=fov,focus=DIST-gf('front',1.0),aperture=gf('ap',2.6),blades=0)
+HH=gf('high',7.4);DIST=gf('dist',124.);pit=math.radians(3.);look=np.array([0,math.cos(pit),-math.sin(pit)]);to=E+[gf('tx',1.),0,gf('tz',.63)];fov=2*math.degrees(math.atan(HH/2*1920/804/DIST));no('dew') or flashes(to-look*DIST);camera(to-look*DIST,to,fov=fov,focus=DIST-gf('front',1.0),aperture=gf('ap',2.25),blades=0)
 if 'box' in a:x0,x1,y0,y1=map(float,a['box'].split(','));S.render.use_border=True;S.render.use_crop_to_border=True;S.render.border_min_x,S.render.border_max_x,S.render.border_min_y,S.render.border_max_y=x0,x1,1-y1,1-y0
 import resource;gb=lambda:round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6,2)
 if 'raw' not in sys.argv:t=time.time();shoot(f"{D}r/{a.get('out','q')}.exr");print('PICTURE',round(time.time()-t,1),'s',gb(),'GB')

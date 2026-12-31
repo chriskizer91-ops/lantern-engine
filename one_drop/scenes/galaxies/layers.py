@@ -1,7 +1,7 @@
 """take a real face-on galaxy apart: blue light with the dust taken off, and the dust. both relative to the galaxy's own smooth fall-off.
    data/galaxies/lay_<name>.npy (h,w,3) float16: blue light (1 = average at this radius), dust depth (blue), redness of the dedusted light"""
 import sys,numpy as np,cv2
-DD='/home/user/lantern-engine/one_drop/data/galaxies/';P='/tmp/claude-0/s/325160146313/scratchpad/'
+DD='/home/user/lantern-engine/one_drop/data/galaxies/';P='/home/user/lantern-engine/one_drop/data/galaxies/work/'
 def smooth(a,w,s,k=8):
     h,ww=a.shape;q=lambda z:cv2.GaussianBlur(cv2.resize(z.astype(np.float32),(max(1,ww//k),max(1,h//k)),interpolation=cv2.INTER_AREA),(0,0),s/k);return cv2.resize(q(a*w)/np.maximum(q(w),1e-3),(ww,h),interpolation=cv2.INTER_LINEAR)
 def envelope(l,ok):

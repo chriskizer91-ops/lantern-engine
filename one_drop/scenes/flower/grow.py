@@ -8,6 +8,7 @@ from scipy.optimize import minimize
 COARSE='coarse' in sys.argv;K=1.18                    # K: this plant is a vigorous one, all of it 18 % larger
 UP=np.array([0,0,1.]);A=unit([.83,-.50,.24]);LONG=np.array([-.05,.45,1.]);E1=unit(LONG-A*(LONG@A));E2=np.cross(A,E1)
 SUN=(lambda az,al:np.array([math.sin(az)*math.cos(al),math.cos(az)*math.cos(al),math.sin(al)]))(math.radians(52),math.radians(8.44))
+HERO=dict(a=(66,40),twist=-118,tp=1.05,k=.16,w=.98,tip=.31,round=1.2,**{'from':.30})      # the lip that carries the drop: narrows to a small tip and turns its edge to the sun, so that light comes through it
 def flower(i,rng,W,dirn,back,age,Lt,fine,**k):
     m,pl=p.corolla(rng,age=age,Lt=Lt,fine=fine,**k);R=basis(dirn,back);m=p.moved(m,R,W);pl={a:(R@b+W if a in('throat','tip') else R@b if a in('T','N','tipdir','tipn') else b@R.T+W if a in('strap','C','lipP') else b@R.T if a=='lipN' else b) for a,b in pl.items()};pl.update(R=R,W=np.array(W),age=age);n=len(m['v']);m.update(age=np.full(n,age),who=np.full(n,float(i)));return m,pl
 def stamens(rng,pl,age,fine=1.,reach=1.,lift=0.):
@@ -29,7 +30,7 @@ def grow(fine=1.,hero=3.):
     rr=np.random.default_rng
     around=lambda ps,be:unit(A*math.cos(be)+(E1*math.cos(ps)+E2*math.sin(ps))*math.sin(be))
     # ---- the first trumpet, the one with the drop: grown first, then everything is moved so that its lip ends at the drop
-    HB=np.array([.0,-.55,0.]);hero_dir=unit([.80,-.52,.10]);hk=dict(low=dict(L=13.2,a=(66,40),twist=4,k=.14,w=1.0),upp=dict(L=11.8,a=(40,40),curl=(55,28,34,60)),bend=.22);m,pl=flower(0,rr(11),np.zeros(3),hero_dir,UP+HB,.12,16.5,hero,**hk);W=-pl['tip'];W=W+np.array([.10,0,1.30/K]);m,pl=flower(0,rr(11),W,hero_dir,UP+HB,.12,16.5,hero,**hk);W1=W-hero_dir*.0
+    HB=np.array([.0,-.55,0.]);hero_dir=unit([.80,-.52,.10]);hk=dict(low=dict(HERO,L=13.2),upp=dict(L=11.8,a=(40,40),curl=(55,28,34,60)),bend=.22);m,pl=flower(0,rr(11),np.zeros(3),hero_dir,UP+HB,.12,16.5,hero,**hk);W=-pl['tip'];W=W+np.array([.10,0,1.30/K]);m,pl=flower(0,rr(11),W,hero_dir,UP+HB,.12,16.5,hero,**hk);W1=W-hero_dir*.0
     P['corolla'].append(m);P['place'].append(pl);P['W']=W
     # ---- the neighbour whose strap hangs down-sun of the drop and catches its light
     want=(np.array([-SUN[0],-SUN[1],-SUN[2]])*4.8-np.array([.45,.35,-.45]))/K;wn=unit(SUN*.8+np.array([0,-1,0])*.75)
@@ -67,7 +68,7 @@ def leafpair(P,rng,at,T,side,L,W,name,k=2.):
     for sg in(1,-1):
         d=unit(side*sg+T*.35+rng.normal(0,.08,3));N=unit(T-d*(T@d));f,z,rim,mids=p.leaf_one(rng,L=L*rng.uniform(.9,1.08),W=W*rng.uniform(.92,1.06),fold=rng.uniform(.2,.5),droop=rng.uniform(.008,.03));m,r=p.leaf_skin(f-[0,0],z,(d,np.cross(N,d),N),at+d*3.2,rim);P['leaf'].append((name,m,r,rim,mids));c=p.bez([at,at+d*1.6-N*.3,at+d*3.6],8);P['stem'].append(('petiole',p.tube_along(c,[.8,.8,.75,.7,.65,.6,.55,.5],10)[0]))
 def vine(P,W,fine):
-    b=P['base'];f,z,rim,mids=p.leaf_disc(np.random.default_rng(4),cup=.30);m,r=p.leaf_skin(f,z,(E1,E2,A),b,rim);P['leaf'].append(('disc',m,r,rim,mids))
+    b=P['base'];f,z,rim,mids=p.leaf_disc(np.random.default_rng(4),cup=.24);m,r=p.leaf_skin(f,z,(E1,E2,A),b,rim);P['leaf'].append(('disc',m,r,rim,mids))
     # a thin dead twig, and the vine that has climbed round it
     tw=p.bez([[-112,48,-120],[-104,40,-60],[-99,36,0],[-90,34,60],[-86,40,130]],160);R=1.9;t=np.linspace(0,1,160);r=np.interp(t,[0,1],[2.3,1.5])*(1+.08*np.sin(t*70)+.06*np.sin(t*131+1));tube,(T,N,B,LL)=p.tube_along(tw,r,28);P['stem'].append(('twig',tube));P['twig']=tw
     a=np.linspace(0,1,70);j=np.interp(a,[0,1],[0,95]).astype(int);ph=a*2*np.pi*2.35+2.2;c=np.stack([np.interp(np.linspace(0,95,70),np.arange(160),tw[:,i]) for i in range(3)],1);rr_=np.interp(np.linspace(0,95,70),np.arange(160),r)+1.35;coil=c+rr_[:,None]*(np.cos(ph)[:,None]*N[j]+np.sin(ph)[:,None]*B[j]);end=coil[-1];te=unit(coil[-1]-coil[-3])

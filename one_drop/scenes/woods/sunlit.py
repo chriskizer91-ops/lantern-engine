@@ -1,6 +1,6 @@
 """which places the sun reaches (a map of the ground from above, 5 cm a point) and what stands in its way.  python3 sunlit.py x y z …"""
 import numpy as np,sys,cv2;import place as P0
-s=np.load('/home/user/lantern-engine/one_drop/data/woods/sun.npz');D=s['d'];E=s['e'];X=float(s['X'])
+s=np.load('/home/user/lantern-engine/one_drop/data/woods/'+__import__('os').environ.get('SUNF','sun.npz'));D=s['d'];E=s['e'];X=float(s['X'])
 def vis(P):
     P=np.asarray(P,float);o=[];h=[]
     for m in range(len(D)):

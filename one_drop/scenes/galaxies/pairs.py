@@ -1,7 +1,7 @@
 """the same real galaxies seen by Hubble (light) and Webb (glowing dust), laid flat, 10 pc per pixel → data/galaxies/pair_<name>.npy (h,w,6) float16: Hubble RGB, Webb RGB (linear), NaN = no picture"""
 import sys;from hips import *
 from concurrent.futures import ThreadPoolExecutor
-DD='/home/user/lantern-engine/one_drop/data/galaxies/';P='/tmp/claude-0/s/325160146313/scratchpad/';PX=.010
+DD='/home/user/lantern-engine/one_drop/data/galaxies/';P='/home/user/lantern-engine/one_drop/data/galaxies/work/';PX=.010
 #        ra      dec    Mpc  incl  PA  half width kpc
 G=dict(N628=(24.174,15.784,9.84,8.9,20.7,10),N1300=(49.921,-19.411,18.99,31.8,278,16),N1566=(65.002,-54.938,17.69,29.5,214.7,13),N1672=(71.427,-59.247,19.4,42.6,134.3,14),N4254=(184.707,14.416,13.1,34.4,68.1,12),N4535=(188.585,8.198,15.77,44.7,179.7,9),
  N4321=(185.729,15.822,15.21,38.5,156.2,10),N1433=(55.506,-47.222,18.63,28.6,199.7,11),N1512=(60.976,-43.349,18.83,42.5,261.9,11),N3351=(160.991,11.704,9.96,45.1,193.2,6),N2835=(139.47,-22.355,12.22,41.3,1,6),N1365=(53.402,-36.141,19.57,55.4,201.1,14),M51=(202.4696,47.1952,8.58,22,173,11.5),N3627=(170.063,12.991,11.32,57.3,173.1,9))

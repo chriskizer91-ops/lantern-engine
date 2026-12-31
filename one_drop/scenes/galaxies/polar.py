@@ -1,6 +1,6 @@
 """look at a source in (angle, ln r) to trace its arms: light above, dust below"""
 import sys,numpy as np,cv2
-DD='/home/user/lantern-engine/one_drop/data/galaxies/';P='/tmp/claude-0/s/325160146313/scratchpad/'
+DD='/home/user/lantern-engine/one_drop/data/galaxies/';P='/home/user/lantern-engine/one_drop/data/galaxies/work/'
 def polar(o,px=.010,W=1800,H=520,r0=1.,r1=None,span=540):
     n=o.shape[0];th=np.linspace(0,span,W);lr=np.linspace(np.log(r1),np.log(r0),H);T,L=np.meshgrid(np.radians(th),lr);r=np.exp(L)/px;return cv2.remap(o,(n/2-.5+r*np.cos(T)).astype(np.float32),(n/2-.5+r*np.sin(T)).astype(np.float32),cv2.INTER_AREA,borderMode=cv2.BORDER_CONSTANT)
 def show(n,r0=1.):

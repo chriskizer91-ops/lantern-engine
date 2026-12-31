@@ -21,7 +21,7 @@ def land(x,y,fine=True):
     left=.0+.050*np.maximum(-d-2,0)**1.0+.13*np.maximum(-y-2.2,0)**1.15+.012*np.maximum(y,0)
     right=.18+1.5*(1-np.exp(-np.maximum(d-1.2,0)*.115))+.035*np.maximum(d-9,0)+.05*np.maximum(-y-2.2,0)**1.1+.02*np.maximum(y,0)
     top=np.where(d<0,left,right)+.20*fbm(x*.42,y*.42,1,3)+.09*fbm(x*1.7,y*1.7,4,3)
-    bank=smooth(-.05,.75,e+.22*fbm(x*1.1,y*1.1,7,3));bed=w-.20+.05*fbm(x*3,y*3,11,3);low=w+.10*np.clip(e/.35,-2,1)
+    bank=smooth(-.05,.75+.22*np.maximum(y-12,0),e+.22*fbm(x*1.1,y*1.1,7,3));bed=w-.20+.05*fbm(x*3,y*3,11,3);low=w+.10*np.clip(e/.35,-2,1)
     z=np.where(e<0,np.maximum(bed,w+.55*np.maximum(e,-1)),low)*(1-bank)+bank*np.maximum(top,w+.08)
     if fine:z=z+.022*fbm(x*6,y*6,15,3)*bank
     return z

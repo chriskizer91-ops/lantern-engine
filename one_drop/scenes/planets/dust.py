@@ -1,4 +1,5 @@
 """The real dust clouds round the Sun, in three dimensions, from the all-sky map of Wang et al. 2025 (dustmaps3d, MIT licence; made from the colours of Gaia and LAMOST stars).
+   its makers ask for both of these to be named: the paper, DOI 10.3847/1538-4365/adea39, and the package, DOI 10.12149/101619.
    needs data/planets/dust3d.fits: https://github.com/Grapeknight/dustmaps3d/releases/download/v3/data_v3.fits.gz, unpacked (1 GB, may be deleted afterwards).
    run once: python3 dust.py (about 1 minute, 1.4 GB)  →  data/planets/dustball8.npy: thickness per parsec on a ball of directions (galactic, NB x NL) and distances RB (parsecs), 0…255 = square root of E(B−V)/pc, 255 = .0384;  dustcum.npy: the same added up from the Sun outwards"""
 import sys;sys.path.insert(0,'/home/user/lantern-engine/one_drop')

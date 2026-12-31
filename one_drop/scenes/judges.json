@@ -1,0 +1,645 @@
+{
+ "photographer": {
+  "overall": "I looked at all 16 stills at full size, in 100 % and 200 % crops, and side by side at phone size.\n\nThe set is strong from space onwards. Earth, Moon, the nearby stars, Andromeda and the brain cell would pass for real photographs, telescope pictures or microscope pictures, and need no more work. The mountains nearly pass, and the lower view (04_land_low) is the better of the two.\n\nWhat breaks the spell is close to home, in the living things. In order of damage:\n1. **14b_moth_on_flower:** the wings are the wrong shape for a luna moth and read as leaves stuck on a fur plug. Rebuild the wings or leave this still out.\n2. **03_woods:** the wisteria looks like purple wax. The red mushrooms float, with see-through ghost discs beside them. The Honeysuckle Tower in the mist reads as a horned head or a stain. The right-hand trunk is a black hole.\n3. **14_moth_eye:** beautifully made, but at first glance it is a small furry animal with a snout. The petal looks like a glazed plastic pipe.\n4. **01_drop:** the drop is lovely, but the gold petal it hangs from looks like leather or modelling clay. This is the first picture of the film, so it is worth another day.\n5. **02_flower and 14b:** the blurred woods behind look like a wooden fence.\n6. **11_superclusters:** reads as a starry sky with purple smoke, with nowhere to look.\n\n**Continuity for the ending.** 01, 02, 14 and 14b are meant to be the same flower and the same drop on the same morning, but they do not match:\n- The leaf is covered in dew in 02 and dry and pale in 14b.\n- The vine is red-brown in 02 and beige in 14b.\n- The petal is hairy and wet in 01, bare and shiny in 14.\n- The green leaf seen inside the drop in 01 is missing in 14.\n\nThe last shot returns to the first, so viewers will see this. Build all four from one plant with one set of skins and one set of dew.\n\n03_woods was the version saved at 09:09. I changed no still and no scene. Running the suggested photo command rewrote the reference sheet data/ref/Actias_luna.jpg; it now has 12 photos instead of 9.",
+  "groups": [
+   {
+    "group": "flower",
+    "score": 7,
+    "must_fix": [
+     "01_drop, the gold petal at (865-1150, 0-350): it reads as leather or modelling clay. It is thick, opaque and one mustard tone, with an even bumpy grain all over. Real honeysuckle petals are thin and satiny, and light comes through them. Do this: let the low sun shine through it as it already does on the orange lip at the right. Cut the bump strength to about a third and stretch the grain along the petal. Add faint lengthwise veins and a soft satin highlight, and thin the edge until it glows.",
+     "01_drop, where petal meets drop at (840-1050, 180-350): the magnified petal tip looks like a blunt thumb or a sawn-off pipe pushed into the drop, and it hides the top third of the picture inside. Do this: make the lip narrower and more pointed at the tip, or turn it about 30-40 degrees towards its edge, so the drop hangs from a small point and the upside-down woods fill it.",
+     "02_flower, the whole background at (0-1480, 0-450): the pale, evenly wide upright bands with straight soft edges read as a wooden garden fence or a curtain, not a wood. At phone size this is the first thing I saw. Do this: break the bands with blurred leaves and twigs, lean and taper a few trunks, vary their widths, and let mist swallow some of them halfway up. The same background spoils 14b."
+    ],
+    "nice_to_have": [
+     "01_drop, the brown disc at (255, 225): it is so dull that it looks like a stain on the lens, not a light. Brighten it to real gold with a slightly brighter rim, or remove it.",
+     "01_drop, the pale green moth inside the drop at (995, 400): it reads as a scrap of green paper. Turn it so that both wings and the tails show, or leave it out.",
+     "02_flower, the big leaf at (1030-1270, 105-650): it is S-shaped and ruffled like lettuce. In real yellow honeysuckle the joined leaf is a flatter, smooth, rounded dish with the flowers sitting in its middle. Flatten and round it.",
+     "02_flower, the dew on the leaf: beads of similar size and similar spacing look like glitter. Use a few big ones, many tiny ones, some merged along the veins and some dry patches.",
+     "02_flower, the drop at (960, 402): it is the centre of the film but hardly anyone will find it. Strengthen the sun spark on its right edge so the eye is pulled there."
+    ],
+    "keep": "The drop itself in 01: the upside-down woods, the white sun spark, and above all the glowing line of light it throws into its own shadow on the orange lip at (1290-1400, 440-490). The fine hairs with beads of water. In 02 the flower head with its gold threads, the winding vine, the spider silk, and the gold-left, violet-right light."
+   },
+   {
+    "group": "woods",
+    "score": 5.5,
+    "must_fix": [
+     "03_woods, wisteria at (1270-1620, 0-300), also (1690, 200) and (1757, 250): the flowers look like melted purple wax or knitted rope. No single blossoms can be seen, and the strings are thin and lumpy. Real clusters are fat cones, wide at the top and pointed at the bottom, made of separate small two-lipped blossoms with pale centres and gaps between them. Do this: build one cluster from 60-80 separate small blossoms, make 4 or 5 versions, hang fewer of them, and keep the noise removal from smearing them (more samples in this area).",
+     "03_woods, red mushrooms at (1040-1150, 710-790): the caps float with no visible stems, and see-through ghost discs hang beside them at about (1048, 738) and (1104, 758). Do this: find why some caps come out transparent (probably the mist step or a wrong skin) and fix it. Give them clear pale stems with light on them, or leave the mushrooms out.",
+     "03_woods, the Honeysuckle Tower in the mist at (1175-1285, 25-140): it reads as a horned animal head or a stain on the picture. It has no foot and hangs in empty sky. Do this: either let its base stand behind the misty slope at (1230, 260) and make the outline clearly a tall tower, a little darker and larger, or take it out of this still.",
+     "03_woods, right-hand trunk at (1640-1890, 320-520): a flat black patch with faint noise, with no bark, moss or roundness, like a hole in the picture. The lower left trunk at (260-450, 300-800) has the same trouble in muddy brown. Do this: add soft sky light from the clearing so the bark shows, plus a thin gold edge on the side towards the sun.",
+     "03_woods, moss on the middle trunk at (862-895, 0-470): it looks like a stripe of loose green glitter hovering beside the bark, and the bright gaps at (887, 0-60) and (1010-1028, 0-300) are speckled like torn paper. Do this: use shorter, denser moss that lies on the bark and fades out over a wide area instead of ending in a line, and more samples there."
+    ],
+    "nice_to_have": [
+     "The creek at (1150-1390, 620-790) and (1240-1420, 500-570) reads as a brown mud path. Add a mirror of the bright mist, darker water and two or three glints.",
+     "The ground and leaves look smeared like watercolour at 100 %. More samples and less noise removal.",
+     "The red fly agaric and the red autumn leaves speak of October, not July 7. As far as I know, the fly agaric in the Smokies is usually yellow-orange, not bright red. Use the local colour and fewer red leaves.",
+     "The bottom half has brown haze over everything. Deepen the blacks a little in the front so the light beams stand out more.",
+     "A few thin branches or leaves across the empty upper middle would stop the trunks looking like pillars."
+    ],
+    "keep": "The composition: the great leaning trunk on the left, slanting gold beams, and the bright misty clearing. The one small lit honeysuckle at (919, 411), which the eye finds at once. The bark of the big trunk at (550-740, 0-700). The ferns and moss at bottom right."
+   },
+   {
+    "group": "land",
+    "score": 7.5,
+    "must_fix": [
+     "04_land, small clouds at (836, 352), (940, 380), (1047, 378), (1140, 382) and (773, 428), and the same ones in 04_land_low at (725, 335), (985, 272), (1145, 270) and (1290, 277): they look like pieces of cotton wool laid on the picture. They are alike in size, have the same cream tone all over, hang in a row and cast no shadow. Do this: remove most of them, or turn them into one torn, half-transparent veil clinging to the crest, bright on the sun side, violet below, with a shadow on the slope."
+    ],
+    "nice_to_have": [
+     "Use 04_land_low as the main still. It is clearly the more photographic one: single trees, deeper blacks, stronger light. 04_land is milky, its darkest tone is a middle grey-violet, and at first glance it could be a very good game landscape.",
+     "04_land: put back real blacks in the nearest valleys and let the sunlit mist go nearly white-gold. Now nothing in the picture is really dark or really bright.",
+     "04_land, the round-edged fog patches at (135, 178) and (605, 225): they look like spilled cream. Tear the edges.",
+     "04_land_low, smooth lime-green patches at (1090, 652) and (1478, 519): they look like felt because the trees are missing there. Cover them with trees.",
+     "The sunlit forest is a little too yellow-green and too even. More variety from tree to tree, and slightly less colour."
+    ],
+    "keep": "The river of mist in the valley with the shadow of the ridge lying across it, half violet and half gold. The true shapes of the mountains, the tree-covered spurs of 04_land_low, and the layers going blue towards the horizon. Do not lose the trees at the fog edge at (840-960, 600-700) in the low view."
+   },
+   {
+    "group": "earth",
+    "score": 9,
+    "must_fix": [],
+    "nice_to_have": [
+     "05_earth, city lights at (735, 375), (862, 419) and (870, 447): at 200 % they are flat gold blobs with hard edges. Give them a bright core that falls off, with finer dots around it.",
+     "05_earth: the clouds stop at light grey. About a quarter stop more light on the day side would give them the clean white of the Apollo and DSCOVR pictures.",
+     "06_moon, the sunlit ground at right (1300-1900, 450-800): it is even in tone and slightly smooth, with faint diagonal streaks. A little more fine grain and some brighter young craters would help.",
+     "06_moon, the Moon's edge at (900-1100, 355-390): it shows small stair steps at high zoom. Smooth it before anything moves there."
+    ],
+    "keep": "Everything. Both would pass for real space photographs. Keep the real clouds, the thin blue line of air, the dark blue band of dawn, the true black sky without stars in 05, and the black craters with lit rims along the shadow line in 06."
+   },
+   {
+    "group": "planets",
+    "score": 8,
+    "must_fix": [],
+    "nice_to_have": [
+     "07_solar_system, the violet band at (560-1500, 190-560) and the gold glow round the Sun at (850-1400, 120-300): both are perfectly smooth and look a little airbrushed. Halve the violet, and give the gold glow a softer, longer fall-off so the Sun stays a hard small point.",
+     "07, coarse speckled grain in the dark sky at (1200-1550, 50-250): it shows as sand at 100 %. Use finer grain.",
+     "07, the night side of Saturn at (0-540, 100-600): very smooth and brown. Add faint, uneven cloud bands and a slight colour change inside the bright crescent.",
+     "07, Earth at (830, 282): a dot you have to be told about. Let it be a touch brighter, or let the film lead the eye there.",
+     "08_nearby_stars, dark smudges at (1765, 645) and (476, 178): a smooth oval and a small round spot that look like dust on the lens. Remove them.",
+     "08, the lower left corner at (0-250, 600-804): turns grey-beige. A little of the gold from the middle would carry the film's colour."
+    ],
+    "keep": "07: the thin crescent broken by the ring shadow, the ring detail, the clean shadow cut and the small fierce Sun. It has the feel of a real Cassini picture. 08: it passes as a long-exposure photograph of the night sky. Keep the star colours and their uneven spread, the Milky Way with its dark lanes, and the threads of the Taurus cloud."
+   },
+   {
+    "group": "galaxies",
+    "score": 8,
+    "must_fix": [],
+    "nice_to_have": [
+     "09_milky_way, rounded blue-white patches such as (640, 290), (780, 463), (975, 245) and (1185, 570): they look like small weather clouds. Break them into many small star knots, as 10 already does so well.",
+     "09, the gaps between the arms at (600-900, 520-620) and (1300, 600): plain grey. Real spirals have thin, dark, red-brown dust lanes along the inner edge of the arms. This would also make it read as a spiral instead of rings.",
+     "09: make the outer arms dimmer than the inner ones. They are now about equally bright, which is the most painted thing about it.",
+     "10_local_group, the small Milky Way at (795, 293): its outline and rings are so crisp that it looks a little like a sticker. Let the outer edge fade softly.",
+     "10, the lower left end of Andromeda at (740-900, 600-804): a foggy blue-grey area without detail. Fade it to black or scatter faint stars in it."
+    ],
+    "keep": "Both would pass for Hubble or Subaru pictures on a phone and nearly so at full size. Keep the warm glowing centres, the pink gas clouds on the arms, the brown dust in front of Andromeda's heart, its edge breaking up into single blue stars, the tiny real galaxies behind, and the lonely little Milky Way in all that black."
+   },
+   {
+    "group": "web",
+    "score": 6.5,
+    "must_fix": [
+     "11_superclusters, whole frame: an ordinary viewer sees a crowded starry sky with purple smoke, and does not know where to look. The dots are all sharp, all similar and spread nearly everywhere, and the middle at (960, 402) holds nothing special. Do this: dim the scattered dots outside the threads by about half and make the dark holes really dark. Brighten the golden chain from (740, 700) through (1080, 510) to (1390, 300) so it becomes the one clear shape. Cut the violet haze by about a third, because it looks like smoke.",
+     "11, near galaxies at lower left (320-380, 580-650), and the zigzag of three at the left edge (0-70, 160-215): they sit on top of each other like cut-outs. Do this: spread them, drop two or three, dim them slightly, and blur the nearest ones a little so they feel close to the camera."
+    ],
+    "nice_to_have": [
+     "12_cosmic_web: it reads as a very beautiful computer model, which is fair, since no photograph can exist. The medium gold knots all have the same round glow, like fairy lights. Vary their size, shape and brightness more.",
+     "12, the dark patch just under the bright knot at (930-1000, 430-480): it looks slightly cut out. Let the knot's glow spill softly into it.",
+     "12: a few threads clearly closer and softer than the rest would give depth."
+    ],
+    "keep": "12: the one bright knot in the exact middle with five threads leaving it, the fine lace of the net, the large black empty places, and the held-back gold and violet. 11: the real galaxy photographs, especially the blue spiral at (1430, 640), and the real golden clusters."
+   },
+   {
+    "group": "brain",
+    "score": 9,
+    "must_fix": [],
+    "nice_to_have": [
+     "13_brain_cells, a pale shard at (215, 250) and a smaller one at (1145, 745): both look like cut-off pieces of glass. Dim or remove them.",
+     "The empty right quarter at (1400-1920): beautiful as rest, but one very faint, soft fibre would tie it to the rest.",
+     "The middle of the knot at (930-1010, 385-415) is almost burnt out. A third of a stop less would bring the inner streaks back."
+    ],
+    "keep": "Everything that makes it feel photographed: the shallow focus, the grain and streaks inside the glowing branches, the gold cell bodies going from sharp to soft, and the gold beads on violet threads at the left. This is one of the best stills in the film and the strongest link to 12."
+   },
+   {
+    "group": "moth",
+    "score": 4.5,
+    "must_fix": [
+     "14b_moth_on_flower, wings at (636-1095, 340-770): the shape is wrong, and they read as leaves stuck on a fur plug. In photographs of resting luna moths the front wing is a broad triangle with a slightly hooked tip and a straight plum front edge. The front and back wings overlap into one kite shape, and the two tails hang side by side behind the body. Here the front wing is a round paddle, there is a notch between the wings at (800, 520), and the far wing points forward past the body. One tail is a dead ribbon at (905-950, 550-770), the other a wide spoon ending at (1080, 700). Do this: trace the outline from a real side view, close the wings over the back so that the front wing sits just behind the back wing, and let both tails hang together, slightly twisted and narrower. Otherwise leave this still out.",
+     "14b, wing surface: flat plastic green with a clean pink outline like a drawing, and a few parallel veins that start from nowhere. Do this: veins that branch from the wing root, a powdery uneven surface, a pale fringe instead of an outline, small wear at the edges, and the eye-spots as see-through ovals.",
+     "14b, leaf at (1035-1330, 0-645) and vine: the leaf is dry, pale and shiny like plastic, and the vine is beige. In 02 the same leaf is dark and covered in dew and the vine is red-brown. Use the skins and the dew of 02. The background also reads as a wooden fence, as in 02.",
+     "14_moth_eye, the face at (960-1350, 250-770): at first glance it is a hamster or a bird, not a moth. The front of the face is about as wide as the eye, and the plum fur bulges out like a snout. On a real luna moth the face is short and flat, a narrow white strip between two big, nearly black eyes. Do this: shorten the face by about half, flatten the plum fur, and pull back a little so the feathered antenna and a hint of the second one say 'moth' at once.",
+     "14, the gold patch in the eye at (785-960, 380-580): its clear round edge makes it look like the iris of an animal's eye. Do this: let the gold fade out unevenly into the dark, as single glowing lenses, and make the rest of the eye darker.",
+     "14, the petal at (1450-1820, 0-385): a glazed yellow plastic pipe with a sawn-off end. It is the same petal as in 01, but without its hairs, dew or grain. The green leaf inside the drop is also missing, and a green clump at (1580, 420) is new. Do this: use the improved petal and the same surroundings as in 01."
+    ],
+    "nice_to_have": [
+     "14, face hairs at (960-1200, 300-620): thick, stiff and evenly long, like artificial grass. Use finer, softer hairs of mixed length, lying flatter, and a whiter cream.",
+     "14, white round discs at the top left (380-745, 5-90): they float above the fur and look pasted on. Fewer, dimmer, and of different sizes.",
+     "14, the leg at the bottom (1330-1920, 710-804): evenly furry, like a pipe cleaner. Thinner towards the foot, with shorter hairs.",
+     "14b, the flower petals have sharp plastic highlights at (1010-1040, 185-200). Make them satiny."
+    ],
+    "keep": "14: the soft wool on the left with gold light coming through it, the thousands of tiny lenses in the eye, the feathered antenna, and the idea of dark ball facing bright ball. The eye close up at 100 % is remarkable. 14b: the flower with its gold threads, the drop beside the eye, and the soft colours."
+   }
+  ]
+ },
+ "director": {
+  "overall": "The chain works. As a contact sheet it already reads as one film: warm flower, brown-gold woods, pale morning, a long dark middle, then gold and violet coming back in the web, the brain and the eye. The strongest stills are 07, 10, 12 with 13, and 01. The weakest are 03, 14 and 11, each with cures that keep the composition.\n\nDOES 12 TURN INTO 13? Yes. The knots fall on each other and four of the five arms run on the web's own threads. The upward arm leans about 60 px left at y 250. The colours are the same. A plain 50/50 dissolve looks like a double exposure, because grains show through thick smooth arms and the right third goes from full to empty. So let the arms grow light in place while the grains go out.\n\nDOES 14 LEAD BACK TO 01? In shape, yes: same petal, same drop, same upside-down wood, and 01 is only a small step back and to the right. In light and surface, not yet (see moth).\n\nSETTLE BEFORE ANYTHING MOVES. None of these hurts the stills:\n1. The sun changes sides between 04 (left) and 05 (right). 04 looks south-south-east and 05 has north up, so the picture must turn about 150 degrees on the climb. No report mentions it. Plan one slow turn there on purpose, or it will look like a mistake.\n2. The builders suggest pushing in on the knot from 12 to 13. The film only ever goes backwards. Let the retreat slow almost to a float, change there, and keep going back.\n3. 14b as a stop would force a move forward to reach 01. Going straight from 14 to 01 is still a small move back.\n4. In 02 the vine hangs from a twig on the right with a big leaf behind the flower. In 03 the flower sits on a shoot from the left, with no twig and no big leaf.\n5. By the builders' own reports, nothing is built yet between about 20 km and 4,600 km up.\n\nRHYTHM. 04 and 14 are the two bright pictures (average about 0.48 of full brightness); 05 to 13 are mostly dark (0.08 to 0.24). That is a good long night with a real dawn at the end, but on a phone in daylight the dark stretch needs its highlights kept strong.\n\nI judged the 03 saved at 09:09. A finer version was still rendering when I finished. It takes the same scene through the same mist step, so my points should still hold, but I have not seen it.",
+  "groups": [
+   {
+    "group": "flower",
+    "score": 8,
+    "must_fix": [],
+    "nice_to_have": [
+     "01: the burning line on the old petal at (1340, 460) and the big plain orange petal at right (1150-1900, 0-560) together weigh more than the drop. Take the line down by about a fifth and darken the orange a little, so the spark on the drop at (1092, 420) is the brightest thing.",
+     "01: the gold petal at (870-1130, 0-180) looks slightly like fine leather at full size. Break up the repeated grain.",
+     "02: the drop at (958, 402) is only 18 px and hard to find on a phone. Give its spark a touch more light, because it is the thread from 01.",
+     "02: the round gold lights at (275, 323), (388, 217) and (715, 266) are perfectly even discs. Make their edges slightly uneven.",
+     "02 to 03, before anything moves: the plant must be the same. In 02 it hangs from a twig on the right with a large leaf behind it."
+    ],
+    "keep": "01: the small upside-down wood in the drop with the moth flying in it, the dark violet emptiness on the left, and the gathered sunlight on the petal. 02: the dewy dark leaf, the thread of spider silk, and gold on the left turning to violet on the right. The drop hangs from the same petal near the centre of both."
+   },
+   {
+    "group": "woods",
+    "score": 5.5,
+    "must_fix": [
+     "03: the grey shape in the mist at (1230, 80), about x 1175-1285, y 25-145, reads as the head of a horned animal floating in the air, even at phone size. It is meant to be his Honeysuckle Tower, but only the horns and ring show and the body fades away below. Either let the tall straight body run down to the trees so it is clearly a building, or make it so faint that it is only felt. A setting for its strength already exists in the mist step.",
+     "03: the flower we just left, at (918, 411), is lost. The eye goes to the bright lane on the right, then the violet blossom, then the red caps. Put the flower in the light: let one shaft fall on it, make it clearly brighter than the other gold flowers on the trunk (400, 400; 440, 235; 557, 524), take the pale lane (1120-1350, 0-270) down by about a quarter, and mute the red mushrooms at (1050-1150, 712-790)."
+    ],
+    "nice_to_have": [
+     "The red mushrooms are the strongest colour in the picture and look like toys. Their stems vanish, so the caps float. Brown ones, or none, would look more like a photograph.",
+     "The wisteria at (1270-1780, 0-310) is lumpy at full size, like twisted cloth. Single petals along the edges of the front clusters would help most.",
+     "The mist lifts the shadows to a muddy brown, especially at far left and around the stream (1150-1400, 560-780). Deeper blacks near us and more violet in the shade would tie it to 02.",
+     "Before anything moves: put the hanging twig and the large leaf from 02 at the flower. In 03 the shoot comes from the left and in 02 the vine comes from the right, which would show in one unbroken move."
+    ],
+    "keep": "The great old trunk with the vine climbing it, the slanting beams, the open misty lane, violet against gold, and the flower close to the centre with the sun on the left, as in 02 and 04. If the Tower stays, keep it a glimpse."
+   },
+   {
+    "group": "land",
+    "score": 8,
+    "must_fix": [],
+    "nice_to_have": [
+     "The small clouds at (775, 428), (940, 380), (1045, 380) and (1140, 382) look like cotton balls of similar size. Fray them or remove half.",
+     "The light is pale rather than warm for such a warm song and after the brown-gold woods. A little more gold on the sunlit fog (430-1000, 560-800) and in the band at the horizon would link it to 03.",
+     "Before anything moves: the sun is on the left here and on the right in 05. The picture must turn about 150 degrees on the climb. Plan it as one slow turn.",
+     "04_land_low is darker and stronger and sits closer to 03 in mood. Use it on the way up; the higher view is the better stop."
+    ],
+    "keep": "The river of mist leading the eye to the valley we came from (886, 549), half gold and half violet, and ridge after ridge fading into haze. It is the one great breath of daylight before the dark, and it reads at once on a phone."
+   },
+   {
+    "group": "earth",
+    "score": 8,
+    "must_fix": [],
+    "nice_to_have": [
+     "05: the clouds are light grey, not white (the brightest reach about 0.82 of full). A third of a stop more light on the day side would make the globe shine.",
+     "05: home at the centre (960, 402) is a dim blue spot and the eye goes to the two storms. A little more dawn gold on the clouds just right of it (900-1000, 280-420) would hold the thread and bring the film's gold into the bluest stretch.",
+     "05: at 200 % the city lights at (865, 420) and (737, 376) are flat patches with hard edges. Soften them.",
+     "06: the lit ground at right (1300-1900, 500-800) is one even grey. A touch more light and difference would help on a phone, since the left third is black.",
+     "Before anything moves: 05 has the sun on the right and 04 on the left. Decide where the picture turns."
+    ],
+    "keep": "05: the soft blue band between night and day, the thin line of air, and pure black around it with no stars. 06: the half Earth just clear of the Moon's edge, the black craters with lit rims, and the same weather and sun side in both. 05, 06 and 07 belong together well."
+   },
+   {
+    "group": "planets",
+    "score": 7,
+    "must_fix": [],
+    "nice_to_have": [
+     "08: first on my list if there is time. It is a beautiful sky but has no single thing to look at, and nobody can find home. The Sun at (960, 327) is pale, and the blue star at (996, 350) and the orange one at (1185, 388) beat it. Make the Sun the one warm star near the middle, dim its near rivals and darken the ring of sky around it a little.",
+     "08: the haze at upper left (0-500, 0-300) and far right is flat and grey. Deeper blacks there would lift the gold Milky Way and sit better between the black of 07 and 09.",
+     "08: the smooth dark oval at (1765, 645), the round spot at (476, 178) and the neat red ball at (622, 45) look placed. Break their edges.",
+     "07: Earth at (830, 282) is 2 to 3 px and disappears on a phone. A little more light, not size, would let people find it.",
+     "07: the violet haze (550-1500, 200-560) is very smooth. Slightly dimmer and more uneven would look less like a lens effect."
+    ],
+    "keep": "07: leave it nearly alone, it is one of the best stills. Keep the thin crescent, the hard black shadow across the rings, the Sun as a small star with warm dust, and the empty right side. 08: the gold band at lower left and the real blue and orange stars. Its tilt fits 09."
+   },
+   {
+    "group": "galaxies",
+    "score": 8,
+    "must_fix": [],
+    "nice_to_have": [
+     "09: the arms are equally bright from the centre to the edge and look partly like rings, the one thing that hints at a painting. Let the outer arms fade and strengthen one or two of them.",
+     "09: some gaps between arms are plain grey, for example (700-900, 60-160) and (1300-1420, 560-640). Darker dust there would add depth.",
+     "10: the far left end of Andromeda (740-900, 560-800) dissolves into blue-grey fog. A darker, grainier fade would be cleaner.",
+     "10: the Milky Way at (797, 294) is about 52 px wide on a phone. It reads because the sky around it is empty, so keep that sky empty."
+    ],
+    "keep": "09 reads at once at any size: gold heart, blue-violet arms, black around it. 10: the great galaxy cut by the frame and our own whole galaxy tiny beside it. That contrast is the most moving idea of the cosmic half. The two lean in opposite directions, which gives a good rhythm."
+   },
+   {
+    "group": "web",
+    "score": 6.5,
+    "must_fix": [
+     "11: there is no one thing to look at, and at phone size it reads as a second star field after 08 and a paler 12. The eye lands on the soft gold balls in the lower left corner (230-370, 520-790), away from home. A foreground galaxy at (1002, 412) outshines home at (960, 402). Remove that galaxy, take the corner group down or away, and also clear the one cut by the bottom edge at (560, 795). Dim the scattered dots outside the great chain by about a third and lift the chain itself, which runs from (700, 700) to (1450, 290). Then bring three or four galaxies with visible arms, like the one at (1430, 640), nearer the middle. The picture should say: after our two galaxies, a whole river of galaxies."
+    ],
+    "nice_to_have": [
+     "12: many middle-sized knots look alike, for example (548, 233), (1530, 206), (697, 612) and (1890, 546). Vary size and colour more so that the centre rules even more clearly.",
+     "12: the threads look flat. In the moving version let near threads slide past far ones.",
+     "10 to 11 is a very large jump. Fill it with galaxies streaming past from the sides, so the dots of 11 have been seen as galaxies first."
+    ],
+    "keep": "12: the one bright knot in the exact middle with its five threads, the black empty places, and fine violet with gold points. Do not move the knot or the threads, because 13 is built on them. 11: the diagonal chain, home at the exact centre, and the first violet."
+   },
+   {
+    "group": "brain",
+    "score": 8,
+    "must_fix": [],
+    "nice_to_have": [
+     "Laid over 12, the upward arm is the one that misses: at y 250 it is near x 900 while the web's thread is near x 960. Turning the camera a few degrees would bring it closer, if the other four stay.",
+     "For the change from 12: do not use a plain dissolve and do not push in. Hold the size while the retreat slows, let the arms fill with light in place while the grains go out, and let the right third of the web go dark first, because 13 is empty there.",
+     "The empty right quarter makes the picture lean left. Two or three very faint violet threads at (1400-1850, 250-600) would balance it and help the change.",
+     "The field of beads ends in an almost straight upright line near x 285. Soften it.",
+     "The middle of the knot (920-1020, 380-415) is burnt out. A little less light would show the living inside."
+    ],
+    "keep": "The glowing five-armed knot at the centre, gold cooling to violet, the soft depth, and the round golden cell bodies. It is alive and still echoes 12 at a glance. Its colours also lead straight into the gold ember in the moth's eye."
+   },
+   {
+    "group": "moth",
+    "score": 6,
+    "must_fix": [
+     "14: at phone size this reads as a small furry mammal, not a moth. The brown fur at (1000-1340, 600-770) forms a snout with wet drops like a nose, and the gold ring with a pale middle at (870, 480) looks like an iris and pupil. Trim and flatten that fur so the face ends short, fill the glow so it is one even ember without a pale centre, and show more of the feathered antenna, now cut off at the top edge (880-1370, 0-190). If the frame can also move closer, the tiny lenses of the eye will begin to show.",
+     "14 and 14b: the ending must be the same flower in the same light as 01 and 02, and it is not yet. The dark trunk behind the flower is about a stop and a half brighter and brown instead of violet: 14b at (900, 60) against 02 at (900, 150). In 14 the petal at (1470-1800, 0-390) is smooth and white-shiny, while in 01 it is matte, hairy and beaded. In 14b the leaf at (1050-1330, 0-640) is dry, pale and glossy, while in 02 it is dark and covered in dew. Bring light and violet down to 01 and 02, and use their finished petals and dewy leaf."
+    ],
+    "nice_to_have": [
+     "14 to 01: go straight there. It is a small slide to the right and slightly back, so the film never has to move forward. Let the moth fly off across the frame. It can then be the moth seen flying inside the drop in 01.",
+     "14b: the wings are too clean and the antennae get lost in the flower's threads at (915, 290). Add worn edges and a powdery surface.",
+     "14b: the yellow blurs at (450, 700), (750, 690) and (560, 590) are not in 02 and draw the eye. Remove them or turn them green.",
+     "14: the plum leg along the bottom (640-1920, 640-800) looks like a furry stem at first. Lower or darken it."
+    ],
+    "keep": "The dark ball and the bright ball facing each other, the gold ember on violet that carries the light of 13, the wool lit gold from the left, and the drop with its upside-down wood. In 14b keep the hanging pose with the long tails."
+   }
+  ]
+ },
+ "fact checker": {
+  "errors": [
+   {
+    "group": "land",
+    "claim": "04: the flower stands in Porters Creek in the same low gold sunlight as in 01 to 03. This was true enough at the old spot.",
+    "what_is_wrong": "This is the one thing the move really breaks. At the old spot the ground (853 m on the scene's own map) stood just above the made-up mist (top at 842 m). At the new spot the ground is 704 m and the mist top is 832 m, so the flower is about 128 m under it. Towards the sun there are about 550 m of thick mist in the way, and practically no direct sunlight gets through (thickness about 25; checked in data/land/F_F.npy and F_s.npy). In 01, 02 and 03 the same flower is in crisp sun with sharp shadows. The real satellite picture shows this side of the mountains nearly clear that morning: brightness about 10 at the flower's valley, 38 at Cherokee.",
+    "fix": "In scenes/land/fogbuild.py, thin the mist on the north side to a light haze around the flower's spot, or lower its top there to under about 690 m. That is also closer to the satellite picture. Then draw 04 again. If it stays as it is, tell Christopher that the mist is too thick for the sunlit flower."
+   },
+   {
+    "group": "land",
+    "claim": "check_scale.py and the report: the flower is 17.52 km from the camera at pixel (886, 549).",
+    "what_is_wrong": "This is out of date after the move. The new spot is 16.97 km away at about pixel (886, 595). There is also a trap in the code. ground.py takes its zero point from facts.json, which changed at 09:10, but the finished ground maps were built around the old point, 640 m away. The picture itself is not hurt. Running only goes.py or only build.py now would shift mist and mountains against each other by 640 m, and check_scale.py now prints wrong pixels.",
+    "fix": "Write the old zero point (35.680, -83.395) as fixed numbers in ground.py, or rebuild everything in one go. Update the table in the report."
+   },
+   {
+    "group": "woods",
+    "claim": "facts.py, the brief and 03_woods: the flower is 'beside Porters Creek' and in the sun at 7:15.",
+    "what_is_wrong": "Both cannot be true at once. On the government height map the new spot is a slope at 705 m that falls to the east. The stream bed is about 230 m further east and about 28 m lower. At the water itself the opposite bank rises 25 to 33 degrees towards the sun, which is only 8.4 degrees up, so the creek is in deep shade. The sunny strip ends about 100 m east of the flower. In 03 a stream 1.4 m wide runs 1.8 m from the flower. The land builder's note that the creek is at 35.685, 83.3985 is wrong too.",
+    "fix": "Say 'on the slope just above Porters Creek' and call the water in 03 an invented little side stream. No picture needs to change."
+   },
+   {
+    "group": "woods",
+    "claim": "03 shows Honeysuckle Woods on 7 July (wisteria, yellow honeysuckle, red mushrooms).",
+    "what_is_wrong": "The flowers are out of season. The national park's own list gives April and May for American wisteria. The Wildflower Center gives March to May for this honeysuckle, which is also a 'special concern' plant in Tennessee. The red, white-spotted mushroom is mainly a western and northern American form, and the usual eastern one is yellow to orange (unsure whether red ones grow in the park). The 'rhododendron' bushes are recoloured scans of a tropical pachira.",
+    "fix": "Keep them if he likes them, but list them as 'wrong season' and 'invented planting'. Making the mushrooms yellow-orange would be truer."
+   },
+   {
+    "group": "woods",
+    "claim": "03: honeysuckle climbing the big trunk.",
+    "what_is_wrong": "The clearest vine on the front of the trunk climbs from lower left to upper right, like an ordinary screw. Honeysuckle winds the other way, and 02 shows it correctly. In scene.py line 128 two of the three vines (turns .42 and .18) go the wrong way and one (-.30) goes the right way.",
+    "fix": "Change .42 to -.42 and .18 to -.18 in scene.py line 128 before the final drawing. That job was running while I checked."
+   },
+   {
+    "group": "woods",
+    "claim": "No report from this builder yet.",
+    "what_is_wrong": "Two things in 03 must be admitted. The pale horned building in the mist, top right, is Christopher's own Honeysuckle Tower, and no such thing stands in the national park. Trees were also left out on purpose along the sun's path (LANES in scene.py, and open wood beyond 40 m) so that the low sun can reach the flower. In a real July wood in full leaf, little of it would.",
+    "fix": "Put both in the woods report and in the list for the owner."
+   },
+   {
+    "group": "flower",
+    "claim": "Report: 'at 7:15 the ridges round Porters Creek may still hide the sun. I did not check this.'",
+    "what_is_wrong": "Now checked from the height map. At the old spot a hillside 27 degrees high hid the sun. At the new spot the skyline towards the sun is 5.2 degrees high, 9.9 km away, and about 0.2 more with trees on it. The sun at 8.4 degrees clears it by about 3 degrees. The new spot does not break 01, 02 or 14.",
+    "fix": "Replace that line with: 'checked: at the new spot the ridge is 5.2 degrees high, the sun 8.4'."
+   },
+   {
+    "group": "planets",
+    "claim": "Brief: Saturn is 38 degrees from straight up.",
+    "what_is_wrong": "Saturn is 32.4 degrees from straight up. 38 degrees is its distance from the direction of Andromeda. The Moon (28.7) and Neptune (35.7) are right. The planets builder used the right numbers.",
+    "fix": "Correct the brief: Moon 29, Saturn 32, Neptune 36 degrees from straight up."
+   },
+   {
+    "group": "planets",
+    "claim": "07: 490 thousand real asteroids.",
+    "what_is_wrong": "The file holds 480,232.",
+    "fix": "Say 480 thousand."
+   },
+   {
+    "group": "planets",
+    "claim": "08: dust map credited with DOI 10.12149/101620.",
+    "what_is_wrong": "The source's own page asks for two others: the paper 10.3847/1538-4365/adea39 and the package 10.12149/101619.",
+    "fix": "Use those two."
+   },
+   {
+    "group": "galaxies",
+    "claim": "10: Andromeda's companion M32 is at its true place.",
+    "what_is_wrong": "The place is right but the order is wrong. By the scene's own distances (M32 at 785, Andromeda at 780 kiloparsecs) M32 lies about 2 kiloparsecs behind Andromeda's disc as seen from this camera. Its light would have to come through the dusty ring, about 11.6 kiloparsecs from the centre. The code adds it on top at full brightness.",
+    "fix": "In andromeda.py, multiply M32's light by what the disc lets through at that spot (the array A) before adding it. Or admit it as a cheat."
+   },
+   {
+    "group": "galaxies",
+    "claim": "10: NGC 205 is 'just outside the frame' at the top right.",
+    "what_is_wrong": "It lands about 290 points right of the frame and 440 points above it, so it is well outside.",
+    "fix": "Say 'outside the frame'."
+   },
+   {
+    "group": "web",
+    "claim": "11: the list of brightness cheats is complete (all lifted, far ones fade more slowly).",
+    "what_is_wrong": "One cheat is missing. The difference between bright and faint galaxies was stretched on purpose (L to the power 1.55 in look11.py). A galaxy ten times brighter than its neighbour is treated as about 35 times brighter. Sizes are not harmed: only one distant galaxy in the frame is big enough to be drawn with a shape.",
+    "fix": "Add one line to the cheats."
+   },
+   {
+    "group": "moth",
+    "claim": "14: 'The size of the eye (2.9 mm) and of its lenses (27 thousandths of a millimetre) are true', with about 25,600 lenses in one eye.",
+    "what_is_wrong": "No source is given for the lenses, and the eye size rests on an assumed wing length. A study of a close and larger relative, the polyphemus moth, counts about 10,000 lenses per eye. Spread over the same eye, each lens would be about 44 thousandths of a millimetre wide. The lenses here are probably about 1.6 times too small and 2.5 times too many. I found no measured number for the luna moth itself.",
+    "fix": "Make the lenses about 40 to 44 thousandths of a millimetre, which would also make them easier to see. Or write 'our estimate' instead of 'true'."
+   }
+  ],
+  "confirmed": [
+   "How I checked: I recalculated positions with my own small programs from facts.json and astronomy software and compared them with the pictures. Nothing was drawn again or changed, except that one test left a harmless cache file (scenes/web/__pycache__/look11).",
+   "facts.json: Sun 8.44 degrees high at azimuth 68.24, the Moon, Saturn, all planet places and the Earth-Moon distance (380,373 km) agree with my own calculation. Straight up is 5.73 degrees from Andromeda.",
+   "The move of the flower: the Sun's height changes by less than a thousandth of a degree and 'straight up' by 0.006 degree. In 05 that is about a twentieth of a picture point, and it is nothing from 06 on. 01, 02, 05 to 13, 14 and 14b need no change. Only 04 has a problem (see errors).",
+   "01, 02, 14, 14b: frame widths are right (21.5, 358, 17.7 and 287 mm). The drop is 3.4 mm wide, 305 points in 01 and 18 in 02. The Sun is 52 degrees left of the view and 8.44 high. The bright spark on the drop's right edge is where a low sun behind on the left would put it.",
+   "02: the vine winds the honeysuckle way (the opposite of bindweed). I know this from botany; my quick search for a page stating it found none.",
+   "03: the Sun lies off the picture at the upper left, 34 degrees left of the view and 8.44 high, and the beams slope the way they should. Judged on the version of 09:09, which is still being replaced.",
+   "04: I drew the mountains again from the height map with my own sun and shadows. Light and shade agree with the picture (0.57 on Mount Le Conte) and not at all when mirrored (-0.06). Le Conte lands at (1426, 402), Charlies Bunion at (968, 347), Greenbrier at (525, 681), as reported.",
+   "04: the fog is on the right side. The satellite picture is bright south of the crest (Cherokee, Sylva, Franklin) and nearly clear on the camera's side.",
+   "05: the Earth is 743 points high (33.1 degrees). The Smokies are exactly in the middle with the Sun 8.4 degrees up. Sunlight comes from the right, 22 degrees above level. Los Angeles, Dallas, Houston, Denver and Mexico City sit within a point or two of where I calculated them. Not mirrored.",
+   "06: the Earth is 1.90 degrees or 242 points wide, seen from above 7.7 N 85.4 W, slightly under half lit from the right. The Moon is 43.6 degrees wide. The craters Plaskett and Milankovic are where they belong. The two visible stars are chi and psi Virginis in their true places.",
+   "07: the camera is 217,000 km above Saturn's clouds, and the Sun is 6.38 degrees south of the rings, so we see their unlit side. The ring edges, the straight edge of Saturn's shadow, the Sun (990, 237), Earth (830, 282), Venus, Mercury, Mars and Jupiter all land where I calculated them. The lit crescent is on the correct side.",
+   "08: the camera is 978 light years out on the line to Andromeda. The Sun (960, 327), Pleiades (1462, 687), Hyades (1114, 441), Antares, Betelgeuse, Canopus and Mirfak, and the Taurus and Ophiuchus clouds, land where I calculated them. Seen from outside, not mirrored. The Sun really is lifted about 360 times.",
+   "09: we are 71 kiloparsecs from the centre, 20.2 degrees below the galaxy's south side. The Sun lands at (1246, 466) and the centre at (931, 442). I laid the published arm shapes over the picture and they fit. The winding is correct for the southern side, and the near end of the bar is on the right side.",
+   "10: Andromeda's centre (1517, 348), the Milky Way (826, 298) at 854 kiloparsecs and 110 points wide, both Magellanic Clouds, Centaurus A, the Centaurus cluster and NGC 206 are where they should be. Andromeda is seen from its far side with the correct handedness.",
+   "11: the frame is 602 million light years wide at home. Perseus, Virgo, Centaurus, Fornax, Hydra, Norma, A262, Ophiuchus and Shapley are in the right places, and Coma and Hercules are above the frame. Not mirrored.",
+   "12: the frame is 1,631 million light years wide, one point is 849,000 light years, and the box is 1,957 million light years. The clumping compared with real galaxies is as reported (within 17 percent from 11 to 70 million light years).",
+   "13: the frame is 214.6 by 89.9 thousandths of a millimetre. The cell is listed as type 'VS', right side, in the fly map. The map's axes are right-handed, so the brain is not mirrored.",
+   "14: the eye is 315 points tall and one lens 3 points, as reported.",
+   "No iNaturalist photograph is in any picture. Those photos sit only in 'ref' folders, and no picture-making code reads them. The luna moth's wing outline is typed-in points, not a photo.",
+   "PanSTARRS is named in one old line of code, but that branch was not used and its file does not exist. DSS is not used at all.",
+   "The Meta tree heights are CC BY 4.0, the star list is CC BY-SA 4.0 and the dust map is MIT, read in the sources' own files. The fly brain map is CC BY according to its own project page, seen through a search. The star map's Milky Way is the right way round."
+  ],
+  "credits": [
+   {
+    "used_in": "01, 02, 14, 14b",
+    "source": "Poly Haven, 'Misty Pines' by Greg Zaal (light, background woods, woods in the drop)",
+    "licence": "CC0. Poly Haven's words: 'CC0 assets carry no attribution requirement whatsoever, now or ever.'",
+    "credit_line": "Misty Pines by Greg Zaal, Poly Haven",
+    "must_credit": false
+   },
+   {
+    "used_in": "03",
+    "source": "Poly Haven scans: sky light 'Whipple Creek Regional Park 04' (Philip Modin), and bark, leaves, moss, stones, ferns, logs and shrubs (Rob Tuytel, Rico Cilliers, Charlotte Baglioni, Amal Kumar, Kless Gyzen, Jenelle van Heerden, Dimitrios Savva, Dario Barresi)",
+    "licence": "CC0",
+    "credit_line": "Plant, bark and stone scans: Poly Haven",
+    "must_credit": false,
+    "unsure": "03 was still being rebuilt, so the list may change slightly."
+   },
+   {
+    "used_in": "04",
+    "source": "USGS 3D Elevation Program height maps",
+    "licence": "Public domain (US government)",
+    "credit_line": "Heights: U.S. Geological Survey, 3D Elevation Program",
+    "must_credit": false
+   },
+   {
+    "used_in": "04",
+    "source": "Copernicus Sentinel-2 pictures (summer days of 2018, 2019, 2023 and 2024)",
+    "licence": "Copernicus terms: free, full and open, any use, with a source notice",
+    "credit_line": "Contains modified Copernicus Sentinel data 2018, 2019, 2023, 2024",
+    "must_credit": true
+   },
+   {
+    "used_in": "04 (far land)",
+    "source": "ESA WorldCover 2021 colour composite",
+    "licence": "CC BY 4.0 (read in the AWS open data registry)",
+    "credit_line": "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+    "must_credit": true
+   },
+   {
+    "used_in": "04 (tree heights)",
+    "source": "High Resolution Canopy Height Maps, Meta and World Resources Institute",
+    "licence": "CC BY 4.0 (now confirmed in the AWS open data registry)",
+    "credit_line": "Meta and World Resources Institute (WRI), 2024. High Resolution Canopy Height Maps (CHM). Source imagery for CHM © 2016 Maxar. Accessed 31 December 2026.",
+    "must_credit": true,
+    "unsure": "The builder's line left out the Maxar part, which the source asks for."
+   },
+   {
+    "used_in": "04 (fog), 05, 06",
+    "source": "NOAA weather satellites GOES-19 and GOES-18, 7 July 2026",
+    "licence": "NOAA: 'open to the public and can be used as desired'. Altered data may not be called original NOAA data, and no endorsement may be suggested.",
+    "credit_line": "Clouds made from NOAA GOES-19 / GOES-18 data (altered)",
+    "must_credit": false
+   },
+   {
+    "used_in": "05, 06",
+    "source": "NOAA global satellite mosaic GMGSI, 7 July 2026 11:00 UTC (contains Meteosat and Himawari pictures)",
+    "licence": "NOAA: 'open to the public and can be used as desired'",
+    "credit_line": "Global satellite mosaic: NOAA. Contains modified EUMETSAT Meteosat data 2026 and Himawari data (JMA)",
+    "must_credit": true,
+    "unsure": "Meteosat belongs to EUMETSAT, which says its data are not under a Creative Commons licence. It has made hourly pictures free, but I could not read its current rules in full. Naming it is the safe course."
+   },
+   {
+    "used_in": "05, 06 (far north)",
+    "source": "NOAA-20 and NOAA-21 polar satellites, VIIRS",
+    "licence": "NOAA open data, use as desired",
+    "credit_line": "NOAA-20 / NOAA-21 VIIRS data: NOAA/NASA (altered)",
+    "must_credit": false
+   },
+   {
+    "used_in": "05, 06 (clear ground)",
+    "source": "NASA Blue Marble Next Generation, July",
+    "licence": "NASA, not copyrighted, asks to be named",
+    "credit_line": "NASA Earth Observatory, Blue Marble: Reto Stöckli",
+    "must_credit": true
+   },
+   {
+    "used_in": "05, 06 (city lights)",
+    "source": "NASA Black Marble 2016",
+    "licence": "NASA, not copyrighted, asks to be named",
+    "credit_line": "NASA Earth Observatory images by Joshua Stevens, using Suomi NPP VIIRS data from Miguel Román, NASA Goddard Space Flight Center",
+    "must_credit": true
+   },
+   {
+    "used_in": "06",
+    "source": "NASA CGI Moon Kit (Lunar Reconnaissance Orbiter colour and heights)",
+    "licence": "NASA, not copyrighted, asks to be named",
+    "credit_line": "NASA's Scientific Visualization Studio, CGI Moon Kit; Lunar Reconnaissance Orbiter LROC and LOLA teams",
+    "must_credit": true
+   },
+   {
+    "used_in": "06 (faint stars), 07, 08, 09 and 10 (hot stars near the Sun)",
+    "source": "AT-HYG star list v3.2, David Nash (astronexus)",
+    "licence": "CC BY-SA 4.0. The licence file says: 'licensed under a Creative Commons Attribution-ShareAlike 4.0 International License'.",
+    "credit_line": "Stars: AT-HYG database v3.2 by David Nash (astronexus), CC BY-SA 4.0, changed. This work has made use of data from the European Space Agency (ESA) mission Gaia, processed by DPAC; Hipparcos and Tycho-2: ESA",
+    "must_credit": true,
+    "unsure": "Whether 'share-alike' reaches a picture made from the list. See licence_problems."
+   },
+   {
+    "used_in": "07 (rings)",
+    "source": "Cassini ring scans PIA11142 and PIA08389",
+    "licence": "NASA/JPL picture policy: free to use, with credit",
+    "credit_line": "NASA/JPL/Space Science Institute",
+    "must_credit": true
+   },
+   {
+    "used_in": "07 (asteroids)",
+    "source": "NASA/JPL Small-Body Database",
+    "licence": "US government data",
+    "credit_line": "Asteroid orbits: NASA/JPL Small-Body Database",
+    "must_credit": false
+   },
+   {
+    "used_in": "08 (dust clouds)",
+    "source": "dustmaps3d, Wang et al. 2025",
+    "licence": "MIT (licence file read, © 2025 Wang Tao). Asks to be cited.",
+    "credit_line": "3D dust map: Wang, T. et al. (2025), An all-sky 3D dust map based on Gaia and LAMOST, doi 10.3847/1538-4365/adea39; dustmaps3d, doi 10.12149/101619",
+    "must_credit": true
+   },
+   {
+    "used_in": "08 (red glow)",
+    "source": "H-alpha sky map, D. Finkbeiner 2003, from the CDS sky server",
+    "licence": "The map is 'available to the public'. The CDS copy is ODbL 1.0.",
+    "credit_line": "H-alpha map: D. Finkbeiner (2003), from WHAM, VTSS and SHASSA; sky tiles by CNRS/Unistra (CDS)",
+    "must_credit": true
+   },
+   {
+    "used_in": "07 and 08 (Milky Way glow), 10 (Magellanic Clouds)",
+    "source": "NASA Deep Star Maps 2020",
+    "licence": "NASA, not copyrighted, asks to be named. Gaia data are 'open and free to use, provided credit is given to ESA/Gaia/DPAC'.",
+    "credit_line": "NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC",
+    "must_credit": true
+   },
+   {
+    "used_in": "09, 10 (detail of our galaxy's arms)",
+    "source": "Hubble pictures of M101, NGC 628, 1566, 1672, 4254 and 4535 (ESA/Hubble, through CDS)",
+    "licence": "CC BY 4.0. ESA/Hubble's rule, seen through a search: the credit must be clear and visible and 'not be hidden or disassociated from the image footage'. No ESA/Hubble logo.",
+    "credit_line": "M101: European Space Agency & NASA; K.D. Kuntz (GSFC), F. Bresolin (University of Hawaii), J. Trauger (JPL), J. Mould (NOAO), Y.-H. Chu (University of Illinois), Davide De Martin (ESA/Hubble). NGC 1672: ESA/Hubble & NASA, O. Fox, L. Jenkins, S. Van Dyk, A. Filippenko, J. Lee and the PHANGS-HST Team, D. de Martin, M. Zamani (ESA/Hubble). NGC 4535: ESA/Hubble & NASA, F. Belfiore, J. Lee and the PHANGS-HST Team. NGC 1566: ESA/Hubble & NASA, D. Calzetti and the LEGUS team, R. Chandar. NGC 628 and NGC 4254: ESA/Hubble & NASA and the PHANGS-HST Team",
+    "must_credit": true,
+    "unsure": "CDS does not say which version of each picture it used. I could not confirm the names for NGC 628 and NGC 4254, and the sites were blocked from here. Somebody should open the picture pages once and copy the lines."
+   },
+   {
+    "used_in": "09, 10 (dust in our galaxy's arms and centre)",
+    "source": "Webb pictures of NGC 628, 1300, 1433, 1566, 1672, 4254 and 4535 (ESA/Webb, through CDS)",
+    "licence": "CC BY 4.0, same rule as ESA/Hubble (the site was blocked, I did not read it directly)",
+    "credit_line": "NASA, ESA, CSA, STScI, J. Lee (STScI), T. Williams (Oxford), PHANGS Team, E. Wheatley (STScI)",
+    "must_credit": true,
+    "unsure": "The credit matches the January 2024 release. A later single picture, for example of NGC 1672, may carry other names."
+   },
+   {
+    "used_in": "09, 10 (NGC 1300)",
+    "source": "Raw Hubble archive pictures through CDS",
+    "licence": "Open archive data. CDS tiles are ODbL 1.0.",
+    "credit_line": "Based on observations made with the NASA/ESA Hubble Space Telescope, obtained from the data archive at the Space Telescope Science Institute, operated by AURA under NASA contract NAS 5-26555",
+    "must_credit": true
+   },
+   {
+    "used_in": "10 (Andromeda's blue stars)",
+    "source": "GALEX ultraviolet pictures through CDS",
+    "licence": "NASA/STScI open data. CDS tiles are ODbL 1.0.",
+    "credit_line": "GALEX: NASA/JPL-Caltech, STScI",
+    "must_credit": true
+   },
+   {
+    "used_in": "10 (Andromeda's dust)",
+    "source": "WISE (AllWISE W3) and unWISE (W1) through CDS",
+    "licence": "NASA/IPAC open data, acknowledgement asked. CDS tiles are ODbL 1.0.",
+    "credit_line": "WISE: NASA/JPL-Caltech/UCLA, IPAC; unWISE: NASA/JPL-Caltech/D. Lang",
+    "must_credit": true
+   },
+   {
+    "used_in": "10 (Andromeda's dust)",
+    "source": "Herschel SPIRE 250 micron picture (ESA)",
+    "licence": "ESA copyright, archive data, credit required",
+    "credit_line": "ESA/Herschel/SPIRE, Herschel Science Archive",
+    "must_credit": true,
+    "unsure": "I could not find a clear written permission for commercial use of the archive picture. See licence_problems."
+   },
+   {
+    "used_in": "09, 10 (Centaurus A and NGC 4945, a few dozen picture points)",
+    "source": "SkyMapper DR4 through CDS",
+    "licence": "Copyright Australian National University. CDS tiles are ODbL 1.0.",
+    "credit_line": "SkyMapper Southern Survey DR4 (Onken et al. 2024, doi 10.25914/5M47-S621), Australian National University",
+    "must_credit": true,
+    "unsure": "I found no plain licence text for the pictures. The builder's 'CC BY 4.0' is not confirmed."
+   },
+   {
+    "used_in": "09, 10, 11",
+    "source": "2MASS Redshift Survey v2.4 (a GitHub copy of the original package)",
+    "licence": "The package's own terms: must be cited, and 'Please do not redistribute any of these files'",
+    "credit_line": "Huchra et al. 2012, The 2MASS Redshift Survey, ApJS 199, 26",
+    "must_credit": true
+   },
+   {
+    "used_in": "09, 10",
+    "source": "Milky Way globular clusters, Harris catalogue, through github.com/bersavosh/GC_cat",
+    "licence": "The copy has no licence. It asks to cite the originals and, if possible, name the repository. Only numbers are used.",
+    "credit_line": "Harris 1996, AJ 112, 1487 (2010 edition); GC_cat, A. Bahramian",
+    "must_credit": true,
+    "unsure": "No licence stated"
+   },
+   {
+    "used_in": "09, 10 (arm shapes)",
+    "source": "Reid et al. 2019, numbers from a paper",
+    "licence": "Facts, no licence needed",
+    "credit_line": "Reid et al. 2019, ApJ 885, 131",
+    "must_credit": false
+   },
+   {
+    "used_in": "11",
+    "source": "2MRS galaxy groups, Lambert et al. 2020 (author's GitHub page)",
+    "licence": "None stated. Only numbers are used.",
+    "credit_line": "Lambert, Kraan-Korteweg, Jarrett & Macri 2020, MNRAS 497, 2954",
+    "must_credit": true,
+    "unsure": "No licence stated"
+   },
+   {
+    "used_in": "11",
+    "source": "Cosmicflows-4 distances, from a third person's GitHub copy",
+    "licence": "The copy says Apache 2.0, but that person did not make the table. Only numbers are used.",
+    "credit_line": "Tully et al. 2023, Cosmicflows-4, ApJ 944, 94",
+    "must_credit": true,
+    "unsure": "The Apache label may not count for the table itself."
+   },
+   {
+    "used_in": "11 (the galaxies with a visible shape)",
+    "source": "DESI Legacy Imaging Surveys DR10, cut-outs of 236 galaxies through CDS",
+    "licence": "The survey's own viewer pictures are CC BY 4.0 with exact credit wording (seen through a search, the site was blocked). CDS tiles are ODbL 1.0.",
+    "credit_line": "Legacy Surveys / D. Lang (Perimeter Institute). DESI Legacy Imaging Surveys, Dey et al. 2019, AJ 157, 168",
+    "must_credit": true,
+    "unsure": "The CC BY line is written for the survey's viewer pictures. These cut-outs come from the same public data through CDS."
+   },
+   {
+    "used_in": "11, 12",
+    "source": "CAMB software with Planck 2018 numbers. DESI data were used only as a check and are in no picture.",
+    "licence": "Free research software, only its numbers used. DESI: CC BY 4.0, commercial use allowed.",
+    "credit_line": "Lewis, Challinor & Lasenby 2000 (CAMB); Planck Collaboration 2020",
+    "must_credit": false
+   },
+   {
+    "used_in": "13",
+    "source": "Male CNS connectome v0.9 (fruit fly)",
+    "licence": "CC BY (stated on the project's own page, seen through a search; its builder read CC BY 4.0 in the site's source files)",
+    "credit_line": "Nerve cells: Male CNS connectome v0.9, FlyEM Project Team at HHMI Janelia, Cambridge Connectomics Group and Google Research; Berg et al. 2025, bioRxiv 2025.10.09.680999. CC BY 4.0. Coloured and lit for this film.",
+    "must_credit": true
+   },
+   {
+    "used_in": "08, 09, 10, 11",
+    "source": "CDS sky picture service hips2fits and its sky tiles",
+    "licence": "Tiles marked ODbL 1.0. A public picture made from them needs a short notice, and the picture itself may be sold.",
+    "credit_line": "Contains information from sky maps by CDS, Strasbourg (CNRS/Unistra), made available under the Open Database License (ODbL). This work made use of hips2fits, a service provided by CDS.",
+    "must_credit": true
+   }
+  ],
+  "licence_problems": [
+   "Nothing I found is non-commercial, and nothing forbids showing or selling the film, provided the credits are given. The points below still need care.",
+   "The film has no words on screen, but about 20 sources must be named. ESA/Hubble and Webb ask for a visible credit that is not separated from the picture. The safest answer is a short credits card after the last picture, plus the full list in the video description. The description alone may be enough online, but I am unsure.",
+   "The star list (AT-HYG, used in 06 to 10) is 'share-alike'. Naming it is always required. On a strict reading, pictures built mainly from it (above all 08) might have to be given away under the same licence, so others could reuse them. They could still be sold. I think single star positions are plain facts and not covered, but I am unsure. Clean way out: build the same list straight from ESA's Gaia and Hipparcos data, which only ask for 'ESA/Gaia/DPAC'.",
+   "Herschel (Andromeda's dust in 10): ESA copyright, and I found no clear yes for commercial use. The safe way is to ask ESA, or make the dust from the WISE picture alone.",
+   "SkyMapper (two tiny galaxies in 09 and 10): the builder wrote CC BY 4.0, which I could not confirm. It covers a few dozen picture points and is easily replaced or painted.",
+   "Meteosat pictures inside the NOAA world mosaic (Europe and Africa at the edge of 05 and 06): NOAA says free to use. The European owner has its own rules, which I could not read in full. Name EUMETSAT.",
+   "Two science tables from GitHub (the galaxy groups in 11 and the star clusters in 09 and 10) have no licence, and one (Cosmicflows-4) carries somebody else's licence. Only measured numbers are used, which are facts. Name the papers, keep the files private and the risk is small.",
+   "The 2MASS galaxy files must not be passed on. They are in one_drop/data, which .gitignore already keeps out of the repository. Keep it that way.",
+   "CDS sky tiles (08 to 11) are under the open database licence. The pictures are free to sell but need the CDS notice. Passing on the downloaded or altered tiles themselves would bring share-alike duties.",
+   "The exact Hubble names for NGC 628 and NGC 4254, and which Webb version was used, are not confirmed. The ESA/Hubble, ESA/Webb and Legacy Surveys sites were blocked from here, so I relied on search results for their rules.",
+   "Do not use the logos of NASA, ESA, NOAA or anyone else, and do not suggest that they support the film.",
+   "iNaturalist photographs are in no picture (checked in the code). Some may be non-commercial, so the 'ref' folders must never go into a making-of film or the repository.",
+   "PanSTARRS and DSS are not used.",
+   "I did not check who owns the rights to the song."
+  ],
+  "plain_list": "01 THE DROP\nReal: the shape of the drop, worked out from how water hangs. The upside-down wood inside it and the bright line on the petal, worked out from how water bends light. The height and side of the sun.\nMade up: this flower, every hair and every bead. The pale green moth you can just see in the drop.\nCheated: the wood is a photo of a misty pine wood in South Africa, coloured gold and violet. The sun's spark is a little too wide.\n\n02 THE FLOWER\nReal: the kind of flower (yellow honeysuckle), built by looking at photos of real ones. The way the vine winds. The sun's place.\nMade up: this plant, the twig, the spider thread, the blurry flowers, the moth and the round gold lights.\nCheated: it blooms in spring, not on 7 July. It is rare in Tennessee. The flower and its leaf are on the big side. Same South African wood behind.\n\n03 THE WOODS (still being redrawn)\nReal: the low sun, its height and its side. Many leaves, barks and stones are scans of real ones.\nMade up: this exact place, every tree, the little stream and the mist. The horned tower in the mist is yours, not the park's.\nCheated: wisteria and honeysuckle bloom in spring, not July. Red mushrooms like these are more a thing of the West. Trees were left out so the sun gets in. Some plants are scans of other plants, recoloured. The real creek is about 230 metres away, lower down, and still in shade at that time.\n\n04 THE MOUNTAINS\nReal: every mountain and valley, from government height maps, not made steeper. The sun and all the big shadows. The fog sea behind the mountains, from a weather satellite that same morning. The forest colours, from space photos.\nMade up: the mist in the valleys on our side. The satellite shows it was almost clear there. The fine shapes of the clouds and each single tree.\nCheated: the fog glows more than it should, and some haze was taken out. The forest colours are from other summers. The mist is so thick over the flower's spot that the sun could not reach it. That does not match pictures 1 to 3 and should be fixed.\n\n05 THE EARTH\nReal: the clouds and storms of 7 July 2026, almost to the minute. The size, the tilt and the line between night and day. The city lights, from a NASA map of 2016. The blue air is calculated.\nMade up: how bright the middle of big cities is. The colour of land and sea at the far edges.\nCheated: the night side is made many thousands of times brighter, or it would be black. A little extra gold along the dawn line. The Earth is drawn as a perfect ball.\n\n06 PAST THE MOON\nReal: every hill and crater, from NASA measurements. The Moon's place that minute, and the Earth's size and light. The two stars.\nMade up: almost nothing. Very small craters are missing.\nCheated: the Moon is a bit too bright next to the Earth. A camera would not catch the stars. To pass the Moon the camera has to bend off the straight line by 28 degrees.\n\n07 SATURN\nReal: the rings, from two Cassini spacecraft scans. The size, the tilt and the shadows. The places of the Sun, Earth and planets that morning. 480 thousand real asteroids as faint gold dust.\nMade up: the soft bands on Saturn's dark side. The soft look of the thin outer rings.\nCheated: only brightness. The rings, stars, planets and dust are lifted a lot, some of them thousands of times. No single photo could show all this at once. The path bends here too.\n\n08 THE STARS NEAR US\nReal: about half a million real stars in their true places, seen from 978 light years away. The big dust clouds, from a real map. The Pleiades and the other bright stars.\nMade up: the fine threads in the clouds. About a million of the faintest stars. The shape of the red gas clouds.\nCheated: our Sun is about 360 times too bright, so that you can find it. The dust is thicker than real. The far Milky Way is shown as it looks from home.\n\n09 OUR GALAXY\nReal: the size, the tilt, where the big arms and the centre bar lie, and where the Sun is. The star balls around it and about 50 famous glowing clouds.\nMade up: most of what you see up close. Nobody has ever seen our galaxy from outside. The fine detail is borrowed from Hubble and Webb photos of eight other galaxies.\nCheated: it is made far brighter than any eye would see. A bit too much blue and too much dust.\n\n10 ANDROMEDA AND HOME\nReal: the sizes and distances. Andromeda is built from real telescope pictures and correctly seen from its far side. Our galaxy, left of the middle, is as small as it would really look. The two little clouds below it are a real NASA sky map.\nMade up: many single stars. The faintest background galaxies.\nCheated: much brighter than real, with stronger dust. The camera is a little off the straight line, or we would miss Andromeda. Its small round companion should shine through dust, but is drawn in front.\n\n11 GALAXIES EVERYWHERE\nReal: the big golden groups and the long chain, in their true places. Most of the bright dots are real galaxies. The ones with a visible shape are cut from real photos.\nMade up: most of the faint dots. The galaxies closest to the camera, about 700 of them. The violet mist.\nCheated: brightness. Bright ones are pushed up more than faint ones, and everything far behind is faded out.\n\n12 THE COSMIC WEB\nReal: the rules. A computer let gravity pull matter together from the early universe until today. The result is clumped much like the real one, and the size of the frame is right.\nMade up: this whole piece of universe. It is one like ours, not ours. The colours too.\nCheated: the bright knot in the middle is not our home. Our real home is an ordinary quiet place. Only a slice is lit.\n\n13 THE BRAIN CELLS\nReal: every cell is a real nerve cell in its true shape, size and place, behind the eye of a fruit fly. The grains inside the main cell come from real microscope pictures.\nMade up: the gold and violet, the glow and the little passing lights.\nCheated: it is a fly, not a moth. No moth brain has been mapped this finely. Only about 340 of the thousands of cells there are lit.\n\n14 THE MOTH'S EYE AND THE MOTH ON THE FLOWER\nReal: the kind of moth (a luna moth, which lives in these mountains), its shape and colours. The low sun behind it. The same flower and the same drop as at the start.\nMade up: this moth, every hair, how it sits, and that it was there that morning.\nCheated: the gold glow in the eye is lit from inside. The eye shines more than a real one. The tiny lenses in the eye are probably too small and too many. Extra soft light was added from the front. No real lens could keep this much sharp at once."
+ }
+}

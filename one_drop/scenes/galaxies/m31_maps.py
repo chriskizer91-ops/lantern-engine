@@ -2,7 +2,7 @@
    → data/galaxies/m31_maps.npy (n,n,3), 12 pc per pixel, axes long (north-east), near side, seen from beyond"""
 import sys,glob;from lg import *;from hips import hips,D as HD;import hashlib
 from astropy.io import fits;from astropy.wcs import WCS
-DD='/home/user/lantern-engine/one_drop/data/galaxies/';SP='/tmp/claude-0/s/325160146313/scratchpad/';PX=.012;N=4000
+DD='/home/user/lantern-engine/one_drop/data/galaxies/';SP='/home/user/lantern-engine/one_drop/data/galaxies/work/';PX=.012;N=4000
 def sky(s,fov=3.9,w=4680,h=1900):
     """picture and its place on the sky"""
     import requests

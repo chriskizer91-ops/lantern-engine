@@ -2,7 +2,7 @@
 import json,os,warnings,numpy as np;warnings.filterwarnings('ignore')
 from astropy.utils import iers;iers.conf.auto_download=False;iers.conf.iers_degraded_accuracy='warn'
 from astropy.time import Time;from astropy.coordinates import EarthLocation,SkyCoord,AltAz,get_body,get_body_barycentric,ITRS,GCRS,CartesianRepresentation;import astropy.units as u
-WHEN='2026-07-07T11:15:00';LAT,LON,HGT=35.680,-83.395,700.
+WHEN='2026-07-07T11:15:00';LAT,LON,HGT=35.685,-83.3985,705.      # on the slope just above Porters Creek. the ridge toward the sun stands 5.2 degrees high there, the sun 8.4: it is lit. (600 m south, at 35.680 -83.395, a ridge hides it)
 t=Time(WHEN);P=EarthLocation(lat=LAT*u.deg,lon=LON*u.deg,height=HGT*u.m);A=AltAz(obstime=t,location=P)
 v=lambda c:(lambda q:(q/np.linalg.norm(q)).round(9).tolist())(np.array(c.cartesian.xyz.value,float))
 d=lambda alt,az:v(SkyCoord(alt=alt*u.deg,az=az*u.deg,frame=A).transform_to('icrs'))

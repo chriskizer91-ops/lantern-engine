@@ -8,7 +8,7 @@ We are at step 1: **one still for every stop, 1920 x 804.** Then he looks and sa
 
 ## One real moment (facts.json)
 
-Everything happens on **July 7, 2026, 11:15 UTC, 7:15 in the morning**, in Porters Creek, Great Smoky Mountains, 35.680 N 83.395 W, 700 m up. This is real and it is the film's secret: straight up from the flower is 5.7 degrees from the Andromeda galaxy, and the Moon (29 degrees from straight up), Saturn (38) and Neptune are on that same side of the sky. So the camera backs away from the flower in **one almost straight line**, passing the Moon, then Saturn, and in the end Andromeda, always looking back at where the flower is. The Sun is 8.4 degrees above the horizon in the east-north-east (azimuth 68): low gold light, long shadows, mist in the valleys, dew.
+Everything happens on **July 7, 2026, 11:15 UTC, 7:15 in the morning**, on the slope just above Porters Creek, Great Smoky Mountains, 35.685 N 83.3985 W, 705 m up. This is real and it is the film's secret: straight up from the flower is 5.7 degrees from the Andromeda galaxy, and the Moon (29 degrees from straight up), Saturn (32) and Neptune (36) are on that same side of the sky. So the camera backs away from the flower in **one almost straight line**, passing the Moon, then Saturn, and in the end Andromeda, always looking back at where the flower is. The Sun is 8.4 degrees above the horizon in the east-north-east (azimuth 68): low gold light, long shadows, mist in the valleys, dew.
 From space the Smokies lie just inside the morning side of the line between day and night.
 
 True sizes and distances everywhere. Where the eye would see nothing, you may lift the light, not the size. If you cheat, say so in your report.

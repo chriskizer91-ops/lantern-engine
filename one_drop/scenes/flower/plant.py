@@ -46,7 +46,7 @@ def tube_along(C,r,sides=10,cap=True,up=(0,0,1),twist=None,ribs=None):
 # ---------------------------------------------------------------- the trumpet
 def corolla(rng,Lt=16.,r0=.8,rt=2.2,age=.2,fine=1.,bend=.25,low=None,upp=None,thick=.2,crumple=0.):
     """tube along +z, its back (upper lip side) towards +y. returns the mesh and where things are"""
-    phl=math.radians(rng.uniform(37,43));low=dict(dict(L=12.5,w=1.03,a=(60,75),k=.16,twist=rng.normal(0,6)),**(low or {}));upp=dict(dict(L=11.5,slit=(5.6,7.9,5.6),a=(38,48),k=.05,curl=(35,20,20,35),roll=(.8,.2,-.2,-.8)),**(upp or {}))
+    phl=math.radians(rng.uniform(37,43));low=dict(dict(L=12.5,w=1.03,a=(60,75),k=.16,twist=rng.normal(0,6),tip=1.,round=.95,tp=1.5,**{'from':.5}),**(low or {}));upp=dict(dict(L=11.5,slit=(5.6,7.9,5.6),a=(38,48),k=.05,curl=(35,20,20,35),roll=(.8,.2,-.2,-.8)),**(upp or {}))
     nt=int(46*fine);nl=int(44*fine);nll=int(76*fine);nu=int(150*fine)
     # tube
     st=np.linspace(0,Lt,nt+1);bd=lambda s:bend*(s/Lt)**1.6;da=bd(st);Cy=np.concatenate([[0],np.cumsum(np.sin((da[1:]+da[:-1])/2)*np.diff(st))]);Cz=np.concatenate([[0],np.cumsum(np.cos((da[1:]+da[:-1])/2)*np.diff(st))])
@@ -65,7 +65,7 @@ def corolla(rng,Lt=16.,r0=.8,rt=2.2,age=.2,fine=1.,bend=.25,low=None,upp=None,th
         return np.concatenate(o+[[E[-1]]])
     def lip(kind):
         if kind=='low':
-            v=clus(nl,(-1,1));ph=v*phl;Lmax=low['L'];hw=rt*phl;L=Lmax-hw*.95*(1-np.sqrt(np.clip(1-np.abs(v)**2.3,0,1)));lobe=np.zeros(len(v),int);q=v.copy();Lsl=np.full(len(v),1e9);sgn=-1;K1=low['k'];A=low['a']
+            v=clus(nl,(-1,1));ph=v*phl;Lmax=low['L'];hw=rt*phl;L=Lmax-hw*low['round']*(1-np.sqrt(np.clip(1-np.abs(v)**2.3,0,1)));lobe=np.zeros(len(v),int);q=v.copy();Lsl=np.full(len(v),1e9);sgn=-1;K1=low['k'];A=low['a']
         else:
             E=np.array([-1,-.52,0.,.52,1])+np.r_[0,rng.normal(0,.03,3),0];v=clus(nu,E);ph=np.pi+v*(np.pi-phl);Lmax=upp['L'];hw=rt*(np.pi-phl);lobe=np.clip(np.searchsorted(E,v,'right')-1,0,3);mid=(E[1:]+E[:-1])/2;hf=(E[1:]-E[:-1])/2;q=(v-mid[lobe])/hf[lobe]
             S=np.r_[1.5,upp['slit'],1.5];ln=Lmax*np.r_[rng.uniform(.90,.97),rng.uniform(.96,1.03,2),rng.uniform(.90,.97)]   # side lobes a bit shorter
@@ -83,13 +83,13 @@ def corolla(rng,Lt=16.,r0=.8,rt=2.2,age=.2,fine=1.,bend=.25,low=None,upp=None,th
             e=np.clip((s-Lsl[j])/np.maximum(Lmax-Lsl[j],1e-3),0,1) if kind=='upp' else s/Lmax
             k=Kt+(K1-Kt)*ss(0,.62*Lmax,s) if kind=='upp' else Kt+(K1-Kt)*ss(0,.5*Lmax,s)
             if kind=='upp':u=v[j]*hw*(1+.16*ss(.1,.8,s/Lmax))+q[j]*.42*ss(0,.7,e)*hw*.25
-            else:u=v[j]*hw*low['w']*(1-.10*np.sin(np.pi*np.clip(s/Lmax*1.35,0,1))+.10*ss(.5,.95,s/Lmax))
+            else:u=v[j]*hw*low['w']*(1-.10*np.sin(np.pi*np.clip(s/Lmax*1.35,0,1))+.10*ss(.5,.95,s/Lmax))*(1-(1-low['tip'])*ss(low['from'],1.02,s/Lmax))
             k=np.where(np.abs(k)<1e-4,1e-4,k);p=O+yy[:,None]*N+zz[:,None]*T+(np.sin(k*u)/k)[:,None]*X*1.+((np.cos(k*u)-1)/k)[:,None]*nr
             if kind=='upp':
                 ro=np.array(upp['roll'])[lobe[j]];p=p-nr*(ro*q[j]*1.6*e**1.5)[:,None]-nr*((q[j]**2)*.9*e**1.6*(1+.5*age))[:,None]+nr*(.16*(1 if lobe[j]%2 else -1)*ss(0,.3,e))[:,None]
                 p=p-nr*(.35*np.exp(-(np.minimum(np.abs(q[j]-1),np.abs(q[j]+1))/.16)**2)*ss(.12,.5,s/Lsl[j])*ss(0,.6,1.3-s/Lsl[j]))[:,None]*(lobe[j]*2+np.sign(q[j]) not in(-1,7))                                        # furrows below the splits
             else:
-                tw=math.radians(low['twist'])*(s/Lmax)**1.5;p=p+(u*np.sin(tw))[:,None]*nr;p=p-nr*(.28*np.cos(np.pi*v[j])*ss(.05,.4,s/Lmax)*ss(1.05,.6,s/Lmax))[:,None]
+                tw=math.radians(low['twist'])*(s/Lmax)**low['tp'];p=p+(u*np.sin(tw))[:,None]*nr;p=p-nr*(.28*np.cos(np.pi*v[j])*ss(.05,.4,s/Lmax)*ss(1.05,.6,s/Lmax))[:,None]
             P[:,j]=p;Nn[:,j]=nr
         U=ph[None]*rt;edge=ss(1.8,0,0*S_);amp=(.10+.55*crumple)*ss(0,.45,t)[:,None]
         P=P+Nn*(und(U,S_)*amp+(.035+.22*crumple)*fine_(U,S_)*ss(0,.4,t)[:,None])[...,None]
@@ -171,8 +171,8 @@ def leaf_outline(kind,rng):
     """distance from the middle to the rim, by angle"""
     a=np.linspace(0,2*np.pi,2048,endpoint=False);w=Waves(rng,.25,2.4,30)
     if kind=='disc':                                                         # two leaves grown together round the stem
-        r=1/np.sqrt((np.cos(a)/44)**2+(np.sin(a)/31)**2);r*=1-.17*np.exp(-((np.abs(np.abs(a-np.pi)-np.pi/2))/.20)**2);r*=1+.07*np.exp(-(np.minimum(np.abs(a),np.minimum(np.abs(a-np.pi),2*np.pi-a))/.12)**2)
-    r=r*(1+.028*(w(np.cos(a)*3,np.sin(a)*3)));return a,r
+        r=1/(np.abs(np.cos(a)/37.5)**2.2+np.abs(np.sin(a)/31)**2.2)**(1/2.2);r*=1-.10*np.exp(-((np.abs(np.abs(a-np.pi)-np.pi/2))/.17)**2);r*=1+.045*np.exp(-(np.minimum(np.abs(a),np.minimum(np.abs(a-np.pi),2*np.pi-a))/.13)**2)
+    r=r*(1+.013*(w(np.cos(a)*3,np.sin(a)*3)));return a,r
 def leaf_map(path,rng,rim,mids,size=100.,res=4096,nsec=8,holes=()):
     """R main veins, G fine net, B wear, A distance to rim. rim: closed line (n,2) in mm. mids: list of (start, end) of midribs"""
     k=res/size;V=np.zeros((res,res),np.float32);to=lambda p:((np.asarray(p)+size/2)*k)
@@ -229,5 +229,5 @@ def leaf_one(rng,L=52.,W=17.,fold=.35,droop=.012,rows=100,cols=460,tip=.35):
     W1=Waves(rng,18,50);W2=Waves(rng,6,14);e=ss(0,.9,np.abs(y)/W);z=fold*np.sqrt(y*y+1.5)-.006*y*y-droop*np.maximum(x,0)**1.6*.35+W1(x,y)*1.6*e+W2(x,y)*.55*e-.4*np.exp(-(y/1.)**2);return f,z,rim,[((0,0),(L*.985,0))]
 def sheet(x,y,rng,cup):
     q=np.sqrt(x*x+y*y);W=Waves(rng,22,60);w=Waves(rng,7,18);e=ss(8,40,q)
-    z=cup*np.abs(x)*ss(0,16,np.abs(x))-.010*np.abs(x)**1.75+.16*np.abs(y)*ss(0,12,np.abs(y))-.0045*y*y;z=z+W(x,y)*2.6*e+w(x,y)*.75*e
+    z=cup*q*ss(0,14,q)-.0030*q*q;z=z+W(x,y)*1.25*e+w(x,y)*.16*e
     return z-.55*np.exp(-(y/1.1)**2)*ss(2,8,np.abs(x))

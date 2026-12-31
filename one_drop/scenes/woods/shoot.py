@@ -3,7 +3,7 @@
                                                   (light of the sun, light of the sky, distance), so that the mist can be put in afterwards, exactly, in seconds
    python3 shoot.py sun N                         the wood seen from the sun, N times across its disc: the shadows in the mist"""
 import bpy,sys,os,math,numpy as np,mathutils,time,resource,atexit;atexit.register(lambda:print('most memory',resource.getrusage(resource.RUSAGE_SELF).ru_maxrss//1024,'MB',f'{time.time()-T:.0f}s'));sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import place as P0
-DW='/home/user/lantern-engine/one_drop/data/woods/';T=time.time();bpy.ops.wm.open_mainfile(filepath=DW+'woods.blend');S=bpy.context.scene;VL=bpy.context.view_layer;R=S.render;C=S.cycles;R.engine='CYCLES';R.threads_mode='FIXED';R.threads=int(os.environ.get('HEAVY_CORES',4))
+DW='/home/user/lantern-engine/one_drop/data/woods/';T=time.time();bpy.ops.wm.open_mainfile(filepath=DW+os.environ.get('BLEND','woods.blend'));S=bpy.context.scene;VL=bpy.context.view_layer;R=S.render;C=S.cycles;R.engine='CYCLES';R.threads_mode='FIXED';R.threads=int(os.environ.get('HEAVY_CORES',4))
 C.use_denoising=False;C.use_adaptive_sampling=False;C.pixel_filter_type='BLACKMAN_HARRIS';C.filter_width=.01;R.use_persistent_data=True;C.max_bounces=5;C.diffuse_bounces=3;C.glossy_bounces=2;C.transmission_bounces=4;C.transparent_max_bounces=48;C.sample_clamp_indirect=2.5;C.sample_clamp_direct=0;C.caustics_reflective=False;C.caustics_refractive=False;C.use_light_tree=False;C.debug_use_spatial_splits=False
 S.view_settings.view_transform='Standard';VL.use_pass_z=True;VL.pass_alpha_threshold=.5;R.film_transparent=True
 I_=R.image_settings;I_.media_type='MULTI_LAYER_IMAGE';I_.file_format='OPEN_EXR_MULTILAYER';I_.color_depth='32';I_.exr_codec='ZIPS' if 'ZIPS' in [e.identifier for e in I_.bl_rna.properties['exr_codec'].enum_items] else 'ZIP'
@@ -16,7 +16,7 @@ if sys.argv[1]=='sun':
     a=np.cross(s0,[0,0,1.]);a/=np.linalg.norm(a);b=np.cross(a,s0);E=[]
     for k in range(n):
         q=math.sqrt((k+.5)/n)*math.radians(.265);f=k*2.39996;s=s0+a*q*math.cos(f)+b*q*math.sin(f);s/=np.linalg.norm(s);x=np.cross(s*-1,[0,0,1.]);x/=np.linalg.norm(x);y=np.cross(x,-s);M=np.stack([x,y,s],1);e=mid+s*95;cam.matrix_world=mathutils.Matrix(np.vstack([np.c_[M,e],[0,0,0,1]]).tolist());R.filepath=f'{DW}tmp_sun';R.image_settings.file_format='OPEN_EXR_MULTILAYER';bpy.ops.render.render(write_still=True);c=channels(f'{DW}tmp_sun.exr');d=next(v for kk,v in c.items() if kk.endswith(('ViewLayer.Depth.Z','ViewLayer.Depth.V')) or kk=='Z').astype(np.float32);d=np.where(d>400,1e4,d);D.append(d.astype(np.float16) if 0 else d);E.append(np.concatenate([e,x,y,-s]));print('sun',k,d.shape,f'{time.time()-T:.0f}s',flush=True)
-    np.savez(DW+'sun.npz',d=np.stack(D),e=np.stack(E),X=X,Z=Z);os.remove(DW+'tmp_sun.exr');sys.exit()
+    np.savez(DW+os.environ.get('SUNF','sun.npz'),d=np.stack(D),e=np.stack(E),X=X,Z=Z);os.remove(DW+'tmp_sun.exr');sys.exit()
 w,h,n,spp,tag=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5];first=int(sys.argv[6]) if len(sys.argv)>6 else 0;F=DW+f'pass_{tag}/';os.makedirs(F,exist_ok=True)
 VL.cycles.denoising_store_passes=True;R.resolution_x=w;R.resolution_y=h;C.samples=spp;fp=P0.FPX*w/P0.W;ro=P0.look();cam.data.lens=P0.LENS;FN=float(os.environ.get('FN','2.0'));AP=P0.LENS/1000/FN/2;foc=float((P0.FLOWER-P0.EYE)@ro[2])
 def halton(i,b):

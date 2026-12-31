@@ -13,12 +13,12 @@ def tube(C,ra,rb,sides,up=(0,0,1)):
     """tube along C, half widths ra (along N) and rb"""
     T,N,B=frame(C,up);a=np.linspace(0,2*np.pi,sides,endpoint=False);n=len(C);ra=np.broadcast_to(ra,(n,));rb=np.broadcast_to(rb,(n,));v=C[:,None]+(ra[:,None]*np.cos(a))[...,None]*N[:,None]+(rb[:,None]*np.sin(a))[...,None]*B[:,None];i=np.arange(n*sides).reshape(n,sides);j=np.roll(i,-1,1);f=np.stack([i[:-1],j[:-1],j[1:],i[1:]],-1).reshape(-1,4)
     v=np.concatenate([v.reshape(-1,3),C[:1],C[-1:]]);k=n*sides;f=np.concatenate([f,np.stack([j[0],i[0],np.full(sides,k),np.full(sides,k)],1),np.stack([i[-1],j[-1],np.full(sides,k+1),np.full(sides,k+1)],1)]);return v,f,(T,N,B)
-def feeler(side,rng,long=10.8,hairs=True):
+def feeler(side,rng,long=10.8,hairs=True,comb=.70):
     """one feathered feeler of a male: a jointed shaft, two pairs of combs at every joint"""
-    b=np.array([.62,side*.52,2.25]);d=unit([1.0,.20,.24]) if side>0 else unit([.55,-.35,.80]);out=unit([-.35,side*.9,.35]);out=unit(out-d*(out@d));C=bez([b,b+d*long*.33,b+d*long*.68+out*.35,b+d*long+out*1.2],240);L=np.linspace(0,1,240);n=34
+    b=np.array([.62,side*.52,2.25]);d=unit([-.38,side*.76,.53]) if side>0 else unit([-.16,-.66,.73]);nrm=unit(np.array([1.,side*.25,.1])-d*(np.array([1.,side*.25,.1])@d));out=unit(np.cross(nrm,d));C=bez([b,b+(d+nrm*.30)*long*.30,b+(d+nrm*.10)*long*.68+out*.30,b+(d-nrm*.10)*long+out*.9],240);L=np.linspace(0,1,240);n=34
     w=np.interp(L,[0,.03,.07,.12,.5,1],[.20,.235,.185,.19,.145,.05]);j=(L*n)%1;w=w*(1+.07*np.exp(-((j-.92)/.10)**2)-.03*np.exp(-((j-.02)/.05)**2));V=[];F=[];DP=[];DR=[];o=0;v,f,(T,N,B)=tube(C,w,w*.82,20,out);SEG=[np.repeat(np.exp(-((j-.97)/.07)**2)+np.exp(-((j-.0)/.05)**2),20).tolist()+[0,0]];V.append(v);F.append(f);o+=len(v)
     # N points outward (the flat of the feather), B across it
-    HX=[];HR=[];K=16;lens=np.interp(np.arange(n)/n,[0,.04,.10,.22,.45,.75,.92,1],[.0,.55,1.35,2.5,3.1,2.2,1.0,.4])
+    HX=[];HR=[];K=16;lens=np.interp(np.arange(n)/n,[0,.04,.10,.22,.45,.75,.92,1],[.0,.55,1.35,2.5,3.1,2.2,1.0,.4])*comb
     for i in range(1,n):
         for sg in(1,-1):
             for row in(0,1):

@@ -38,7 +38,7 @@ def solid(n,folder,key='',tint=(1,1,1),rough=1.,moss=0.,wet=False,nscale=1.):
     L(c,P.inputs['Base Color']);L(r,P.inputs['Roughness']);L(nn,P.inputs['Normal']);finish(t,L,P.outputs[0]);return m
 from grow import _nt as _nt2
 M['stone1']=solid('stone1','rock_moss_set_01',tint=(.42,.47,.55),rough=.75,moss=.42,wet=True);M['stone2']=solid('stone2','rock_moss_set_02',tint=(.60,.60,.62),rough=.75,moss=.40,wet=True)
-M['log']=solid('log','dead_tree_trunk_02',tint=(.50,.46,.44),rough=.8,moss=.52);M['stump']=solid('stump','tree_stump_01',tint=(.55,.55,.5),rough=.8,moss=.50);M['twig']=solid('twig','dry_branches_medium_01',tint=(.40,.36,.33),rough=.8,moss=.12);M['debris']=solid('debris','bark_debris_01',tint=(.42,.38,.36),rough=.8,moss=.10)
+M['log']=solid('log','dead_tree_trunk_02',tint=(.36,.33,.32),rough=.9,moss=.55);M['stump']=solid('stump','tree_stump_01',tint=(.55,.55,.5),rough=.8,moss=.50);M['twig']=solid('twig','dry_branches_medium_01',tint=(.40,.36,.33),rough=.8,moss=.12);M['debris']=solid('debris','bark_debris_01',tint=(.42,.38,.36),rough=.8,moss=.10)
 # ------------------------------------------------------------------ scans
 bring('fern_02',['fern_02_a','fern_02_b','fern_02_c','fern_02_d'],M['fern'],coll('fern'))
 bring('fir_sapling_medium',[f'fir_sapling_medium_{k}_LOD0' for k in'abc'],dict(twigs=M['fir'],branches=plain('firwood',.7,.2) if 0 else M['twig']),coll('fir'))
@@ -97,12 +97,12 @@ def pair(r,L,G,at,T):
     """two leaves across from each other"""
     for s in(1,-1):
         v,f,u=leaf('round',L*r.uniform(.85,1.1),r,11,7,curl=r.uniform(.2,.7),bend=r.uniform(-.9,.15),crumple=.012,stalk=.003);G.add((v@(turn([0,0,1],pi/2*s)@turn([1,0,0],r.uniform(.1,.6))).T if 0 else v@(turn([0,0,1],(0 if s>0 else pi)+r.normal(0,.15))@turn([1,0,0],r.uniform(.0,.45))).T)@T.T+at,f,u,np.array([.060,.115,.038])*r.uniform(.8,1.25))
-def shoot(name,P,r,hd=1,Lf=.05,gap=.055,link=None,rad=.0019,n=14,start=.06,op=1.):
+def shoot(name,P,r,hd=1,Lf=.05,gap=.055,link=None,rad=.0019,n=14,start=.06,op=1.,big=1.):
     """a young shoot along P with pairs of leaves and a head of flowers at its end"""
     P=curve(P,max(12,int(len(P)*12)));B=Bag();G=Bag();S=Bag();s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))];S.add(*tube(P,np.linspace(rad*1.35,rad*.8,len(P)),7),[.13,.085,.045]);T,_,_=frames(P);q=start;k=0
     while q<s[-1]-.02:
-        i=int(np.searchsorted(s,q));D=T[min(i,len(T)-1)];a=k*pi/2+r.normal(0,.3);y=np.array([math.cos(a),math.sin(a),.0]);y=y-D*(y@D);y/=np.linalg.norm(y);pair(r,Lf*(1-.35*q/s[-1])*r.uniform(.85,1.15),G,P[i],np.stack([np.cross(y,D),y,D],1));q+=gap*r.uniform(.8,1.3);k+=1
-    if hd:H,G2=head(r,n,op);D=T[-1];y=np.array([1.,0,0]);y=y-D*(y@D);y/=np.linalg.norm(y);K=np.stack([np.cross(y,D),y,D],1);[X.add(np.concatenate(Y.V)@K.T+P[-1],np.concatenate(Y.F),np.concatenate(Y.U),np.concatenate(Y.C)) for X,Y in((B,H),(G,G2))]
+        i=int(np.searchsorted(s,q));D=T[min(i,len(T)-1)];a=k*pi/2+r.normal(0,.3);y=np.array([math.cos(a),math.sin(a),.0]);y=y-D*(y@D);y/=np.linalg.norm(y);pair(r,Lf*(1-.35*q/s[-1])*r.uniform(.65,1.2),G,P[i],np.stack([np.cross(y,D),y,D],1));q+=gap*r.uniform(.7,1.5);k+=1
+    if hd:H,G2=head(r,n,op);H.V=[v*big for v in H.V];G2.V=[v*big for v in G2.V];D=T[-1];y=np.array([1.,0,0]);y=y-D*(y@D);y/=np.linalg.norm(y);K=np.stack([np.cross(y,D),y,D],1);[X.add(np.concatenate(Y.V)@K.T+P[-1],np.concatenate(Y.F),np.concatenate(Y.U),np.concatenate(Y.C)) for X,Y in((B,H),(G,G2))]
     out=[]
     for X,k,m in((B,'f','honey'),(G,'l','hleaf'),(S,'s','stem')):
         if X.V:out.append((np.concatenate(X.V),np.concatenate(X.F),np.concatenate(X.U),np.concatenate(X.C),m))
@@ -119,11 +119,11 @@ if __name__=='__main__':
         """a hanging bunch of pea flowers, from z=0 down"""
         B=Bag();ax=curve([[0,0,0],[r.normal(0,.012),r.normal(0,.012),-L*.5],[r.normal(0,.018),r.normal(0,.018),-L]],24);B.add(*tube(ax,np.linspace(.0014,.0005,24),5),[.12,.10,.05])
         for i in range(n):
-            t=((i+r.random())/n)**.9;A=ax[int(t*23)];az=i*2.4+r.normal(0,.3);open_=np.clip((1.02-t)*3.2,.18,1);s=(.0100+.0035*open_)*r.uniform(.9,1.12)*(1-.25*t);el=r.uniform(-.35,.25)+.45*(t>.85);D=np.array([math.cos(az)*math.cos(el),math.sin(az)*math.cos(el),math.sin(el)]);pd=.011*(1-.55*t)+.002;p=A+D*pd;B.add(*tube(np.stack([A,A+D*pd*.6+[0,0,.001],p]),.00045,3),[.22,.14,.22]);u=np.array([0,0,1.])+r.normal(0,.12,3);y=u-D*(D@u);y/=np.linalg.norm(y);x=np.cross(y,D);T=np.stack([x,y,D],1);age=1-t;cb=np.array([.60,.50,.78])*(.8+.35*age)+np.array([.10,.09,.05])*age;ck=np.array([.36,.23,.58])*(.85+.3*age)
-            g=np.linspace(-1,1,5);h=np.linspace(0,1,5);X,Y=np.meshgrid(g,h);w=np.sqrt(np.clip(1-(1.7*Y-.8)**2*.95,0,1));bx=X*w*s*.62*open_+X*w*s*.25*(1-open_);by=Y*s*1.25-.1*s;bz=.25*s+(1-open_)*.5*s-open_*.55*s*Y**1.6-.30*s*(X*w)**2;V=np.stack([bx,by,bz],-1).reshape(-1,3);cc=np.repeat(cb[None],25,0);f0=(np.exp(-((Y-.18)/.13)**2-(X/.45)**2)).reshape(-1,1);cc=cc*(1-f0*.8)+np.array([.62,.60,.26])*f0*.8;B.add(V@T.T+p,grid(5,5),None,cc)
+            t=((i+r.random())/n)**.9;A=ax[int(t*23)];az=i*2.4+r.normal(0,.3);open_=np.clip((1.02-t)*3.2,.18,1);s=(.0105+.0055*open_)*r.uniform(.88,1.12)*(1-.30*t);el=r.uniform(-.55,.15)-.25*t;D=np.array([math.cos(az)*math.cos(el),math.sin(az)*math.cos(el),math.sin(el)]);pd=(.018*(1-.72*t)+.002)*r.uniform(.8,1.15);p=A+D*pd;B.add(*tube(np.stack([A,A+D*pd*.6+[0,0,.001],p]),.00045,3),[.22,.14,.22]);u=np.array([0,0,1.])+r.normal(0,.12,3);y=u-D*(D@u);y/=np.linalg.norm(y);x=np.cross(y,D);T=np.stack([x,y,D],1);age=1-t;cb=np.array([.60,.50,.78])*(.8+.35*age)+np.array([.10,.09,.05])*age;ck=np.array([.36,.23,.58])*(.85+.3*age)
+            g=np.linspace(-1,1,5);h=np.linspace(0,1,5);X,Y=np.meshgrid(g,h);w=np.sqrt(np.clip(1-(1.7*Y-.8)**2*.95,0,1));bx=X*w*s*.62*open_+X*w*s*.25*(1-open_);by=Y*s*1.25-.1*s;bz=.25*s+(1-open_)*.5*s-open_*.55*s*Y**1.6-.30*s*(X*w)**2;V=np.stack([bx,by,bz],-1).reshape(-1,3);cc=np.repeat((cb*r.uniform(.82,1.15))[None],25,0);f0=(np.exp(-((Y-.18)/.13)**2-(X/.45)**2)).reshape(-1,1);cc=cc*(1-f0*.8)+np.array([.62,.60,.26])*f0*.8;B.add(V@T.T+p,grid(5,5),None,cc)
             for sg in(-1,1):X2,Y2=np.meshgrid(np.linspace(0,1,3),np.linspace(0,1,4));V=np.stack([sg*s*(.10+.16*np.sin(pi*Y2))*(.4+X2),-s*(.05+.55*X2*np.sin(pi*np.clip(Y2,.05,1))**.6)+.08*s,s*(.15+.85*Y2)],-1).reshape(-1,3);B.add(V@T.T+p,grid(4,3),None,ck)
         return B
-    for k in range(6):raceme(r,r.uniform(.13,.24),int(r.uniform(62,95))).out(f'P_wist_{k:03d}',M['wist'],c)
+    for k in range(6):raceme(r,r.uniform(.12,.21),int(r.uniform(46,64))).out(f'P_wist_{k:03d}',M['wist'],c)
     c=coll('wistleaf')
     for k in range(4):
         B=Bag();l=r.uniform(.16,.26);ax=curve([[0,0,0],[l*.5,r.normal(0,.01),.015],[l,r.normal(0,.03),-.05]],16);B.add(*tube(ax,.0009,4),[.07,.09,.03]);T,_,_=frames(ax)

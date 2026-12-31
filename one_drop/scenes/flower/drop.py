@@ -6,7 +6,7 @@ from numba import njit,prange
 from scipy.spatial import cKDTree
 from scipy.ndimage import zoom,gaussian_filter
 from skimage.measure import marching_cubes
-import os;D=H+'/data/flower';VOL=float(sys.argv[1]) if len(sys.argv)>1 else 24.;WALL=.75     # .75: the petal meets the water at about 47 degrees
+import os;D=H+'/data/flower';VOL=float(sys.argv[1]) if len(sys.argv)>1 else 24.;KV=dict(x.split('=') for x in sys.argv if '=' in x);WALL=float(KV.get('wall',.65))     # .65: the petal meets the water at about 64 degrees (.75: 47, .5: 90)
 B=9810e-6/.072*1.                                                                              # weight against skin, 1/mm² (72 mN/m)
 P=pickle.load(open(D+('/plant.pkl' if os.path.exists(D+'/plant.pkl') and 'coarse' not in sys.argv else '/plant_c.pkl'),'rb'));pl=P['place'][0]
 G=pl['lipP'];hh=pl['liph'];k=np.linalg.norm(G-pl['tip'],axis=-1)<8;r0,c0=np.where(k.any(1))[0][[0,-1]],np.where(k.any(0))[0][[0,-1]];G=G[r0[0]:r0[1]+1,c0[0]:c0[1]+1];hh=hh[r0[0]:r0[1]+1,c0[0]:c0[1]+1]
@@ -35,7 +35,7 @@ def step(f,o,S,z,h,eps,dt,V0,wall,B,iters):
                     p=f[i,j,k];q=p+dt*(o[i,j,k]+lam*6*p*(1-p));f[i,j,k]=min(max(q,1e-9),1-1e-9)
     return lam
 f=None
-for h,n in((.12,4000),(.062,5000)) if 'quick' in sys.argv else ((.12,5000),(.075,6000),(.05,9000)):
+for h,n in ((.12,4000),(.062,5000)) if 'quick' in sys.argv else ((.12,int(KV.get('n',3000))),) if 'rough' in sys.argv else ((.12,5000),(.075,6000),(.05,9000)):
     x,sd=solid(h);S=sd<0;X,Y,Z=np.meshgrid(*x,indexing='ij');eps=4.2*h
     if f is None:R=(3*VOL/4/np.pi)**(1/3);f=1/(1+np.exp(6*(np.sqrt(X**2+Y**2+(Z-1.1)**2)-R)/eps))
     else:
@@ -52,6 +52,6 @@ for s in(1.2,2.,3.5,6.,10.):
     num=gaussian_filter(np.where(w,psi,0),s);den=gaussian_filter(w.astype(float),s);fill=(den>.05)&~w;psi=np.where(fill,num/np.maximum(den,1e-9),psi);w=w|fill
 for _ in range(120):
     l=gaussian_filter(psi,1.);psi=np.where(near,l,psi)
-np.savez(D+'/drop_field.npz',psi=psi.astype(np.float32),sd=sd.astype(np.float32),x0=[x[i][0] for i in range(3)],h=h)
+T_=KV.get('tag','');np.savez(D+f'/drop_field{T_}.npz',psi=psi.astype(np.float32),sd=sd.astype(np.float32),x0=[x[i][0] for i in range(3)],h=h)
 v,fa,nn,_=marching_cubes(gaussian_filter(psi,.7),0.);v=v*h+np.array([x[i][0] for i in range(3)])
-np.savez(D+'/drop_raw.npz',v=v,f=fa);print('mesh',len(v),v.min(0),v.max(0))
+np.savez(D+f'/drop_raw{T_}.npz',v=v,f=fa);print('mesh',len(v),v.min(0),v.max(0))

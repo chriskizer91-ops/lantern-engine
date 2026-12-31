@@ -3,7 +3,7 @@
 import sys,numpy as np,cv2
 from scipy.interpolate import PchipInterpolator
 from layers import smooth,envelope
-DD='/home/user/lantern-engine/one_drop/data/galaxies/';P='/tmp/claude-0/s/325160146313/scratchpad/';PX=.010
+DD='/home/user/lantern-engine/one_drop/data/galaxies/';P='/home/user/lantern-engine/one_drop/data/galaxies/work/';PX=.010
 # ridge of the dust lane: (angle°, r kpc), inside → outside; angle from +x towards +y (down) in pair_<galaxy>
 R={'N1566a':[(352,2.75),(330,2.95),(315,3.3),(300,3.95),(285,4.5),(270,4.95),(255,5.5),(240,6.3),(230,7.3),(220,8.3),(205,9.6),(192,10.6)],
    'N1566b':[(245,2.75),(210,2.85),(180,2.8),(165,2.8),(150,3.0),(135,3.25),(120,3.75),(110,4.3),(100,4.75),(90,5.1),(75,5.8),(60,6.6),(45,7.4),(25,8.3),(5,9.6)],

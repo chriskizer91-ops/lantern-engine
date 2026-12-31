@@ -1,11 +1,13 @@
 """The ground in one simple frame, and the grids cut from the real maps.
-   Origin: Porters Creek (35.680 N 83.395 W) at sea level, flat plane touching the Earth there.
+   Origin: 35.680 N 83.395 W at sea level, flat plane touching the Earth there. This is the film's OLD flower spot, and it stays
+   the zero point for good: every map in data/land was cut round it. The flower itself has moved 640 m, see FLOWER.
    +x = away from the Sun (azimuth 248.24), +y = azimuth 158.24 (south-south-east), +z = up. Metres.
    So the Sun shines along rows, from the left, and a shadow is a running maximum along x.
    The Earth's roundness is a drop of d*d/(2R) taken off the heights (R = 7/6 of the true radius: air bends light a little)."""
 import os,sys,json,math,numpy as np,cv2
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(os.path.dirname(HERE));D=ROOT+'/data/land/';sys.path.insert(0,ROOT)
-F=json.load(open(ROOT+'/facts.json'));LAT,LON=F['lat'],F['lon'];SAZ,SAL=F['bodies']['sun']['az'],F['bodies']['sun']['alt']
+LAT,LON,SAZ,SAL=35.680,-83.395,68.24,8.44      # fixed numbers, on purpose: not from facts.json, or new maps would not fit the old ones
+F=json.load(open(ROOT+'/facts.json'));assert abs(F['bodies']['sun']['az']-SAZ)<.05 and abs(F['bodies']['sun']['alt']-SAL)<.05,'the moment of the film has changed: rebuild everything'
 R=6371000*7/6;_a=math.radians(SAZ+180);AX=np.array([math.sin(_a),math.cos(_a)]);AY=np.array([-AX[1],AX[0]])   # (east, north) of +x and +y
 assert abs((math.degrees(math.atan2(AY[0],AY[1]))-(SAZ+90))%360)<1e-6
 SUN=np.array([-math.cos(math.radians(SAL)),0,math.sin(math.radians(SAL))])            # towards the Sun, in (x,y,z)
@@ -20,6 +22,7 @@ def to_ll(x,y):
 def to_xy(lat,lon):
     q=(ecef(np.radians(np.asarray(lat,float)),np.radians(np.asarray(lon,float)),0.)-_O);e,n=q@_E,q@_N;return e*AX[0]+n*AX[1],e*AY[0]+n*AY[1]
 def drop(x,y):return (x*x+y*y)/(2*R)
+FLOWER=tuple(float(q) for q in to_xy(F['lat'],F['lon']))                     # where the flower stands now (facts.json), in our metres
 def lattice(x0,y0,d,nx,ny):
     """latitude, longitude of every cell centre (float32 is too coarse for 2 m: returns float64 made from a thin lattice)"""
     k=64;gx=np.arange(0,nx+k,k);gy=np.arange(0,ny+k,k);X,Y=np.meshgrid(x0+gx*d,y0+gy*d);return to_ll(X,Y),k

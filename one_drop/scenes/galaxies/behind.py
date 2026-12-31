@@ -50,20 +50,25 @@ CACHE='/home/user/lantern-engine/one_drop/data/galaxies/2mrs.npz'
 def halo(c,I,centre,n,seed=4,rmax=90.,core=6.):
     """lone giant stars in a galaxy's halo"""
     r=np.random.default_rng(seed);u=r.random(n);R=core*(np.exp(u*np.log(1+rmax/core))-1);v=r.normal(0,1,(n,3));v/=np.linalg.norm(v,axis=1,keepdims=True);P=centre+v*R[:,None];M=-2.9+r.exponential(.9,n);x,y,z=c.see(P);L=10**(-.4*(M-4.83))/1e9;d=np.maximum(z,1.);ok=(z>2.);return splat(I,x[ok],y[ok],(lumcol(kelvin(r.uniform(3700,5200,n)))*(L*(c.f/d)**2)[:,None])[ok],.60)
-def photo(c,I,ra,de,dist,fov,Lsun,survey='CDS/P/DSS2/color',ss=4,med=0,N=900,mirror=False,cut=.08,soft=0.,boost=1.,tint=None):
+def photo(c,I,ra,de,dist,fov,Lsun,survey='CDS/P/Skymapper/DR4/color',ss=4,med=0,N=900,mirror=False,cut=.08,soft=0.,boost=1.,tint=None,holes=(),thr=1.5):
     """a real photograph hung in space at its true place and size. Lsun: total light in 10⁹ Suns"""
-    a=hips(survey,ra,de,fov,N,N,fits=False)
-    if a is None:return I
-    b=(a.astype(np.float32)/255)**2.2
+    if survey=='nasa':                    # NASA's own map of the sky, linear light
+        k0=math.tan(math.radians(fov/2))*2/N;gx,gy=np.meshgrid((np.arange(N)+.5-N/2)*k0,(np.arange(N)+.5-N/2)*k0);m=radec(ra,de);e=unit(np.cross([0,0,1],m));n=np.cross(m,e);d=m-gx[...,None]*e-gy[...,None]*n;b=milkyway(d/np.linalg.norm(d,axis=-1,keepdims=True));b=np.clip(b/np.percentile(b,99.7),0,1)
+    else:
+        a=hips(survey,ra,de,fov,N,N,fits=False)
+        if a is None:return I
+        b=(a.astype(np.float32)/255)**2.2
+    for hr,hd,rad in holes:                # things that only happen to stand in front
+        q=N/fov;hx=N/2-(hr-ra)*math.cos(math.radians(hd))*q;hy=N/2-(hd-de)*q;yy,xx=np.mgrid[:N,:N];k=np.clip(2-np.hypot(xx-hx,yy-hy)/(rad*q),0,1)[...,None];b=b*(1-k)+np.percentile(b[np.abs(np.hypot(xx-hx,yy-hy)-rad*q*1.6)<4],10,axis=0)*k;b=b.astype(np.float32)
     b=np.stack([cv2.medianBlur((np.sqrt(b[...,j])*255).astype(np.uint8),15) for j in range(3)],-1).astype(np.float32)/255;b=b*b
-    t=np.linspace(-1,1,N);X,Y=np.meshgrid(t,t);rr=np.hypot(X,Y);ring=(rr>.8)&(rr<1);bg=np.median(b[ring],0);sd=b[ring].std(0);b=np.maximum(b-bg-1.5*sd,0)*np.clip((1-rr)*4,0,1)[...,None];b=cv2.GaussianBlur(b,(0,0),3)
+    t=np.linspace(-1,1,N);X,Y=np.meshgrid(t,t);rr=np.hypot(X,Y);ring=(rr>.8)&(rr<1);bg=np.median(b[ring],0);sd=b[ring].std(0);b=np.maximum(b-bg-thr*sd,0)*np.clip((1-rr)*4,0,1)[...,None];b=cv2.GaussianBlur(b,(0,0),3 if survey!='nasa' else 5)
     P0=radec(ra,de,dist);m=P0/dist;e=unit(np.cross([0,0,1],m));n=np.cross(m,e)
     x,y,z=c.see(P0[None]);R=int(dist*math.tan(math.radians(fov/2))/z[0]*c.f*1.05)+2;x0,y0=int(x[0])-R,int(y[0])-R;w=2*R
     gx,gy=np.meshgrid(x0+(np.arange(w*ss)+.5)/ss,y0+(np.arange(w*ss)+.5)/ss);d=((gx-c.w/2)/c.f)[...,None]*c.R[0]+((c.h/2-gy)/c.f)[...,None]*c.R[1]+c.R[2]
     nn=m if abs(m@c.R[2])>.45 else unit(m*.45+c.R[2]*np.sign(m@c.R[2]));T=((P0-c.eye)@nn)/(d@nn);p=c.eye+T[...,None]*d-P0;s=N/2/(dist*math.tan(math.radians(fov/2)));u=N/2-(p@e)*s;v=N/2-(p@n)*s
     if mirror:pass
     k=max(1,int(N/(w*ss)));b2=cv2.GaussianBlur(b,(0,0),k*.5) if k>1 else b;q=cv2.remap(b2,u.astype(np.float32),v.astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT);q=cv2.resize(q,(w,w),interpolation=cv2.INTER_AREA)
-    if tint is not None:l=q@np.array([.2126,.7152,.0722],np.float32);q=q*.5+l[...,None]*np.array(tint)*.5
+    if tint is not None:l=q@np.array([.2126,.7152,.0722],np.float32);k=.4 if survey=='nasa' else 1.;q=q*(1-k)+l[...,None]*np.array(tint)*k
     tot=(q@np.array([.2126,.7152,.0722])).sum();q=q*(Lsun*(c.f/z[0])**2/max(tot,1e-12))*boost
     X0,Y0=max(0,x0),max(0,y0);X1,Y1=min(c.w,x0+w),min(c.h,y0+w)
     if X1>X0 and Y1>Y0:I[Y0:Y1,X0:X1]+=q[Y0-y0:Y1-y0,X0-x0:X1-x0]

@@ -62,7 +62,7 @@ def _bil(T,u,v):
     """bilinear, second axis wraps"""
     n,m=T.shape[:2];u=min(max(u,0.),n-1.001);i=int(u);a=u-i;v=v%m;j=int(v);b=v-j;j1=(j+1)%m;return i,a,j,b,j1
 @njit(parallel=True,fastmath=False,cache=True)
-def _trace(w,h,ss_,f,R,eye,S,pol,r0,dr,n,CU,CT,CL,GS,RSh,rrs,sig,colr,cx,cy,ang):
+def _trace(w,h,ss_,f,R,eye,S,pol,r0,dr,n,CU,CT,CL,GS,RSh,rrs,sig,colr,cx,cy,ang,CM):
     """returns crescent, shine on globe, ring light, planetshine on rings, what passes (3 numbers: colour-free), and the haze round the limb"""
     cre=np.zeros((h,w,3),np.float32);shi=np.zeros((h,w,3),np.float32);rin=np.zeros((h,w,3),np.float32);rsh=np.zeros((h,w,3),np.float32);T=np.zeros((h,w),np.float32);s2=ss_*ss_;Bz=abs(S[2]);H=70/60268.
     for iy in prange(h):
@@ -104,12 +104,15 @@ def _trace(w,h,ss_,f,R,eye,S,pol,r0,dr,n,CU,CT,CL,GS,RSh,rrs,sig,colr,cx,cy,ang)
                         ts=-Z/S[2];xx=X+ts*S[0];yy=Y+ts*S[1];r2=math.sqrt(xx*xx+yy*yy);sh=math.exp(-_box(CT,(r2-r0)/dr,max(ts*ang/Bz/dr,12.),n)/Bz)
                     la=math.asin(min(max(Z/pol,-1.),1.));cosph=dx*S[0]+dy*S[1]+dz*S[2]
                     P1=(1-.8**2)/(1+.8**2-2*.8*cosph)**1.5;P=.55*P1+.45*.6
+                    i,aa,j,bb,j1=_bil(CM,(la/math.pi+.5)*(CM.shape[0]-1),(math.atan2(Y,X)/(2*math.pi)+1.)*CM.shape[1]);cm=(CM[i,j]*(1-bb)+CM[i,j1]*bb)*(1-aa)+(CM[i+1,j]*(1-bb)+CM[i+1,j1]*bb)*aa
+                    hv=.5+.5*math.tanh((la-.42+.10*cm)/.22)      # 0 = the creamy middle, 1 = the blue-grey north
                     ux=(la/math.pi+.5)*(sig.shape[0]-1);li=int(ux);fa=ux-li;li1=min(li+1,sig.shape[0]-1)
                     i,aa,j,bb,j1=_bil(GS,(la/math.pi+.5)*(GS.shape[0]-1),(math.atan2(Y,X)/(2*math.pi))*GS.shape[1])
                     for c in range(3):
                         al=sig[li,c]*(1-fa)+sig[li1,c]*fa
-                        v=(.25*P*colr[4+c]*e0/(m+e0)+.75*al*(c==0 and 1.15 or (c==1 and 1. or .8))*e0*(.6+.4*math.sqrt(m)))*sh;cre[iy,ix,c]+=v*thru/s2
-                        g=(GS[i,j,c]*(1-bb)+GS[i,j1,c]*bb)*(1-aa)+(GS[i+1,j,c]*(1-bb)+GS[i+1,j1,c]*bb)*aa;shi[iy,ix,c]+=al*g*thru*(.45+.55*m**.5)*(1.+.10*math.sin(la*46.)*math.sin(la*17.+1.)+.05*math.sin(la*121.+2.))/s2
+                        tn=(1.06,1.,.84)[c]*(1-hv)+(.97,.975,1.01)[c]*hv      # cream to grey-blue, as in the Cassini pictures
+                        v=(.25*P*colr[4+c]*e0/(m+e0)+.75*al*(c==0 and 1.15 or (c==1 and 1. or .8))*e0*(.6+.4*math.sqrt(m)))*sh*math.exp(.17*cm)*tn;cre[iy,ix,c]+=v*thru/s2
+                        g=(GS[i,j,c]*(1-bb)+GS[i,j1,c]*bb)*(1-aa)+(GS[i+1,j,c]*(1-bb)+GS[i+1,j1,c]*bb)*aa;shi[iy,ix,c]+=al*g*thru*(.45+.55*m**.5)*math.exp((.20,.225,.26)[c]*cm)/s2
                 else:
                     # haze just above the edge
                     tt=-Bb/A
@@ -130,6 +133,18 @@ def bands():
     la=np.linspace(-90,90,361);c=np.array([.62,.52,.36])*np.ones((361,3));r=np.random.default_rng(4);w=np.zeros(361)
     for k,a in((9,.05),(4,.035),(2,.02),(1,.012)):n=cv2.GaussianBlur(r.normal(0,1,(1,361)),(0,0),k)[0];w+=a*n/n.std()
     b=np.exp(-(la/9)**2)*.10-np.exp(-((np.abs(la)-14)/5)**2)*.07-np.exp(-((la-78)/8)**2)*.12;c=c*(1+w+b)[:,None];c[:,2]*=1+.35*ss(35,80,la);c[:,0]*=1-.12*ss(40,80,la);return np.clip(c,.05,.95)
+def clouds(n=1440,m=2880,seed=11):
+    """uneven cloud bands (latitude x longitude), mean 0, about -1..1: belts of unequal width whose brightness wanders along them, drawn out into streaks by the winds, a few swells and small ovals. invented, in the manner of the Cassini pictures"""
+    f=D+'/clouds.npy'
+    if os.path.exists(f):return np.load(f)
+    r=np.random.default_rng(seed);la=np.linspace(-90,90,n)
+    def nz(sy,sx):      # noise with this softness in degrees of latitude and longitude, wrapping round
+        a=r.normal(0,1,(n,m)).astype(np.float32);fy=np.fft.fftfreq(n,180/n)[:,None];fx=np.fft.rfftfreq(m,360/m)[None];b=np.fft.irfft2(np.fft.rfft2(a)*np.exp(-2*np.pi**2*((fy*sy)**2+(fx*sx)**2)),(n,m));return (b/b.std()).astype(np.float32)
+    belt=.55*nz(2.6,400)+.42*nz(1.1,400)+.26*nz(.45,400);o=belt*(1+.38*nz(3.,28))+.34*nz(1.0,22)*(.5+.5*np.tanh(nz(5,40)))+.26*nz(.38,7)*np.clip(.5+.7*nz(4,30),0,1.6)+.10*nz(.22,1.6)
+    wy=(.55*nz(3.5,17)+.18*nz(1.2,5))*n/180;wx=2.5*nz(2.,9)*m/360;X,Y=np.meshgrid(np.arange(m,dtype=np.float32),np.arange(n,dtype=np.float32));o=cv2.remap(np.concatenate([o,o[:,:1]],1).astype(np.float32),((X+wx)%m).astype(np.float32),np.clip(Y+wy,0,n-1).astype(np.float32),cv2.INTER_LINEAR)
+    for k in range(26):      # small ovals
+        a,b,q=r.uniform(-60,62),r.uniform(0,360),r.uniform(.5,1.4);dx=((np.arange(m)*360/m-b+180)%360-180)*math.cos(math.radians(a));o+=(r.choice([-1,1])*r.uniform(.25,.6)*np.exp(-.5*((la-a)/q)**2)[:,None]*np.exp(-.5*(dx/(q*1.9))**2)[None]).astype(np.float32)
+    o=np.tanh(o/o.std()*.8);np.save(f,o.astype(np.float32));return o.astype(np.float32)
 def light():
     """the soft light between rings and globe (kept on disk)"""
     f=D+'/shine.npz'
@@ -143,5 +158,5 @@ def light():
 def layers(cam,ss_=4):
     """cam: kit camera whose eye is in Saturn radii from Saturn's centre, ICRS axes"""
     r,U,L,t=ringprofile();U=U*np.clip(U.mean(1,keepdims=True)/.35,.02,3)**.45*np.exp(-np.clip(t-.9,0,3)*.42)[:,None];GS,RSh,rrs=light();R=cam.R@AX.T;eye=AX@cam.eye;dr=r[1]-r[0]
-    o=_trace(cam.w,cam.h,ss_,cam.f,R,eye,S0,POL,r[0]-dr/2,dr,len(r),cum(U),cum(t),cum(L),GS,RSh,rrs,bands(),np.array([1.,.86,.66,0.,1.,.86,.64]),cam.w/2,cam.h/2,.5*696340/(np.linalg.norm(AUPOS['sun']-AUPOS['saturn'])*KM_AU))
+    o=_trace(cam.w,cam.h,ss_,cam.f,R,eye,S0,POL,r[0]-dr/2,dr,len(r),cum(U),cum(t),cum(L),GS,RSh,rrs,bands(),np.array([1.,.86,.66,0.,1.,.86,.64]),cam.w/2,cam.h/2,.5*696340/(np.linalg.norm(AUPOS['sun']-AUPOS['saturn'])*KM_AU),clouds())
     return dict(zip(('crescent','shine','rings','ringshine','through'),o))

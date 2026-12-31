@@ -4,7 +4,7 @@
 import numpy as np,cv2,sys,os,glob,math,time;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,'/home/user/lantern-engine/one_drop')
 from numba import njit,prange;import place as P0
 DW='/home/user/lantern-engine/one_drop/data/woods/';T0=time.time()
-K=dict(thick=.0055,low=.011,hs=.75,wisp=1.35,g=.72,sun=22.,beam=1.,amb=.15,sky=.33,scatter=.03,ev=.1,far=95.,att=.35,sunr=1.,sung=.77,sunb=.48,sr=.80,sg=.86,sb=1.12,ar=.40,ag=.42,ab=1.04,tower=.45,tx=6.6,ty=.4,th=4.6,glint=6.,air=1.,contrast=1.2,colour=1.18,back=1.,bloom=.07,vig=.14,dn=1.,desat=0.)
+K=dict(near=1.,thick=.0055,low=.011,hs=.75,wisp=1.35,g=.72,sun=22.,beam=1.,amb=.15,sky=.33,scatter=.03,ev=.1,far=95.,att=.35,sunr=1.,sung=.77,sunb=.48,sr=.80,sg=.86,sb=1.12,ar=.40,ag=.42,ab=1.04,tower=.45,tx=6.6,ty=.4,th=4.6,glint=6.,air=1.,contrast=1.2,colour=1.18,back=1.,bloom=.07,vig=.14,dn=1.,desat=0.)
 def grid(k):
     gx,gy,nz=480,201,170;zn=np.concatenate([[0],np.geomspace(1.6,k['far'],nz)]);return gx,gy,nz,zn
 @njit(cache=True,fastmath=True)
@@ -16,7 +16,7 @@ def _n3(x,y,z,T):
     return o-.5
 @njit(parallel=True,cache=True,fastmath=True)
 def march(eye,Rr,fpx,W,H,gx,gy,zn,D,E,X,land,lx0,ly0,ld,T,SX,SY,k,rnd):
-    nz=len(zn)-1;V=np.zeros((gy,gx,nz),np.float32);S=np.zeros((gy,gx,nz),np.float32);nm=D.shape[0];dh,dw=D.shape[1:];thick,low,hs,wisp=k
+    nz=len(zn)-1;V=np.zeros((gy,gx,nz),np.float32);S=np.zeros((gy,gx,nz),np.float32);nm=D.shape[0];dh,dw=D.shape[1:];thick,low,hs,wisp,near,floor=k
     for j in prange(gy):
         for i in range(gx):
             for q in range(nz):
@@ -26,7 +26,7 @@ def march(eye,Rr,fpx,W,H,gx,gy,zn,D,E,X,land,lx0,ly0,ld,T,SX,SY,k,rnd):
                     a=p0-E[m,0];b=p1-E[m,1];c=p2-E[m,2];u=a*E[m,3]+b*E[m,4]+c*E[m,5];v=a*E[m,6]+b*E[m,7]+c*E[m,8];d=a*E[m,9]+b*E[m,10]+c*E[m,11];px=int(dw/2+u/X*dw);py=int(dh/2-v/X*dw)
                     vs+=1. if(px<0 or px>=dw or py<0 or py>=dh) else(1. if d<D[m,py,px]+.04 else 0.)
                     li=min(max(int((p0-lx0)/ld),0),land.shape[0]-1);lj=min(max(int((p1-ly0)/ld),0),land.shape[1]-1);h=max(p2-land[li,lj],0.)
-                    n=_n3(p0*.22,p1*.16,p2*.55,T)+.5*_n3(p0*.55+3,p1*.4,p2*1.3,T)+.25*_n3(p0*1.3,p1*.9+7,p2*3.1,T);ss+=max(0.,thick+low*np.exp(-h/hs))*np.exp(wisp*1.6*n)
+                    n=_n3(p0*.22,p1*.16,p2*.55,T)+.5*_n3(p0*.55+3,p1*.4,p2*1.3,T)+.25*_n3(p0*1.3,p1*.9+7,p2*3.1,T);t9=min(max((z-4.)/13.,0.),1.);t9=t9*t9*(3-2*t9);ss+=max(0.,thick+low*np.exp(-h/hs))*np.exp(wisp*1.6*n)*(near+(1-near)*t9)
                 V[j,i,q]=vs/nm;S[j,i,q]=ss/nm
     return V,S
 @njit(parallel=True,cache=True,fastmath=True)
@@ -47,12 +47,12 @@ def lay(z,F,T,logz0,dl,z1,W,H):
     return Fo,To
 def air(k,cache=True):
     """how thick the mist is and where the sun gets in, for every cell of the view"""
-    gx,gy,nz,zn=grid(k);sig=f"{k['thick']}_{k['low']}_{k['hs']}_{k['wisp']}_{os.path.getmtime(DW+'sun.npz')}_{os.path.getmtime(os.path.dirname(os.path.abspath(__file__))+'/place.py')}";f=DW+'air.npz'
+    gx,gy,nz,zn=grid(k);sig=f"{k['near']}_{k['thick']}_{k['low']}_{k['hs']}_{k['wisp']}_{os.path.getmtime(DW+os.environ.get('SUNF','sun.npz'))}_{os.path.getmtime(os.path.dirname(os.path.abspath(__file__))+'/place.py')}";f=DW+'air.npz'
     if cache and os.path.exists(f):
         c=np.load(f,allow_pickle=True)
         if str(c['sig'])==sig:return c['V'].astype(np.float32),c['S'].astype(np.float32),zn
-    s=np.load(DW+'sun.npz');x=np.arange(-60,60,.25);y=np.arange(-12,96,.25);La=np.minimum(P0.land(x[:,None],y[None],False),P0.land(x[:,None],y[None],False)).astype(np.float32);r=np.random.default_rng(4);T=r.random((64,64,64)).astype(np.float32)
-    V,S=march(P0.EYE,P0.look(),P0.FPX,P0.W,P0.H,gx,gy,zn,s['d'].astype(np.float32),s['e'],float(s['X']),La,-60.,-12.,.25,T,0,0,(k['thick'],k['low'],k['hs'],k['wisp']),r.random(4096));V=np.stack([cv2.GaussianBlur(V[...,q],(0,0),.7) for q in range(V.shape[-1])],-1);np.savez(f,V=V.astype(np.float16),S=S.astype(np.float16),sig=sig);print('air',f'{time.time()-T0:.0f}s');return V,S,zn
+    s=np.load(DW+os.environ.get('SUNF','sun.npz'));x=np.arange(-60,60,.25);y=np.arange(-12,96,.25);La=np.minimum(P0.land(x[:,None],y[None],False),P0.land(x[:,None],y[None],False)).astype(np.float32);r=np.random.default_rng(4);T=r.random((64,64,64)).astype(np.float32)
+    V,S=march(P0.EYE,P0.look(),P0.FPX,P0.W,P0.H,gx,gy,zn,s['d'].astype(np.float32),s['e'],float(s['X']),La,-60.,-12.,.25,T,0,0,(k['thick'],k['low'],k['hs'],k['wisp'],k['near'],0.),r.random(4096));V=np.stack([cv2.GaussianBlur(V[...,q],(0,0),.7) for q in range(V.shape[-1])],-1);np.savez(f,V=V.astype(np.float16),S=S.astype(np.float16),sig=sig);print('air',f'{time.time()-T0:.0f}s');return V,S,zn
 def light(k,V,S,zn):
     """light the mist sends to the eye up to each depth (F), and how much of what lies behind gets through (T)"""
     gy,gx,nz=V.shape;R=P0.look();x=((np.arange(gx)+.5)/gx-.5)*P0.W/P0.FPX;y=(.5-(np.arange(gy)+.5)/gy)*P0.H/P0.FPX;X,Y=np.meshgrid(x,y);d=X[...,None]*R[0]+Y[...,None]*R[1]+R[2];ln=np.linalg.norm(d,axis=-1);d/=ln[...,None];c=d@P0.SUN;hg=lambda g:(1-g*g)/(4*np.pi*(1+g*g-2*g*c)**1.5);ph=.62*hg(k['g'])+.38*hg(.2)

@@ -65,14 +65,14 @@ def _new(t,k,a):
         if q.startswith('i_'):n.inputs[int(q[2:]) if q[2:].isdigit() else q[2:].replace('_',' ')].default_value=v
         else:setattr(n,q,v)
     return n
-AIR=dict(k=.05,cold=(.09,.10,.18),warm=(1.15,.90,.62),sun=(0,1,0))
+AIR=dict(k=.05,cold=(.10,.105,.19),warm=(1.45,1.10,.74),sun=(0,1,0))
 def air_group():
     """mist for rays the camera does not send itself (mirror images in water, light bounced around): the further, the more of the mist's own light"""
     g=bpy.data.node_groups.get('air')
     if g:return g
     g=bpy.data.node_groups.new('air','ShaderNodeTree');g.interface.new_socket('S',in_out='INPUT',socket_type='NodeSocketShader');g.interface.new_socket('S',in_out='OUTPUT',socket_type='NodeSocketShader');N=lambda k,**a:_new(g,k,a);L=g.links.new
     i=g.nodes.new('NodeGroupInput');o=g.nodes.new('NodeGroupOutput');lp=N('LightPath');m=N('Math',operation='MULTIPLY',i_1=-AIR['k']);L(lp.outputs['Ray Length'],m.inputs[0]);e=N('Math',operation='EXPONENT');L(m.outputs[0],e.inputs[0]);q=N('Math',operation='SUBTRACT',i_0=1.);L(e.outputs[0],q.inputs[1]);c=N('Math',operation='SUBTRACT',i_0=1.);L(lp.outputs['Is Camera Ray'],c.inputs[1]);f=N('Math',operation='MULTIPLY');L(q.outputs[0],f.inputs[0]);L(c.outputs[0],f.inputs[1])
-    ge=N('NewGeometry');d=N('VectorMath',operation='DOT_PRODUCT');L(ge.outputs['Incoming'],d.inputs[0]);d.inputs[1].default_value=[-x for x in AIR['sun']];r=N('MapRange',i_1=.2,i_2=1.,i_3=0.,i_4=1.);L(d.outputs['Value'],r.inputs[0]);p=N('Math',operation='POWER',i_1=2.2);L(r.outputs[0],p.inputs[0]);mx=N('Mix',data_type='RGBA');L(p.outputs[0],mx.inputs[0]);mx.inputs[6].default_value=(*AIR['cold'],1);mx.inputs[7].default_value=(*AIR['warm'],1);em=N('Emission');L(mx.outputs[2],em.inputs[0]);ms=N('MixShader');L(f.outputs[0],ms.inputs[0]);L(i.outputs[0],ms.inputs[1]);L(em.outputs[0],ms.inputs[2]);L(ms.outputs[0],o.inputs[0]);return g
+    ge=N('NewGeometry');d=N('VectorMath',operation='DOT_PRODUCT');L(ge.outputs['Incoming'],d.inputs[0]);d.inputs[1].default_value=[-x for x in AIR['sun']];r=N('MapRange',i_1=.2,i_2=1.,i_3=0.,i_4=1.);L(d.outputs['Value'],r.inputs[0]);p=N('Math',operation='POWER',i_1=1.3);L(r.outputs[0],p.inputs[0]);mx=N('Mix',data_type='RGBA');L(p.outputs[0],mx.inputs[0]);mx.inputs[6].default_value=(*AIR['cold'],1);mx.inputs[7].default_value=(*AIR['warm'],1);em=N('Emission');L(mx.outputs[2],em.inputs[0]);ms=N('MixShader');L(f.outputs[0],ms.inputs[0]);L(i.outputs[0],ms.inputs[1]);L(em.outputs[0],ms.inputs[2]);L(ms.outputs[0],o.inputs[0]);return g
 def finish(t,L,sh,disp=None):
     a=t.nodes.new('ShaderNodeGroup');a.node_tree=air_group();o=t.nodes.new('ShaderNodeOutputMaterial');L(sh,a.inputs[0]);L(a.outputs[0],o.inputs['Surface'])
 def img(p,data=False):

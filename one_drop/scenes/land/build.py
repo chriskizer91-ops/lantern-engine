@@ -1,5 +1,5 @@
-"""makes the ground the camera sees, from the real maps → data/land/{A,B,C,T}_*.npy    python3 heavy.py 3.5 2 -- python3 scenes/land/build.py T C B A
-   A: 2 m, single trees, round Porters Creek · B: 10 m, 90 x 72 km, trees from a tile · C: 90 m, to the horizon · T: the tile"""
+"""makes the ground the camera sees, from the real maps → data/land/{A,B,C,T}_*.npy    python3 heavy.py 3.5 2 -- python3 scenes/land/build.py T C B A P
+   A: 2 m, single trees, round Porters Creek · B: 10 m, 90 x 72 km, trees from a tile · C: 90 m, to the horizon · T: the tile · P: plants trees in the holes of A (writes A_*_new.npy beside, or in $LAND_TMP; rename them over the old ones)"""
 import sys,time;from lib import *;from lib import _l;import rasterio;from rasterio.windows import Window;from rasterio.warp import transform
 G=dict(A=(-12000.,-7000.,2.,13000,8000),B=(-45000.,-12000.,10.,9000,7200),C=(-150000.,-20000.,90.,3400,3000))
 A1,A2=2048/292,2048/158
@@ -94,5 +94,19 @@ def make_A():
         hc=(hc*np.clip(f*1.5,0,1)*(1-.30*(fr/255.))).astype(np.uint8);t,w=crowns(h,hc,fr,x0,y0+j0*d);a=leafsky(h)*cv2.remap(np.asarray(B),((x0-bx+np.arange(nx)*d)/bd).astype(np.float32)[None].repeat(n,0),((y0-by+np.arange(j0,j1)*d)/bd).astype(np.float32)[:,None].repeat(nx,1),cv2.INTER_LINEAR)
         t=t/128.;w=(w.astype(np.float32)-128)/100;c[...,0]*=t*(1+.30*w);c[...,1]*=t;c[...,2]*=t*(1-.15*w);h-=drops(x0,y0,d,nx,j0,j1)
         v=sweep_vis(h,d,.4,*[q[j0:j1].copy() for q in e]);k=slice(j-j0,j-j0+min(1000,ny-j));z=slice(j,min(ny,j+1000));H[z]=h[k];Cc[z]=pack(c)[k];V[z]=v[k];Am[z]=np.clip(a[k],0,255).astype(np.uint8);say('A',j)
+def make_P(tmp=os.environ.get('LAND_TMP',D)):
+    """plants trees where the tree-height map has holes on a slope (deep shade in its pictures), then works out sun and sky again. needs A. writes A_*.npy anew"""
+    x0,y0,d,nx,ny=G['A'];e=edge(x0,y0,d,ny,src='B');say('edge');B=np.load(D+'B_a.npy',mmap_mode='r');bx,by,bd=G['B'][:3];L=lambda n:np.load(D+n+'.npy',mmap_mode='r');H0,C0=L('A_h'),L('A_c');src=heights('mid')[-1:];m=60;tot=0
+    new=lambda n,t,s:np.lib.format.open_memmap(f'{tmp}/{n}_new.npy','w+',t,s);H=new('A_h',np.float32,(ny,nx));Cc=new('A_c',np.uint8,(ny,nx,3));V=new('A_v',np.uint8,(ny,nx));Am=new('A_a',np.uint8,(ny,nx));disk=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,)*2)
+    for j in range(0,ny,1000):
+        j0,j1=max(0,j-m),min(ny,j+1000+m);n=j1-j0;g=cut(x0,y0+j0*d,d,nx,n,'h',src).astype(np.float32);dr=drops(x0,y0,d,nx,j0,j1);h=np.array(H0[j0:j1])+dr;c=np.array(C0[j0:j1]);t=h-g
+        sm=cv2.resize(g,(nx//8,n//8),interpolation=cv2.INTER_AREA);gy,gx=np.gradient(sm,8*d);sl=cv2.resize(np.hypot(gx,gy).astype(np.float32),(nx,n));bare=cv2.morphologyEx((t<1.5).astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3),np.uint8));bare=((cv2.dilate(bare,disk(2))>0)&(t<4)&((sl>.14)|(g>820))).astype(np.uint8);tot+=float(bare[:1000].mean())
+        X=(x0+np.arange(nx)*d).astype(np.float32);v=cv2.remap(np.load(D+'noise.npy')[40],np.mod(X/9,128)[None].repeat(n,0),np.mod((y0+np.arange(j0,j1)*d)/9,128).astype(np.float32)[:,None].repeat(nx,1),cv2.INTER_LINEAR);hc=(bare*np.clip(48+(v.astype(np.float32)-127)*.16,30,72)).astype(np.uint8)
+        q=g.copy();ti,wa=crowns(q,hc,np.zeros_like(hc),x0,y0+j0*d);got=(q>h)&(bare>0);h=np.where(got,q,h)
+        # their colour: the forest round them, a little darker where the satellite saw plain green
+        w=cv2.dilate(bare,disk(3));k=4;S=(nx//k,n//k);G1=cv2.resize((1-w).astype(np.float32),S,interpolation=cv2.INTER_AREA);f=cv2.resize(c.astype(np.float32)*(1-w)[...,None],S,interpolation=cv2.INTER_AREA);f=cv2.GaussianBlur(f,(0,0),14)/np.maximum(cv2.GaussianBlur(G1,(0,0),14),2e-3)[...,None];f=cv2.resize(f,(nx,n),interpolation=cv2.INTER_LINEAR);a=cv2.GaussianBlur(bare.astype(np.float32),(0,0),1.5)[...,None]
+        tt=np.sqrt(np.clip(ti/128.,.4,1.6))[...,None]*np.where(got[...,None],1,.8);ww=(wa.astype(np.float32)-128)/100;tt=tt*np.dstack([1+.15*ww,np.ones_like(ww),1-.07*ww]);c=np.clip(c*(1-a)+np.clip(f,0,120)*tt*a,0,255).astype(np.uint8)
+        am=leafsky(h)*cv2.remap(np.asarray(B),((x0-bx+np.arange(nx)*d)/bd).astype(np.float32)[None].repeat(n,0),((y0-by+np.arange(j0,j1)*d)/bd).astype(np.float32)[:,None].repeat(nx,1),cv2.INTER_LINEAR);h-=dr;vis=sweep_vis(h,d,.4,*[q_[j0:j1].copy() for q_ in e])
+        k=slice(j-j0,j-j0+min(1000,ny-j));z=slice(j,min(ny,j+1000));H[z]=h[k];Cc[z]=c[k];V[z]=vis[k];Am[z]=np.clip(am[k],0,255).astype(np.uint8);say('P',j,'planted so far, share of a strip',round(tot,3))
 if __name__=='__main__':
     for k in sys.argv[1:]:globals()['make_'+k]()
