@@ -56,11 +56,16 @@ GRAIN=.0062
 def grainy(f,n):
     """one film grain over the whole final film, new for every frame, strongest in the middle tones. the parts save their frames without any"""
     y=f.astype(np.float32)/255;m=y.mean(-1);g=np.random.default_rng(n).normal(0,1,m.shape).astype(np.float32);g=cv2.GaussianBlur(g,(0,0),.6)*1.9;return np.clip((y+(g*GRAIN*(.35+1.3*np.sqrt(m)*(1-m)))[...,None])*255+.5,0,255).astype(np.uint8)
-def join(out=None,a=0,b=N):
-    """frames a to b with the sound of those seconds"""
-    a,b=int(a),int(b);out=out or R+('/one_drop.mp4' if FINAL else '/one_drop_rough.mp4');q=['-crf','16','-preset','slow','-tune','grain'] if FINAL else ['-crf','18','-preset','medium']
-    p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',f'{at(a):.4f}','-i',SONG,'-map','0:v','-map','1:a','-c:v','libx264',*q,'-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-movflags','+faststart','-t',f'{(b-a)/FPS:.3f}',out],stdin=subprocess.PIPE)
+def ending(last):
+    """after the last picture, in silence: it fades away (1.2 s), a breath of black, then the card with the signature and the credits (9 s)"""
+    import card,json;c=np.asarray(card.card(json.load(open(HERE+'/credits.json'))))[...,::-1].astype(np.float32);l=last.astype(np.float32);S=lambda a,b,t:(lambda x:x*x*(3-2*x))(np.clip((t-a)/(b-a),0,1))
+    for i in range(round(12.4*FPS)):t=i/FPS;yield (l*(1-S(0,1.2,t))+c*S(1.7,2.7,t)*(1-S(11.4,12.3,t))).round().astype(np.uint8)
+def join(out=None,a=0,b=N,card=False):
+    """frames a to b with the sound of those seconds; card: the ending behind them"""
+    a,b=int(a),int(b);out=out or R+('/one_drop.mp4' if FINAL else '/one_drop_rough.mp4');q=['-vf','scale=out_color_matrix=bt709:out_range=tv','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv','-crf','16','-preset','slow','-tune','grain'] if FINAL else ['-crf','18','-preset','medium']
+    p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',f'{at(a):.4f}','-i',SONG,'-map','0:v','-map','1:a','-c:v','libx264',*q,'-pix_fmt','yuv420p','-af','apad','-c:a','aac','-b:a','256k','-movflags','+faststart','-t',f'{(b-a)/FPS+(12.4 if card else 0):.3f}',out],stdin=subprocess.PIPE)
     for n in range(a,b):f=frame(n);p.stdin.write((grainy(f,n) if FINAL else f).tobytes())
+    for i,g in enumerate(ending(f) if card else []):p.stdin.write((grainy(g,b+i) if FINAL else g).tobytes())
     p.stdin.close();p.wait();print(out)
 def strip(part,per=2,cols=8):
     F=[n for n in span(part) if n%(FPS//per)==0];I=[]
@@ -81,6 +86,6 @@ if __name__=='__main__':
     if not a:
         for q in STOPS:print(f"{int(q['T']//60)}:{q['T']%60:04.1f}  {q['s']:20s} {q['L']:.4g} m from {q['to']}, growing {q['rate']*100:.0f} % a second")
         [print(p,f'{x:.1f} to {y:.1f}',len(span(p)),'frames') for p,(x,y) in PARTS.items()]
-    elif a[0]=='join':join(*a[1:])      # join [file [first frame, last frame]]
+    elif a[0]=='join':q=[x for x in a[1:] if x!='card'];join(*q,card='card' in a)      # join [file [first frame, last frame]] [card]
     elif a[0]=='strip':print(strip(a[1]))
     elif a[0]=='seams':[seams(p) for p in a[1:]]
