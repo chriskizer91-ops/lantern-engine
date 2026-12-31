@@ -4,7 +4,7 @@
 import numpy as np,cv2,sys,os,glob,math,time;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,'/home/user/lantern-engine/one_drop')
 from numba import njit,prange;import place as P0
 DW='/home/user/lantern-engine/one_drop/data/woods/';T0=time.time()
-K=dict(thick=.0055,low=.016,hs=.75,wisp=1.35,g=.72,sun=22.,beam=1.,amb=.18,sky=.33,scatter=.03,ev=.1,far=95.,att=.35,sunr=1.,sung=.77,sunb=.48,sr=.80,sg=.86,sb=1.12,ar=.40,ag=.42,ab=1.04,tower=.0,tx=8.,ty=.5,th=6.,air=1.,contrast=1.2,colour=1.18,back=1.,bloom=.07,vig=.14,dn=1.,desat=0.)
+K=dict(thick=.0055,low=.011,hs=.75,wisp=1.35,g=.72,sun=22.,beam=1.,amb=.15,sky=.33,scatter=.03,ev=.1,far=95.,att=.35,sunr=1.,sung=.77,sunb=.48,sr=.80,sg=.86,sb=1.12,ar=.40,ag=.42,ab=1.04,tower=.45,tx=6.6,ty=.4,th=4.6,glint=6.,air=1.,contrast=1.2,colour=1.18,back=1.,bloom=.07,vig=.14,dn=1.,desat=0.)
 def grid(k):
     gx,gy,nz=480,201,170;zn=np.concatenate([[0],np.geomspace(1.6,k['far'],nz)]);return gx,gy,nz,zn
 @njit(cache=True,fastmath=True)
@@ -81,6 +81,6 @@ if __name__=='__main__':
     for a in sys.argv[2:]:
         if '=' in a:q,v=a.split('=');k[q]=float(v)
         else:name=a
-    I,raw,dep=run(tag,k);import kit
+    I,raw,dep=run(tag,k);import kit;sc_=I.shape[1]/P0.W;gx_,gy_,_=P0.see(P0.FLOWER+np.array([.006,-.02,-.030]));I=np.ascontiguousarray(I.astype(np.float64));kit.splat(I,[gx_*sc_],[gy_*sc_],np.array([[1.,.86,.62]])*k['glint']*sc_**2,.75) if k['glint'] else 0                       # the drop itself: one spark of the sun
     if I.shape[0]!=P0.H and name is None:pass
     fol=None if name and name.startswith('03_') else '/tmp/claude-0/s/325160146313/scratchpad/v';kit.develop(I,name or 'mist',exposure=k['ev'],contrast=k['contrast'],colour=k['colour'],bloom=k['bloom'],vignette=k['vig'],grain=.006*(I.shape[0]/P0.H),keep=fol is None,folder=fol);print('light: middle',np.percentile(I.mean(-1),[1,10,50,90,99]).round(4),f'{time.time()-T0:.0f}s')

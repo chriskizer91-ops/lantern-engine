@@ -1,5 +1,5 @@
 """python3 finish.py NAME OUT [exposure=…] [keepnoise=.1] …   adds up the passes in data/moth/r/NAME, takes the last noise out, develops. OUT starting with 14 goes to out/, anything else to scratch"""
-import sys,glob;sys.path[:0]=['/home/user/lantern-engine/one_drop'];from kit import *
+import sys,glob;sys.path[:0]=['/home/user/lantern-engine/one_drop','/home/user/lantern-engine/one_drop/scenes/moth'];from kit import *
 SC='/tmp/claude-0/s/325160146313/scratchpad/moth'
 def load(p):
     import OpenEXR
@@ -15,4 +15,7 @@ def joined(name):
         m=np.sort(L.mean(-1),0);hi=m[-1];rest=m[:-1].mean(0);bad=hi>5*rest+.8;k=L.mean(-1).argmax(0);w=np.ones(L.shape[:3],np.float32);yy,xx=np.where(bad);w[k[yy,xx],yy,xx]=0;I=(L*w[...,None]).sum(0)/w.sum(0)[...,None];print('lone sparks',bad.sum())
     D=np.asarray(dn(color=np.ascontiguousarray(I,np.float32),albedo=np.ascontiguousarray(A/n,np.float32),normal=np.ascontiguousarray(N/n,np.float32),hdr=True));return I,D,n
 if __name__=='__main__':
-    k={x.split('=')[0]:float(x.split('=')[1]) for x in sys.argv[3:]};kn=k.pop('keepnoise',.12);I,D,n=joined(sys.argv[1]);print('passes',n);J=D*(1-kn)+I*kn;np.save(f'{DATA}/moth/r/{sys.argv[1]}.npy',J.astype(np.float16));o=sys.argv[2];final=o.startswith('14');develop(J,o,folder=None if final else SC,keep=final,**k)
+    k={x.split('=')[0]:float(x.split('=')[1]) for x in sys.argv[3:]};kn=k.pop('keepnoise',.12);I,D,n=joined(sys.argv[1]);print('passes',n);J=D*(1-kn)+I*kn;fl=f'{DATA}/moth/r/{sys.argv[1]}_flash.npz'
+    if os.path.exists(fl) and k.pop('sparks',1.):from flash import add;J=add(J.copy(),fl)
+    if 1:pass
+    J=J;np.save(f'{DATA}/moth/r/{sys.argv[1]}.npy',J.astype(np.float16));o=sys.argv[2];final=o.startswith('14');develop(J,o,folder=None if final else SC,keep=final,**k)

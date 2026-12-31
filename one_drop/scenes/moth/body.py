@@ -45,9 +45,9 @@ def skin(step=.11):
     v,f,_,_=marching_cubes(V,0.);v=v*step+lo;return v,f
 def normal(p,e=.03):return unit(np.stack([solid(p+np.eye(3)[i]*e)[0]-solid(p-np.eye(3)[i]*e)[0] for i in range(3)],-1))
 # ---------------------------------------------------------------- wool
-CREAM=np.array([.93,.918,.885]);PLUM=np.array([.155,.058,.066]);DARK=np.array([.034,.011,.014])
+CREAM=np.array([.945,.940,.925]);PLUM=np.array([.155,.058,.066]);DARK=np.array([.034,.011,.014])
 #            length  spread  lift°  wide(µm) tuft  curl   per mm²
-STYLE=dict(core=(.5,.25,30,14,.4,.02,300),frons=(.40,.22,6,19,.40,.004,4200),vertex=(.55,.3,42,15,.75,.015,1600),ring=(.42,.25,28,14,.55,.012,2400),palp=(.66,.35,40,10,.75,.055,2600),cheek=(.62,.35,35,10,.7,.055,2500),collar=(1.10,.30,24,9.5,.68,.045,1700),thorax=(1.35,.30,28,10,.66,.055,1200),pleura=(1.25,.32,34,10,.66,.06,1300),band=(.9,.3,30,14,.6,.03,1000))
+STYLE=dict(core=(.5,.25,30,14,.4,.02,300),frons=(.40,.22,6,19,.40,.004,4200),vertex=(.55,.3,42,15,.75,.015,1600),ring=(.42,.25,28,14,.55,.012,2400),palp=(.66,.35,40,10,.75,.055,2600),cheek=(.62,.35,35,10,.7,.055,2500),collar=(1.15,.32,25,9.5,.72,.05,1800),thorax=(1.35,.30,28,10,.70,.055,1300),pleura=(1.25,.32,34,10,.66,.06,1300),band=(.9,.3,30,14,.6,.03,1000))
 def comb(p,n,o):
     """which way the wool lies"""
     R=lambda k:o[:,REG.index(k)][:,None];side=np.sign(p[:,1:2]);side[side==0]=1;q=p-EYE*np.concatenate([0*side,side,0*side],1)
@@ -67,6 +67,7 @@ def grow(rng,p,n,o,strays=.045):
     # tufts
     m=max(8,int(N/38));ci=rng.choice(N,m,replace=False);G,_,_,_=lay(p[ci],n[ci],o[ci],S[ci],rng,np.zeros(m));d,j=cKDTree(p[ci]).query(p);tight=S[:,4]*rng.uniform(.55,1.25,m)[j]*np.exp(-(d/.35)**2);k=np.clip(tight,0,.95)[:,None]*s[None]**1.3
     X=X*(1-k[...,None])+(G[j]+(p-p[ci][j])[:,None]*(1-.55*s[None,:,None]))*k[...,None]
+    m2=max(6,int(N/210));c2=rng.choice(N,m2,replace=False);G2,_,_,_=lay(p[c2],n[c2],o[c2],S[c2],rng,np.zeros(m2));d2,j2=cKDTree(p[c2]).query(p);big=o[:,[REG.index(q) for q in('collar','thorax','pleura','palp','cheek')]].sum(1);k2=np.clip(rng.uniform(.15,.75,m2)[j2]*np.exp(-(d2/.62)**2)*big,0,.8)[:,None]*s[None]**1.7;X=X*(1-k2[...,None])+(G2[j2]+(p-p[c2][j2])[:,None]*(1-.40*s[None,:,None]))*k2[...,None]
     # curl and crimp
     ph=rng.uniform(0,2*np.pi,(N,2));fr=rng.uniform(.6,1.7,(N,2));am=(S[:,5]*rng.lognormal(0,.5,N))[:,None]*s[None]**1.2;X=X+(am*np.sin(2*np.pi*fr[:,:1]*s[None]+ph[:,:1]))[...,None]*b[:,None]+(am*np.cos(2*np.pi*fr[:,1:]*s[None]+ph[:,1:]))[...,None]*n[:,None]
     # the wild ones
@@ -81,8 +82,8 @@ def off_eye(X):
 def colour(rng,p,o,X,wild):
     """each hair its own colour, root to tip"""
     N=len(p);R=lambda k:o[:,REG.index(k)][:,None];s=np.linspace(0,1,X.shape[1])[None,:,None];n1=W1(p)[:,:1];n3=W3(p)[:,1:2]
-    warm=np.clip(.28+.35*n3+.2*n1+rng.normal(0,.20,(N,1)),0,1);cream=CREAM*(1-warm)+np.array([.91,.85,.71])*warm
-    fr=np.clip(.42+.3*n1+rng.normal(0,.22,(N,1)),0,1);frons=np.array([.93,.89,.74])*(1-fr)+np.array([.89,.77,.47])*fr
+    warm=np.clip(.28+.35*n3+.2*n1+rng.normal(0,.20,(N,1)),0,1);cream=CREAM*(1-warm)+np.array([.925,.885,.79])*warm
+    fr=np.clip(.42+.3*n1+rng.normal(0,.22,(N,1)),0,1);frons=np.array([.95,.925,.84])*(1-fr)+np.array([.93,.83,.58])*fr
     wool=R('collar')+R('thorax')+R('pleura')
     # brown-plum reaches a little way into the white round the eye and under it
     side=np.sign(p[:,1:2]);near=np.linalg.norm((p-EYE*np.concatenate([0*side,side,0*side],1))/ER,axis=1)[:,None];edge=ss(1.62,1.28,near+rng.normal(0,.07,(N,1)))*ss(1.6,.2,p[:,2:3]*.6)
@@ -99,6 +100,12 @@ def wool(rng,v,f,dens=1.,keep=None):
     N=int(w.sum());k=rng.choice(len(f),N,p=w/w.sum());r=np.sqrt(rng.random(N));u=rng.random(N);p=a[k]*(1-r)[:,None]+b[k]*(r*(1-u))[:,None]+c[k]*(r*u)[:,None]
     for e in(EYE,EYE*[1,-1,1]):ok=np.linalg.norm((p-e)/ER,axis=1)>1.0;p=p[ok]
     n=normal(p);_,o=solid(p);X,R,wild=grow(rng,p,n,o);X=off_eye(X);C=colour(rng,p,o,X,wild);return X.astype(np.float32),R.astype(np.float32),C.astype(np.float32)
+# ---------------------------------------------------------------- the abdomen: seven soft rings, a row of rosy spots down each side
+def abdomen(rng,n=60000,L=17.5):
+    t=np.linspace(0,1,90);a=np.linspace(0,2*np.pi,48,endpoint=False);ax=unit([-.46,0,-.89]);A0=np.array([-7.6,0,-4.6]);u1=np.array([0,1.,0]);u2=np.cross(ax,u1);bend=np.array([-1.,0,.5])
+    axis=lambda t:A0+ax*(t*L)[...,None]+bend*((t**2)*1.6)[...,None];rad=lambda t:(4.3*np.interp(t,[0,.15,.45,.75,.92,1],[.90,1.,.98,.74,.42,.10]))*(1+.035*np.cos((t*7.2-.5)*2*np.pi));P=axis(t)[:,None]+rad(t)[:,None,None]*(np.cos(a)[None,:,None]*u1+np.sin(a)[None,:,None]*u2);i=np.arange(90*48).reshape(90,48);j=np.roll(i,-1,1);f=np.stack([i[:-1],j[:-1],j[1:],i[1:]],-1).reshape(-1,4)
+    pt=np.interp(np.linspace(0,1,500),t,rad(t));c=np.cumsum(pt);c/=c[-1];q=np.interp(rng.random(n),c,np.linspace(0,1,500));g=rng.uniform(0,2*np.pi,n);out=np.cos(g)[:,None]*u1+np.sin(g)[:,None]*u2;p=axis(q)+rad(q)[:,None]*out;s=np.linspace(0,1,7);w1=W1(p);T=unit(ax+.25*w1+rng.normal(0,.14,(n,3)));l=(1.25+.35*W3(p)[:,0])*rng.lognormal(0,.25,n);li=np.radians(np.clip(30+12*w1[:,1]+rng.normal(0,9,n),6,70));an=li[:,None]*(1-.75*s[None]);d=np.cos(an)[...,None]*T[:,None]+np.sin(an)[...,None]*out[:,None];X=np.concatenate([np.zeros((n,1,3)),np.cumsum((d[:,1:]+d[:,:-1])/2/6,1)],1)*l[:,None,None]+p[:,None]
+    warm=np.clip(.4+.3*w1[:,:1]+rng.normal(0,.2,(n,1)),0,1);C=CREAM*(1-warm)+np.array([.93,.88,.76])*warm;ring=(q*7.2-.5)%1;sp=np.exp(-((ring-.5)/.20)**2-((np.abs(np.cos(g))-.93)/.10)**2)*(np.sin(g)<.5)*(q<.85);C=C*(1-sp[:,None]*.75)+np.array([.55,.22,.32])*sp[:,None]*.75;C=np.repeat(C[:,None],7,1)*(.75+.25*np.minimum(1,s*2.2))[None,:,None];R=np.repeat((6.5e-3*rng.lognormal(0,.25,n))[:,None],7,1)*np.interp(s,[0,.2,.7,1],[.6,1,.9,.15]);return P.reshape(-1,3),f,X,R,np.clip(C,0,.93)
 # ---------------------------------------------------------------- the eye: every lens its own small dome
 def eye(seed=5,n=60,sag=.38e-3,groove=1.0e-3):
     from scipy.spatial import SphericalVoronoi
@@ -128,14 +135,23 @@ def loose(rng,n=17):
     for i in range(n):
         a=rng.uniform(0,2*np.pi);r=math.sqrt(rng.random())*.86;q=unit([r*math.cos(a),math.sqrt(1-r*r),r*math.sin(a)]);t=unit(np.cross(q,rng.normal(0,1,3)));b=np.cross(q,t);L=rng.uniform(.18,.55) if i%5 else rng.uniform(.6,1.1);c=rng.normal(0,.5);o=unit(q+(t*(s-.5)[:,None]*L+b*(c*(s-.5)**2*L)[:,None])/1.36);h=.010+rng.uniform(.0,.05)*s**2;X.append(EYE+o*(ER+h[:,None]));w=rng.uniform(.006,.012) if i%5 else .004;R.append(w*np.interp(s,[0,.2,.6,.9,1],[.4,.9,1.,.6,.15]));k=rng.random();C.append(np.repeat(((np.array([.86,.80,.72]) if k<.55 else np.array([.55,.27,.27]) if k<.8 else np.array([.22,.08,.08]))*rng.uniform(.7,1.))[None],9,0))
     return np.stack(X).astype(np.float32),np.stack(R).astype(np.float32),np.stack(C).astype(np.float32)
-def beads(rng,X,C):
-    """dew: small beads threaded on the hairs. middle, radius"""
-    n=len(X);tip=X[:,-3];d=np.linalg.norm(tip-EYE,axis=1);w=np.exp(-((d-3.2)/2.2)**2)*(tip[:,1]>-1.5)*(.25+1.*(tip[:,2]>1.));k=rng.choice(n,520,replace=False,p=w/w.sum());c=(.4+.55*rng.random(len(k)));i=(c*8).astype(int);f=(c*8-i)[:,None];P=X[k,i]*(1-f)+X[k,i+1]*f;R=np.exp(rng.normal(math.log(.016),.55,len(k))).clip(.006,.075);dist=np.linalg.norm((P-EYE)/ER,axis=1);ok=dist>1.06;return P[ok],R[ok]
+def beads(rng,X,yaw=43.,roll=18.):
+    """dew: beads sitting on the outermost hairs on the side the lens sees, near the plane that is sharp, and a few small ones on the hairs against the sun. middle, radius"""
+    a,b=math.radians(yaw),math.radians(roll);c,s=math.cos(b),math.sin(b);MR=np.array([[c,0,-s],[0,1,0],[s,0,c]])@np.stack([[math.cos(a),-math.sin(a),0],[-math.sin(a),-math.cos(a),0],[0,0,1.]],1);S=(X[:,3:8].reshape(-1,3)-EYE)@MR.T                                    # as the picture sees them, from the middle of the eye
+    ix=np.round(S[:,0]/.045).astype(int);iz=np.round(S[:,2]/.045).astype(int);key=(ix+4000)*10000+iz+4000;o=np.lexsort((S[:,1],key));k=o[np.concatenate([[True],np.diff(key[o])!=0])];S=S[k]
+    r=np.hypot(S[:,0]/1.45,S[:,2]/1.6);w=np.exp(-((S[:,1]+1.0)/.75)**2)*(r>1.0)*np.exp(-(r-1.2)**2/1.6)*(S[:,2]>-2.6)*(1-.75*((S[:,0]>.6)&(S[:,2]<1.2)));from scipy.ndimage import gaussian_filter
+    x0,z0_=ix.min(),iz.min();G=np.zeros((ix.max()-x0+1,iz.max()-z0_+1));np.add.at(G,(ix,iz) if False else (ix-x0,iz-z0_),1.);cov=gaussian_filter((G>0).astype(float),3.2);dens=gaussian_filter(G,1.2);cf=cov[ix[k]-x0,iz[k]-z0_];edge=(cf>.12)&(cf<.62)&(S[:,2]>-1.6)&(S[:,0]>-7.5);we=edge*np.exp(-((S[:,1]+.3)/1.3)**2)*(1+2.*(S[:,0]>.8));qe=rng.choice(len(S),70,replace=False,p=we/we.sum());q=np.concatenate([qe,rng.choice(len(S),150,replace=False,p=w/w.sum())]);R=np.exp(rng.normal(math.log(.030),.62,len(q))).clip(.012,.125);R[:70]=np.exp(rng.normal(math.log(.052),.50,70)).clip(.018,.14);P=S[q]+np.array([0,-.45,-.25])*R[:,None]
+    e=(P[:,2]>.6)&(P[:,0]<-1.2);R=np.where(e,R*1.15,R);o=np.argsort(-R);P,R=P[o],R[o];keep=[]
+    for u in range(len(P)):
+        if all(np.linalg.norm(P[u]-P[v])>(R[u]+R[v])*1.08 for v in keep):keep.append(u)
+    P,R=P[keep],R[keep];P=P@MR+EYE;ok=np.linalg.norm((P-EYE)/ER,axis=1)>1.03;return P[ok],R[ok]
 def save(k,**a):os.makedirs(D,exist_ok=True);np.savez(D+k,**{n:(x.astype(np.float32) if x.dtype==np.float64 else x) for n,x in a.items()})
 if __name__=='__main__':
     what=sys.argv[1:] or['skin','wool','eye'];t=time.time();rng=np.random.default_rng(7)
     if 'skin' in what:v,f=skin();_,o=solid(v);dk=(o[:,[REG.index(k) for k in('ring','cheek','palp','core')]].sum(1))[:,None];save('skin',v=v,f=f,col=np.array([.42,.38,.31])*(1-dk)+np.array([.030,.011,.012])*dk);print('skin',len(v),round(time.time()-t,1),'s')
     if 'eye' in what:e=eye();save('eye',**e);print('eye',len(e['f']),round(time.time()-t,1),'s')
+    if 'abdomen' in what:v,f,X,R,C=abdomen(np.random.default_rng(9));save('abdomen',v=v,f=f,X=X,R=R,C=C);print('abdomen',len(X),v.min(0),v.max(0))
+    if 'dew' in what:q=dict(np.load(D+'small.npz'));P,Q=beads(np.random.default_rng(22),np.load(D+'wool.npz')['X'].astype(float));q.update(P=P,Q=Q);save('small',**q);print('dew',len(P),np.percentile(Q,[5,50,95,100]).round(3))
     if 'wool' in what:
         z=np.load(D+'skin.npz');v,f=z['v'].astype(float),z['f'];keep=lambda m:np.where(m[:,1]>-.6,1.,.45)*np.where((m[:,1]<0)&(m[:,0]<-1.5)&(m[:,2]<2.),.3,1.)
-        X,R,C=wool(rng,v,f,1.,keep);x,r,c=loose(np.random.default_rng(21));P,Q=beads(np.random.default_rng(22),X,C);save('small',X=x,R=r,C=c,P=P,Q=Q);save('wool',X=X,R=R,C=C);print('wool',X.shape,round(time.time()-t,1),'s')
+        X,R,C=wool(rng,v,f,1.,keep);x,r,c=loose(np.random.default_rng(21));P,Q=beads(np.random.default_rng(22),X);save('small',X=x,R=r,C=c,P=P,Q=Q);save('wool',X=X,R=R,C=C);print('wool',X.shape,round(time.time()-t,1),'s')

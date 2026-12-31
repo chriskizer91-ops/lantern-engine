@@ -13,10 +13,16 @@ def build(g,P):
     b=petal('b',PL+'bud.png')
     for m in P['bud']:mesh('bud',plant(m),b)
     def plain(name,c,t=.35,r=.4):
-        n=Nodes(name);n.out(n.node('ShaderNodeMixShader',[.05,n.node('ShaderNodeMixShader',[t,n.node('ShaderNodeBsdfDiffuse',{'Color':(*c,1)}),n.node('ShaderNodeBsdfTranslucent',{'Color':(*c,1)})]),n.node('ShaderNodeBsdfGlossy',{'Roughness':r})]));return n.mat
+        n=Nodes(name);n.out(n.node('ShaderNodeMixShader',[.03,n.node('ShaderNodeMixShader',[t,n.node('ShaderNodeBsdfDiffuse',{'Color':(*c,1)}),n.node('ShaderNodeBsdfTranslucent',{'Color':(*c,1)})]),n.node('ShaderNodeBsdfGlossy',{'Roughness':r})]));return n.mat
     th,an,kn,ov,lf,st=plain('thread',(.92,.70,.22),.5),plain('anther',(.70,.34,.05),.2),plain('knob',(.30,.44,.09)),plain('ovary',(.24,.38,.17)),plain('leaf',(.06,.14,.05),.45),plain('stem',(.24,.20,.11),.1)
     for k,m_ in(('thread',th),('anther',an),('knob',kn),('ovary',ov)):
         for m in P[k]:mesh(k,plant(m),m_)
-    for q in P['leaf']:mesh('leaf',plant(q[1]),lf)
+    def leaf(i,img,above):
+        n=Nodes(f'leaf{i}');uv=n.node('ShaderNodeUVMap').outputs[0];sp=n.node('ShaderNodeSeparateColor',[n.image(img,uv,interp='Linear')]);main,net,wear=sp.outputs[0],sp.outputs[1],sp.outputs[2];obj=n.node('ShaderNodeTexCoord').outputs['Object'];g_=n.node('ShaderNodeNewGeometry');back=g_.outputs['Backfacing']
+        big=n.noise(obj,.06,3);mid=n.noise(obj,.5,4,.6);fin=n.noise(obj,6.,3);wax=n.m('MULTIPLY',n.smooth(mid,.32,.62),n.smooth(big,.25,.6,.55,1.));top=n.mix(big,(.030,.085,.042,1),(.050,.115,.050,1));top=n.mix(n.m('MULTIPLY',wax,.52),top,(.095,.170,.142,1));top=n.mix(n.m('ADD',n.m('MULTIPLY',main,.75),n.m('MULTIPLY',net,.10)),top,(.22,.31,.16,1));top=n.mix(n.m('MULTIPLY',wear,.55),top,(.13,.085,.035,1))
+        und=n.mix(mid,(.12,.20,.13,1),(.16,.25,.17,1));und=n.mix(n.m('ADD',n.m('MULTIPLY',main,.8),n.m('MULTIPLY',net,.45)),und,(.33,.42,.24,1));col=n.mix(back,top,und);thr=n.mix(big,(.13,.27,.028,1),(.20,.34,.040,1));thr=n.mix(n.m('MULTIPLY',net,.30),thr,(.30,.42,.08,1));thr=n.mix(n.m('MULTIPLY',main,.7),thr,(.36,.44,.14,1));thr=n.mix(n.m('MULTIPLY',wear,.8),thr,(.09,.045,.012,1))
+        hh=n.m('ADD',n.m('MULTIPLY',main,-.07),n.m('ADD',n.m('MULTIPLY',net,-.028),n.m('MULTIPLY',fin,.04)));bp=n.node('ShaderNodeBump',{'Strength':1.,'Distance':1.,'Height':hh});dt=n.m('ABSOLUTE',n.v('DOT_PRODUCT',g_.outputs['Incoming'],bp));fr=n.m('ADD',.03,n.m('MULTIPLY',.97,n.m('POWER',n.m('SUBTRACT',1.,dt),5.)))
+        n.out(n.node('ShaderNodeMixShader',[n.m('MULTIPLY',fr,.55),n.node('ShaderNodeAddShader',[n.node('ShaderNodeBsdfDiffuse',{'Color':col,'Normal':bp}),n.node('ShaderNodeBsdfTranslucent',{'Color':thr,'Normal':bp})]),n.node('ShaderNodeBsdfGlossy',{'Color':(.8,.9,1.,1),'Roughness':n.m('ADD',.42,n.m('MULTIPLY',wax,.16)),'Normal':bp})]));return n.mat
+    for i,q in enumerate(P['leaf']):mesh('leaf',plant(q[1]),leaf(i,f'{PL}leaf{i}.png',1));mesh('rim',plant(q[2]),lf)
     for q in P['stem']:mesh('stem',plant(q[1]),st)
     d=np.load(PL+'drop_raw.npz');g['drop']=mesh('drop',plant(dict(v=d['v'],f=d['f'][:,::-1])),g['DROPW'])

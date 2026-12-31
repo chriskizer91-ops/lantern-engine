@@ -13,8 +13,8 @@ def lbd(l,b,d):l,b=np.radians(l),np.radians(b);return np.stack([R0-d*np.cos(b)*n
 def noise(n,s,seed):
     a=np.random.default_rng(seed).normal(0,1,(n,n)).astype(np.float32);a=cv2.GaussianBlur(a,(0,0),s);return a/a.std()
 # ------------------------------------------------------------------ knobs
-S=dict(bulge=2.4,bar=1.4,nuc=.30,disc=6.0,young=12.0,dust=2.0,dgam=.75,ygam=1.3,hy=.022,hd=.017,hdt=.11,thick=.30,hyt=.11,ythick=.40,rough=.55,zr=.022,warp=1.,
-  cb=(1.5,.92,.36),cd=(1.24,.97,.62),cy=(.76,.925,1.68),clusters=1.5,hii=1.,gc=1.,inter=0.16,base=0.05,din=.30,hole=0.88,holer=3.2,dh=3.0)
+S=dict(bulge=2.4,bar=1.4,nuc=.30,disc=6.3,young=13.0,dust=2.0,dgam=.75,ygam=1.5,hy=.022,hd=.017,hdt=.11,thick=.30,hyt=.11,ythick=.28,mott=.75,rough=.55,zr=.022,warp=1.,
+  cb=(1.52,.90,.43),cd=(1.27,.955,.68),cy=(.74,.93,1.68),clusters=1.5,hii=1.,gc=1.,inter=0.08,base=0.04,din=.30,hole=0.88,holer=3.2,dh=3.0,yh=3.4)
 def warp(x,y):
     r=np.hypot(x,y);b=np.degrees(np.arctan2(y,x));return -S['warp']*.148*np.maximum(np.minimum(r,16)-9.26,0)*np.sin(np.radians(b-17.4))
 def maps(step=1):
@@ -28,7 +28,7 @@ def maps(step=1):
     edge=1/(1+np.exp((R-15.2)/.8))
     T=S['dust']*TR*np.minimum(D,7)**S['dgam']*(1-.35*cv2.GaussianBlur(cw,(0,0),25*.01/px))
     cm=np.exp(-.5*((R-.16)/.10)**2);T=np.minimum(T,6.)*(1-cm)+cm*1.8*np.clip(D,.3,2)
-    YR=(np.exp(-np.maximum(R-4.6,0)/3.9))/(1+np.exp(-(R-4.0)/.35))*edge+.03*np.exp(-R/3.)*edge
+    YR=(np.exp(-np.maximum(R-4.6,0)/S['yh']))/(1+np.exp(-(R-4.0)/.35))*edge+.03*np.exp(-R/3.)*edge
     l=np.minimum(L,14.)**S['ygam'];l=l*(S['inter']+(1-S['inter'])*arm)+S['base']
     Yl=l*YR;Yl*=S['young']/(Yl.sum()*px*px);return X,Y,R,Yl.astype(np.float32),T.astype(np.float32),D,arm,px
 def params():
@@ -51,13 +51,14 @@ def points(X,Y,R,Yl,T,D,arm,px,seed=5,warp=warp,gc=True,k0=1.):
         x,y,j=pick(w,k);z=r.laplace(0,h*.7,k)+warp(x,y);P.append(np.c_[x,y,z]);Q.append(powerlaw(r,k,lo,hi_,a));C.append(col(k));Z.append(np.full(k,size))
     blue=lambda k:kelvin(r.choice([9000,11000,14000,18000,24000],k)*r.uniform(.85,1.15,k));L=lambda M:10**(-.4*(M-4.83))/1e9
     mix=lambda k:np.where(r.random(k)[:,None]<.13,kelvin(r.uniform(3700,4600,k)),blue(k))
-    add(int(k0*1700*S['clusters']),L(-6.6),L(-10.6),2.0,hi**1.15,blue,.030,.004);add(int(k0*30000*S['clusters']),L(-4.3),L(-8.3),2.25,hi**1.05,mix,.045)
+    add(int(k0*1700*S['clusters']),L(-6.6),L(-10.6),2.0,hi**1.15,blue,.030,.004);add(int(k0*100000*S['clusters']),L(-3.4),L(-8.3),2.3,hi**1.25,mix,.035)
     add(int(k0*26000*S['clusters']),L(-4.0),L(-6.5),2.5,Yl*np.exp(-R/4)+.02*np.exp(-R/(2.8*k0)),lambda k:kelvin(r.uniform(3500,5200,k)),.15)
     # glowing hydrogen: on the densest dust knots of the arms, like beads
-    b=cv2.GaussianBlur(D,(0,0),3*.01/px);w=np.maximum(b-1.6,0)**1.5*np.minimum(hi,np.percentile(hi,99.5))*(R>3.6);k=int(k0*5000*S['hii']);x,y,j=pick(w,k);z=r.laplace(0,.02,k)+warp(x,y);q=powerlaw(r,k,4e-6,1.2e-3,1.7);P.append(np.c_[x,y,z]);Q.append(q);c=np.array([1.55,.55,1.02])[None]*(1+r.normal(0,.10,(k,3)));C.append(c);Z.append(.012+.05*(q/6e-4)**.33)
+    b=cv2.GaussianBlur(D,(0,0),3*.01/px);w=np.maximum(b-1.6,0)**1.5*np.minimum(hi,np.percentile(hi,99.5))*(R>3.6);k=int(k0*3000*S['hii']);x,y,j=pick(w,k);z=r.laplace(0,.02,k)+warp(x,y);q=powerlaw(r,k,1.2e-5,1.1e-3,1.75);m=np.clip((2+5*(q/1e-4)**.45*r.uniform(.6,1.5,k)).astype(int),2,16);i=np.repeat(np.arange(k),m);g=len(i);f=r.pareto(1.6,g)+.25;f/=np.bincount(i,f)[i];sp=(.012+.045*(q/1.1e-3)**.4)[i]
+    P.append(np.c_[x[i]+r.normal(0,1,g)*sp,y[i]+r.normal(0,1,g)*sp,z[i]+r.normal(0,1,g)*sp*.6]);Q.append(q[i]*f);C.append(np.array([1.55,.55,1.02])[None]*(1+r.normal(0,.10,(g,3))));Z.append(.006+.03*(q[i]*f/3e-4)**.4)
     if gc:                                # what we know: the hot stars near the Sun (measured by Hipparcos and Gaia), and the great nebulae
         o=np.load(DD+'real_ob.npy');P.append(o[:,:3]);Q.append(o[:,3]);C.append(np.maximum(o[:,4:],.02));Z.append(np.full(len(o),.002))
-        from nebulae import table;t=table();c0=lbd(t[:,0],t[:,1],t[:,2]);k=np.repeat(np.arange(len(t)),7);P.append(c0[k]+r.normal(0,1,(len(k),3))*(.010*np.sqrt(t[k,3]))[:,None]);Q.append((t[k,3]*2.2e-5)*r.uniform(.3,1.7,len(k)));C.append(np.array([1.55,.55,1.02])[None].repeat(len(k),0));Z.append(.010+.010*np.sqrt(t[k,3]));k=np.repeat(np.arange(len(t)),5);P.append(c0[k]+r.normal(0,1,(len(k),3))*.012);Q.append(t[k,3]*1.1e-5*r.pareto(1.5,len(k)));C.append(kelvin(np.full(len(k),17000.)));Z.append(np.full(len(k),.003))
+        from nebulae import table;t=table();c0=lbd(t[:,0],t[:,1],t[:,2]);k=np.repeat(np.arange(len(t)),7);P.append(c0[k]+r.normal(0,1,(len(k),3))*(.010*np.sqrt(t[k,3]))[:,None]);Q.append((t[k,3]*1.5e-5)*r.uniform(.3,1.7,len(k)));C.append(np.array([1.55,.55,1.02])[None].repeat(len(k),0));Z.append(.010+.010*np.sqrt(t[k,3]));k=np.repeat(np.arange(len(t)),5);P.append(c0[k]+r.normal(0,1,(len(k),3))*.012);Q.append(t[k,3]*1.1e-5*r.pareto(1.5,len(k)));C.append(kelvin(np.full(len(k),17000.)));Z.append(np.full(len(k),.003))
     # the real globular clusters
     f=DD+'gc_cat.txt'
     if gc and S['gc']:
@@ -71,14 +72,16 @@ def points(X,Y,R,Yl,T,D,arm,px,seed=5,warp=warp,gc=True,k0=1.):
 def mw(step=1):
     X,Y,R,Yl,T,D,arm,px=maps(step);n=X.shape[0];Z0=((noise(n//2,3.5*.01/px,3)*.8+noise(n//2,9*.01/px,4)+noise(n//2,28*.01/px,6))*S['zr']*.8).astype(np.float32);t=(np.arange(n//8)+.5-(n//8)/2)*px*8;W=warp(*np.meshgrid(t,t)).astype(np.float32)
     return dict(X=X,Y=Y,R=R,Yl=Yl,T=T,D=D,arm=arm,px=px,Z0=Z0,W=W,Ag=np.clip(noise(n//4,16*.01/px,71)*.45+noise(n//4,50*.01/px,72)*.45+.1,-1,1.3).astype(np.float32),p=params(),pts=points(X,Y,R,Yl,T,D,arm,px),cb=S['cb'],cd=S['cd'],cy=S['cy'])
-def light(cam,m,ss=2,seed=1,block=400000,win=None,share=.8):
+def light(cam,m,ss=2,seed=1,block=400000,win=None,share=.68):
     """linear picture (h,w,3) of a galaxy, and what fraction of the light behind it comes through. cam in the galaxy's own frame, kpc"""
     px,T,Yl,Z0,W,p=[m[k] for k in('px','T','Yl','Z0','W','p')];n=T.shape[0];q4=lambda a,s:cv2.resize(cv2.GaussianBlur(a,(0,0),s*.01/px),(n//4,n//4),interpolation=cv2.INTER_AREA)
     q=np.array([S['hy'],S['hd'],S['hdt'],S['thick'],.12,.009*(1.6 if px>.02 else 1),S['hyt'],S['ythick']]);cb,cd,cy=[np.array(m[k],np.float64) for k in('cb','cd','cy')];cb,cd,cy=[c/(c@[.2126,.7152,.0722]) for c in(cb,cd,cy)]
     d=cam.rays(ss)
     if win:x0,y0,ww,hh=win;d=d[y0*ss:(y0+hh)*ss,x0*ss:(x0+ww)*ss]
     vh,vw=d.shape[0]//ss,d.shape[1]//ss;d=d.reshape(-1,3);O=np.zeros((len(d),3),np.float32);A=np.ones((len(d),3),np.float32);Ys=Yl*np.float32(share if m['pts'] else 1);Yb=q4(Ys,14);Tb=q4(T,12)
-    if S['rough']:f=sum(noise(n,s0*.01/px,30+i)*k for i,(s0,k) in enumerate(((.8,.5),(1.8,.6),(4,.6))));T=(T*np.exp(S['rough']*f-.5*S['rough']**2)).astype(np.float32)
+    if S['mott']:g=noise(n,.7*.01/px,40)*.65+noise(n,1.5*.01/px,41)*.55+noise(n,3.5*.01/px,42)*.5;Ys=(Ys*np.exp(S['mott']*g-.5*S['mott']**2)).astype(np.float32)
+    rg=m.get('rough',S['rough'])
+    if rg:f=sum(noise(n,s0*.01/px,30+i)*k for i,(s0,k) in enumerate(((.8,.5),(1.8,.6),(4,.6))));T=(T*np.exp(rg*f-.5*rg**2)).astype(np.float32)
     for a in range(0,len(d),block):O[a:a+block],A[a:a+block]=march(np.asarray(cam.eye,float),d[a:a+block],Ys,T,Yb,Tb,Z0,W,m['Ag'],px,p,cb,cd,cy,q,seed+a)
     I=O.reshape(vh*ss,vw*ss,3);A=A.reshape(I.shape)
     if ss>1:I=cv2.resize(I,(vw,vh),interpolation=cv2.INTER_AREA);A=cv2.resize(A,(vw,vh),interpolation=cv2.INTER_AREA)
@@ -88,9 +91,10 @@ def light(cam,m,ss=2,seed=1,block=400000,win=None,share=.8):
         ok=(x>-20)&(x<vw+20)&(y>-20)&(y<vh+20)&(z>0);P,Q,C,Zs,x,y,z=[v[ok] for v in(P,Q,C,Zs,x,y,z)];ta=dim(np.asarray(cam.eye,float),P,T,Tb,Z0,W,px,q);C=C/(C@[.2126,.7152,.0722])[:,None]
         c=C*(Q*(cam.f/z)**2)[:,None]*np.exp(-np.outer(ta,[.72,1,1.30]));I=I.astype(np.float64);splat(I,x,y,c,np.hypot(.60,Zs/z*cam.f*.5))
     return I.astype(np.float32),A
-def view(D=60.,aim=.25,fov=34.,w=W,h=H,off=(0,0,0)):
-    """from the direction of Andromeda, D kpc from the Sun, looking at a point between the centre (0) and the Sun (1)"""
-    return Cam(SUN+GAL@V['m31']*D+np.array(off),SUN*aim,[0,0,1],fov,w,h)
+def view(D=64.,at=(.485,.545),fov=34.,roll=22.,w=W,h=H):
+    """on the line from the Sun to Andromeda, D kpc out, looking back. at: where in the picture the Galaxy's centre lies. roll: the tilt of still 08 (0 = north galactic pole up)"""
+    eye=SUN+GAL@V['m31']*D;z=unit(-eye);x=unit(np.cross(z,[0,0,-1.]));y=np.cross(x,z);r=math.radians(roll);X=x*math.cos(r)+y*math.sin(r);Y=-x*math.sin(r)+y*math.cos(r);f=w/2/math.tan(math.radians(fov)/2)
+    return Cam(eye,eye+unit(z-X*(at[0]-.5)*w/f+Y*(at[1]-.5)*h/f),Y,fov,w,h)
 def icrs(c):
     k=Cam.__new__(Cam);k.eye=GAL.T@(c.eye-SUN);k.R=c.R@GAL;k.w,k.h,k.fov,k.f=c.w,c.h,c.fov,c.f;return k
 def scene(cam,ss,step,win=None):
@@ -99,7 +103,7 @@ def scene(cam,ss,step,win=None):
     if win:return I
     from behind import far,photo,halo;c=icrs(cam);B=np.zeros((cam.h,cam.w,3));far(c,B,seed=8);photo(c,B,201.365,-43.019,3800,.55,30.,med=5,cut=0);photo(c,B,196.364,-49.468,3700,.45,16.,med=5,cut=0);I=B*A+I;halo(c,I,-GAL.T@SUN,3000);x,y,z=cam.see(np.array([SUN,[0,0,0]]));print('Sun at',x[0],y[0],'%.1f kpc'%z[0],'centre at',x[1],y[1],'%.1f kpc'%z[1],'kpc per pixel there %.4f'%(z[1]/cam.f));return I
 if __name__=='__main__':
-    a=dict(k.split('=') for k in sys.argv[1:]);w=int(a.pop('w',640));o=a.pop('o','mw');ss=int(a.pop('ss',2 if w<1000 else 2));ev=float(a.pop('ev',3.1));con=float(a.pop('con',1.22));vw={k:float(a.pop(k)) for k in('D','aim','fov') if k in a};step=int(a.pop('step',2 if w<1000 else 1))
+    a=dict(k.split('=') for k in sys.argv[1:]);w=int(a.pop('w',640));o=a.pop('o','mw');ss=int(a.pop('ss',2 if w<1000 else 2));ev=float(a.pop('ev',3.4));con=float(a.pop('con',1.22));vw={k:eval(a.pop(k)) for k in('D','at','fov','roll') if k in a};step=int(a.pop('step',2 if w<1000 else 1))
     win=eval(a.pop('win')) if 'win' in a else None
     for k,v in a.items():S[k]=eval(v)
     cam=view(w=w,h=round(w*H/W/2)*2,**vw);import time;t0=time.time();I=scene(cam,ss,step,win);np.save(SP+o+'.npy',I);print(I.shape,'%.0fs'%(time.time()-t0),np.percentile(I[...,1],(50,90,99,99.9,100)));develop(I,o,exposure=ev,contrast=con,keep=False,folder=SP)

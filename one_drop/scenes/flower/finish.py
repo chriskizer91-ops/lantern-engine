@@ -21,6 +21,10 @@ def joined(name,clip=None):
 if __name__=='__main__':
     if sys.argv[1]=='joined':
         # the plant is built as in a mirror and turned round here: so the sun stands on the left as in the woods, and the vine winds the way honeysuckles do
-        I,D,n=joined(sys.argv[2]);k=.92;J=D*k+I*(1-k);gl=f'{HERE}/data/flower/r/'+('drop' if 'drop' in sys.argv[2] else 'flower')+'_glints.npy';J=J+np.load(gl) if os.path.exists(gl) and 'plain' not in sys.argv else J;J=J[:,::-1].copy();print('passes',n);np.save(f'{HERE}/data/flower/r/{sys.argv[2]}.npy',J.astype(np.float16));o=sys.argv[3];kw={k:float(v) for k,v in(x.split('=') for x in sys.argv[4:] if '=' in x)}
+        raw=lambda I,D:D+np.clip((I-D)*.08,-.05*D-.002,.05*D+.002)
+        I,D,n=joined(sys.argv[2]);J=raw(I,D)
+        for b in [x[4:].split(':') for x in sys.argv if x.startswith('box=')]:                                          # a part drawn again, laid in with a soft edge
+            I2,D2,n2=joined(b[0]);x0,x1,y0,y1=[float(v)*q for v,q in zip(b[1].split(','),(W,W,H,H))];X,Y=np.meshgrid(np.arange(W),np.arange(H));m=np.clip(np.minimum(np.minimum(X-x0,x1-X),np.minimum(Y-y0,y1-Y))/26-.25,0,1)[...,None].astype(np.float32);J=J*(1-m)+raw(I2,D2)*m;print('part',b[0],n2)
+        gl=f'{HERE}/data/flower/r/'+('drop' if 'drop' in sys.argv[2] else 'flower')+'_glints.npy';J=J+np.load(gl) if os.path.exists(gl) and 'plain' not in sys.argv else J;J=J[:,::-1].copy();print('passes',n);np.save(f'{HERE}/data/flower/r/{sys.argv[2]}.npy',J.astype(np.float16));o=sys.argv[3];kw={k:float(v) for k,v in(x.split('=') for x in sys.argv[4:] if '=' in x and not x.startswith('box='))}
         develop(J,o,folder=None if o[:2] in('01','02') else SC,keep=o[:2] in('01','02'),**kw)
     else:show(sys.argv[1],sys.argv[1],float(sys.argv[2]) if len(sys.argv)>2 else 0.)

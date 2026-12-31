@@ -54,11 +54,11 @@ def sheet(near=1.,seed=5,pseed=23):
     F=n/np.maximum(m,1e-12);pres=np.clip(np.log10(np.maximum(smooth(w,16),1e-9))+3.2,0,1)
     yc=5200+.12*np.maximum(X,0)-.10*np.minimum(X,0)*0;F=smooth(F,4);big=fbm(h.shape,70,seed,3);F=F+big*22-55*(1-pres)-260*np.clip((Y-(yc-3200))/3200,0,1)**1.5
     # ---- south: what the satellite saw
-    g=np.load(D+'goes.npy');q=cv2.remap(g,((X+60000)/100).astype(np.float32),((Y+20000)/100).astype(np.float32),cv2.INTER_CUBIC);q=q+3.2*fbm(h.shape,22,seed+7,5,.62);m=np.clip((q-13.5)/9,0,1);crest=np.clip((Y-yc)/1500,0,1)
+    g=np.load(D+'goes.npy');q=cv2.remap(g,((X+60000)/100).astype(np.float32),((Y+20000)/100).astype(np.float32),cv2.INTER_CUBIC);q=q+2.6*fbm(h.shape,26,seed+7,6,.74);m=np.clip((q-13.5)/9,0,1);crest=np.clip((Y-yc)/1500,0,1)
     # its top is nearly flat: from the heights of the ground that it covers
     bright=smooth(m,6);W=80;T=smooth(h*bright,W)/np.maximum(smooth(bright,W),1e-3);sd=np.sqrt(np.maximum(smooth(h*h*bright,W)/np.maximum(smooth(bright,W),1e-3)-T*T,0));Fs=smooth(np.clip(T+.62*sd,900,1720).astype(np.float32),20)
-    lump=fbm(h.shape,26,seed+1,4);bump=np.clip((Fs-1250)/300,0,1);Fs=smooth(Fs+lump*(9+40*bump)-(1-m)**1.4*60,4)
-    s=SIG*np.where(crest>.02,np.clip((crest-.10)*3,0,1)*np.clip(smooth(m,1.5)*2.2-.15,0,1)**1.3,np.clip((yc-Y)/1800,0,1));S=np.where(crest>.02,Fs,F);bot=np.full(h.shape,-2000,np.float32)
+    lump=fbm(h.shape,26,seed+1,4);bump=np.clip((Fs-1250)/300,0,1);Fs=smooth(Fs+(lump*9+fbm(h.shape,11,seed+21,3,.7)*8)+lump*40*bump-(1-m)**1.4*60,4)
+    s=SIG*np.where(crest>.02,np.clip((crest-.10)*3,0,1)*np.clip(smooth(m,3.)*1.45-.12,0,1),np.clip((yc-Y)/1800,0,1));S=np.where(crest>.02,Fs,F);bot=np.full(h.shape,-2000,np.float32)
     # ---- shreds of low cloud against the crest, where the satellite saw them: one layer of air, PB to PT
     puff=np.clip((q+5.*fbm(h.shape,14,pseed+9,4,.7)-22.)/12,0,1)*np.clip((X+5200)/2500,0,1)*np.clip((9500-X)/2000,0,1)*np.clip((h-820)/250,0,1)*(1-crest)*np.clip((Y+500)/800,0,1)
     E=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*max(1,round(n/K_))+1,)*2);val=(S>h+8)&(s>.002);puff=puff*(1-np.clip(smooth(cv2.dilate(val.astype(np.uint8),E(9)).astype(np.float32),4)*1.6,0,1));puff=smooth(puff.astype(np.float32),2.);k=cv2.dilate((puff>.02).astype(np.uint8),E(5))>0;k&=~(cv2.dilate(val.astype(np.uint8),E(4))>0)

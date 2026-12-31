@@ -48,5 +48,4 @@ def heights(level):
     return o
 def colours(level):
     o=[(np.load(f'{D}c_N{s}W{w:03d}_8.npy',mmap_mode='r'),s+1,-w,1500) for s in(33,34,35,36) for w in(82,83,84,85)]
-    if level!='far':o+=[(np.load(f'{D}c_N{s}W{w:03d}_4.npy',mmap_mode='r'),s+1,-w,3000) for s,w in((35,83),(34,84),(34,83))]+[(np.load(f'{D}c_N35W084_1.npy',mmap_mode='r'),36,-84,12000)]
     return o

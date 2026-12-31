@@ -57,7 +57,7 @@ def march(eye,dirs,Y,T,Yb,Tb,Z0,W,Ag,px,p,cb,cd,cy,q,seed,far=1e9):
                 z0=bil(Z0,xm,ym,px*2);a=zm-z0*.7;s=bil(Yb,xm,ym,px*4)*q[7]*sech2(zm/q[6])/(2*q[6])
                 if abs(a)<q[0]*6:s+=bil(Y,xm,ym,px)*(1-q[7])*sech2(a/q[0])/(2*q[0])
                 if s>0:
-                    ag=bil(Ag,xm,ym,px*4);e0+=s*cy[0]*(1+.32*ag);e1+=s*cy[1]*(1+.02*ag);e2+=s*cy[2]*(1-.20*ag)
+                    ag=bil(Ag,xm,ym,px*4);e0+=s*cy[0]*(1+.26*ag);e1+=s*cy[1]*(1+.05*ag);e2+=s*cy[2]*(1-.19*ag)
                 a=(zm-z0)/q[1];k=bil(Tb,xm,ym,px*4)*q[3]*sech2(zm/q[2])/(2*q[2])
                 if abs(a)<4.5:k+=bil(T,xm,ym,px)*(1-q[3])*math.exp(-.5*a*a)/(2.5066*q[1])
             dt=k*ds;m=tau+dt*.5

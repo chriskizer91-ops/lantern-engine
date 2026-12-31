@@ -18,7 +18,7 @@ def patch(n,x0,x1,y0,y1,d,hole=None):
     x=np.arange(x0,x1+d*.5,d);y=np.arange(y0,y1+d*.5,d);X,Y=np.meshgrid(x,y,indexing='ij');Z=land(X,Y)
     if hole:Z=np.where((X>hole[0]+.4)&(X<hole[1]-.4)&(Y>hole[2]+.4)&(Y<hole[3]-.4),Z-.6,Z)
     e=np.abs(X-stream(Y))-half(Y);c=np.stack([mossy(X,Y),smooth(.32,.0,Z-water(Y)),0*X],-1);F=grid(len(x),len(y))[:,::-1];mesh(n,np.stack([X,Y,Z],-1).reshape(-1,3),F,None,c.reshape(-1,3),GM,link=W_)
-patch('land_near',-7,8,-8.8,14,.03);patch('land_far',-60,60,-30,95,.4,(-7,8,-8.8,14))
+patch('land_near',-7,8,-8.8,14,.03);patch('land_far',-60,60,-30,95,.25,(-7,8,-8.8,14))
 def watermat():
     m,t,N,L=_nt('water');g=N('NewGeometry');mp=N('Mapping');L(g.outputs['Position'],mp.inputs[0]);mp.inputs['Scale'].default_value=(1.,.55,1.);n=N('TexNoise',i_Scale=5.,i_Detail=3.);L(mp.outputs[0],n.inputs['Vector']);b=N('Bump',i_0=.35,i_1=.010);L(n.outputs[0],b.inputs['Height']);gl=N('BsdfAnisotropic',i_1=.03);L(b.outputs[0],gl.inputs['Normal']);tr=N('BsdfTransparent');tr.inputs[0].default_value=(.32,.27,.20,1);fr=N('Fresnel',i_0=1.333);L(b.outputs[0],fr.inputs['Normal']);mx=N('MixShader');L(fr.outputs[0],mx.inputs[0]);L(tr.outputs[0],mx.inputs[1]);L(gl.outputs[0],mx.inputs[2]);finish(t,L,mx.outputs[0]);return m
 WM=watermat()
@@ -58,8 +58,16 @@ for _ in range(900):
     if all((x-a)**2+(y-b)**2>(.42*(s+c))**2 for a,b,c in q):q.append((x,y,s))
     if len(q)>110:break
 for y,sg in((6.7,0),(6.55,-.55),(6.8,.5),(14.4,.1),(14.6,-.6)):q.append((float(stream(y))+sg,y,.55+.2*r.random()))
-q+=[(3.35,1.6,1.05),(2.9,-.9,.75),(4.2,2.6,.8),(-.15,3.1,.62),(3.6,8.4,1.2),(.6,1.9,.34)];q=np.array(q);p=ground(q[:,0],q[:,1]);p[:,2]-=q[:,2]*r.uniform(.12,.24,len(q));put('stones','stone',p,spin(len(q),6,.16),np.stack([q[:,2]*r.uniform(.8,1.2,len(q)),q[:,2]*r.uniform(.8,1.2,len(q)),q[:,2]*r.uniform(.55,.95,len(q))],1),seed=7);STONES=q
-r=rng(15);n=2600;y=r.uniform(-3.,13,n);x=stream(y)+r.normal(0,1,n)*half(y)*.75;put('pebbles','stone',ground(x,y)-[0,0,.004],spin(n,16,.6),r.lognormal(-3.2,.5,n).clip(.015,.12),seed=17)
+q+=[(3.35,1.6,1.05),(2.9,-.9,.75),(4.2,2.6,.8),(-.15,3.1,.62),(3.6,8.4,1.2),(.6,1.9,.34)];q=np.array(q);p=ground(q[:,0],q[:,1]);p[:,2]-=q[:,2]*r.uniform(.12,.24,len(q));SZ=np.stack([q[:,2]*r.uniform(.8,1.2,len(q)),q[:,2]*r.uniform(.8,1.2,len(q)),q[:,2]*r.uniform(.55,.95,len(q))],1);put('stones','stone',p,spin(len(q),6,.16),SZ,seed=7);STONES=q
+ST=[]
+def on_stones(seed):
+    r=rng(seed);rot=spin(len(STONES),6,.16);k=np.where((STONES[:,2]>.42)&inview(p,200))[0];ob=list(LIB['stone'].objects);ob.sort(key=lambda o:o.name);ix=rng(12).integers(0,len(ob),len(STONES));PP=[];NN=[]
+    import mathutils
+    for i in k:
+        me=ob[ix[i]].data;v=np.zeros(len(me.vertices)*3,np.float32);me.vertices.foreach_get('co',v);nv=np.zeros_like(v);me.vertices.foreach_get('normal',nv);M_=np.array(mathutils.Euler(rot[i].tolist()).to_matrix());v=(v.reshape(-1,3)*SZ[i])@M_.T+p[i];nn=(nv.reshape(-1,3)/SZ[i])@M_.T;nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9;q=np.where((nn[:,2]>.45)&(v[:,2]>water(v[:,1])+.08))[0];g=fbm(v[q,0]*2.6,v[q,1]*2.6,71,4);q=q[g>r.uniform(-.25,.25,len(q))];m=int(min(len(q),900*STONES[i,2]**2));q=r.choice(q,m,replace=False);PP.append(v[q]);NN.append(nn[q])
+    return np.concatenate(PP),np.concatenate(NN)
+r=rng(15);n=2600;y=r.uniform(-3.,13,n);x=stream(y)+r.normal(0,1,n)*half(y)*.75;SP_,SN_=on_stones(16);m=len(SP_);put('stones_moss','moss',SP_-SN_*.004,onto(SN_+[0,0,.3],r.uniform(0,6.28,m)),r.uniform(.45,.9,m),seed=17);say('moss on stones',m);j=r.choice(m,min(m,70),replace=False);put('stones_leaves','litter',SP_[j]+SN_[j]*.02,onto(SN_[j]+r.normal(0,.2,(len(j),3)),r.uniform(0,6.28,len(j))),r.uniform(.7,1.1,len(j)),seed=18)
+put('pebbles','stone',ground(x,y)-[0,0,.004],spin(n,16,.6),r.lognormal(-3.2,.5,n).clip(.015,.12),seed=17)
 # ------------------------------------------------------------------ a fallen trunk over the stream, a stump, dead wood
 a=ground(np.array([.75]),np.array([7.4]))[0];put('log','log',np.array([[2.35,7.4,.12]]),np.array([[.9,.05,.42]]),np.array([1.15]),[0]);put('stump','stump',ground(np.array([-3.3]),np.array([3.4]))-[0,0,.06],np.array([[0,0,1.]]),np.array([.8]),[0])
 r=rng(25);n=130;y=r.uniform(-4,12,n);x=r.uniform(-6,6,n);k=np.abs(x-stream(y))>half(y)*.7;x,y=x[k],y[k];n=len(x);p=ground(x,y);p[:,2]+=.015;put('twigs','twig',p,spin(n,26,.10)+[0,0,0],r.uniform(.35,1.1,n),seed=27)
@@ -79,6 +87,7 @@ r=rng(71);n=90000;y=-5+19*r.random(n)**1.15;x=r.uniform(-7,7,n);wet=np.abs(x-str
 r=rng(81);n=620;cx=np.r_[r.normal(3.0,1.5,n*2//3),r.normal(-.5,2.6,n-n*2//3)];cy=np.r_[r.normal(2.2,2.,n*2//3),r.uniform(-4,9,n-n*2//3)];p=ground(cx,cy);iw=p[:,2]<water(cy);p[:,2]=np.where(iw,water(cy)+.003,p[:,2]+r.uniform(.012,.04,n));k=inview(p,30)&~(iw&(r.random(n)<.75));i=r.integers(0,5,n);put('petals','petal',p[k],spin(n,82,.35)[k]*np.where(iw[k][:,None],[.05,.05,1],1),r.uniform(.8,1.25,n)[k],i[k]);n=170;a=r.uniform(0,6.28,n);d=np.abs(r.normal(0,.42,n));p=ground(.05+d*np.cos(a),d*np.sin(a)-.05);p[:,2]+=.02;put('petals_gold','petal',p,spin(n,83,.4),r.uniform(.8,1.1,n),r.integers(5,8,n))
 # ------------------------------------------------------------------ ferns and small green things
 r=rng(91);F_=[(-3.05,-1.2,1.0),(-2.55,-2.2,1.15),(-3.6,-.2,1.1),(.95,.35,.72),(2.75,.55,.9),(3.3,-.3,1.),(2.6,3.2,.9),(-2.95,1.8,.95),(-3.8,2.4,1.15),(3.7,3.4,1.05),(.55,3.6,.8),(.2,4.9,.9),(-1.1,3.9,.9)];F_=np.array(F_);n=420;y=r.uniform(-3.4,17,n);x=r.uniform(-9,9,n);k=(np.abs(x-stream(y))>half(y)*1.15)&(fbm(x*.5,y*.5,31,3)>-.02)&((x-T0['at'][0])**2+(y-T0['at'][1])**2>1.7)&(((x-.1)**2+(y+.3)**2)>.8);x=np.r_[F_[:,0],x[k]];y=np.r_[F_[:,1],y[k]];s=np.r_[F_[:,2],r.uniform(.45,1.15,k.sum())];n=len(x);put('ferns','fern',ground(x,y)-[0,0,.02],spin(n,92,.12),s,np.where(s>.75,r.integers(1,3,n),r.choice([0,3],n)));say('ferns',n)
+n=5200;y=13+52*r.random(n)**1.3;x=(y+9)*r.uniform(-.55,.55,n);k=(np.abs(x-stream(y))>half(y)*1.2)&(fbm(x*.22,y*.22,35,3)>-.08);x,y=x[k],y[k];n=len(x);put('ferns_far','fern',ground(x,y)-[0,0,.03],spin(n,192,.15),r.uniform(.6,1.5,n)*(1+.008*y),r.integers(0,4,n));say('far ferns',n);n=420;y=16+50*r.random(n);x=(y+9)*r.uniform(-.55,.55,n);k=(np.abs(x-stream(y))>1.6)&(fbm(x*.16,y*.16,37,3)>.02)&~glade(x,y,.01);x,y=x[k],y[k];n=len(x);p=ground(x,y);p[:,2]+=r.uniform(-.2,.5,n);put('rhodo_far','rhodo',p,spin(n,193,.3),r.uniform(.7,1.5,n),seed=194)
 n=2600;y=-3.6+17*r.random(n);x=r.uniform(-8,8,n);k=(np.abs(x-stream(y))>half(y)*1.08)&(fbm(x*.8,y*.8,41,3)>.02);x,y=x[k],y[k];n=len(x);put('herbs','herb',ground(x,y)-[0,0,.01],spin(n,94,.15),r.uniform(.5,1.15,n),seed=95)
 n=9000;y=-3.6+13*r.random(n)**1.3;x=r.uniform(-7,7,n);k=(np.abs(x-stream(y))>half(y)*1.02)&(fbm(x*1.1,y*1.1,45,3)>.10);x,y=x[k],y[k];n=len(x);put('sorrel','sorrel',ground(x,y)-[0,0,.004],spin(n,97,.15),r.uniform(.8,1.7,n),seed=98)
 n=700;y=-3.6+13*r.random(n)**1.3;x=r.uniform(-7,7,n);k=(np.abs(x-stream(y))>half(y)*.95)&(fbm(x*.7,y*.7,48,3)>.1);x,y=x[k],y[k];put('grass','grass',ground(x,y)-[0,0,.01],spin(len(x),99,.1),r.uniform(.35,.8,len(x)),seed=100)
@@ -138,7 +147,7 @@ curtain('wis2',[(4.7,4.4,3.3),(5.8,3.0,3.5),(6.6,2.0,3.6)],36,172,(.35,1.3),.05)
 curtain('wis3',[(-4.4,5.6,4.4),(-3.6,5.2,4.35),(-2.4,5.6,4.5)],26,173,(.35,1.25),.045)
 curtain('wis4',[(3.5,12.8,4.9),(4.8,13.,4.8),(6.4,13.2,5.)],44,174,(.5,1.9),.05)
 # ------------------------------------------------------------------ fly agarics, one small family
-g=np.array([(0,0,1.,4,.10),(.15,.10,.95,0,-.08),(-.10,.13,1.,1,.05),(.06,-.17,1.,2,.12),(-.15,-.06,1.,3,.0),(.22,-.08,.8,1,-.1)])+[.66,1.52,0,0,0];p=ground(g[:,0],g[:,1]);p[:,2]-=.012;put('agarics','agaric',p,np.stack([g[:,4],-g[:,4]*.7,g[:,0]*40],1),g[:,2],g[:,3].astype(int))
+g=np.array([(0,0,1.,4,.10),(.15,.10,.95,0,-.08),(-.10,.13,1.,1,.05),(.06,-.17,1.,2,.12),(-.15,-.06,1.,3,.0),(.22,-.08,.8,1,-.1)])+[.70,1.02,0,0,0];p=ground(g[:,0],g[:,1]);p[:,2]-=.012;put('agarics','agaric',p,np.stack([g[:,4],-g[:,4]*.7,g[:,0]*40],1),g[:,2],g[:,3].astype(int))
 # ------------------------------------------------------------------ close to the lens, out of focus
 
 # ------------------------------------------------------------------ light

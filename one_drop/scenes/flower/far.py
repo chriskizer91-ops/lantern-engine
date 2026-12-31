@@ -17,13 +17,13 @@ def build(g):
     for side in(1,-1):
         for j,(P,flap,yaw) in enumerate(((fw,30,0),(hw,22,-6))):
             o=sm(P);c=o.mean(0);t=np.linspace(0,1,12);v2=c+t[:,None,None]*(o-c);x,y=v2[...,0],v2[...,1];a=math.radians(flap);cy,sy=math.cos(math.radians(yaw)),math.sin(math.radians(yaw));x,y=x*cy-y*sy,x*sy+y*cy;z=x*math.sin(a)+.004*x*x-.3*j+.0025*np.minimum(y+30,0)**2;xx=x*math.cos(a)*side
-            col=np.ones(x.shape+(3,))*[.50,.76,.42];X,Y=v2[...,0],v2[...,1];e=np.exp(-((X-(27 if j==0 else 21))**2+(Y-(6 if j==0 else -16))**2)/5.)[...,None];col=col*(1-e)+e*np.array([.55,.18,.05])
+            col=np.ones(x.shape+(3,))*[.66,.86,.52];X,Y=v2[...,0],v2[...,1];e=np.exp(-((X-(27 if j==0 else 21))**2+(Y-(6 if j==0 else -16))**2)/5.)[...,None];col=col*(1-e)+e*np.array([.55,.18,.05])
             if j==0:k=(np.clip((Y-(.40*X-.5))/2.5,0,1)*np.clip((t[:,None]-.72)/.12,0,1))[...,None];col=col*(1-k)+k*np.array([.20,.03,.08])
             r=(t[:,None]>.93)[...,None]*.5;col=col*(1-r)+r*np.array([.62,.66,.30])
             parts.append(dict(v=np.stack([xx,y,z],-1).reshape(-1,3),f=p.grid_faces(12,160,wrap=True),col=col.reshape(-1,3)))
     s=np.linspace(-1,1,20);C=np.stack([0*s,-7+13*s,-1+0*s],1);b,_=p.tube_along(C,3.6*np.sqrt(np.clip(1-s**2,0,1))+.02,16,False);parts.append(dict(v=b['v'],f=b['f'],col=np.ones((len(b['v']),3))*[.80,.78,.66]))
     m=p.merge(parts);n=Nodes('moth');c=n.node('ShaderNodeAttribute',attribute_name='col').outputs['Color'];n.out(n.node('ShaderNodeMixShader',[.55,n.node('ShaderNodeBsdfDiffuse',{'Color':c}),n.node('ShaderNodeBsdfTranslucent',{'Color':c})]))
-    at=np.array([170.,1080.,-20.]);y=unit([-.42,-.15,.90]);z=unit([-.12,-.97,-.22]);R=p.basis(z,y);g['MOTH']=at;mesh('moth',p.moved(m,R,at),n.mat)
+    at=np.array([172.,1080.,52.]);y=unit([-.42,-.15,.90]);z=unit([-.12,-.97,-.22]);R=p.basis(z,y);g['MOTH']=at;mesh('moth',p.moved(m,R,at),n.mat)
     # other shoots of the same vine and the undergrowth: real leaves, far out of focus, some in the sun and most in the shade
     P=g['P'];L=[P['leaf'][1],P['leaf'][2]];base=[(q[1]['v'].mean(0),q[1]) for q in L];M4=g['mathutils'].Matrix;shade=[]
     def misty(n,sh,near=4200.,col=(.080,.070,.098,1)):                                                                 # far things sink into the morning haze

@@ -19,9 +19,18 @@ def colour(s,w,k):
         if (s,w)==(35,84):u=D+'/../smokies/photo_N35W084.tif'
         with rasterio.Env(**E),rasterio.open(u) as r:a=r.read(out_shape=(4,12000//k,12000//k));np.save(p,a);print(p,a.shape,np.percentile(a,50,axis=(1,2)),flush=True)
     return p
+def trees():
+    """tree heights, 1 m, the square that holds the Smokies (Meta and World Resources Institute): 0.9 GB"""
+    p=D+'/chm.tif'
+    if not os.path.exists(p):
+        import requests
+        with requests.get('https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/032003003.tif',stream=True,headers={'User-Agent':'film-stills-script'},timeout=300) as r,open(p+'.part','wb') as f:
+            r.raise_for_status();[f.write(b) for b in r.iter_content(1<<22)]
+        os.replace(p+'.part',p)
 if __name__=='__main__':
-    height(36,84,1);colour(35,84,1)
-    for n,w in((36,83),(35,84),(35,83)):height(n,w,4);colour(n-1,w,4)
+    trees()
+    height(36,84,1)
+    for n,w in((36,83),(35,84),(35,83)):height(n,w,4)
     for n in(34,35,36,37):
         for w in(82,83,84,85,86):height(n,w,8)
     for n in(34,35,36,37):
