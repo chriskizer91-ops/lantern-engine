@@ -7,7 +7,7 @@ os.environ.setdefault('FILM','final');HERE=os.path.dirname(os.path.abspath(__fil
 import film,way,wood as Wd,forest as Fo,kit
 from film import ss
 P,F32,F64=Wd.P,Wd.F32,Wd.F64;DK=os.environ.get('P2DATA',Wd.ROOT+'/data/parts/P2')+'/fk/';L_=Fo.L_;L_.carry2.argtypes=[C.c_void_p,C.c_void_p,C.c_double,C.c_int,C.c_int,C.c_void_p,C.c_void_p,C.c_void_p,C.c_float,C.c_float,C.c_void_p,C.c_void_p,C.c_double,C.c_int,C.c_int,C.c_float]+[C.c_void_p]*3
-TK=[28.9,29.7,30.5,31.3,32.1,32.9,33.7,34.5,35.3,36.1,36.9,37.7,38.5]                                 # when the key pictures are taken (jobs.txt)
+TK=[28.9,29.7,30.4,31.1,31.8,32.5,33.2,33.9,34.6,35.3,36.1,36.9,37.7,38.5]                                 # when the key pictures are taken (jobs.txt)
 def keys():return [28.1]+[t for t in TK if os.path.exists(DK+f'{round(t*100)}.npz')]
 Wd.VEIL=tuple((a,b*.55) for a,b in Wd.VEIL)                                                           # real trees stand there now: less mist needed in front of them
 KEYS=keys();_kc={};GOLD=1.
@@ -62,12 +62,25 @@ def mist(T,K,b,wd,col):
         for q in range(nz):o[...,q]=b_[...,j[q]]*(1-f[q])+b_[...,j[q]+1]*f[q]
         return o
     Vb=up(blur(Vb,.8));Sw,Vw,Sb=F[0],blur(F[1],.8),blur(F[2],.8);soft=up(blur(blur(A[1],.8),7.)) if wd.wk>.02 else Vw;Fo_=np.empty((gy,gx,nz,3),np.float32);To=np.empty((gy,gx,nz),np.float32);l.cumul(e,R,K['f'],asp,gx,gy,nz,P(zn),P(F64(Wd.SUN)),P(Sw),P(Vw),P(soft),P(Sb),P(Vb),P(F32(col)),Wd.K3['g'],.70,Wd.K3['scatter'],P(Fo_),P(To));return Fo_,To,zn
+_mo={}
+def moth(o,T,K,M,w,h):
+    """the moth on the flower: P1's small clean picture of it, laid in at the flower's distance before the mist, smaller exactly as the flower is (parts/P1/FINAL.txt). it keeps the place it has beside the drop at 28.1 s"""
+    import json
+    if not _mo:
+        q=Wd.ROOT+'/data/parts/P1/moth_small';j=json.load(open(q+'.json'));k=way.at(28.1);x,y,d=way.see(k,DROP(),1920,804);_mo.update(C=np.load(q+'.npy').astype(np.float32),j=j,off=(j['at_28_1']['drop_in_frame'][0]-float(np.ravel(x)[0]),j['at_28_1']['drop_in_frame'][1]-float(np.ravel(y)[0])),k=j['at_28_1']['scale']*k['L']/k['f'])
+    C,j=_mo['C'],_mo['j'];x,y,_=way.see(K,DROP(),w,h);g=_mo['k']*K['f']/K['L']*w/1920;r=g/j['at_28_1']['scale'];X=float(np.ravel(x)[0])+_mo['off'][0]*r;Y=float(np.ravel(y)[0])+_mo['off'][1]*r                                   # g: points of this picture for one point of the small one
+    x0=int(np.floor(X-j['drop_in_picture'][0]*g))-1;y0=int(np.floor(Y-j['drop_in_picture'][1]*g))-1;W=int(np.ceil(C.shape[1]*g))+3;H=int(np.ceil(C.shape[0]*g))+3;n=max(4,int(np.ceil(1.5/max(g,.02))));n=min(n,24)
+    if x0<0 or y0<0 or x0+W>w or y0+H>h:return o
+    u=(x0+(np.arange(W*n)+.5)/n-X)/g+j['drop_in_picture'][0]-.5;v=(y0+(np.arange(H*n)+.5)/n-Y)/g+j['drop_in_picture'][1]-.5;S=cv2.remap(C,*np.meshgrid(u.astype(np.float32),v.astype(np.float32)),cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT);S=S.reshape(H,n,W,n,4).mean((1,3))
+    m=Wd.lay(F32(np.full((h,w),K['L'])),M)[y0:y0+H,x0:x0+W];a=np.clip(S[...,3:],0,1)*Wd.SEEN;o=np.ascontiguousarray(o);q=o[y0:y0+H,x0:x0+W];q[:]=q*(1-a)+S[...,:3]*Wd.SEEN*m[...,3:]+a*m[...,:3];return o
+def DROP():return way.wood(Wd.P0.FLOWER+np.array([.004,-.02,-.0185]))
 def linear(T,w=1920,N=None,test=False,sway=1.):
     Fo.scene();h=round(w*804/1920);K=way.at(T);b,wd,col=Wd.cond(T);M=mist(T,K,b,wd,col);o=0;Wd.SEEN=1.;Wd.FARZ=None
     if T<Wd.NEAR[1]:
         o,Zm,seen=Fo.picture(T,w,M,N or (10 if T<34 else 14 if T<37 else 15 if T<43.5 else 12),(lambda t:photos(t,M,w,h)) if T<FADED and len(KEYS)>1 else None,sway=sway*ss(28.6,30.,T));Wd.SEEN=seen;Wd.FARZ=Zm if T>Wd.LAND[0] else None
     if T>Wd.LAND[0]:
         import fland as Al;I,z=Al.draw(T,w,4) if test else Al.steady(int(round(T*24)));x=(np.arange(w)+.5-w/2)/(K['f']*w);y=(h/2-np.arange(h)-.5)/(K['f']*w);za=np.where(z>50,z,1e8)/np.sqrt(1+x[None]**2+y[:,None]**2);m=Wd.lay(F32(za),M);g=Wd.share(T,K['L'],z);o=o*(1-g)+g*Wd.veil(T,Al.behind(Al.shown(I,z,None if test else T),Wd.LOOK03),z,m)
+    if T<46:o=moth(o,T,K,M,w,h)
     if T<46:                                                                                             # the flower: one gold light, and the drop's spark
         x,y,_=way.see(K,way.wood(Wd.P0.FLOWER+np.array([0,0,.012])),w,h);gx,gy,_=way.see(K,way.wood(Wd.P0.FLOWER+np.array([.004,-.02,-.0185])),w,h);o=np.ascontiguousarray(o.astype(np.float64));s=w/1920;g=Wd.glow(T);g=(g[0]*Wd.SEEN,g[1]*Wd.SEEN,g[2])
         if g[0]>0:kit.splat(o,[gx],[gy],np.array([[1.,.86,.62]])*Wd.K3['glint']*s*s*g[0],.75*max(s,.5))

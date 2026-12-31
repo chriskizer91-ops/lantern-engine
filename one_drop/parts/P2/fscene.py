@@ -35,6 +35,9 @@ w2=lambda y:14+.30*np.abs(y+26)
 x,y=spots(1500,511,-62.,-24,w2,-.05,.35,2.2);n=len(x);put('p2_ferns2','fern',ground(x,y)-[0,0,.02],spin(n,12,.12),rng(13).uniform(.8,1.6,n),rng(14).integers(0,4,n))
 x,y=spots(3600,512,-62.,-24.,w2,-.05,.5,2.);n=len(x);put('p2_herbs2','herb',ground(x,y)-[0,0,.01],spin(n,15,.15),rng(16).uniform(.9,1.9,n),rng(17).integers(0,len(LIB['herb'].objects),n))
 leaves('p2_litter2',30000,18,-60,-23,lambda y:-w2(y),w2,(1.1,2.0),2.)
+# to the sides, where the last photographs see far: tufts, ferns and leaves among my own bushes
+r=rng(521);n=6500;x=r.choice([-1,1],n)*(9+33*r.random(n)**.8);y=r.uniform(-34,26,n);q=(fbm(x*.33,y*.33,522,3)>-.10)&(np.abs(x-stream(y))>half(y)*1.6);x,y=x[q],y[q];n=len(x);put('p2_herbs5','herb',ground(x,y)-[0,0,.01],spin(n,523,.15),r.uniform(1.,2.3,n),r.integers(0,len(LIB['herb'].objects),n))
+n=2200;x=r.choice([-1,1],n)*(8+34*r.random(n)**.8);y=r.uniform(-34,26,n);q=fbm(x*.27,y*.27,524,3)>-.08;x,y=x[q],y[q];n=len(x);put('p2_ferns5','fern',ground(x,y)-[0,0,.02],spin(n,525,.14),r.uniform(.8,1.8,n),r.integers(0,4,n))
 # the brook ends behind the camera of 03: stones, leaves and ferns where its water stops
 r=rng(514);n=46;y=r.uniform(-16.5,-10.5,n);y[:14]=-13.9+r.normal(0,.25,14);x=stream(y)+r.normal(0,.75,n);x[:14]=5.6+np.linspace(-1.5,1.5,14);z=r.lognormal(-1.0,.45,n).clip(.2,1.0);z[:14]=r.uniform(.5,.95,14);p=ground(x,y);p[:,2]=np.maximum(p[:,2],water(y)-.12)-z*.10;put('p2_stones','stone',p,spin(n,515,.3),np.stack([z*r.uniform(.8,1.3,n),z*r.uniform(.8,1.2,n),z*r.uniform(.55,.95,n)],1),r.integers(0,len(LIB['stone'].objects),n))
 n=60;y=r.uniform(-18,-13.2,n);x=stream(y)+r.normal(0,1.1,n);p=ground(x,y);p[:,2]=np.maximum(p[:,2],water(y)-.02)-.02;put('p2_ferns4','fern',p,spin(n,516,.15),r.uniform(.7,1.4,n),r.integers(0,4,n))
