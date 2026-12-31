@@ -1,5 +1,7 @@
 """where the fog lies and how light goes through it → data/land/F_*.npy    python3 heavy.py 2.5 2 -- python3 scenes/land/fogbuild.py [sheet|light]
-   South of the crest: the real fog of that morning, from the weather satellite (GOES-19, 11:10 UTC). North of it: valley fog laid along the real streams (made up)."""
+   South of the crest: the real fog of that morning, from the weather satellite (GOES-19, 11:10 UTC), run on to the hillsides at the height it stands. North of it: valley fog laid
+   along the real streams (made up), ending just under the flower, which stands in the sun on its upper shore (SHORE, GAP; sunpath.py measures it).
+   Under the crest: a torn thin veil lying on the slope, where the satellite saw scraps of cloud (veil() in fog.h). F_shade.npy: the shadow of all this fog on the land."""
 import sys,time;from lib import *;from lib import _l;from numba import njit;import heapq
 K_=int(os.environ.get('FOGK','1'));PRE='F_' if K_==1 else 'f_'
 X0,Y0,DD,NX,NY=-32000.,-11960.,40.*K_,1600//K_,1448//K_;NZ,Z0,DZ=28,-276.,12.;G1=.18;SIG=.045;AMP,WIS=24.,.9;SHORE,GAP=680.,(170.,800.);SINK,RAG,REACH=95.,260.,1500.;VX,VUP=(-2600.,4200.),120.
@@ -42,6 +44,13 @@ def fbm(shape,size,seed,oct=4,gain=.55):
 def lakes(m,km2):
     """leave out patches smaller than so many square km: the satellite's half-kilometre dots would become loaves"""
     n,L,st,_=cv2.connectedComponentsWithStats((smooth(m.astype(np.float32),3)>.28).astype(np.uint8));keep=(st[:,4]*DD*DD/1e6>km2)&(np.arange(n)>0);return m*np.clip(smooth(cv2.dilate(keep[L].astype(np.uint8),np.ones((3,3),np.uint8)).astype(np.float32),4)*1.6,0,1)
+def lumps(F,s,h,km2=3.,round_=.30):
+    """small round patches of far fog that end in open air look like cotton: leave them out (long torn ones may stay)"""
+    v=((F>h+4)&(s>.004)).astype(np.uint8);v[:int((5200-Y0)/DD)]=0;n,L,st,_=cv2.connectedComponentsWithStats(v);kill=np.zeros(n,bool)
+    for i in range(1,n):
+        x,y,w_,h_,a=st[i]
+        if a*DD*DD/1e6<km2:c=max(cv2.findContours((L[y:y+h_,x:x+w_]==i).astype(np.uint8),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0],key=len);P_=cv2.arcLength(c,True);kill[i]=a*DD*DD<8e4 or 4*math.pi*a/max(P_,1)**2>round_
+    k=cv2.dilate(kill[L].astype(np.uint8),np.ones((5,5),np.uint8))>0;k&=(L==0)|kill[L];s=s.copy();s[k]=0;print('small round patches left out:',int(kill.sum()),'of',n-1);return s
 def ground40():
     B=np.load(D+'B_h.npy',mmap_mode='r');x=X0+np.arange(NX)*DD;y=Y0+np.arange(NY)*DD;b=cv2.blur(np.asarray(B,np.float32),(4,4))
     h=np.full((NY,NX),0,np.float32);Bx,By,Bd=-45000.,-12000.,10.;u=((x-Bx)/Bd).astype(np.float32);v=((y-By)/Bd).astype(np.float32);h=cv2.remap(b,u[None].repeat(NY,0),v[:,None].repeat(NX,1),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
@@ -70,6 +79,7 @@ def sheet(near=1.,seed=5,pseed=23):
     E=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*max(1,round(n/K_))+1,)*2);val=(S>h+8)&(s>.002);far=1-np.clip(smooth(cv2.dilate(val.astype(np.uint8),E(5)).astype(np.float32),3)*1.6,0,1);puff=np.clip(smooth(puff.astype(np.float32),8.)*2.1,0,1)*far;k=(puff>.03)&~(cv2.dilate(val.astype(np.uint8),E(4))>0)
     hs=smooth(h,5);S=np.where(k,hs+VUP,S);bot=np.where(k,hs-70,bot);s=np.where(k,.05*puff,s);s=np.where((cv2.dilate(k.astype(np.uint8),E(2))>0)&~k&~val,0,s)
     s=np.where((~k)&(crest<=.02)&(pres<=0),0,s);z=smooth(s.astype(np.float32),1.);s=np.where(s<=0,0,z);s[S<np.where(k,h-300,h-60)]=0
+    s=lumps(S,s,h)
     for n_,a in(('F',S),('B',bot),('s',s),('g',h)):np.save(D+PRE+f'{n_}.npy',np.ascontiguousarray(a,np.float32))
     return h,S,s,A,q
 def use(light=True,amp=AMP,wis=WIS):

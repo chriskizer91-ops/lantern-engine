@@ -8,7 +8,7 @@ from scipy.optimize import minimize
 COARSE='coarse' in sys.argv;K=1.18                    # K: this plant is a vigorous one, all of it 18 % larger
 UP=np.array([0,0,1.]);A=unit([.83,-.50,.24]);LONG=np.array([-.05,.45,1.]);E1=unit(LONG-A*(LONG@A));E2=np.cross(A,E1)
 SUN=(lambda az,al:np.array([math.sin(az)*math.cos(al),math.cos(az)*math.cos(al),math.sin(al)]))(math.radians(52),math.radians(8.44))
-HERO=dict(a=(66,40),twist=-118,tp=1.05,k=.16,w=.98,tip=.31,round=1.2,**{'from':.30})      # the lip that carries the drop: narrows to a small tip and turns its edge to the sun, so that light comes through it
+HERO=dict(a=(66,40),twist=-118,tp=1.05,k=.16,w=.88,tip=.25,round=1.25,**{'from':.30})      # the lip that carries the drop: narrows to a small tip and turns its edge to the sun, so that light comes through it
 def flower(i,rng,W,dirn,back,age,Lt,fine,**k):
     m,pl=p.corolla(rng,age=age,Lt=Lt,fine=fine,**k);R=basis(dirn,back);m=p.moved(m,R,W);pl={a:(R@b+W if a in('throat','tip') else R@b if a in('T','N','tipdir','tipn') else b@R.T+W if a in('strap','C','lipP') else b@R.T if a=='lipN' else b) for a,b in pl.items()};pl.update(R=R,W=np.array(W),age=age);n=len(m['v']);m.update(age=np.full(n,age),who=np.full(n,float(i)));return m,pl
 def stamens(rng,pl,age,fine=1.,reach=1.,lift=0.):
@@ -33,14 +33,14 @@ def grow(fine=1.,hero=3.):
     HB=np.array([.0,-.55,0.]);hero_dir=unit([.80,-.52,.10]);hk=dict(low=dict(HERO,L=13.2),upp=dict(L=11.8,a=(40,40),curl=(55,28,34,60)),bend=.22);m,pl=flower(0,rr(11),np.zeros(3),hero_dir,UP+HB,.12,16.5,hero,**hk);W=-pl['tip'];W=W+np.array([.10,0,1.30/K]);m,pl=flower(0,rr(11),W,hero_dir,UP+HB,.12,16.5,hero,**hk);W1=W-hero_dir*.0
     P['corolla'].append(m);P['place'].append(pl);P['W']=W
     # ---- the neighbour whose strap hangs down-sun of the drop and catches its light
-    want=(np.array([-SUN[0],-SUN[1],-SUN[2]])*4.8-np.array([.45,.35,-.45]))/K;wn=unit(SUN*.8+np.array([0,-1,0])*.75)
+    want=(np.array([-SUN[0],-SUN[1],-SUN[2]])*4.15-np.array([.42,.6,-.60]))/K;wn=unit(SUN*.8+np.array([0,-1,0])*.75)
     def nb(x,f):return flower(1,rr(23),W+A*-1.2,unit([x[0],x[1],x[2]]),UP+A*.1+np.array([x[4],0,0]),.52,x[3],f,low=dict(L=13.5,a=(70,34),twist=x[5],k=.10,w=1.08),upp=dict(L=11.,a=(50,60),curl=(50,40,30,70)),bend=.3,crumple=.12)
     def cost(x):
-        _,q=nb(x,.45);n=len(q['strap']);j=int(n*.80);S=q['strap'];t=unit(S[j]-S[j-3]);sX=np.cross(q['N'],q['T']);return ((S[j]-want)**2).sum()+.02*(x[3]-16)**2+3*(1+t[2])+6*max(0,unit(x[:3])[0]-.12)**2+3*max(0,unit(x[:3])[2]+.05)**2
+        _,q=nb(x,.45);n=len(q['strap']);j=int(n*.80);S=q['strap'];t=unit(S[j]-S[j-3]);sX=np.cross(q['N'],q['T']);nn=np.abs(q['lipN'][j-len(S),q['lipN'].shape[1]//2]@SUN) if q['lipN'].shape[0]==n else np.abs(q['lipN'][int(q['lipN'].shape[0]*.86),q['lipN'].shape[1]//2]@SUN);return ((S[j]-want)**2).sum()+5*(1-nn)+.0012*(x[5]-30)**2+.02*(x[3]-16)**2+3*(1+t[2])+6*max(0,unit(x[:3])[0]-.12)**2+3*max(0,unit(x[:3])[2]+.05)**2
     x=minimize(cost,[.25,-.85,-.25,15.5,0,20],method='Nelder-Mead',options=dict(maxiter=260)).x;x[5]=np.clip(x[5],-60,60);print('neighbour',x.round(2),cost(x).round(2));m,q=nb(x,hero*.8);P['corolla'].append(m);P['place'].append(q)
     # ---- the rest: lower whorl old, upper whorl young, buds in the middle
     rows=[# angle, tilt, age, tube, crumple, lift along A
-        (-100,72,.62,14.5,.4,-3),(-40,66,.72,15.5,.4,-3),(18,68,.92,14.,.8,-3),(75,70,.40,15.5,.15,-3),(128,62,.56,15.,.3,-3),
+        (-100,72,.70,14.5,.4,-3),(-40,66,.72,15.5,.4,-3),(18,68,.92,14.,.8,-3),(75,70,.40,15.5,.15,-3),(128,62,.56,15.,.3,-3),
         (-62,40,.24,16.5,.05,3),(-5,44,.38,16,.08,3),(55,42,.16,17.,.03,3),(108,40,.30,16.5,.05,3)]
     for i,(ps,be,ag,Lt,cr,up) in enumerate(rows):
         r=rr(100+i);d=around(math.radians(ps+r.normal(0,7)),math.radians(be+r.normal(0,5)));back=unit(UP*.85+A*.55+r.normal(0,.12,3));m,q=flower(i+2,r,W+A*up,d,back,ag,Lt,fine,crumple=cr,low=dict(L=r.uniform(11.5,13.5),a=(r.uniform(55,75),r.uniform(30,95)+40*(ag>.9)),twist=r.normal(0,14),k=r.uniform(.05,.25)),upp=dict(L=r.uniform(10.2,12.2),a=(r.uniform(32,52),r.uniform(30,70)),curl=tuple(r.uniform(15,75,4))),bend=r.uniform(.15,.4));P['corolla'].append(m);P['place'].append(q)

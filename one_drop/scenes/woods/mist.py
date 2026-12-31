@@ -4,7 +4,8 @@
 import numpy as np,cv2,sys,os,glob,math,time;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,'/home/user/lantern-engine/one_drop')
 from numba import njit,prange;import place as P0
 DW='/home/user/lantern-engine/one_drop/data/woods/';T0=time.time()
-K=dict(near=1.,thick=.0055,low=.011,hs=.75,wisp=1.35,g=.72,sun=22.,beam=1.,amb=.15,sky=.33,scatter=.03,ev=.1,far=95.,att=.35,sunr=1.,sung=.77,sunb=.48,sr=.80,sg=.86,sb=1.12,ar=.40,ag=.42,ab=1.04,tower=.45,tx=6.6,ty=.4,th=4.6,glint=6.,air=1.,contrast=1.2,colour=1.18,back=1.,bloom=.07,vig=.14,dn=1.,desat=0.)
+# the look of the finished still. thick near low hs wisp: the mist (how thick, how much thinner close to the lens, more of it near the ground, its unevenness) · sun g sunr sung sunb: the sun, how strongly mist throws light forward, its colour · amb ar ag ab: light in the shaded mist · sky sr sg sb: light of the sky on things · air: mirror images of the mist in water · tower tx ty th: his Tower, how dark, degrees to the right, foot under the horizon, how tall
+K=dict(near=.18,thick=.0105,low=0.,hs=.75,wisp=1.35,g=.70,sun=60.,beam=1.,amb=.27,sky=.50,scatter=.03,ev=0.,far=95.,att=.35,sunr=1.,sung=.725,sunb=.41,sr=.84,sg=.86,sb=1.28,ar=.50,ag=.43,ab=1.75,tower=.45,tx=6.6,ty=.4,th=4.6,glint=6.,air=1.9,contrast=1.38,colour=1.27,back=1.,bloom=.07,vig=.14,dn=1.)
 def grid(k):
     gx,gy,nz=480,201,170;zn=np.concatenate([[0],np.geomspace(1.6,k['far'],nz)]);return gx,gy,nz,zn
 @njit(cache=True,fastmath=True)
@@ -47,11 +48,11 @@ def lay(z,F,T,logz0,dl,z1,W,H):
     return Fo,To
 def air(k,cache=True):
     """how thick the mist is and where the sun gets in, for every cell of the view"""
-    gx,gy,nz,zn=grid(k);sig=f"{k['near']}_{k['thick']}_{k['low']}_{k['hs']}_{k['wisp']}_{os.path.getmtime(DW+os.environ.get('SUNF','sun.npz'))}_{os.path.getmtime(os.path.dirname(os.path.abspath(__file__))+'/place.py')}";f=DW+'air.npz'
+    gx,gy,nz,zn=grid(k);sig=f"{k['near']}_{k['thick']}_{k['low']}_{k['hs']}_{k['wisp']}_{os.path.getmtime(DW+os.environ.get('SUNF','sun_z.npz'))}_{os.path.getmtime(os.path.dirname(os.path.abspath(__file__))+'/place.py')}";f=DW+'air.npz'
     if cache and os.path.exists(f):
         c=np.load(f,allow_pickle=True)
         if str(c['sig'])==sig:return c['V'].astype(np.float32),c['S'].astype(np.float32),zn
-    s=np.load(DW+os.environ.get('SUNF','sun.npz'));x=np.arange(-60,60,.25);y=np.arange(-12,96,.25);La=np.minimum(P0.land(x[:,None],y[None],False),P0.land(x[:,None],y[None],False)).astype(np.float32);r=np.random.default_rng(4);T=r.random((64,64,64)).astype(np.float32)
+    s=np.load(DW+os.environ.get('SUNF','sun_z.npz'));x=np.arange(-60,60,.25);y=np.arange(-12,96,.25);La=np.minimum(P0.land(x[:,None],y[None],False),P0.land(x[:,None],y[None],False)).astype(np.float32);r=np.random.default_rng(4);T=r.random((64,64,64)).astype(np.float32)
     V,S=march(P0.EYE,P0.look(),P0.FPX,P0.W,P0.H,gx,gy,zn,s['d'].astype(np.float32),s['e'],float(s['X']),La,-60.,-12.,.25,T,0,0,(k['thick'],k['low'],k['hs'],k['wisp'],k['near'],0.),r.random(4096));V=np.stack([cv2.GaussianBlur(V[...,q],(0,0),.7) for q in range(V.shape[-1])],-1);np.savez(f,V=V.astype(np.float16),S=S.astype(np.float16),sig=sig);print('air',f'{time.time()-T0:.0f}s');return V,S,zn
 def light(k,V,S,zn):
     """light the mist sends to the eye up to each depth (F), and how much of what lies behind gets through (T)"""
@@ -83,4 +84,4 @@ if __name__=='__main__':
         else:name=a
     I,raw,dep=run(tag,k);import kit;sc_=I.shape[1]/P0.W;gx_,gy_,_=P0.see(P0.FLOWER+np.array([.006,-.02,-.030]));I=np.ascontiguousarray(I.astype(np.float64));kit.splat(I,[gx_*sc_],[gy_*sc_],np.array([[1.,.86,.62]])*k['glint']*sc_**2,.75) if k['glint'] else 0                       # the drop itself: one spark of the sun
     if I.shape[0]!=P0.H and name is None:pass
-    fol=None if name and name.startswith('03_') else '/tmp/claude-0/s/325160146313/scratchpad/v';kit.develop(I,name or 'mist',exposure=k['ev'],contrast=k['contrast'],colour=k['colour'],bloom=k['bloom'],vignette=k['vig'],grain=.006*(I.shape[0]/P0.H),keep=fol is None,folder=fol);print('light: middle',np.percentile(I.mean(-1),[1,10,50,90,99]).round(4),f'{time.time()-T0:.0f}s')
+    fol=None if name and name.startswith('03_') else DW+'looks';kit.develop(I,name or 'mist',exposure=k['ev'],contrast=k['contrast'],colour=k['colour'],bloom=k['bloom'],vignette=k['vig'],grain=.006*(I.shape[0]/P0.H),keep=fol is None,folder=fol);print('light: middle',np.percentile(I.mean(-1),[1,10,50,90,99]).round(4),f'{time.time()-T0:.0f}s')

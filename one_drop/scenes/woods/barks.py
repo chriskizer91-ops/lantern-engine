@@ -62,4 +62,4 @@ if __name__=='__main__':
         if n=='hemlock':m=np.array([.115,.080,.062],np.float32)
         for s in src:g=s[...,1:4].mean((0,1));s[...,1:4]*=m/g*(.0+1);s[...,4]=s[...,1:4].mean(-1)/m.mean()
         Q=quilt(src,w,h,sd,kn=kb);np.savez(O+f'bark_{n}.npz',h=(Q[...,0]+.5).astype(np.float16),c=Q[...,1:4].astype(np.float16));print(n,Q.shape,Q[...,0].std())
-        g=np.clip(Q[...,1:4]*4,0,1)**(1/2.2);d=np.clip(Q[...,0]+.5,0,1);cv2.imwrite(f'/tmp/claude-0/s/325160146313/scratchpad/v/q_{n}.jpg',cv2.resize(np.hstack([(g[...,::-1]*255),(d[...,None].repeat(3,2)*255)]).astype(np.uint8),None,fx=.23,fy=.23,interpolation=cv2.INTER_AREA))
+        g=np.clip(Q[...,1:4]*4,0,1)**(1/2.2);d=np.clip(Q[...,0]+.5,0,1);cv2.imwrite(f'{O}look_{n}.jpg',cv2.resize(np.hstack([(g[...,::-1]*255),(d[...,None].repeat(3,2)*255)]).astype(np.uint8),None,fx=.23,fy=.23,interpolation=cv2.INTER_AREA))

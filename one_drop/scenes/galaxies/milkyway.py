@@ -13,9 +13,9 @@ def lbd(l,b,d):l,b=np.radians(l),np.radians(b);return np.stack([R0-d*np.cos(b)*n
 def noise(n,s,seed):
     a=np.random.default_rng(seed).normal(0,1,(n,n)).astype(np.float32);a=cv2.GaussianBlur(a,(0,0),s);return a/a.std()
 # ------------------------------------------------------------------ knobs
-S=dict(bulge=2.4,bar=1.4,nuc=.30,disc=6.3,young=13.0,dust=2.0,dgam=.75,ygam=1.5,hy=.022,hd=.017,hdt=.11,thick=.30,hyt=.11,ythick=.28,mott=.75,rough=.55,zr=.022,warp=1.,
-  cb=(1.52,.90,.43),cd=(1.27,.955,.68),cy=(.74,.93,1.68),clusters=1.5,hii=1.,gc=1.,inter=0.08,base=0.04,din=.30,hole=0.88,holer=3.2,dh=3.0,yh=2.75,
-  arms=dict(sct=1.45,sgr=.72,per=1.35,out=.50,loc=.8),lane=2.6,clear=.80,blob=.9,frac=.8,knots=1.1,grains=4.6,gmax=70.,gz=.030,share=.48,grey=.75,ext=(.70,1.32),feather=.5,holes=.6)
+S=dict(bulge=2.4,bar=1.4,nuc=.30,disc=5.0,young=15.5,dust=2.0,dgam=.75,ygam=1.5,hy=.022,hd=.017,hdt=.11,thick=.30,hyt=.11,ythick=.2,mott=.75,rough=.55,zr=.022,warp=1.,
+  cb=(1.52,.90,.43),cd=(1.27,.955,.68),cy=(.65,.905,1.90),clusters=1.5,hii=1.5,gc=1.,inter=0.055,base=0.015,din=.30,hole=0.88,holer=3.2,dh=3.0,yh=2.6,
+  arms=dict(sct=1.75,sgr=.52,per=1.65,out=.45,loc=.65),lane=5.,clear=.80,blob=.9,frac=.8,knots=1.1,grains=5.3,gmax=60.,gz=.030,share=.48,grey=.75,ext=(.70,1.32),feather=.5,holes=.8)
 def warp(x,y):
     r=np.hypot(x,y);b=np.degrees(np.arctan2(y,x));return -S['warp']*.148*np.maximum(np.minimum(r,16)-9.26,0)*np.sin(np.radians(b-17.4))
 def armwork(n,px):
@@ -49,7 +49,7 @@ def maps(step=1):
     edge=1/(1+np.exp((R-15.2)/.8))
     T=S['dust']*TR*np.minimum(D,7)**S['dgam']*(1-.35*cv2.GaussianBlur(cw,(0,0),25*.01/px))
     cm=np.exp(-.5*((R-.16)/.10)**2);T=np.minimum(T,6.)*(1-cm)+cm*1.8*np.clip(D,.3,2)
-    YR=(np.exp(-np.maximum(R-4.6,0)/S['yh']))/(1+np.exp(-(R-4.0)/.35))*edge+.03*np.exp(-R/3.)*edge
+    YR=(np.exp(-np.maximum(R-4.6,0)/S['yh']))/(1+np.exp(-(R-4.0)/.35))*edge/(1+np.exp((R-13.7)/1.1))+.03*np.exp(-R/3.)*edge
     l=np.minimum(L,14.)**S['ygam'];l=l*(S['inter']+(1-S['inter'])*arm)+S['base']
     wt,lane=armwork(n,px);lane*=1/(1+np.exp((R-14.5)/.8))*(1-cw);T=T+S['lane']*lane*(.30+.70*np.minimum(D,3.)/1.5)*np.exp(-np.maximum(R-7,0)/9.)
     Yl=l*YR*wt*(1-S['clear']*np.minimum(lane,1.))
@@ -66,7 +66,7 @@ def params():
     p[14]=S['nuc']/(2*np.pi*p[15]**2*2*p[16]);r=np.linspace(0,30,3000);sd=np.exp(-r/p[18])*(1-p[21]*np.exp(-(r/p[22])**2))/(1+np.exp((r-p[23])/p[24]));p[17]=S['disc']/(2*np.pi*(sd*r).sum()*(r[1]-r[0]));p[25]=.0010;return p
 def powerlaw(rng,n,lo,hi,a):
     u=rng.random(n);return (lo**(1-a)+u*(hi**(1-a)-lo**(1-a)))**(1/(1-a))
-def points(X,Y,R,Yl,T,D,arm,px,seed=5,warp=warp,gc=True,k0=1.):
+def points(X,Y,R,Yl,T,D,arm,px,seed=5,warp=warp,gc=True,k0=1.,hii=None):
     """star clusters, single giant stars, glowing hydrogen, globular clusters: place, light (10⁹ Suns), colour, size (kpc)"""
     r=np.random.default_rng(seed);P=[];Q=[];C=[];Z=[];n=X.shape[0]
     def pick(w,k):
@@ -85,7 +85,7 @@ def points(X,Y,R,Yl,T,D,arm,px,seed=5,warp=warp,gc=True,k0=1.):
         k=9000;x,y,j=pick(hi**1.1,k);z=r.laplace(0,.022,k)+warp(x,y);q=powerlaw(r,k,1.,60.,1.9);m=np.clip((3+3*q**.8).astype(int),3,80);i=np.repeat(np.arange(k),m);g=len(i);s0=(.010+.016*q**.5)[i]*r.lognormal(0,.3,g);h=r.integers(0,1<<30,k)[i]+(r.random(g)**1.5*(1+m[i]//6)).astype(int);u,h=np.unique(h,return_inverse=True);c0=r.normal(0,1,(len(u),3))[h];o=(c0*.95+r.normal(0,.42,(g,3)))*s0[:,None]*[1.25,1.25,.7];f=np.minimum(r.pareto(1.05,g)+.05,40);f/=np.bincount(i,f)[i]
         P.append(np.c_[x[i],y[i],z[i]]+o);w=q[i]*f;Q.append(w/w.sum()*S['knots']);C.append(kelvin(r.choice([9500,12000,16000,22000,30000],g)));Z.append(np.full(g,.003))
     # glowing hydrogen: on the densest dust knots of the arms, like beads
-    b=cv2.GaussianBlur(D,(0,0),3*.01/px);w=np.maximum(b-1.6,0)**1.5*np.minimum(hi,np.percentile(hi,99.5))*(R>3.6);k=int(k0*3000*S['hii']);x,y,j=pick(w,k);z=r.laplace(0,.02,k)+warp(x,y);q=powerlaw(r,k,1.2e-5,1.1e-3,1.75);m=np.clip((2+5*(q/1e-4)**.45*r.uniform(.6,1.5,k)).astype(int),2,16);i=np.repeat(np.arange(k),m);g=len(i);f=r.pareto(1.6,g)+.25;f/=np.bincount(i,f)[i];sp=(.012+.045*(q/1.1e-3)**.4)[i]
+    b=cv2.GaussianBlur(D,(0,0),3*.01/px);w=np.maximum(b-1.6,0)**1.5*np.minimum(hi,np.percentile(hi,99.5))*(R>3.6);k=int(k0*3000*(hii or S['hii']));x,y,j=pick(w,k);z=r.laplace(0,.02,k)+warp(x,y);q=powerlaw(r,k,1.2e-5,1.1e-3,1.75);m=np.clip((2+5*(q/1e-4)**.45*r.uniform(.6,1.5,k)).astype(int),2,16);i=np.repeat(np.arange(k),m);g=len(i);f=r.pareto(1.6,g)+.25;f/=np.bincount(i,f)[i];sp=(.012+.045*(q/1.1e-3)**.4)[i]
     P.append(np.c_[x[i]+r.normal(0,1,g)*sp,y[i]+r.normal(0,1,g)*sp,z[i]+r.normal(0,1,g)*sp*.6]);Q.append(q[i]*f);C.append(np.array([1.55,.55,1.02])[None]*(1+r.normal(0,.10,(g,3))));Z.append(.006+.03*(q[i]*f/3e-4)**.4)
     if gc:                                # what we know: the hot stars near the Sun (measured by Hipparcos and Gaia), and the great nebulae
         o=np.load(DD+'real_ob.npy');P.append(o[:,:3]);Q.append(o[:,3]);C.append(np.maximum(o[:,4:],.02));Z.append(np.full(len(o),.002))
@@ -106,7 +106,7 @@ def mw(step=1):
 def light(cam,m,ss=2,seed=1,block=400000,win=None):
     """linear picture (h,w,3) of a galaxy, and what fraction of the light behind it comes through. cam in the galaxy's own frame, kpc"""
     px,T,Yl,Z0,W,p=[m[k] for k in('px','T','Yl','Z0','W','p')];n=T.shape[0];q4=lambda a,s:cv2.resize(cv2.GaussianBlur(a,(0,0),s*.01/px),(n//4,n//4),interpolation=cv2.INTER_AREA)
-    q=np.array([S['hy'],S['hd'],S['hdt'],S['thick'],.12,.009*(1.6 if px>.02 else 1),S['hyt'],S['ythick'],*m.get('ext',S['ext'])]);cb,cd,cy=[np.array(m[k],np.float64) for k in('cb','cd','cy')];cb,cd,cy=[c/(c@[.2126,.7152,.0722]) for c in(cb,cd,cy)]
+    q=np.array([S['hy'],S['hd'],S['hdt'],S['thick'],.12,.009*(1.6 if px>.02 else 1),S['hyt'],m.get('ythick',S['ythick']),*m.get('ext',S['ext'])]);cb,cd,cy=[np.array(m[k],np.float64) for k in('cb','cd','cy')];cb,cd,cy=[c/(c@[.2126,.7152,.0722]) for c in(cb,cd,cy)]
     d=cam.rays(ss)
     if win:x0,y0,ww,hh=win;d=d[y0*ss:(y0+hh)*ss,x0*ss:(x0+ww)*ss]
     vh,vw=d.shape[0]//ss,d.shape[1]//ss;d=d.reshape(-1,3);O=np.zeros((len(d),3),np.float32);A=np.ones((len(d),3),np.float32);share=m.get('share',S['share']);Ys=Yl*np.float32(share if m['pts'] else 1);Yb=q4(Ys,14);Tb=q4(T,12)

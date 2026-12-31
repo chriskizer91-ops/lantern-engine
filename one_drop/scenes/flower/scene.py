@@ -1,10 +1,10 @@
 """the two pictures. python3 scene.py drop|flower [w=1920] [spp=64] [seed=0] [x0,x1 as parts: part=0/4] [coarse] [out=name]
    writes linear light to data/flower/r/<name>.exr. finish.py joins and develops."""
-import sys,os,pickle,math,numpy as np;H='/home/user/lantern-engine/one_drop';sys.path[:0]=[H,H+'/scenes/flower']
+import sys,os,json,pickle,math,numpy as np;H='/home/user/lantern-engine/one_drop';sys.path[:0]=[H,H+'/scenes/flower']
 import bpy,mathutils;from bl import *;import plant as p,grow as G
 from plant import unit
 D=H+'/data/flower';M=D+'/maps/';a=dict(x.split('=') for x in sys.argv[2:] if '=' in x);what=sys.argv[1];C='coarse' in sys.argv;gf=lambda k,d:type(d)(a.get(k,d))
-W_=gf('w',1920);H_=round(W_*804/1920);spp=gf('spp',64);seed=gf('seed',0);OFF=np.array([.45,.35,-.45])                                      # OFF: the round belly of the drop comes to (0,0,0)
+W_=gf('w',1920);H_=round(W_*804/1920);spp=gf('spp',64);seed=gf('seed',0);OFF=np.array(json.load(open(D+f"/off{a.get('dtag','')}.json")))                                      # OFF: the round belly of the drop comes to (0,0,0)
 os.makedirs(D+'/r',exist_ok=True)
 fresh();S=setup(W_,H_,spp,seed,denoise='raw' not in sys.argv,bounces=(gf('b',14),4,8,14,8),clamp=gf('clamp',0.))
 S.render.use_persistent_data='raw' in sys.argv;S.cycles.caustics_reflective=True;S.cycles.caustics_refractive=True;S.cycles.blur_glossy=gf('blur',.0);S.cycles.use_light_tree=True
@@ -39,7 +39,7 @@ def petal(i,img,fine=1.):
     x,y,_=n.sep(uv);grain=n.noise(n.xyz(n.m('MULTIPLY',x,13.8/.055),n.m('MULTIPLY',y,32./.62)),1.,3,.55);ribs=n.noise(n.xyz(n.m('MULTIPLY',x,13.8/.17),n.m('MULTIPLY',y,32./7.)),1.,3,.5)
     h,cv=cells(n,uv,13.8,32.,.030,.115,.0020*fine);hh=n.m('ADD',n.m('MULTIPLY',h,n.smooth(small,.25,.75,.45,1.3)),n.m('ADD',n.m('MULTIPLY',vein,-.010),n.m('ADD',n.m('MULTIPLY',grain,.0045*fine),n.m('MULTIPLY',ribs,.010))))
     b=n.node('ShaderNodeBump',{'Strength':1.,'Distance':1.,'Height':hh});g=n.node('ShaderNodeNewGeometry');thin=n.smooth(n.attr('d'),.62,.0,0.,1.)
-    lit=n.mix(1.,v,(gf('kr',.84),)*3+(1,),'MULTIPLY');gam=n.node('ShaderNodeGamma',[v,gf('gt',.62)]);thr=n.mix(1.,gam,n.mix(n.m('MULTIPLY',vein,.9),(1.,1.,1.,1),(.66,.50,.34,1)),'MULTIPLY');thr=n.mix(n.smooth(ribs,.40,.62,0,.55),thr,n.mix(1.,thr,(.80,.64,.46,1),'MULTIPLY'));thr=n.mix(n.m('MULTIPLY',thin,.62),thr,(1.,.90,.52,1))
+    lit=n.mix(1.,v,(gf('kr',.84),)*3+(1,),'MULTIPLY');gam=n.node('ShaderNodeGamma',[v,gf('gt',.62)]);thr=n.mix(1.,gam,n.mix(n.m('MULTIPLY',vein,.9),(1.,1.,1.,1),(.50,.31,.16,1)),'MULTIPLY');thr=n.mix(n.smooth(ribs,.40,.62,0,.72),thr,n.mix(1.,thr,(.80,.64,.46,1),'MULTIPLY'));thr=n.mix(n.m('MULTIPLY',thin,.62),thr,(1.,.90,.52,1))
     dt=n.m('ABSOLUTE',n.v('DOT_PRODUCT',g.outputs['Incoming'],b));fr=n.m('MULTIPLY',gf('gl',.42),n.m('ADD',.035,n.m('MULTIPLY',.965,n.m('POWER',n.m('SUBTRACT',1.,dt),5.))))
     body=n.node('ShaderNodeMixShader',[n.m('ADD',gf('tr',.64),n.m('MULTIPLY',thin,.16)),n.node('ShaderNodeBsdfDiffuse',{'Color':lit,'Normal':b}),n.node('ShaderNodeBsdfTranslucent',{'Color':thr,'Normal':b})]);gloss=n.node('ShaderNodeBsdfGlossy',{'Color':(1,1,1,1),'Roughness':n.m('ADD',.36,n.m('MULTIPLY',small,.14)),'Normal':b});end=n.node('ShaderNodeMixShader',[fr,body,gloss]).outputs[0]
     if i in CAU and gf('cau',1.):                                                                                      # the light the drop gathers, worked out ray by ray in caustic.py
@@ -98,10 +98,10 @@ if MNEE:
         if o.name.startswith(('corolla','bud','disc','pair') if what!='drop' else ('corolla0','corolla1')) and not o.name.startswith('corolla10'):o.cycles.is_caustics_receiver=True
         if o.name in('dew','drop'):o.cycles.is_caustics_caster=o.name=='dew'
 # ---------------------------------------------------------------- far things
-import far;far.build(globals())
+SHRUBS=gf('shrubs',0);SHADE=gf('shade',1);import far;far.build(globals())
 # ---------------------------------------------------------------- the lens
 pit=math.radians(gf('pitch',3.));look=np.array([0,math.cos(pit),-math.sin(pit)])
-if what=='drop':dist,high,ap,foc=160.,9.,gf('ap',2.2),160-gf('front',2.2)
+if what=='drop':dist,high,ap,foc=160.,8.2,gf('ap',2.2),160-gf('front',2.2)
 else:dist,high,ap,foc=600.,150.,gf('ap',11.),600.
 if what=='near':                                                                                                        # a loupe for looking at details: at=x,y,z wide=mm
     q=np.array([float(v) for v in a['at'].split(',')]);camera(q-look*200,q,fov=2*math.degrees(math.atan(gf('wide',20.)/400)),focus=200,aperture=gf('ap',1.))

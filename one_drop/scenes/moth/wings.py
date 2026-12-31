@@ -47,7 +47,7 @@ def paint(kind,seed=1):
     outer=(ss(.0,-2.5,A-0*B)*ss(12,20,B) if kind=='fore' else ss(-24,-28,A)*(ss(-13.6,-11.5,B)+ss(-34,-40,A)).clip(0,1));k=(ss(1.9,.3,d+.30*mid)*(.06+.46*outer))[...,None];c=c*(1-k)+np.array([.80,.83,.74])*k;k=(ss(.62,.22,d+.16*mid+.05*sm)*(.22+.52*outer))[...,None];c=c*(1-k)+np.array([.84,.76,.46])*k
     if kind=='fore':                                                                                                     # the plum front edge. below it is a narrow plum line, then rosy cream
         e=int(np.hypot(*(O-flat([(1571,298)],kind)[0]).T).argmin());s0=int(np.hypot(*(O-flat([(415,150)],kind)[0]).T).argmin());ed=np.full((h,w),255,np.uint8);idx=np.arange(s0,e) if e>s0 else np.concatenate([np.arange(s0,len(O)),np.arange(0,e)]);cv2.polylines(ed,[np.round(q(O[idx])).astype(np.int32)],False,0,1);dt=cv2.distanceTransform(ed,cv2.DIST_L2,5)/PX
-        wd=np.interp(B,[0,8,25,40,50],[2.1,2.0,1.6,.95,.35]);k=ss(wd*1.25,wd*.80,dt+.16*sm+.10*mid)[...,None];rose=np.array([.47,.335,.315])*(1+.20*powder[...,None]);c=c*(1-k)+rose*k;k=ss(wd*.66,wd*.46,dt+.14*sm+.07*fine)[...,None];pl=np.array([.165,.062,.085])*(1+.42*np.clip(powder,-1.6,1.6))[...,None]+np.array([.10,.08,.085])*(np.clip(fine-.6,0,1))[...,None];c=c*(1-k)+pl*k
+        wd=np.interp(B,[0,8,25,40,50],[2.1,2.0,1.6,.95,.35]);k=ss(wd*1.45,wd*.75,dt+.08*sm+.10*mid)[...,None];rose=np.array([.47,.335,.315])*(1+.20*powder[...,None]);c=c*(1-k)+rose*k;k=ss(wd*.80,wd*.34,dt+.06*sm+.05*fine)[...,None];pl=np.array([.215,.090,.115])*(1+.22*np.clip(powder,-1.6,1.6))[...,None]+np.array([.12,.10,.10])*(np.clip(fine-.5,0,1))[...,None];c=c*(1-k)+pl*k
     # eye spots from below: a see-through slit in a pale oval, a dark brow, a thread of rose
     ex,ey=flat([EYEF if kind=='fore' else EYEH],kind)[0];g=math.radians(-62 if kind=='fore' else 8);u=(B-ex)*math.cos(g)+(A-ey)*math.sin(g);v=-(B-ex)*math.sin(g)+(A-ey)*math.cos(g);L_,W_=(1.55,.95) if kind=='fore' else (1.65,1.15);e=np.hypot(u/L_,v/W_)+.03*sm;bow=np.hypot(u/L_,(v-.02)/(W_*.42))
     put=lambda k,col:c*(1-k[...,None])+np.array(col)*k[...,None]
@@ -68,19 +68,19 @@ def grid(kind,s=.34):
     O=outline(kind,900);lo,hi=O.min(0),O.max(0);X,Y=np.meshgrid(np.arange(lo[0],hi[0],s),np.arange(lo[1],hi[1],s*.866));X[1::2]+=s/2;P=np.stack([X.ravel(),Y.ravel()],1);k=points_in_poly(P,O);t=sp.cKDTree(O);dd,_=t.query(P);P=np.concatenate([O,P[k&(dd>s*.6)]]);f=sp.Delaunay(P).simplices;f=f[points_in_poly(P[f].mean(1),O)];a=P[f];cr=(a[:,1,0]-a[:,0,0])*(a[:,2,1]-a[:,0,1])-(a[:,1,1]-a[:,0,1])*(a[:,2,0]-a[:,0,0]);f=np.where(cr[:,None]<0,f[:,::-1],f);return P,f
 # ---------------------------------------------------------------- at rest
 AX=unit([-.46,0,-.89])                                                                                                   # down the abdomen
-def shape(kind,side,open_=17.,costa=57.,hang=-3.,seed=2):
+def shape(kind,side,open_=23.,costa=60.,hang=-8.,seed=2):
     """moth axes (f,l,d). the wing lies in a plane that holds the body axis and leans out by open_ degrees from straight back; costa: angle between front edge and body axis; hang: how far the tail leans from the body axis"""
     P,f=grid(kind);b,a=P[:,0],P[:,1];r=np.hypot(b,a);W=Waves(seed+(5 if side<0 else 0),24.,2,18);W2=Waves(seed+1,7.,1,18);p3=np.stack([b,a,0*a],1);n1=W(p3);z=.75*n1[:,0]*ss(3,20,r)+.16*W2(p3)[:,0]*ss(6,18,r);an=np.arctan2(a,b+1.)
     if kind=='fore':z=z+.13*np.cos(an*26)*ss(5,16,r)-.0042*b*b+.35*np.exp(-((a-0)/2.)**2)*ss(0,10,b)
     else:z=z+.15*np.cos(an*19)*ss(5,16,r)*ss(-40,-26,a)-.0016*r*r*ss(-42,-22,a)
     if kind=='hind':                                                                                                     # the tail: turns on its own axis, sways, its end curls
-        t=ss(-27,-60,a);tl=np.clip((-a-27)/34,0,1);cx=np.interp(-a,[25,30,36,42,48,54,62],[-13.8,-12.6,-12.6,-13.6,-13.6,-12.9,-12.6]);u=b-cx;tw=t*math.radians(62 if side>0 else -48)+ss(.72,1.,tl)*math.radians(55 if side>0 else -70);w=ss(-26,-32,a);nar=1-.16*w;bb=cx+u*nar*np.cos(tw);zz=z*(1-w)+u*nar*np.sin(tw)*w+w*(1.1*np.sin(tl*4.2+(0 if side>0 else 1.3))+z*.2)
-        b=b*(1-w)+bb*w+w*(1.5*np.sin(tl*3.0+.3)*(1 if side>0 else .4)-.0);z=zz;a=a+.9*ss(.82,1.,tl)*2.0
+        t=ss(-27,-60,a);tl=np.clip((-a-27)/34,0,1);cx=np.interp(-a,[25,30,36,42,48,54,62],[-13.8,-12.6,-12.6,-13.6,-13.6,-12.9,-12.6]);u=b-cx;tw=t*math.radians(58 if side>0 else -48)+ss(.72,1.,tl)*math.radians(55 if side>0 else -70);w=ss(-26,-32,a);nar=1-.16*w;bb=cx+u*nar*np.cos(tw);zz=z*(1-w)+u*nar*np.sin(tw)*w+w*(1.1*np.sin(tl*4.2+(0 if side>0 else 1.3))+z*.2)
+        b=b*(1-w)+bb*w+w*((1.6*np.sin(tl*3.0+.3)+1.2*tl) if side>0 else (-1.5*np.sin(tl*2.4)-3.4*tl));z=zz;a=a+.9*ss(.82,1.,tl)*2.0
     ph=math.radians(costa) if kind=='fore' else 0.
     # directions in the wing's plane: T down the body, O out over the back
     q=math.radians(open_ if side>0 else open_*.8);O_=unit(np.array([-.89,0,.46])*math.cos(q)+np.array([0,1.,0])*math.sin(q));N=unit(np.cross(AX,O_));N=N if N[1]>0 else -N                         # N towards the lens side
     if kind=='fore':g=ph;U=AX*math.cos(g)+O_*math.sin(g);A_=-(AX*math.sin(g)-O_*math.cos(g));A_=A_ if A_@AX<0 else -A_;root=np.array([-6.4,0,2.0])+np.array([0,1.75,0]);z=z-.55-ss(6,20,b)*.45
-    else:g=math.radians(90-hang);U=AX*math.cos(g)+O_*math.sin(g);A_=-AX*math.sin(g)+O_*math.cos(g)*1.;root=np.array([-8.6,0,.2])+np.array([0,2.35,0])
+    else:g=math.radians(90-hang-(6 if side<0 else 0));U=AX*math.cos(g)+O_*math.sin(g);A_=-AX*math.sin(g)+O_*math.cos(g)*1.;root=np.array([-8.6,0,.2])+np.array([0,2.35,0])
     v=root+b[:,None]*U+a[:,None]*A_+z[:,None]*N;v=v*np.array([1,side,1]);b0,b1,a0,a1=BOX[kind];uv=np.stack([(P[:,0]-b0)/(b1-b0),(P[:,1]-a0)/(a1-a0)],1)
     e=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]).mean(0);f=f if e[1]*side>0 else f[:,::-1];return v,f,uv,r,P
 if __name__=='__main__':

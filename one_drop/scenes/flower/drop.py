@@ -35,7 +35,7 @@ def step(f,o,S,z,h,eps,dt,V0,wall,B,iters):
                     p=f[i,j,k];q=p+dt*(o[i,j,k]+lam*6*p*(1-p));f[i,j,k]=min(max(q,1e-9),1-1e-9)
     return lam
 f=None
-for h,n in ((.12,4000),(.062,5000)) if 'quick' in sys.argv else ((.12,int(KV.get('n',3000))),) if 'rough' in sys.argv else ((.12,5000),(.075,6000),(.05,9000)):
+for h,n in ((.12,60000),(.062,9000)) if 'quick' in sys.argv else ((.12,int(KV.get('n',3000))),) if 'rough' in sys.argv else ((.12,5000),(.075,6000),(.05,9000)):
     x,sd=solid(h);S=sd<0;X,Y,Z=np.meshgrid(*x,indexing='ij');eps=4.2*h
     if f is None:R=(3*VOL/4/np.pi)**(1/3);f=1/(1+np.exp(6*(np.sqrt(X**2+Y**2+(Z-1.1)**2)-R)/eps))
     else:
@@ -54,4 +54,6 @@ for _ in range(120):
     l=gaussian_filter(psi,1.);psi=np.where(near,l,psi)
 T_=KV.get('tag','');np.savez(D+f'/drop_field{T_}.npz',psi=psi.astype(np.float32),sd=sd.astype(np.float32),x0=[x[i][0] for i in range(3)],h=h)
 v,fa,nn,_=marching_cubes(gaussian_filter(psi,.7),0.);v=v*h+np.array([x[i][0] for i in range(3)])
-np.savez(D+f'/drop_raw{T_}.npz',v=v,f=fa);print('mesh',len(v),v.min(0),v.max(0))
+np.savez(D+f'/drop_raw{T_}.npz',v=v,f=fa);
+# the round belly of the drop is the middle of the film: the whole plant is moved so that it lies at (0,0,0)
+z_=np.arange(v[:,2].min()+.3,v[:,2].max()-.3,.05);wd=[np.ptp(v[np.abs(v[:,2]-q)<h][:,:2],0).mean() for q in z_];zb=z_[int(np.argmax(wd))];b=v[np.abs(v[:,2]-zb)<h];off=[-float((b[:,0].min()+b[:,0].max())/2),-float((b[:,1].min()+b[:,1].max())/2),-float(zb)];import json;json.dump(off,open(D+f'/off{T_}.json','w'));print('off',np.round(off,3),'widest',max(wd).round(2),'tall',np.ptp(v[:,2]).round(2));print('mesh',len(v),v.min(0),v.max(0))

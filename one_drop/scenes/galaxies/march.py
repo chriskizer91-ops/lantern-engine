@@ -43,7 +43,7 @@ def march(eye,dirs,Y,T,Yb,Tb,Z0,W,Ag,px,p,cb,cd,cy,q,seed,far=1e9):
         if c2>Rm*Rm:continue
         g=math.sqrt(Rm*Rm-c2);t=max(b-g,0.);t1=min(b+g,far);l0=l1=l2=0.;tau=0.;o=np.zeros(2);first=True
         while t<t1:
-            x=ex+ux*t;y=ey+uy*t;z=ez+uz*t;R2=x*x+y*y;w=bil(W,x,y,px*8) if R2<400 else 0.;zz=z-w;az=abs(zz);R=math.sqrt(R2)
+            x=ex+ux*t;y=ey+uy*t;z=ez+uz*t;R2=x*x+y*y;w=bil(W,x,y,px*8) if R2<570 else 0.;zz=z-w;az=abs(zz);R=math.sqrt(R2)
             rc=math.sqrt(R2+z*z)
             if az<q[4]:ds=q[5]/max(abs(uz),.12)
             elif az<.42:ds=max(az-q[4],q[5]*2.5)*.35/max(abs(uz),.12)+q[5]
@@ -52,7 +52,7 @@ def march(eye,dirs,Y,T,Yb,Tb,Z0,W,Ag,px,p,cb,cd,cy,q,seed,far=1e9):
             if first:ds*=h0+.02;first=False
             xm=x+ux*ds*.5;ym=y+uy*ds*.5;zm=zz+uz*ds*.5
             old_light(xm,ym,zm,p,o);e0=o[0]*cb[0]+o[1]*cd[0];e1=o[0]*cb[1]+o[1]*cd[1];e2=o[0]*cb[2]+o[1]*cd[2];k=0.;gr=min(1.,math.sqrt(xm*xm+ym*ym)/(p[18]*3.6))*grey;e0-=o[1]*cd[0]*.24*gr;e1+=o[1]*cd[1]*.02*gr;e2+=o[1]*cd[2]*.62*gr
-            if abs(zm)<.7 and xm*xm+ym*ym<400:
+            if abs(zm)<.7 and xm*xm+ym*ym<570:
                 z0=bil(Z0,xm,ym,px*2);a=zm-z0*.7;s=bil(Yb,xm,ym,px*4)*q[7]*sech2(zm/q[6])/(2*q[6])
                 if abs(a)<q[0]*6:s+=bil(Y,xm,ym,px)*(1-q[7])*sech2(a/q[0])/(2*q[0])
                 if s>0:

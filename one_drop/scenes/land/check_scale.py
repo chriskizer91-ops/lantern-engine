@@ -6,4 +6,5 @@ for n,a,b,h in(('the flower (facts.json)',F['lat'],F['lon'],None),('zero point o
     x,y=map(float,to_xy(a,b));z=float(next(r.sample([(b,a)]))[0]);p=np.array([[x,y,z-drop(x,y)]]);u,v,d=K.see(p);D_=np.linalg.norm(p[0]-K.eye);print(f'{n}: ground {z:.0f} m, {D_/1000:.2f} km away, pixel {u[0]:.0f},{v[0]:.0f}; 1 px = {D_/K.f:.1f} m, frame {1920*d[0]/K.f/1000:.1f} km wide there')
 print('a 10 m crown at 12 km:',10/12000*K.f,'px; relief 700→2010 m at Le Conte distance',1310/19000*K.f,'px')
 R0=6371e3;print('dip of horizon',math.degrees(math.acos(R/(R+6000))),'deg; horizon',math.sqrt(2*R*6000)/1000,'km')
+L=cam(ex=1.38,ey=-9.96,ez=3.94,pitch=13.5,az=152.,fov=50.);x,y=FLOWER;u,v,d=L.see(np.array([[x,y,704-drop(x,y)]]));print(f'04_land_low: camera {L.eye[2]+drop(*L.eye[:2]):.0f} m up, the flower {np.linalg.norm(np.array([x,y,704-drop(x,y)])-L.eye)/1000:.2f} km away, pixel {u[0]:.0f},{v[0]:.0f}')
 s=K.R@SUN;print('Sun is',math.degrees(math.atan2(-s[0],s[2])),'deg left of straight ahead,',SAL,'up')

@@ -19,7 +19,7 @@ EGGS=[# region, middle, half axes, turn, softness
  ('cheek',(-.35,1.05,-2.20),(1.10,.95,.72),0),('cheek',(-.35,-1.05,-2.20),(1.10,.95,.72),0),
  ('collar',(-3.15,0,.80),(2.3,3.5,2.95),0),
  ('thorax',(-6.6,0,-1.2),(4.9,4.4,5.2),0),
- ('pleura',(-3.4,1.9,-4.7),(3.1,2.5,4.2),0),('pleura',(-3.4,-1.9,-4.7),(3.1,2.5,4.2),0)]
+ ('pleura',(-3.4,1.9,-4.7),(3.1,2.5,4.2),0),('pleura',(-4.3,-1.6,-5.4),(2.7,2.2,3.7),0)]
 def egg(p,name,c,r):
     q=p-np.array(c)
     if name=='frons':                                                                    # leaning shield, narrower below
@@ -47,7 +47,7 @@ def normal(p,e=.03):return unit(np.stack([solid(p+np.eye(3)[i]*e)[0]-solid(p-np.
 # ---------------------------------------------------------------- wool
 CREAM=np.array([.945,.940,.925]);PLUM=np.array([.155,.058,.066]);DARK=np.array([.034,.011,.014])
 #            length  spread  lift°  wide(µm) tuft  curl   per mm²
-STYLE=dict(core=(.5,.25,30,14,.4,.02,300),frons=(.40,.42,7,8.5,.55,.020,8200),vertex=(.55,.38,34,9.5,.75,.03,2600),ring=(.42,.25,28,14,.55,.012,2400),palp=(.36,.38,22,8.5,.70,.030,4200),cheek=(.44,.38,24,9,.70,.035,3200),collar=(1.15,.32,25,9.5,.72,.05,1800),thorax=(1.35,.30,28,10,.70,.055,1300),pleura=(1.25,.32,34,10,.66,.06,1300),band=(.9,.3,30,14,.6,.03,1000))
+STYLE=dict(core=(.5,.25,30,14,.4,.02,300),frons=(.27,.42,6,8,.50,.012,10500),vertex=(.55,.38,34,9.5,.75,.03,2600),ring=(.42,.25,28,14,.55,.012,2400),palp=(.36,.38,22,8.5,.70,.030,4200),cheek=(.44,.38,24,9,.70,.035,3200),collar=(1.15,.32,25,9.5,.72,.05,1800),thorax=(1.35,.30,28,10,.70,.055,1300),pleura=(1.25,.32,34,10,.66,.06,1300),band=(.9,.3,30,14,.6,.03,1000))
 def comb(p,n,o):
     """which way the wool lies"""
     R=lambda k:o[:,REG.index(k)][:,None];side=np.sign(p[:,1:2]);side[side==0]=1;q=p-EYE*np.concatenate([0*side,side,0*side],1)
@@ -71,7 +71,7 @@ def grow(rng,p,n,o,strays=.045):
     # curl and crimp
     ph=rng.uniform(0,2*np.pi,(N,2));fr=rng.uniform(.6,1.7,(N,2));am=(S[:,5]*rng.lognormal(0,.5,N))[:,None]*s[None]**1.2;X=X+(am*np.sin(2*np.pi*fr[:,:1]*s[None]+ph[:,:1]))[...,None]*b[:,None]+(am*np.cos(2*np.pi*fr[:,1:]*s[None]+ph[:,1:]))[...,None]*n[:,None]
     # the wild ones
-    w=np.where(rng.random(N)<strays)[0];nn=len(w);dr=unit(t[w]+n[w]*rng.uniform(.3,1.5,(nn,1))+rng.normal(0,.5,(nn,3)));bend=unit(rng.normal(0,1,(nn,3)))*rng.uniform(0,.5,(nn,1));l=S[w,0]*rng.uniform(.8,1.7,nn);wild=np.zeros(N,bool);wild[w]=True
+    w=np.where(rng.random(N)<strays)[0];nn=len(w);dr=unit(t[w]+n[w]*rng.uniform(.3,1.5,(nn,1))+rng.normal(0,.5,(nn,3)));bend=unit(rng.normal(0,1,(nn,3)))*rng.uniform(0,.5,(nn,1));l=S[w,0]*rng.uniform(.6,1.25,nn);wild=np.zeros(N,bool);wild[w]=True
     X[w]=p[w][:,None]+(dr[:,None]*s[None,:,None]+bend[:,None]*(s[None,:,None]**2))*l[:,None,None]
     wd=S[:,3]*1e-3/2*rng.lognormal(0,.28,N);prof=np.interp(s,[0,.15,.55,.85,1],[.55,.85,1.,.72,.12]);return X,wd[:,None]*prof[None],wild
 def off_eye(X):
@@ -88,8 +88,8 @@ def colour(rng,p,o,X,wild):
     wool=R('collar')+R('thorax')+R('pleura')
     # brown-plum reaches a little way into the white round the eye and under it
     side=np.sign(p[:,1:2]);near=np.linalg.norm((p-EYE*np.concatenate([0*side,side,0*side],1))/ER,axis=1)[:,None];edge=ss(1.62,1.28,near+rng.normal(0,.07,(N,1)))*ss(1.6,.2,p[:,2:3]*.6)
-    low=ss(-1.8,-3.0,p[:,2:3]+rng.normal(0,.3,(N,1)));plum=PLUM*np.exp(rng.normal(0,.30,(N,1)));dark=DARK*np.exp(rng.normal(0,.35,(N,1)));brown=np.array([.25,.125,.105])*np.exp(rng.normal(0,.30,(N,1)))
-    cheek=brown*(1-.62*low)+cream*.62*low
+    low=ss(-1.75,-2.45,p[:,2:3]+rng.normal(0,.2,(N,1)));plum=PLUM*np.exp(rng.normal(0,.30,(N,1)));dark=DARK*np.exp(rng.normal(0,.35,(N,1)));brown=np.array([.19,.092,.088])*np.exp(rng.normal(0,.30,(N,1)))
+    cheek=brown*(1-.88*low)+cream*.88*low
     c=R('core')*dark+R('frons')*frons+R('vertex')*frons*1.02+R('ring')*(dark*.75+plum*.25)+R('palp')*(brown*.62+plum*.38)+R('cheek')*cheek+wool*cream
     c=c*(1-edge*wool*.8)+brown*edge*wool*.8
     bl=ss(-1.3,-.3,p[:,2:3]-1.7+.9*(p[:,:1]+7.6)/3*0);band=R('collar')*0
@@ -102,11 +102,11 @@ def wool(rng,v,f,dens=1.,keep=None):
     for e in(EYE,EYE*[1,-1,1]):ok=np.linalg.norm((p-e)/ER,axis=1)>1.0;p=p[ok]
     n=normal(p);_,o=solid(p);X,R,wild=grow(rng,p,n,o);X=off_eye(X);C=colour(rng,p,o,X,wild);return X.astype(np.float32),R.astype(np.float32),C.astype(np.float32)
 # ---------------------------------------------------------------- the abdomen: seven soft rings, a row of rosy spots down each side
-def abdomen(rng,n=60000,L=17.5):
+def abdomen(rng,n=110000,L=16.5):
     t=np.linspace(0,1,90);a=np.linspace(0,2*np.pi,48,endpoint=False);ax=unit([-.46,0,-.89]);A0=np.array([-7.6,0,-4.6]);u1=np.array([0,1.,0]);u2=np.cross(ax,u1);bend=np.array([-1.,0,.5])
     axis=lambda t:A0+ax*(t*L)[...,None]+bend*((t**2)*1.6)[...,None];rad=lambda t:(4.3*np.interp(t,[0,.15,.45,.75,.92,1],[.90,1.,.98,.74,.42,.10]))*(1+.035*np.cos((t*7.2-.5)*2*np.pi));P=axis(t)[:,None]+rad(t)[:,None,None]*(np.cos(a)[None,:,None]*u1+np.sin(a)[None,:,None]*u2);i=np.arange(90*48).reshape(90,48);j=np.roll(i,-1,1);f=np.stack([i[:-1],j[:-1],j[1:],i[1:]],-1).reshape(-1,4)
-    pt=np.interp(np.linspace(0,1,500),t,rad(t));c=np.cumsum(pt);c/=c[-1];q=np.interp(rng.random(n),c,np.linspace(0,1,500));g=rng.uniform(0,2*np.pi,n);out=np.cos(g)[:,None]*u1+np.sin(g)[:,None]*u2;p=axis(q)+rad(q)[:,None]*out;s=np.linspace(0,1,7);w1=W1(p);T=unit(ax+.25*w1+rng.normal(0,.14,(n,3)));l=(1.25+.35*W3(p)[:,0])*rng.lognormal(0,.25,n);li=np.radians(np.clip(30+12*w1[:,1]+rng.normal(0,9,n),6,70));an=li[:,None]*(1-.75*s[None]);d=np.cos(an)[...,None]*T[:,None]+np.sin(an)[...,None]*out[:,None];X=np.concatenate([np.zeros((n,1,3)),np.cumsum((d[:,1:]+d[:,:-1])/2/6,1)],1)*l[:,None,None]+p[:,None]
-    warm=np.clip(.4+.3*w1[:,:1]+rng.normal(0,.2,(n,1)),0,1);C=CREAM*(1-warm)+np.array([.93,.88,.76])*warm;ring=(q*7.2-.5)%1;sp=np.exp(-((ring-.5)/.20)**2-((np.abs(np.cos(g))-.93)/.10)**2)*(np.sin(g)<.5)*(q<.85);C=C*(1-sp[:,None]*.5)+np.array([.60,.28,.38])*sp[:,None]*.5;C=np.repeat(C[:,None],7,1)*(.75+.25*np.minimum(1,s*2.2))[None,:,None];R=np.repeat((6.5e-3*rng.lognormal(0,.25,n))[:,None],7,1)*np.interp(s,[0,.2,.7,1],[.6,1,.9,.15]);return P.reshape(-1,3),f,X,R,np.clip(C,0,.93)
+    pt=np.interp(np.linspace(0,1,500),t,rad(t));c=np.cumsum(pt);c/=c[-1];q=np.interp(rng.random(n),c,np.linspace(0,1,500));g=rng.uniform(0,2*np.pi,n);out=np.cos(g)[:,None]*u1+np.sin(g)[:,None]*u2;p=axis(q)+rad(q)[:,None]*out;s=np.linspace(0,1,7);w1=W1(p);T=unit(ax+.13*w1+rng.normal(0,.12,(n,3)));l=(1.02+.10*W3(p)[:,0])*rng.lognormal(0,.25,n);li=np.radians(np.clip(24+4*w1[:,1]+rng.normal(0,9,n)+9*np.cos((q*7.2-.5)*2*np.pi),6,70));an=li[:,None]*(1-.75*s[None]);d=np.cos(an)[...,None]*T[:,None]+np.sin(an)[...,None]*out[:,None];X=np.concatenate([np.zeros((n,1,3)),np.cumsum((d[:,1:]+d[:,:-1])/2/6,1)],1)*l[:,None,None]+p[:,None]
+    warm=np.clip(.4+.3*w1[:,:1]+rng.normal(0,.2,(n,1)),0,1);C=CREAM*(1-warm*.6)+np.array([.93,.89,.80])*warm*.6;ring=(q*7.2-.5)%1;sp=np.exp(-((ring-.5)/.20)**2-((np.abs(np.cos(g))-.93)/.10)**2)*(np.sin(g)<.5)*(q<.85);C=C*(1-sp[:,None]*.5)+np.array([.60,.28,.38])*sp[:,None]*.5;C=np.repeat(C[:,None],7,1)*(.75+.25*np.minimum(1,s*2.2))[None,:,None];R=np.repeat((6.5e-3*rng.lognormal(0,.25,n))[:,None],7,1)*np.interp(s,[0,.2,.7,1],[.6,1,.9,.15]);return P.reshape(-1,3),f,X,R,np.clip(C,0,.93)
 # ---------------------------------------------------------------- the eye: every lens its own small dome
 def eye(seed=5,n=38,sag=1.15e-3,groove=1.6e-3):
     from scipy.spatial import SphericalVoronoi
@@ -140,8 +140,8 @@ def beads(rng,X,yaw=43.,roll=18.):
     """dew: beads sitting on the outermost hairs on the side the lens sees, near the plane that is sharp, and a few small ones on the hairs against the sun. middle, radius"""
     a,b=math.radians(yaw),math.radians(roll);c,s=math.cos(b),math.sin(b);MR=np.array([[c,0,-s],[0,1,0],[s,0,c]])@np.stack([[math.cos(a),-math.sin(a),0],[-math.sin(a),-math.cos(a),0],[0,0,1.]],1);S=(X[:,3:8].reshape(-1,3)-EYE)@MR.T                                    # as the picture sees them, from the middle of the eye
     ix=np.round(S[:,0]/.045).astype(int);iz=np.round(S[:,2]/.045).astype(int);key=(ix+4000)*10000+iz+4000;o=np.lexsort((S[:,1],key));k=o[np.concatenate([[True],np.diff(key[o])!=0])];S=S[k]
-    r=np.hypot(S[:,0]/1.45,S[:,2]/1.6);w=np.exp(-((S[:,1]+1.0)/.75)**2)*(r>1.0)*np.exp(-(r-1.2)**2/1.6)*(S[:,2]>-2.6)*(1-.75*((S[:,0]>.6)&(S[:,2]<1.2)));from scipy.ndimage import gaussian_filter
-    x0,z0_=ix.min(),iz.min();G=np.zeros((ix.max()-x0+1,iz.max()-z0_+1));np.add.at(G,(ix,iz) if False else (ix-x0,iz-z0_),1.);cov=gaussian_filter((G>0).astype(float),3.2);dens=gaussian_filter(G,1.2);cf=cov[ix[k]-x0,iz[k]-z0_];edge=(cf>.12)&(cf<.62)&(S[:,2]>-1.6)&(S[:,0]>-7.5);we=edge*np.exp(-((S[:,1]+.3)/1.3)**2)*(1+.4*(S[:,0]>.8)+1.*(S[:,0]<-1.5));qe=rng.choice(len(S),40,replace=False,p=we/we.sum());ws=(S[:,2]>1.0)&(S[:,0]<-.9)&(S[:,0]>-7.6)&(cf<.995);ws=ws*(1.2-cf)*np.exp(-((S[:,1]+.2)/1.8)**2);qs=rng.choice(len(S),110,replace=False,p=ws/ws.sum());q=np.concatenate([qe,qs,rng.choice(len(S),150,replace=False,p=w/w.sum())]);R=np.exp(rng.normal(math.log(.030),.62,len(q))).clip(.012,.125);R[:40]=np.exp(rng.normal(math.log(.048),.50,40)).clip(.018,.13);R[40:150]=np.exp(rng.normal(math.log(.026),.45,110)).clip(.010,.075);P=S[q]+np.array([0,-.45,-.25])*R[:,None]
+    r=np.hypot(S[:,0]/1.45,S[:,2]/1.6);w=np.exp(-((S[:,1]+1.0)/.75)**2)*(r>1.0)*np.exp(-(r-1.2)**2/1.6)*(S[:,2]>-2.6)*(S[:,0]<.75);from scipy.ndimage import gaussian_filter
+    x0,z0_=ix.min(),iz.min();G=np.zeros((ix.max()-x0+1,iz.max()-z0_+1));np.add.at(G,(ix,iz) if False else (ix-x0,iz-z0_),1.);cov=gaussian_filter((G>0).astype(float),3.2);dens=gaussian_filter(G,1.2);cf=cov[ix[k]-x0,iz[k]-z0_];edge=(cf>.12)&(cf<.62)&(S[:,2]>-1.6)&(S[:,0]>-7.5)&((S[:,0]<.8)|(S[:,2]>1.6));we=edge*np.exp(-((S[:,1]+.3)/1.3)**2)*(1+.4*(S[:,0]>.8)+1.*(S[:,0]<-1.5));qe=rng.choice(len(S),40,replace=False,p=we/we.sum());ws=(S[:,2]>1.0)&(S[:,0]<-.9)&(S[:,0]>-7.6)&(cf<.995);ws=ws*(1.2-cf)*np.exp(-((S[:,1]+.2)/1.8)**2);qs=rng.choice(len(S),110,replace=False,p=ws/ws.sum());q=np.concatenate([qe,qs,rng.choice(len(S),150,replace=False,p=w/w.sum())]);R=np.exp(rng.normal(math.log(.030),.62,len(q))).clip(.012,.125);R[:40]=np.exp(rng.normal(math.log(.048),.50,40)).clip(.018,.13);R[40:150]=np.exp(rng.normal(math.log(.026),.45,110)).clip(.010,.075);P=S[q]+np.array([0,-.45,-.25])*R[:,None]
     e=(P[:,2]>.6)&(P[:,0]<-1.2);R=np.where(e,R*1.15,R);o=np.argsort(-R);P,R=P[o],R[o];keep=[]
     for u in range(len(P)):
         if all(np.linalg.norm(P[u]-P[v])>(R[u]+R[v])*1.08 for v in keep):keep.append(u)

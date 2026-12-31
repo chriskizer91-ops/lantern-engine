@@ -5,7 +5,7 @@
 import sys,os,math,time,numpy as np;H='/home/user/lantern-engine/one_drop';ME=H+'/scenes/moth';SN=H+'/data/moth/snap';LIVE='live' in sys.argv;FL=H+'/scenes/flower' if LIVE else SN+'/code';FD=H+'/data/flower' if LIVE else SN;sys.path[:0]=[ME]
 A=sys.argv[1:];what=A[0];a=dict(x.split('=') for x in A[1:] if '=' in x);gf=lambda k,d:type(d)(a.get(k,d));R=H+'/data/moth/r/';os.makedirs(R,exist_ok=True)
 import bpy,mathutils
-W_=gf('w',1920);H_=round(W_*804/1920);spp=gf('spp',16);SHOT=dict(eye=dict(high=8.6,dist=150.,tx=1.75,tz=.80,ap=2.4,front=1.05),whole=dict(high=120.,dist=600.,tx=9.,tz=-10.,ap=9.,front=0.),only=dict(high=120.,dist=600.,tx=-14.,tz=-22.,ap=0.,front=0.))[what];s=lambda k:gf(k,SHOT[k])
+W_=gf('w',1920);H_=round(W_*804/1920);spp=gf('spp',16);SHOT=dict(eye=dict(high=8.0,dist=156.,tx=1.6,tz=1.05,ap=2.4,front=1.05),whole=dict(high=120.,dist=600.,tx=9.,tz=-10.,ap=9.,front=0.),only=dict(high=120.,dist=600.,tx=-14.,tz=-22.,ap=0.,front=0.))[what];s=lambda k:gf(k,SHOT[k])
 if what!='only':
     src=open(FL+'/scene.py').read().replace("H+'/scenes/flower'",repr(FL)).replace("H+'/data/flower'",repr(FD));i=src.index('# ---------------------------------------------------------------- the lens');sys.argv=['scene.py','drop' if what=='eye' else 'flower',f'w={W_}',f'spp={spp}','raw']+[x for x in A[1:] if x in('coarse','bare','nomnee')]+[f'{k}={v}' for k,v in a.items() if k in('b','clamp','sun','sky')];G={'__name__':'flowerscene','__file__':FL+'/scene.py'};exec(compile(src[:i],FL+'/scene.py','exec'),G);S=G['S'];del src
     for k in('DW',):G.pop(k,None)
@@ -15,8 +15,7 @@ else:
 for ob in [q for q in bpy.data.objects if q.name=='moth']:bpy.data.objects.remove(ob)                                                              # the one that flies in 01 and 02 is this one
 for k in('bl',):sys.modules.pop(k,None)
 sys.path.insert(0,ME);sys.modules.pop('body',None);import moth;S.cycles_curves.shape='RIBBONS';S.cycles_curves.subdivisions=3
-o={k:(float(v) if v.replace('.','',1).replace('-','',1).isdigit() else v) for k,v in a.items()};o.update(mirror=True,whole=what!='eye');o.setdefault('card',.8);M=moth.build(o);E=M['E']
-if what=='eye' and gf('wings',1):pass
+o={k:(float(v) if v.replace('.','',1).replace('-','',1).isdigit() else v) for k,v in a.items()};o.update(mirror=True,whole=what!='eye');o.setdefault('card',.45 if what=='eye' else .60);o.setdefault('glow',.30 if what=='eye' else .02);M=moth.build(o);E=M['E']
 from bl import camera,shoot
 pit=math.radians(3.);look=np.array([0,math.cos(pit),-math.sin(pit)]);to=(E if what=='eye' else np.array([-6.9,-1.2,-.1]))+[s('tx'),0,s('tz')];eye=to-look*s('dist');fov=2*math.degrees(math.atan(s('high')/2*1920/804/s('dist')));mir=np.array([-1.,1,1]);camera(eye*mir,to*mir,fov=fov,focus=s('dist')-s('front'),aperture=s('ap'))
 name=a.get('out','q')

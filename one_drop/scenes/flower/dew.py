@@ -1,5 +1,5 @@
 """beads of dew, soft hairs with their own beads, pollen. python3 dew.py [coarse] → data/flower/dew.pkl"""
-import sys,pickle,numpy as np,math;H='/home/user/lantern-engine/one_drop';sys.path[:0]=[H+'/scenes/flower'];D=H+'/data/flower'
+import sys,pickle,cv2,numpy as np,math;H='/home/user/lantern-engine/one_drop';sys.path[:0]=[H+'/scenes/flower'];D=H+'/data/flower'
 import plant as p,grow as G
 from plant import unit
 from scipy.spatial import cKDTree
@@ -22,12 +22,16 @@ def cap(nu,nv,ang):
     if k not in _cap:
         t=np.linspace(0,math.radians(ang),nv);a=np.linspace(0,2*np.pi,nu,endpoint=False);z=np.cos(t)-math.cos(math.radians(ang));r=np.sin(t);v=np.stack([r[:,None]*np.cos(a),r[:,None]*np.sin(a),np.repeat(z[:,None],nu,1)],-1);f=p.grid_faces(nv,nu,wrap=True,flip=True);_cap[k]=(v.reshape(-1,3),f)
     return _cap[k]
-def beads(rng,P,N,R,ang=115,sag=.25,res=(28,14),sink=.03):
+def beads(rng,P,N,R,ang=115,sag=.25,res=(28,14),sink=.03,along=None,stretch=None):
     """water beads at P on a skin with outward direction N"""
     V=[];F=[];n0=0;SPARK.append(np.concatenate([P-N*(math.cos(math.radians(ang))+sink)*R[:,None],R[:,None],N,np.full((len(P),1),math.cos(math.radians(ang)))],1))
-    for q,n,r in zip(P,N,R):
-        k=min(1.4,max(.42,(r/.22)**.5)) if res[0]>20 or r<.12 else 1.;c,f=cap(max(10,int(res[0]*k)),max(6,int(res[1]*k)),int(ang))
-        t=unit(np.cross(n,[.3,.2,.9]));b=np.cross(n,t);w=c.copy();el=1+rng.normal(0,.07);w[:,0]*=el;w[:,1]/=el;w[:,2]*=1-.10*min(1,r/1.)+rng.normal(0,.03)
+    for i,(q,n,r) in enumerate(zip(P,N,R)):
+        k=min(1.4,max(.36,(r/.22)**.5)) if res[0]>20 or r<.12 else 1.;c,f=cap(max(10,int(res[0]*k)),max(6,int(res[1]*k)),int(ang))
+        t=unit(np.cross(n,[.3,.2,.9]))
+        if along is not None and stretch[i]>1.01:t=unit(along[i]-n*(along[i]@n))
+        b=np.cross(n,t);w=c.copy();el=1+rng.normal(0,.07)
+        if along is not None and stretch[i]>1.01:el=stretch[i]**.5;w[:,1]+=.16*np.sin(w[:,0]*2.1+i)*(stretch[i]-1)
+        w[:,0]*=el;w[:,1]/=el;w[:,2]*=1-.10*min(1,r/1.)+rng.normal(0,.03)
         v=w[:,:1]*t+w[:,1:2]*b+(w[:,2:]-sink)*n;g=np.array([0,0,-1.]);g=g-n*(g@n);v=v+g*(sag*min(1.4,r/.7))*(w[:,2:]**1.2);V.append(q+v*r);F.append(f+n0);n0+=len(c)
     return dict(v=np.concatenate(V),f=np.concatenate(F)) if V else None
 def balls(P,R,sub=1,wet=True):
@@ -50,13 +54,18 @@ def main(coarse):
     P=pickle.load(open(D+('/plant_c.pkl' if coarse else '/plant.pkl'),'rb'));rng=np.random.default_rng(77);O={};w=[];tiny=[]
     # ---- the leaves: water does not like their wax, it stands up in beads
     for i,(name,m,r,rim,mids) in enumerate(P['leaf']):
-        T=tris(m);n=4200 if i==0 else 1500;q,nn,k,b=scatter(rng,m['v'],T,n);up=G.A if i==0 else nn.mean(0);nn=nn*np.sign((nn@unit(up)))[:,None];R=np.exp(rng.normal(np.log(.25),.62,n)).clip(.05,1.3);patch=p.Waves(rng,14,40)(q[:,0]+q[:,1]*.5,q[:,2]);R*=np.clip(1+.45*patch,.35,1.7);j=apart(q,R,1.12);w.append(beads(rng,q[j],nn[j],R[j],ang=118,sag=.32))
+        # very many tiny ones, few big ones; dry patches between; where a vein makes a furrow they have run together into long ones
+        T=tris(m);n=9000 if i==0 else 2600;q,nn,k,b=scatter(rng,m['v'],T,n);up=G.A if i==0 else nn.mean(0);nn=nn*np.sign((nn@unit(up)))[:,None];uv=(m['uv'][T[k]]*b[...,None]).sum(1)
+        R=(.052*(1-rng.random(n))**(-1/2.05)).clip(.05,1.25);f=(uv-.5)*100;patch=p.Waves(rng,15,42)(f[:,0],f[:,1]);fine_=p.Waves(rng,4,11)(f[:,0],f[:,1]);wet=patch+.45*fine_;keep=rng.random(n)<np.where(wet<-.30,.05,np.where(wet<-.05,.45,1.));R=np.where(wet<-.05,np.minimum(R,.16),R*np.clip(1+.5*wet,.8,1.6)).clip(.045,1.25)
+        im=cv2.imread(f'{D}/maps/leaf{i}.png',-1)[::-1];V=cv2.GaussianBlur(im[...,2].astype(np.float32)/255,(0,0),3);gx,gy=cv2.Sobel(V,5,1,0),cv2.Sobel(V,5,0,1);J=[cv2.GaussianBlur(x,(0,0),9) for x in(gx*gx,gx*gy,gy*gy)];ij=np.clip((uv*im.shape[0]).astype(int),0,im.shape[0]-1);on=V[ij[:,1],ij[:,0]]>.42;th=.5*np.arctan2(2*J[1],J[0]-J[2])[ij[:,1],ij[:,0]]+np.pi/2
+        e=(m['v'][T[k,1]]-m['v'][T[k,0]]);u1=m['uv'][T[k,1]]-m['uv'][T[k,0]];u2=m['uv'][T[k,2]]-m['uv'][T[k,0]];e2=(m['v'][T[k,2]]-m['v'][T[k,0]]);dt=u1[:,0]*u2[:,1]-u1[:,1]*u2[:,0];dt=np.where(np.abs(dt)<1e-12,1e-12,dt);du=(e*u2[:,1:]-e2*u1[:,1:])/dt[:,None];dv=(e2*u1[:,:1]-e*u2[:,:1])/dt[:,None];al=du*np.cos(th)[:,None]+dv*np.sin(th)[:,None]
+        st=np.where(on&(wet>-.2),rng.uniform(1.8,3.4,n),1.);R=np.where(st>1,np.clip(R*1.5,.16,.42),R);q,nn,R,al,st=[x[keep] for x in(q,nn,R,al,st)];j=apart(q,R*np.where(st>1,st**.5*1.05,1.),1.08);w.append(beads(rng,q[j],nn[j],R[j],ang=118,sag=.32,along=al[j],stretch=st[j]));print(name,'beads',len(j),'big',(R[j]>.5).sum(),'long',(st[j]>1).sum())
         e=r['v'][::8];s=rng.choice(len(e),60 if i==0 else 24,replace=False);low=e[s];R=np.exp(rng.normal(np.log(.22),.5,len(s))).clip(.08,.7);w.append(balls(low+np.array([0,0,-.15])*R[:,None],R,3))       # along the rim
     # ---- petals: fine dew, denser near the tips
     for i,m in enumerate(P['corolla']):
         T=tris(m);S=m['s'][T].mean(1);dd=m['d'][T].mean(1);wt=np.clip((S-4)/14,.1,1);n=2600 if i<2 else 420;q,nn,k,b=scatter(rng,m['v'],T,n,wt)
         c=m['v'][T[:,0]]
-        R=(np.exp(rng.normal(np.log(.055),.75,n)).clip(.014,.36) if i<2 else np.exp(rng.normal(np.log(.12),.5,n)).clip(.04,.42));sg=out_sign(m,T);nn=nn*sg;ok=np.linalg.norm(q-P['place'][0]['tip'],axis=1)>(3.2 if i==0 else 0);q,nn,R=q[ok],nn[ok],R[ok];j=apart(q,R,1.15);w.append(beads(rng,q[j],nn[j],R[j],ang=84,sag=.12,res=(20,9) if i<2 else (18,9)))
+        R=(np.exp(rng.normal(np.log(.055),.75,n)).clip(.014,.36) if i<2 else np.exp(rng.normal(np.log(.12),.5,n)).clip(.04,.42));sg=out_sign(m,T);nn=nn*sg;ok=np.linalg.norm(q-P['place'][0]['tip'],axis=1)>(2.7 if i==0 else 0);q,nn,R=q[ok],nn[ok],R[ok];j=apart(q,R,1.15);w.append(beads(rng,q[j],nn[j],R[j],ang=84,sag=.12,res=(20,9) if i<2 else (18,9)))
     # ---- buds, threads, vine
     for m in P['bud']:
         T=tris(m);q,nn,k,b=scatter(rng,m['v'],T,260);R=np.exp(rng.normal(np.log(.12),.5,len(q))).clip(.04,.4);j=apart(q,R,1.15);w.append(beads(rng,q[j],nn[j]*out_sign(m,T),R[j],ang=88,sag=.12,res=(18,9)))

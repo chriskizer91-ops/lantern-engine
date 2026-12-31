@@ -1,5 +1,5 @@
 """makes the ground the camera sees, from the real maps → data/land/{A,B,C,T}_*.npy    python3 heavy.py 3.5 2 -- python3 scenes/land/build.py T C B A P
-   A: 2 m, single trees, round Porters Creek · B: 10 m, 90 x 72 km, trees from a tile · C: 90 m, to the horizon · T: the tile · P: plants trees in the holes of A (writes A_*_new.npy beside, or in $LAND_TMP; rename them over the old ones)"""
+   A: 2 m, single trees, round Porters Creek · B: 10 m, 90 x 72 km, trees from a tile · C: 90 m, to the horizon · T: the tile · P: plants trees in the holes of A (run it once, after A)"""
 import sys,time;from lib import *;from lib import _l;import rasterio;from rasterio.windows import Window;from rasterio.warp import transform
 G=dict(A=(-12000.,-7000.,2.,13000,8000),B=(-45000.,-12000.,10.,9000,7200),C=(-150000.,-20000.,90.,3400,3000))
 A1,A2=2048/292,2048/158
@@ -108,5 +108,6 @@ def make_P(tmp=os.environ.get('LAND_TMP',D)):
         tt=np.sqrt(np.clip(ti/128.,.4,1.6))[...,None]*np.where(got[...,None],1,.8);ww=(wa.astype(np.float32)-128)/100;tt=tt*np.dstack([1+.15*ww,np.ones_like(ww),1-.07*ww]);c=np.clip(c*(1-a)+np.clip(f,0,120)*tt*a,0,255).astype(np.uint8)
         am=leafsky(h)*cv2.remap(np.asarray(B),((x0-bx+np.arange(nx)*d)/bd).astype(np.float32)[None].repeat(n,0),((y0-by+np.arange(j0,j1)*d)/bd).astype(np.float32)[:,None].repeat(nx,1),cv2.INTER_LINEAR);h-=dr;vis=sweep_vis(h,d,.4,*[q_[j0:j1].copy() for q_ in e])
         k=slice(j-j0,j-j0+min(1000,ny-j));z=slice(j,min(ny,j+1000));H[z]=h[k];Cc[z]=c[k];V[z]=vis[k];Am[z]=np.clip(am[k],0,255).astype(np.uint8);say('P',j,'planted so far, share of a strip',round(tot,3))
+    del H,Cc,V,Am,H0,C0;import shutil;[shutil.move(f'{tmp}/{n}_new.npy',D+n+'.npy') for n in('A_h','A_c','A_v','A_a')]
 if __name__=='__main__':
     for k in sys.argv[1:]:globals()['make_'+k]()

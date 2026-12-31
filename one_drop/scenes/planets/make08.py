@@ -12,8 +12,8 @@ _g=lambda l,b,d:[d*math.cos(math.radians(b))*math.cos(math.radians(l)),d*math.co
 HAB=np.array([_g(6.3,23.6,135)+[11.,1.],_g(350.1,22.5,150)+[6.5,.7],_g(347.2,20.2,180)+[5.5,.5],_g(351.3,17.,170)+[3.,1.6]],np.float32)
 KRGB=np.array([.80,1.,1.30])*3.1*.921                                      # optical depth in red, green, blue for each E(B−V)
 PLE=np.array([math.cos(math.radians(-23.5))*math.cos(math.radians(166.6)),math.cos(math.radians(-23.5))*math.sin(math.radians(166.6)),math.sin(math.radians(-23.5))])*136.
-# places where the stirring of the dust folds back on itself and is switched off, and so are the largest invented curls: x y z, reach (pc). it had torn a smooth hole into the Taurus cloud, and rolled the Pipe nebula into a ball twice too thick
-CALM=np.array([[-158.,18.,-33.,13.],[157.,5.,13.,13.]],np.float32)
+# places where the stirring of the dust folds back on itself and is switched off, and so are the largest invented curls: x y z, reach (pc), and how much of the usual extra thickness the cloud there gets. it had torn a smooth hole into the Taurus cloud, and rolled the Pipe nebula into a ball twice too thick
+CALM=np.array([[-158.,18.,-33.,13.,.85],[157.,5.,13.,13.,.45]],np.float32)
 def camera(far,fov,roll,sun,k=1.):
     eye=V['m31']*far;z=-V['m31'];x=unit(np.cross(z,V['galactic_north']));y=np.cross(x,z);r=math.radians(roll);X=x*math.cos(r)+y*math.sin(r);Y=-x*math.sin(r)+y*math.cos(r);f=960/math.tan(math.radians(fov)/2);a=unit(z-X*sun[0]/f-Y*sun[1]/f);return Cam(eye,eye+a,Y,fov,round(W*k),round(H*k))
 def noise(n=96,seed=3):
@@ -42,11 +42,11 @@ def base(w,h,f,R,eye,Q,N,r0,lr,t0,g,n,ple,gain,cx,cy,calm):
                 t=t0*g**s*q;x=eye[0]+t*dx;y=eye[1]+t*dy;z=eye[2]+t*dz;pd=(x-ple[0])**2+(y-ple[1])**2+(z-ple[2])**2
                 if pd>40 and ball(Q,x,y,z,r0,lr)<3e-5:continue
                 wx=nz(N,x/38.,y/38.,z/38.);wy=nz(N,y/38.+.31,z/38.+.7,x/38.);wz=nz(N,z/38.+.55,x/38.,y/38.+.2);vx=nz(N,x/11.+.1,y/11.,z/11.);vy=nz(N,y/11.,z/11.+.4,x/11.);vz=nz(N,z/11.,x/11.,y/11.+.8)
-                st=1.
-                for o in range(len(calm)):st*=1-math.exp(-.5*((x-calm[o,0])**2+(y-calm[o,1])**2+(z-calm[o,2])**2)/calm[o,3]**2)
+                st=1.;th=1.
+                for o in range(len(calm)):gs=math.exp(-.5*((x-calm[o,0])**2+(y-calm[o,1])**2+(z-calm[o,2])**2)/calm[o,3]**2);st*=1-gs;th*=1-(1-calm[o,4])*gs
                 v=ball(Q,x+st*(4.*wx+1.6*vx),y+st*(4.*wy+1.6*vy),z+st*(4.*wz+1.6*vz),r0,lr)
                 if pd<40:v+=.0035*math.exp(-pd/9.)
-                B[iy,ix,s]=v*(v/.0022)**.28*gain if v>0 else 0.
+                B[iy,ix,s]=v*(v/.0022)**.28*gain*th if v>0 else 0.
     return B
 @njit(fastmath=True,cache=True)
 def curls(N,x,y,z,fine,st):
@@ -118,7 +118,7 @@ def halpha(cam):
 def farglow(cam):
     """the Milky Way far behind (kit), with the nearby clouds taken out of it, because they are drawn here where they stand"""
     d=cam.rays();m=milkyway(d);g=d@G.T;E=np.asarray(np.load(D+'/dustcum.npy',mmap_mode='r')[...,51],np.float32);E=cv2.GaussianBlur(E,(0,0),2.5);b=((np.arcsin(np.clip(g[...,2],-1,1))/np.pi+.5)*NB-.5).astype(np.float32);l=((np.arctan2(g[...,1],g[...,0])/(2*np.pi)%1)*NL-.5).astype(np.float32);e=cv2.remap(E,l,b,cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP);return m*np.minimum(np.exp(e[...,None]*KRGB*.8),4).astype(np.float32),e
-MIX=dict(gain=2.2,scat=1.,amb=1.25,near=80.,hot=60.,balls=.003,relief=2.2,thin=.55,mw=.85,ha=.00014,stars=1.,dustars=1.,sunlift=9.7,faint=.7,drop=.8,deep=.03,toe=.003,lift=1.3,t0=.30,t1=.62,gold=1.,burn=.45,shy=.75)
+MIX=dict(gain=2.2,scat=1.,amb=1.25,near=80.,hot=60.,balls=.003,relief=2.4,thin=.7,mw=.85,ha=.00014,stars=1.,dustars=1.,sunlift=9.7,faint=.7,drop=.8,deep=.03,toe=.003,steep=2.,lift=1.65,t0=.21,t1=.47,warm=.35,floor=.22,gold=.95,burn=.45,shy=.66)
 def make(k=1.,shot=SHOT,mix=None,n=230,fine=6,cache=None,only=False,vol=1.):
     m=dict(MIX);m.update(mix or {});c=camera(**shot,k=k);w,h=c.w,c.h;fs=c.f/1371.;Q=np.load(D+'/dustball8.npy');r0=RB[0];lr=math.log(RB[1]/RB[0]);eye=G@c.eye;t_=time.time()
     p,M,col=stars();p=p.copy();M=M.copy();r_=np.linalg.norm(p,axis=1)+1e-9
@@ -139,14 +139,14 @@ def make(k=1.,shot=SHOT,mix=None,n=230,fine=6,cache=None,only=False,vol=1.):
     # red hydrogen
     ha=halpha(c);ha=ha/(1+ha/160);sky+=ha[...,None]*np.array([1.,.16,.22],np.float32)*m['ha']*np.exp(-T[...,None]*.7*KRGB[0]).astype(np.float32)
     I_=(I[...,:3]*m['amb']+I[...,3:6]*m['near']+I[...,6:9]*m['hot'])*m['scat'];lt=np.log(T+.03);hp=lt-cv2.GaussianBlur(lt,(0,0),16*k)*.6-cv2.GaussianBlur(lt,(0,0),50*k)*.4;tk=cv2.GaussianBlur(T,(0,0),6*k);tk=np.clip((tk-m['t0'])/(m['t1']-m['t0']),0,1);tk=tk*tk*(3-2*tk)      # thin dust: more dust, more light. thick clouds: their inner threads are dark
-    I_*=np.exp(np.clip(hp,-1.2,1.2)*(m['thin']*(1-tk)-m['relief']*tk))[...,None]*np.array([.98,.94,1.15],np.float32);L_=I_.mean(2,keepdims=True);I_*=m['lift']*L_/(L_+m['toe']);I_+=I[...,9:]*np.array([1.,.17,.26],np.float32)*m['balls']
+    I_*=np.exp(np.clip(hp,-1.2,1.2)*(m['thin']*(1-tk)-m['relief']*tk))[...,None]*(np.array([.98,.94,1.15],np.float32)*(1-m['warm']*tk[...,None])+np.array([1.22,.96,.90],np.float32)*m['warm']*tk[...,None]);L_=I_.mean(2,keepdims=True);I_*=m['lift']*np.maximum((L_/(L_+m['toe']))**m['steep'],m['floor']*tk[...,None]);I_+=I[...,9:]*np.array([1.,.17,.26],np.float32)*m['balls']
     # home: the sky round the Sun is held back a little, as one would in a darkroom, and its near rivals with it
     yy,xx=np.mgrid[0:h,0:w];x,y,z=c.see(p[:1]);rr=np.hypot(xx+.5-x[0],yy+.5-y[0])/k;hush=(1-m['burn']*np.exp(-.5*(rr/200)**2))[...,None].astype(np.float32);sky*=hush;I_*=hush
     # the real stars, each behind just the dust that really stands before it. (first undo the dimming the same clouds cause as seen from the Sun)
     v=q-eye;dist=np.linalg.norm(v,axis=1);x,y,z=c.see(p);ok=(z>0)&(x>-60)&(x<w+60)&(y>-60)&(y<h+60);ok[0]=True;i=np.where(ok)[0];ex=np.zeros(len(i))
     rs=np.linalg.norm(q[i],axis=1);cumE=np.load(D+'/dustcum.npy',mmap_mode='r');u=np.clip(np.log(np.maximum(rs,1)/r0)/lr,0,len(RB)-1).astype(int);bb=((np.arcsin(np.clip(q[i,2]/np.maximum(rs,1e-9),-1,1))/np.pi+.5)*NB).astype(int).clip(0,NB-1);ll=((np.arctan2(q[i,1],q[i,0])/(2*np.pi)%1)*NL).astype(int).clip(0,NL-1);es=np.where(rs>RB[0],cumE[bb,ll,u].astype(float),0);es=np.minimum(es,.75);del cumE
     X=np.clip(x[i].astype(int),0,w-1);Y=np.clip(y[i].astype(int),0,h-1);lev=np.log(np.maximum(dist[i],t0)/t0)/math.log(t1/t0)*ns-1;a=np.clip(np.floor(lev).astype(int),-1,ns-1);fr=np.clip(lev-a,0,1);sy,sx=S.shape[1]/h,S.shape[2]/w;Ys=(Y*sy).astype(int).clip(0,S.shape[1]-1);Xs=(X*sx).astype(int).clip(0,S.shape[2]-1);St=lambda a:np.where(a<0,0,S[np.clip(a,0,ns-1),Ys,Xs]);tau=St(a)*(1-fr)+St(np.minimum(a+1,ns-1))*fr
-    mg=M[i]+5*np.log10(np.maximum(dist[i],.01)/10);mg[0]-=m['sunlift'];F=(10**(-.4*(mg-ZERO)))[:,None]*col[i]*np.exp(es[:,None]*KRGB*.8-tau[:,None]*KRGB);F[0]=10**(-.4*(mg[0]-ZERO))*np.array([1.,.73,.40]);F[1:]*=((F[1:].max(1)/(F[1:].max(1)+m['faint']))**m['drop'])[:,None];F[1:]*=(1-m['shy']*np.exp(-.5*(np.hypot(x[i][1:]-x[0],y[i][1:]-y[0])/k/230)**2))[:,None];B=F.max(1);st=np.zeros((h,w,3),np.float32)
+    mg=M[i]+5*np.log10(np.maximum(dist[i],.01)/10);mg[0]-=m['sunlift'];F=(10**(-.4*(mg-ZERO)))[:,None]*col[i]*np.exp(es[:,None]*KRGB*.8-tau[:,None]*KRGB);F[0]=10**(-.4*(mg[0]-ZERO))*np.array([1.,.715,.37]);F[1:]*=((F[1:].max(1)/(F[1:].max(1)+m['faint']))**m['drop'])[:,None];F[1:]*=(1-m['shy']*np.exp(-.5*(np.hypot(x[i][1:]-x[0],y[i][1:]-y[0])/k/230)**2))[:,None];B=F.max(1);st=np.zeros((h,w,3),np.float32)
     # a star's picture: a tight core, and light that spreads further the brighter the star; close stars a little softer
     F/=k**-0;so=.56+.10*np.clip(np.log10(np.maximum(B,1e-3))+1,0,3)+.35*np.clip(1-dist[i]/90,0,1);core=1.6*(1-np.exp(-B/1.6))+.12*np.log1p(B);cl=F/np.maximum(B[:,None],1e-12);gray=cl.mean(1,keepdims=True);cl=np.maximum(gray+(cl-gray)*(.72+.5*np.clip(B/.5,0,1))[:,None],0);splat(st,x[i],y[i],cl*(np.minimum(B,core*3.2)*1.)[:,None],so)
     big=B>.6;W_=np.maximum(B[big]-.3,0)

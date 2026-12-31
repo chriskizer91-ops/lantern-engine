@@ -14,4 +14,4 @@ if __name__=='__main__':
     J=(np.stack(I[::-1],-1)*255).astype(np.uint8)[::-1];J=cv2.resize(J,None,fx=2,fy=2,interpolation=cv2.INTER_NEAREST)
     pt=lambda x,y:(int((x+9)/.05*2),int((20-y)/.05*2));cv2.circle(J,pt(0,0),7,(255,255,255),2);cv2.circle(J,pt(-1.55,.2),33,(90,90,90),1)
     for sg in(-1,1):cv2.line(J,pt(.3,-6),pt(.3+sg*(26/2240*960),20),(80,80,80),1)
-    cv2.imwrite('/tmp/claude-0/s/325160146313/scratchpad/v/sunlit.png',J)
+    cv2.imwrite('/home/user/lantern-engine/one_drop/data/woods/sunlit.png',J)

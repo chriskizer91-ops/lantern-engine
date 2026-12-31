@@ -19,6 +19,8 @@ if sys.argv[1]=='sun':
     np.savez(DW+os.environ.get('SUNF','sun.npz'),d=np.stack(D),e=np.stack(E),X=X,Z=Z);os.remove(DW+'tmp_sun.exr');sys.exit()
 w,h,n,spp,tag=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5];first=int(sys.argv[6]) if len(sys.argv)>6 else 0;F=DW+f'pass_{tag}/';os.makedirs(F,exist_ok=True)
 VL.cycles.denoising_store_passes=True;R.resolution_x=w;R.resolution_y=h;C.samples=spp;fp=P0.FPX*w/P0.W;ro=P0.look();cam.data.lens=P0.LENS;FN=float(os.environ.get('FN','2.0'));AP=P0.LENS/1000/FN/2;foc=float((P0.FLOWER-P0.EYE)@ro[2])
+CR=[int(v) for v in os.environ['CROP'].split(',')] if 'CROP' in os.environ else None                          # CROP=x0,y0,x1,y1 : draw only this part again and set it into the pictures that are there
+if CR:R.use_border=True;R.use_crop_to_border=True;R.border_min_x=(CR[0]+.1)/w;R.border_max_x=(CR[2]+.1)/w;R.border_min_y=(h-CR[3]+.1)/h;R.border_max_y=(h-CR[1]+.1)/h
 def halton(i,b):
     f=1.;r=0.
     while i>0:f/=b;r+=f*(i%b);i//=b
@@ -26,11 +28,16 @@ def halton(i,b):
 from statistics import NormalDist
 for k in range(first,first+n):
     f=F+f'{k:03d}.npz'
-    if os.path.exists(f):continue
+    if os.path.exists(f) and not CR:continue
     i=k+1;a=math.sqrt(halton(i,2))*AP;q=2*math.pi*halton(i,3);lx,ly=a*math.cos(q),a*math.sin(q);nd=NormalDist(0,.42);jx,jy=nd.inv_cdf(min(max(halton(i,5),.004),.996)),nd.inv_cdf(min(max(halton(i,7),.004),.996))
     e=P0.EYE+ro[0]*lx+ro[1]*ly;M=np.stack([ro[0],ro[1],-ro[2]],1);cam.matrix_world=mathutils.Matrix(np.vstack([np.c_[M,e],[0,0,0,1]]).tolist())
     cam.data.shift_x=(jx-lx*fp/foc)/w;cam.data.shift_y=(jy-ly*fp/foc)/w;C.seed=k*7+1;R.filepath=DW+f'tmp_{tag}_{first}';bpy.ops.render.render(write_still=True);c=channels(DW+f'tmp_{tag}_{first}.exr')
     if k==first:print(list(c)[:60],flush=True)
-    z=next(v for kk,v in c.items() if kk.endswith(('ViewLayer.Depth.Z','ViewLayer.Depth.V')) or kk=='Z').astype(np.float32);sun=rgb(c,'Combined_sun');sky=rgb(c,'Combined_sky');allv=rgb(c,'Combined');np.savez(f,sun=sun.astype(np.float16),sky=sky.astype(np.float16),air=np.maximum(allv-sun-sky,0).astype(np.float16),z=np.minimum(z,6e4).astype(np.float16),alb=(rgb(c,'Denoising Albedo')*255).clip(0,255).astype(np.uint8),nor=(rgb(c,'Denoising Normal')*127).clip(-127,127).astype(np.int8),j=np.array([lx,ly,jx,jy,foc]));print(k,f'{time.time()-T:.0f}s',flush=True)
+    z=next(v for kk,v in c.items() if kk.endswith(('ViewLayer.Depth.Z','ViewLayer.Depth.V')) or kk=='Z').astype(np.float32);sun=rgb(c,'Combined_sun');sky=rgb(c,'Combined_sky');allv=rgb(c,'Combined');O=dict(sun=sun.astype(np.float16),sky=sky.astype(np.float16),air=np.maximum(allv-sun-sky,0).astype(np.float16),z=np.minimum(z,6e4).astype(np.float16),alb=(rgb(c,'Denoising Albedo')*255).clip(0,255).astype(np.uint8),nor=(rgb(c,'Denoising Normal')*127).clip(-127,127).astype(np.int8),j=np.array([lx,ly,jx,jy,foc]))
+    if CR:
+        B={q:v.copy() for q,v in np.load(f).items()}
+        for q in('sun','sky','air','z','alb','nor'):assert O[q].shape[:2]==(CR[3]-CR[1],CR[2]-CR[0]),O[q].shape;B[q][CR[1]:CR[3],CR[0]:CR[2]]=O[q]
+        O=B
+    np.savez(f,**O);print(k,f'{time.time()-T:.0f}s',flush=True)
 try:os.remove(DW+f'tmp_{tag}_{first}.exr')
 except OSError:pass

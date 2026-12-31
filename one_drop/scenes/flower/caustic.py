@@ -1,6 +1,6 @@
 """the bright spot the drop throws: sunlight followed ray by ray through the water, red, green and blue bent each by its own amount.
    python3 caustic.py [coarse] → data/flower/maps/caustic<i>.npy: how many times brighter than plain sunlight, on the skin of trumpet i"""
-import sys,pickle,numpy as np,math;H='/home/user/lantern-engine/one_drop';sys.path[:0]=[H+'/scenes/flower'];D=H+'/data/flower'
+import sys,json,pickle,numpy as np,math;H='/home/user/lantern-engine/one_drop';sys.path[:0]=[H+'/scenes/flower'];D=H+'/data/flower'
 import grow as G,dew
 from plant import unit
 from scipy.ndimage import map_coordinates,gaussian_filter,spline_filter
@@ -10,7 +10,7 @@ from mathutils import Vector
 C='coarse' in sys.argv;P=pickle.load(open(D+('/plant_c.pkl' if C else '/plant.pkl'),'rb'));F=np.load(D+'/drop_field.npz');h=float(F['h']);x0=np.array(F['x0']);psi=gaussian_filter(F['psi'].astype(float),.7);co=spline_filter(psi,3)
 def val(q):return map_coordinates(co,((q-x0)/h).T,order=3,prefilter=False,mode='nearest')
 def nrm(q):e=.02;return unit(np.stack([val(q+np.eye(3)[i]*e)-val(q-np.eye(3)[i]*e) for i in range(3)],-1))      # points into the water
-S=G.SUN;d0=-S;b1=unit(np.cross(d0,[0,0,1.]));b2=np.cross(b1,d0);rng=np.random.default_rng(5);n=int(360000 if not C else 200000);R=2.9;c=np.array([-.45,-.35,.8])
+S=G.SUN;d0=-S;b1=unit(np.cross(d0,[0,0,1.]));b2=np.cross(b1,d0);rng=np.random.default_rng(5);n=int(360000 if not C else 200000);R=2.9;c=-np.array(json.load(open(D+'/off.json')))+[0,0,.35]
 M=P['corolla'];tr=[dew.tris(m) for m in M];off=np.cumsum([0]+[len(m['v']) for m in M]);V=np.concatenate([m['v'] for m in M]);T=np.concatenate([t+o for t,o in zip(tr,off)]);who=np.concatenate([np.full(len(t),i) for i,t in enumerate(tr)]);UV=np.concatenate([m['uv'] for m in M]);IN=np.concatenate([m['inner'] for m in M]);print('tree',len(T));tree=BVHTree.FromPolygons(V.tolist(),T.tolist())
 near=np.linalg.norm(V[T].mean(1)-P['place'][0]['tip'],axis=1)<7;T0=T[(who==0)&near];tip=BVHTree.FromPolygons(V.tolist(),T0.tolist())
 q=rng.uniform(-R,R,(n,2));area=4*R*R/n;o=c-d0*4+q[:,:1]*b1+q[:,1:]*b2;t=np.zeros(n);hit=np.zeros(n,bool)
