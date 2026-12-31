@@ -1,0 +1,50 @@
+"""what is far behind the flower: the moth, sun glints, other flowers of the same vine"""
+import numpy as np,math,cv2,os
+def build(g):
+    bpy,D,M,mesh,Nodes,G,unit,p,camera=[g[k] for k in('bpy','D','M','mesh','Nodes','G','unit','p','camera')];rng=np.random.default_rng(12)
+    # a luna moth, wings 10 cm across, in the air 1.1 m behind the flower
+    S=8;I=np.zeros((90*S,60*S,3),np.float32);q=lambda P:((np.array(P,float)+[2,82-0])*S).astype(np.int32)
+    fw=[(1,1),(18,11),(34,18),(47,20),(50,17),(47,9),(45,1),(40,-4),(26,-7),(8,-5),(1,-3)];hw=[(1,-2),(20,-5),(34,-8),(38,-17),(34,-27),(26,-33),(21,-42),(19,-54),(22,-66),(27,-74),(24,-78),(17,-75),(12,-64),(10,-50),(9,-37),(6,-24),(2,-11)]
+    from scipy.interpolate import splprep,splev
+    def sm(P,k=160):t,_=splprep(np.array(P+[P[0]],float).T,s=3,per=1);return np.stack(splev(np.linspace(0,1,k,endpoint=False),t),1)
+    parts=[]
+    for side in(1,-1):
+        for j,(P,flap,yaw) in enumerate(((fw,30,0),(hw,22,-6))):
+            o=sm(P);c=o.mean(0);t=np.linspace(0,1,12);v2=c+t[:,None,None]*(o-c);x,y=v2[...,0],v2[...,1];a=math.radians(flap);cy,sy=math.cos(math.radians(yaw)),math.sin(math.radians(yaw));x,y=x*cy-y*sy,x*sy+y*cy;z=x*math.sin(a)+.004*x*x-.3*j+.0025*np.minimum(y+30,0)**2;xx=x*math.cos(a)*side
+            col=np.ones(x.shape+(3,))*[.50,.76,.42];X,Y=v2[...,0],v2[...,1];e=np.exp(-((X-(27 if j==0 else 21))**2+(Y-(6 if j==0 else -16))**2)/5.)[...,None];col=col*(1-e)+e*np.array([.55,.18,.05])
+            if j==0:k=(np.clip((Y-(.40*X-.5))/2.5,0,1)*np.clip((t[:,None]-.72)/.12,0,1))[...,None];col=col*(1-k)+k*np.array([.20,.03,.08])
+            r=(t[:,None]>.93)[...,None]*.5;col=col*(1-r)+r*np.array([.62,.66,.30])
+            parts.append(dict(v=np.stack([xx,y,z],-1).reshape(-1,3),f=p.grid_faces(12,160,wrap=True),col=col.reshape(-1,3)))
+    s=np.linspace(-1,1,20);C=np.stack([0*s,-7+13*s,-1+0*s],1);b,_=p.tube_along(C,3.6*np.sqrt(np.clip(1-s**2,0,1))+.02,16,False);parts.append(dict(v=b['v'],f=b['f'],col=np.ones((len(b['v']),3))*[.80,.78,.66]))
+    m=p.merge(parts);n=Nodes('moth');c=n.node('ShaderNodeAttribute',attribute_name='col').outputs['Color'];n.out(n.node('ShaderNodeMixShader',[.55,n.node('ShaderNodeBsdfDiffuse',{'Color':c}),n.node('ShaderNodeBsdfTranslucent',{'Color':c})]))
+    at=np.array([170.,1080.,-20.]);y=unit([-.42,-.15,.90]);z=unit([-.12,-.97,-.22]);R=p.basis(z,y);g['MOTH']=at;mesh('moth',p.moved(m,R,at),n.mat)
+    # other shoots of the same vine and the undergrowth: real leaves, far out of focus, some in the sun and most in the shade
+    P=g['P'];L=[P['leaf'][1],P['leaf'][2]];base=[(q[1]['v'].mean(0),q[1]) for q in L];M4=g['mathutils'].Matrix;shade=[]
+    def misty(n,sh,near=4200.,col=(.080,.070,.098,1)):                                                                 # far things sink into the morning haze
+        lp=n.node('ShaderNodeLightPath');h=n.m('SUBTRACT',1.,n.m('EXPONENT',n.m('MULTIPLY',lp.outputs['Ray Length'],-1./near)));h=n.m('MULTIPLY',h,n.m('SUBTRACT',1.,lp.outputs['Is Diffuse Ray']));e=n.node('ShaderNodeEmission',{'Color':col,'Strength':1.});n.mat.cycles.emission_sampling='NONE';n.out(n.node('ShaderNodeMixShader',[h,sh,e]));return n.mat
+    g['misty']=misty
+    for k,(a_,b_) in enumerate(((1.,.60),(.7,.30),(.4,.12),(.8,.45))):
+        n=Nodes(f'far{k}');shade.append(misty(n,n.node('ShaderNodeAddShader',[n.node('ShaderNodeBsdfDiffuse',{'Color':(.050*a_,.095*a_,.045*a_,1)}),n.node('ShaderNodeBsdfTranslucent',{'Color':((.20,.27,.045,1) if k!=3 else (.34,.25,.045,1)) and tuple(np.array((.20,.27,.045) if k!=3 else (.33,.24,.04))*b_)+(1,)})])))
+    me=[]
+    for k in range(4):
+        for c,m in base:o=mesh('farleaf',dict(v=m['v']-c,f=m['f']),shade[k]);o.hide_render=True;me.append(o.data)
+    def inst(d,at,R,s=1.):o=bpy.data.objects.new('far',d);X=np.eye(4);X[:3,:3]=R*s;X[:3,3]=at;o.matrix_world=M4(X.tolist());bpy.context.scene.collection.objects.link(o);return o
+    def turn():q=rng.normal(0,1,4);q/=np.linalg.norm(q);w_,x,y,z=q;return np.array([[1-2*(y*y+z*z),2*(x*y-z*w_),2*(x*z+y*w_)],[2*(x*y+z*w_),1-2*(x*x+z*z),2*(y*z-x*w_)],[2*(x*z-y*w_),2*(y*z+x*w_),1-2*(x*x+y*y)]])
+    for b in range(20):                                                                                               # undergrowth: loose shrubs, their tops in the low sun, their hearts dark
+        d=math.exp(rng.uniform(math.log(800),math.log(4600)));u=rng.uniform(-1.1,1.1) if b>9 else (-.55+1.1*(b+rng.random())/10);rad=np.array([rng.uniform(150,330),rng.uniform(120,260),rng.uniform(90,200)])*(1+d/6000)
+        top=-.045-abs(rng.normal(0,.05))-.06*max(0,.12-abs(u))/.12;c=np.array([u*d,d,top*d-rad[2]])
+        for j in range(int(rng.uniform(34,60))):
+            q=rng.normal(0,1,3);q=q/np.linalg.norm(q)*rng.random()**.28;q[2]=abs(q[2])*1.0-.15;hi=q[2]>.45;inst(me[int(rng.choice(4,p=[.20,.38,.26,.16] if hi else [.02,.20,.74,.04]))*2+int(rng.integers(2))],c+q*rad,turn(),rng.uniform(.7,1.5))
+    for b in range(5):                                                                                                # a few twigs hanging in from the sides
+        d=math.exp(rng.uniform(math.log(700),math.log(2400)));u=rng.choice([-1,1])*rng.uniform(.24,.6);c=np.array([u*d,d,rng.uniform(-.02,.17)*d]);dr=unit(rng.normal(0,1,3)+[-2*np.sign(u),0,-.5])
+        for j in range(rng.integers(5,11)):inst(me[int(rng.choice(4,p=[.15,.35,.40,.10]))*2+int(rng.integers(2))],c+dr*j*26+rng.normal(0,14,3),turn(),rng.uniform(.7,1.2))
+    for at,yaw,s_ in((np.array([-300.,760.,-70.]),40,.95),(np.array([352.,1230.,150.]),-30,1.)):
+        a_=math.radians(yaw);R=np.array([[math.cos(a_),-math.sin(a_),0],[math.sin(a_),math.cos(a_),0],[0,0,1.]])
+        for o in [q for q in bpy.context.scene.collection.objects if q.name.startswith(('corolla','thread','bud','disc'))]:
+            if o.name.startswith('far'):continue
+            k=o.copy();k.name='farflower';X=np.eye(4);X[:3,:3]=R*s_;X[:3,3]=at;k.matrix_world=M4(X.tolist());bpy.context.scene.collection.objects.link(k)
+    # drops and wet leaves far off that catch the sun: small very bright gold points; the lens makes round lights of them
+    for i in range(12):
+        d=np.exp(rng.uniform(math.log(900),math.log(5200)));x=(rng.normal(.10,.24) if i<9 else rng.uniform(-1.2,1.2));z=rng.normal(.03,.07)-.02;q=np.array([x*d,d,z*d])
+        if abs(x-.02)<.075 and abs(z+.05)<.05:continue
+        r=rng.uniform(3.,9.)*d/2000;n=Nodes(f'glint{i}');k=math.exp(rng.normal(math.log(5.),.5));n.out(n.node('ShaderNodeEmission',{'Color':(1.,rng.uniform(.46,.60),rng.uniform(.08,.18),1),'Strength':k}));a=np.linspace(0,np.pi,9);b,_=p.tube_along(np.stack([0*a,0*a,-np.cos(a)*r],1),r*np.sin(a)+1e-3,12,False,up=(1,0,0));o=mesh('glint',p.moved(b,np.eye(3),q),n.mat);o.visible_diffuse=False;o.visible_shadow=False;n.mat.cycles.emission_sampling='NONE'

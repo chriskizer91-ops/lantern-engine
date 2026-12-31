@@ -1,0 +1,86 @@
+"""puts the mist and the sunbeams into the photographed wood, and develops it.
+   python3 mist.py TAG [NAME] [key=number …]      data/woods/pass_TAG + data/woods/sun.npz → out/NAME.png (or a look in the scratch folder)
+   Every beam is worked out: along each line of sight the mist is asked, 170 times, how thick it is there and whether the sun can see it (sun.npz)"""
+import numpy as np,cv2,sys,os,glob,math,time;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,'/home/user/lantern-engine/one_drop')
+from numba import njit,prange;import place as P0
+DW='/home/user/lantern-engine/one_drop/data/woods/';T0=time.time()
+K=dict(thick=.030,low=.045,hs=.9,wisp=.9,g=.74,sun=9.,beam=1.,amb=.055,sky=.10,scatter=.10,ev=0.,far=95.,att=.35,sunr=1.,sung=.60,sunb=.26,sr=.66,sg=.78,sb=1.25,ar=.60,ag=.58,ab=1.0,tower=.0,tx=8.,ty=.5,th=6.,air=1.,contrast=1.12,colour=1.18,back=1.,bloom=.07,vig=.14,dn=1.,desat=0.)
+def grid(k):
+    gx,gy,nz=480,201,170;zn=np.concatenate([[0],np.geomspace(1.6,k['far'],nz)]);return gx,gy,nz,zn
+@njit(cache=True,fastmath=True)
+def _n3(x,y,z,T):
+    i=int(np.floor(x));j=int(np.floor(y));k=int(np.floor(z));f=x-i;g=y-j;h=z-k;f=f*f*(3-2*f);g=g*g*(3-2*g);h=h*h*(3-2*h);o=0.
+    for a in(0,1):
+        for b in(0,1):
+            for c in(0,1):o+=T[(i+a)&63,(j+b)&63,(k+c)&63]*(f if a else 1-f)*(g if b else 1-g)*(h if c else 1-h)
+    return o-.5
+@njit(parallel=True,cache=True,fastmath=True)
+def march(eye,Rr,fpx,W,H,gx,gy,zn,D,E,X,land,lx0,ly0,ld,T,SX,SY,k,rnd):
+    nz=len(zn)-1;V=np.zeros((gy,gx,nz),np.float32);S=np.zeros((gy,gx,nz),np.float32);nm=D.shape[0];dh,dw=D.shape[1:];thick,low,hs,wisp=k
+    for j in prange(gy):
+        for i in range(gx):
+            for q in range(nz):
+                z0=zn[q];z1=zn[q+1];vs=0.;ss=0.
+                for m in range(nm):
+                    r0=rnd[(i*7+j*13+q*3+m*17)&4095];r1=rnd[(i*11+j*5+q*29+m*31+77)&4095];r2=rnd[(i*3+j*23+q*7+m*5+991)&4095];x=((i+r0)/gx-.5)*W/fpx;y=(.5-(j+r1)/gy)*H/fpx;z=z0+(z1-z0)*r2;p0=eye[0]+z*(x*Rr[0,0]+y*Rr[1,0]+Rr[2,0]);p1=eye[1]+z*(x*Rr[0,1]+y*Rr[1,1]+Rr[2,1]);p2=eye[2]+z*(x*Rr[0,2]+y*Rr[1,2]+Rr[2,2])
+                    a=p0-E[m,0];b=p1-E[m,1];c=p2-E[m,2];u=a*E[m,3]+b*E[m,4]+c*E[m,5];v=a*E[m,6]+b*E[m,7]+c*E[m,8];d=a*E[m,9]+b*E[m,10]+c*E[m,11];px=int(dw/2+u/X*dw);py=int(dh/2-v/X*dw)
+                    vs+=1. if(px<0 or px>=dw or py<0 or py>=dh) else(1. if d<D[m,py,px]+.04 else 0.)
+                    li=min(max(int((p0-lx0)/ld),0),land.shape[0]-1);lj=min(max(int((p1-ly0)/ld),0),land.shape[1]-1);h=max(p2-land[li,lj],0.)
+                    n=_n3(p0*.22,p1*.16,p2*.55,T)+.5*_n3(p0*.55+3,p1*.4,p2*1.3,T)+.25*_n3(p0*1.3,p1*.9+7,p2*3.1,T);ss+=max(0.,thick+low*np.exp(-h/hs))*np.exp(wisp*1.6*n)
+                V[j,i,q]=vs/nm;S[j,i,q]=ss/nm
+    return V,S
+@njit(parallel=True,cache=True,fastmath=True)
+def lay(z,F,T,logz0,dl,z1,W,H):
+    """mist between the eye and what each point shows"""
+    h,w=z.shape;gy,gx,nz=T.shape;Fo=np.zeros((h,w,3),np.float32);To=np.zeros((h,w),np.float32)
+    for y in prange(h):
+        v=min(max((y+.5)/h*gy-.5,0.),gy-1.001);j=int(v);b=v-j
+        for x in range(w):
+            u=min(max((x+.5)/w*gx-.5,0.),gx-1.001);i=int(u);a=u-i;d=z[y,x]
+            if d<z1:q=0;c=d/z1;m=-1
+            else:
+                s=(math.log(d)-logz0)/dl if d<5e4 else 1e9;s=min(s,nz-1.0001);q=int(s);c=s-q;m=q;q+=1
+            for(jj,ii,ww) in((j,i,(1-a)*(1-b)),(j,i+1,a*(1-b)),(j+1,i,(1-a)*b),(j+1,i+1,a*b)):
+                if m<0:To[y,x]+=ww*(1-c+c*T[jj,ii,0]);
+                else:To[y,x]+=ww*(T[jj,ii,m]*(1-c)+T[jj,ii,q]*c)
+                for e in range(3):Fo[y,x,e]+=ww*(F[jj,ii,0,e]*c if m<0 else F[jj,ii,m,e]*(1-c)+F[jj,ii,q,e]*c)
+    return Fo,To
+def air(k,cache=True):
+    """how thick the mist is and where the sun gets in, for every cell of the view"""
+    gx,gy,nz,zn=grid(k);sig=f"{k['thick']}_{k['low']}_{k['hs']}_{k['wisp']}_{os.path.getmtime(DW+'sun.npz')}_{os.path.getmtime(os.path.dirname(os.path.abspath(__file__))+'/place.py')}";f=DW+'air.npz'
+    if cache and os.path.exists(f):
+        c=np.load(f,allow_pickle=True)
+        if str(c['sig'])==sig:return c['V'].astype(np.float32),c['S'].astype(np.float32),zn
+    s=np.load(DW+'sun.npz');x=np.arange(-60,60,.25);y=np.arange(-12,96,.25);La=np.minimum(P0.land(x[:,None],y[None],False),P0.land(x[:,None],y[None],False)).astype(np.float32);r=np.random.default_rng(4);T=r.random((64,64,64)).astype(np.float32)
+    V,S=march(P0.EYE,P0.look(),P0.FPX,P0.W,P0.H,gx,gy,zn,s['d'].astype(np.float32),s['e'],float(s['X']),La,-60.,-12.,.25,T,0,0,(k['thick'],k['low'],k['hs'],k['wisp']),r.random(4096));np.savez(f,V=V.astype(np.float16),S=S.astype(np.float16),sig=sig);print('air',f'{time.time()-T0:.0f}s');return V,S,zn
+def light(k,V,S,zn):
+    """light the mist sends to the eye up to each depth (F), and how much of what lies behind gets through (T)"""
+    gy,gx,nz=V.shape;R=P0.look();x=((np.arange(gx)+.5)/gx-.5)*P0.W/P0.FPX;y=(.5-(np.arange(gy)+.5)/gy)*P0.H/P0.FPX;X,Y=np.meshgrid(x,y);d=X[...,None]*R[0]+Y[...,None]*R[1]+R[2];ln=np.linalg.norm(d,axis=-1);d/=ln[...,None];c=d@P0.SUN;hg=lambda g:(1-g*g)/(4*np.pi*(1+g*g-2*g*c)**1.5);ph=.62*hg(k['g'])+.38*hg(.2)
+    dz=np.diff(zn)[None,None]*ln[...,None];ex=S*dz;tau=np.cumsum(ex,-1);T=np.exp(-tau);Tm=np.exp(-(tau-ex*.5));w=Tm*(1-np.exp(-ex))/np.maximum(1,1);zm=(zn[1:]+zn[:-1])/2
+    P=P0.EYE+(d*ln[...,None])[...,None,:]*zm[None,None,:,None];al=P@P0.SUN;at=np.exp(-k['att']*.045*np.clip(40-al,0,60)).astype(np.float32)                              # the sun has come through some mist already
+    Vb=V*at;soft=np.stack([cv2.GaussianBlur(Vb[...,q],(0,0),max(1.,26*1.6*6/ (zm[q]+3))) for q in range(nz)],-1);soft=cv2.GaussianBlur(soft.reshape(gy*gx,nz),(0,0),sigmaX=5,sigmaY=.01).reshape(gy,gx,nz)          # light that bounced twice: a soft glow around the beams
+    sun=np.array([k['sunr'],k['sung'],k['sunb']])*k['sun'];amb=np.array([k['ar'],k['ag'],k['ab']])*k['amb'];hgt=np.clip(P[...,2]/6,0,1)
+    A=(w*Vb*ph[...,None])[...,None]*sun*k['beam']+(w*soft)[...,None]*sun*k['scatter']*.08+(w*(.75+.5*hgt))[...,None]*amb;return np.cumsum(A,2).astype(np.float32),T.astype(np.float32),d,c
+def denoise(c,a,n):
+    from pyoidn import denoise as D;D=D.denoise if hasattr(D,'denoise') else D;f=lambda x:np.ascontiguousarray(x.astype(np.float32));a2=D(f(np.clip(a,0,1)),quality='high');return D(f(c),f(a2),f(np.clip(n,-1,1)),hdr=True,clean_aux=False,quality='high')
+def tower(k,w,h):
+    """his Honeysuckle Tower, only a shape, tx degrees to the right, its foot ty degrees under the horizon, th degrees tall → 0…1"""
+    if not k['tower']:return None
+    I=cv2.imread(DW+'tower.png',0).astype(np.float32)/255;R=P0.look();pit=math.degrees(math.asin(R[2,2]));s=w/P0.W;f=P0.FPX*s;px=w/2+math.tan(math.radians(k['tx']))*f;y0=h/2-math.tan(math.radians(-k['ty']-pit))*f;y1=h/2-math.tan(math.radians(k['th']-k['ty']-pit))*f;sc=(y0-y1)/(254*6);M=np.array([[sc,0,px-I.shape[1]/2*sc],[0,sc,y1]]);J=cv2.warpAffine(cv2.GaussianBlur(I,(0,0),.45/sc),M,(w,h),flags=cv2.INTER_AREA);return cv2.GaussianBlur(J,(0,0),1.6*s)
+def run(tag,k,dn=True,limit=None):
+    V,S,zn=air(k);F,T,d,c=light(k,V,S,zn);fs=sorted(glob.glob(DW+f'pass_{tag}/*.npz'))[:limit];o=None;l0=math.log(zn[1]);dl=math.log(zn[2])-l0;sc=np.array([k['sunr'],k['sung'],k['sunb']])*k['sun'];sk=np.array([k['sr'],k['sg'],k['sb']])*k['sky'];tw=None
+    for f in fs:
+        z=np.load(f);dep=z['z'].astype(np.float32);h,w=dep.shape;Fo,To=lay(dep,F,T,l0,dl,zn[1],w,h)
+        if o is None:o=np.zeros((h,w,3),np.float64);a=np.zeros((h,w,3));n=np.zeros((h,w,3));tw=tower(k,w,h);D3=np.zeros((h,w))
+        q=(z['sun']*sc*math.exp(-k['att']*.045*30)+z['sky']*sk+z['air']*k['air']*k['amb']/.055*.35)*To[...,None]+Fo;inf=dep>200
+        if tw is not None:q=np.where((inf|(dep>70))[...,None],q*(1-k['tower']*tw[...,None]*np.array([1.,.86,.62])),q)
+        o+=q;a+=z['alb']/255.*To[...,None]*np.where(inf,0,1)[...,None]+.5*(1-To[...,None]);n+=z['nor']/127.*To[...,None];D3+=np.minimum(dep,100)
+    m=len(fs);o/=m;a/=m;n/=m;print(m,'passes',o.shape,f'{time.time()-T0:.0f}s');return (denoise(o,a,n) if dn and k['dn'] else o),o,D3/m
+if __name__=='__main__':
+    tag=sys.argv[1];name=None;k=dict(K)
+    for a in sys.argv[2:]:
+        if '=' in a:q,v=a.split('=');k[q]=float(v)
+        else:name=a
+    I,raw,dep=run(tag,k);import kit
+    if I.shape[0]!=P0.H and name is None:pass
+    fol=None if name and name.startswith('03_') else '/tmp/claude-0/s/325160146313/scratchpad/v';kit.develop(I,name or 'mist',exposure=k['ev'],contrast=k['contrast'],colour=k['colour'],bloom=k['bloom'],vignette=k['vig'],grain=.006*(I.shape[0]/P0.H),keep=fol is None,folder=fol);print('light: middle',np.percentile(I.mean(-1),[1,10,50,90,99]).round(4),f'{time.time()-T0:.0f}s')

@@ -1,0 +1,3 @@
+#!/bin/sh
+# quick look: sh light.sh name options…
+cd /tmp; n=$1; shift; OMP_NUM_THREADS=2 NUMBA_NUM_THREADS=2 python3 /home/user/lantern-engine/one_drop/scenes/brain/shot.py 1 $n thin=2 "$@" 2>&1 | grep -v "^ .*crowd\|patches"
