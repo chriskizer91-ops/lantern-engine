@@ -62,7 +62,7 @@ def ending(last):
     for i in range(round(12.4*FPS)):t=i/FPS;yield (l*(1-S(0,1.2,t))+c*S(1.7,2.7,t)*(1-S(11.4,12.3,t))).round().astype(np.uint8)
 def join(out=None,a=0,b=N,card=False):
     """frames a to b with the sound of those seconds; card: the ending behind them"""
-    a,b=int(a),int(b);out=out or R+('/one_drop.mp4' if FINAL else '/one_drop_rough.mp4');q=['-vf','scale=out_color_matrix=bt709:out_range=tv','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv','-crf','16','-preset','slow','-tune','grain'] if FINAL else ['-crf','18','-preset','medium']
+    a,b=int(a),int(b);out=out or R+('/one_drop.mp4' if FINAL else '/one_drop_rough.mp4');q=['-vf','scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+full_chroma_inp+bicubic','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv','-crf','16','-preset','slow','-tune','grain'] if FINAL else ['-crf','18','-preset','medium']
     p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',f'{at(a):.4f}','-i',SONG,'-map','0:v','-map','1:a','-c:v','libx264',*q,'-pix_fmt','yuv420p','-af','apad','-c:a','aac','-b:a','256k','-movflags','+faststart','-t',f'{(b-a)/FPS+(12.4 if card else 0):.3f}',out],stdin=subprocess.PIPE)
     for n in range(a,b):f=frame(n);p.stdin.write((grainy(f,n) if FINAL else f).tobytes())
     for i,g in enumerate(ending(f) if card else []):p.stdin.write((grainy(g,b+i) if FINAL else g).tobytes())
