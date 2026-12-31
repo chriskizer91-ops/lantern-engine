@@ -23,11 +23,26 @@ class Flow:
             acc[...,2]+=(np.bincount(i,minlength=h*w)*n).reshape(h,w)
         if acc[...,2].sum()<30:return None
         big=cv2.dilate((acc[...,2]>0).astype(np.uint8),np.ones((9,9),np.uint8));k=cv2.GaussianBlur(big.astype(np.float32),(0,0),2.2);o=cv2.GaussianBlur(acc,(0,0),2.5)+1e-3*cv2.GaussianBlur(acc,(0,0),9);F=o[...,:2]/(o[...,2:]+1e-9);n=np.linalg.norm(F,axis=2,keepdims=True);F*=np.minimum(1,34/np.maximum(n,1e-6));return cv2.resize(F.astype(np.float32),(W,H),interpolation=cv2.INTER_LINEAR),cv2.resize(k,(W,H),interpolation=cv2.INTER_LINEAR)[...,None],float(np.percentile(n[big>0],97))
+    WEB=None
+    def web(s,T):
+        """the spider's web beside the crystal: threads too thin for the coarse look above. its points were found once, on picture 616, and go their own way"""
+        W,H,q=s.W,s.H,4;h,w=H//q,W//q;pr=lambda c:(A(c[:3],float),A(c[3:6],float),A(c[6:9],float),A(c[9:12],float),float(c[12]))
+        if s.WEB is None:
+            e,X,Y,Z,tw=pr(cam(s.way,616/24,near=.015));x,y=np.meshgrid(np.arange(1540,2140,1.5),np.arange(400,1200,1.5));D_=(Z+((x/W*2-1)*tw)[...,None]*X+((1-y/H*2)*tw*H/W)[...,None]*Y).reshape(-1,3);L=np.linalg.norm(D_,axis=1);z=s.w.probe(np.broadcast_to(e,D_.shape),D_/L[:,None])[:,6]/L;k=(z>1.2)&(z<1.9);s.WEB=e+D_[k]*z[k][:,None]
+        a=[]
+        for t in(T-s.d/2,T+s.d/2):e,X,Y,Z,tw=pr(cam(s.way,t,near=.015));p=s.WEB-e;z=np.maximum(p@Z,.02);a.append((np.stack([(p@X/z/tw+1)*W/2,H/2-p@Y/z/tw*W/2],1),p@Z))
+        m=(a[0][0]+a[1][0])/2;v=a[1][0]-a[0][0];ok=(a[0][1]>.05)&(m[:,0]>=0)&(m[:,0]<W)&(m[:,1]>=0)&(m[:,1]<H)
+        if ok.sum()<40:return None
+        i=(m[ok,1]//q).astype(int)*w+(m[ok,0]//q).astype(int);acc=np.stack([np.bincount(i,b,h*w) for b in(v[ok,0],v[ok,1],np.ones(ok.sum()))],1).reshape(h,w,3).astype(np.float32);k=cv2.GaussianBlur(cv2.dilate((acc[...,2]>0).astype(np.uint8),np.ones((7,7),np.uint8)).astype(np.float32),(0,0),1.6);o=cv2.GaussianBlur(acc,(0,0),3)+1e-3*cv2.GaussianBlur(acc,(0,0),12);F=o[...,:2]/(o[...,2:]+1e-9);j=float(ss(585,597,T*24)*(1-ss(628,640,T*24)))
+        return cv2.resize(F.astype(np.float32),(W,H),interpolation=cv2.INTER_LINEAR),cv2.resize(k,(W,H),interpolation=cv2.INTER_LINEAR)[...,None]*j,float(np.percentile(np.linalg.norm(v[ok],axis=1),95))
     def words(s,T):
         """where words stand: they are left alone"""
         g=np.zeros((s.H//2,s.W//2,3),np.uint8);q=put_words(g,cam(s.way,T,near=.015),T);return None if q is g else cv2.resize(cv2.GaussianBlur(np.clip(cv2.dilate(q.max(2),np.ones((9,9),np.uint8)).astype(np.float32)/90,0,1),(0,0),4),(s.W,s.H))[...,None]
     def close(s,g,T):
         F=s.field(T);m=float(np.percentile(np.linalg.norm(F[::12,::12],axis=2),97))
+        if 585<T*24<640:
+            q=s.web(T)
+            if q:F=F*(1-q[1])+q[0]*q[1];m=max(m,q[2])
         q=s.moth(T)
         if q:F=F*(1-q[1])+q[0]*q[1];m=max(m,q[2])
         if m<1.1:return g,m
