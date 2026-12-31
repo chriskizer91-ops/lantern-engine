@@ -7,7 +7,7 @@
                                                             then helps with whatever nobody has done. stop it and start it again as you like
    parts/PX/jobs.txt:  name | command (run in one_drop) | minutes | gigabytes | result files, separated by blanks, relative to one_drop/data"""
 import os,sys,subprocess,time,json,glob,shutil,base64
-HERE=os.path.dirname(os.path.abspath(__file__));DATA=HERE+'/data';BOX=os.environ.get('BOX','/home/user/one-drop-pieces');REPO='chriskizer91-ops/one-drop-pieces';PARTS=['P1','P2','P8'];HELPERS=8
+HERE=os.path.dirname(os.path.abspath(__file__));DATA=HERE+'/data';BOX=os.environ.get('BOX','/home/user/one-drop-pieces');REPO='chriskizer91-ops/one-drop-pieces';PARTS=['P1','P2','P8','P4','P5','P6','P7'];HELPERS=8
 def sh(c,cwd=BOX,check=True,**k):
     r=subprocess.run(c,shell=True,cwd=cwd,capture_output=True,text=True,**k)
     if check and r.returncode:raise RuntimeError(c[:200]+'\n'+(r.stdout+r.stderr)[-800:])
@@ -63,17 +63,34 @@ def do(j,me):
     for f in j['out']:
         d=f'{BOX}/results/{f}';os.makedirs(os.path.dirname(d),exist_ok=True);shutil.copy(f'{DATA}/{f}',d)
     m=f"{BOX}/results/log/{j['part']}_{j['name']}.json".replace(' ','_');os.makedirs(os.path.dirname(m),exist_ok=True);json.dump(dict(by=me,minutes=round((time.time()-t)/60,1)),open(m,'w'));sh('git add -f results');sh(f'''git commit -qm "{j['part']} {j['name']}"''',check=False);again(f'git push -q origin HEAD:refs/heads/helper-{me}');print(f'   done in {(time.time()-t)/60:.1f} min, sent',flush=True);return True
+def claims():
+    """who is at work on what: (part, name) → [(since, helper)]; the marks are empty files claims/PART__NAME__SECONDS on each helper's branch"""
+    o={}
+    for b in sh("git for-each-ref --format='%(refname:short)' refs/remotes/origin/helper-*").split():
+        for f in sh(f'git ls-tree -r --name-only {b} -- claims').split():p,n,t=f[7:].split('__');o.setdefault((p,n),[]).append((int(t),int(b.split('-')[-1])))
+    return o
+def claim(j,me):
+    d=BOX+'/claims';shutil.rmtree(d,ignore_errors=True);os.makedirs(d);open(f"{d}/{j['part']}__{j['name']}__{int(time.time())}",'w').write('.');sh('git add -A claims');sh(f'git commit -qm "helper {me} takes {j["part"]} {j["name"]}"',check=False);again(f'git push -q origin helper-{me}')
 def go(me,of):
-    b=f'helper-{me}'
+    b=f'helper-{me}';born=os.path.getmtime(os.path.abspath(__file__))
     if sh('git rev-parse --abbrev-ref HEAD').strip()!=b:
         if sh(f"git ls-remote --heads origin {b}",check=False).strip():again(f'git fetch -q origin {b}');sh(f'git checkout -q -B {b} FETCH_HEAD')
         else:sh(f'git checkout -q -B {b}')
-    bad=set()
+    bad=set();idle=0
     while True:
-        sh('git pull -q origin claude/youthful-heisenberg-a7ganj',cwd=HERE,check=False);J=jobs();ready() if any(not glob.glob(f'{DATA}/.opened_{p}_*') for p in {j['part'] for j in J}) else None;R=remote();left=[j for j in J if not all(f in R for f in j['out']) and (j['part'],j['name']) not in bad]
-        if not left:print('nothing left to do' if J else 'no jobs yet');return
-        mine=[j for i,j in enumerate(J) if i%of==me-1 and j in left];j=mine[0] if mine else left[-1-(me-1)%len(left)]                                      # own share first, then others' jobs from the end
-        if not mine:print('helping out:',end=' ')
+        sh('git pull -q origin claude/youthful-heisenberg-a7ganj',cwd=HERE,check=False)
+        if os.path.getmtime(os.path.abspath(__file__))!=born:print('a newer helper.py has come: starting again with it',flush=True);os.execv(sys.executable,[sys.executable,os.path.abspath(__file__),'go',str(me),str(of)])
+        J=jobs();ready() if any(not glob.glob(f'{DATA}/.opened_{p}_*') for p in {j['part'] for j in J}) else None;R=remote();C=claims();now=time.time()
+        busy=lambda j:any(h!=me and now-t<60*(2.5*j['min']+20) for t,h in C.get((j['part'],j['name']),[]))                                        # an old mark counts for nothing: that helper has stopped
+        left=[j for j in J if not all(f in R for f in j['out']) and (j['part'],j['name']) not in bad and not busy(j)]
+        if not left:
+            idle+=1
+            if idle==1:print('nothing to do at the moment: waiting for new jobs',flush=True)
+            if idle>90:print('no new jobs for a long time: finished');return
+            time.sleep(120);continue
+        idle=0;own=[j for j in left if any(h==me for _,h in C.get((j['part'],j['name']),[]))];j=(own or left)[0 if own else min(me-1,len(left)-1)]     # first what this helper had begun; else the first ones of the list, each helper one further, so that two never reach for the same
+        claim(j,me);remote();O=[(t,h) for t,h in claims().get((j['part'],j['name']),[]) if now-t<60*(2.5*j['min']+20)]
+        if O and min(O)[1]!=me:continue                                                                                                               # another was quicker
         if not do(j,me):bad.add((j['part'],j['name']))
 def take():
     R=remote();J=jobs();w=[f for j in J for f in j['out']];n=0

@@ -11,12 +11,19 @@ class Key:
     def __init__(s,l,T,folder=None):
         C,a,z,(x0,y0,W,H)=surf.load((folder or WD)+f'{l}{round(T*1000):05d}.exr');h,w=a.shape;s.l,s.T,s.c=l,T,WAY.at(T);s.x0,s.y0,s.W,s.H=x0,y0,W,H
         if l=='F':z=np.where((a<.5)|(z<=0),110.,z);z=mix.clean(z.astype(np.float32));a=np.ones_like(a)
+        if l!='F':                                                                                                    # single rays that slipped past what stands in front are counted as cover although they saw nothing of this layer: they are far too far away
+            far=z>s.c['d']+dict(T=2.6,I=3.2,W=9.,H=.7)[l];a=np.where(far,0,a);C=np.where(far[...,None],0,C);z=np.where(far,0,z)
+            q=(a>.5).astype(np.uint8)
+            a=np.where((a<.5)&(C.max(-1)<.0015*a),0,a)
+            if l in 'IWH':a=np.where((a<.10)&(cv2.dilate(q,np.ones((5,5),np.uint8))==0)&(C.max(-1)<.02*np.maximum(a,1e-6)),0,a)
         if l=='T':                                                                                                    # a trunk has no holes: where single rays slipped through the moss the light around closes them
-            b=cv2.morphologyEx(a,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)));m=b>a+.02;q=cv2.GaussianBlur(np.dstack([C,a]),(0,0),1.6);C=np.where(m[...,None],C+q[...,:3]/np.maximum(q[...,3:],.05)*(b-a)[...,None],C);zf=cv2.GaussianBlur(np.where(a>.6,z,0).astype(np.float32),(0,0),2.)/np.maximum(cv2.GaussianBlur((a>.6).astype(np.float32),(0,0),2.),1e-3);z=np.where(m,zf,z);a=np.maximum(a,b)
+            b=cv2.morphologyEx(a,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)));n_,lb,st,_=cv2.connectedComponentsWithStats((b<.6).astype(np.uint8));ok_=np.array([0<i and st[i,0]>0 and st[i,1]>0 and st[i,0]+st[i,2]<w and st[i,1]+st[i,3]<h and st[i,4]<900 for i in range(n_)]);b=np.where(ok_[lb],1.,b).astype(np.float32);b=np.maximum(b,cv2.GaussianBlur(np.where(ok_[lb],1.,0).astype(np.float32),(0,0),1.));m=b>a+.02;q=cv2.GaussianBlur(np.dstack([C,a]),(0,0),1.6)+.01*cv2.GaussianBlur(np.dstack([C,a]),(0,0),7.);C=np.where(m[...,None],C+q[...,:3]/np.maximum(q[...,3:],.002)*(b-a)[...,None],C);zf=cv2.GaussianBlur(np.where(a>.6,z,0).astype(np.float32),(0,0),2.)/np.maximum(cv2.GaussianBlur((a>.6).astype(np.float32),(0,0),2.),1e-3);z=np.where(m,zf,z);a=np.maximum(a,b)
         s.C=np.dstack([C,a]).astype(np.float32);ok=(a>.5)&(z>0);q=ok.astype(np.float32);L=np.where(ok,np.log(np.maximum(z,.05)),0).astype(np.float32);N=np.zeros((h,w),np.float32);M=N.copy();d=math.log(s.c['d']+(1. if l=='F' else 0))
         for sg,k in((1.6,1.),(6.,.02),(24.,5e-4),(100.,1e-5)):                                                        # a smooth sheet of distances that goes on beyond every edge
             r=max(1,int(sg/2.5));f=lambda A:cv2.resize(cv2.GaussianBlur(cv2.resize(A,(max(2,w//r),max(2,h//r)),interpolation=cv2.INTER_AREA) if r>1 else A,(0,0),sg/r),(w,h),interpolation=cv2.INTER_LINEAR);N+=k*f(L*q);M+=k*f(q)
-        s.L=((N+1e-8*d)/(M+1e-8)).astype(np.float32);s.R=np.where(ok,L,s.L).astype(np.float32)                        # L for moving, R as sharp as it was drawn, for the mist
+        s.L=((N+1e-8*d)/(M+1e-8)).astype(np.float32)
+        if l!='F':z0=np.exp(s.L);z0=np.where(ok,z,z0).astype(np.float32);zm=cv2.medianBlur(z0,5);L=np.where(np.abs(np.log(np.maximum(z0,.05)/np.maximum(zm,.05)))>.10,np.log(np.maximum(zm,.05)),np.log(np.maximum(z0,.05))).astype(np.float32);s.L=cv2.GaussianBlur(L,(0,0),1.3)
+        s.R=np.where(ok,L,s.L).astype(np.float32) if l=='F' else s.L                        # L for moving, R as sharp as it was drawn, for the mist
 def key(l,T,folder=None):
     k=(l,T,folder)
     if k not in _K:

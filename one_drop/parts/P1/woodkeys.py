@@ -26,7 +26,7 @@ for l,T in TODO:
     x=(np.arange(x0,x1)+.5-W_/2)/(W_/2)*c['tan'];y=(np.arange(y0,y1)+.5-H_/2)/(W_/2)*c['tan'];cs=1/np.sqrt(1+x[None]**2+y[:,None]**2)
     if l=='F':mi=mi*110*cs;dep=np.where(mi<.9*z,z,mi)                                                       # the mean distance is wrong where the moss lets a ray fall through
     else:dep=np.where(cov>.02,np.clip((mi-(1-cov))/np.maximum(cov,.02),0,1)*110*cs,0)
-    L={k:rgb('Combined_'+k) for k in('sun','sky','fill','rim')};L['air']=np.maximum(al[...,:3]-sum(L.values()),0);I=surf.surface(L,np.where(dep>0,dep,50.),c,rgb('Denoising Albedo'),rgb('Denoising Normal','XYZ'),(x0,y0,W_,H_));surf.store(name(l,T),I,cov,dep,(x0,y0,W_,H_))
+    L={k:rgb('Combined_'+k) for k in('sun','sky','fill','rim')};L['air']=np.maximum(al[...,:3]-sum(L.values()),0);I=surf.surface(L,np.where(dep>0,dep,50.),c,rgb('Denoising Albedo'),rgb('Denoising Normal','XYZ'),(x0,y0,W_,H_));cov=np.where((l!='F')&(cov<.5)&(I.max(-1)<.0015*cov),0,cov);surf.store(name(l,T),I,cov,dep,(x0,y0,W_,H_))
     print('WOOD',l,T,'d',round(c['d'],2),'drawn',round(t1-t,1),'all',round(time.time()-t,1),'s',round(os.path.getsize(name(l,T))/1e6,1),'MB',round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6,2),'GB',flush=True);last=time.time()-t
 if os.path.exists(DIR+'then.txt'):                                                                                                                       # more to do in the same turn of the queue: one command a line, taken off the list
     q=[x for x in open(DIR+'then.txt').read().split('\n') if x.strip()]
