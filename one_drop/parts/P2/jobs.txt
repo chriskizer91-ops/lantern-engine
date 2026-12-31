@@ -1,0 +1,15 @@
+# P2: the wood seen from the rising camera, 14 key pictures. name | command, run in one_drop | minutes on 4 processors (a guess from half-size pictures) | gigabytes | result files
+rise_3320 | HEAVY_CORES=4 python3 parts/P2/fkeys.py 33.2 w=1920 passes=16 spp=4 | 10 | 9 | parts/P2/fk/3320.npz
+rise_3040 | HEAVY_CORES=4 python3 parts/P2/fkeys.py 30.4 w=1920 passes=16 spp=4 | 10 | 9 | parts/P2/fk/3040.npz
+rise_3530 | HEAVY_CORES=4 python3 parts/P2/fkeys.py 35.3 w=1920 passes=16 spp=4 | 10 | 9 | parts/P2/fk/3530.npz
+rise_3770 | HEAVY_CORES=4 python3 parts/P2/fkeys.py 37.7 w=1920 passes=16 spp=4 | 10 | 9 | parts/P2/fk/3770.npz
+rise_2890 | HEAVY_CORES=4 python3 parts/P2/fkeys.py 28.9 w=1920 passes=16 spp=4 | 10 | 9 | parts/P2/fk/2890.npz
+rise_3180 | HEAVY_CORES=4 python3 parts/P2/fkeys.py 31.8 w=1920 passes=16 spp=4 | 10 | 9 | parts/P2/fk/3180.npz
+rise_3460 | HEAVY_CORES=4 python3 parts/P2/fkeys.py 34.6 w=1920 passes=16 spp=4 | 10 | 9 | parts/P2/fk/3460.npz
+rise_3690 | HEAVY_CORES=4 python3 parts/P2/fkeys.py 36.9 w=1920 passes=16 spp=4 | 10 | 9 | parts/P2/fk/3690.npz
+rise_2970 | HEAVY_CORES=4 python3 parts/P2/fkeys.py 29.7 w=1920 passes=16 spp=4 | 10 | 9 | parts/P2/fk/2970.npz
+rise_3250 | HEAVY_CORES=4 python3 parts/P2/fkeys.py 32.5 w=1920 passes=16 spp=4 | 10 | 9 | parts/P2/fk/3250.npz
+rise_3850 | HEAVY_CORES=4 python3 parts/P2/fkeys.py 38.5 w=1920 passes=16 spp=4 | 10 | 9 | parts/P2/fk/3850.npz
+rise_3110 | HEAVY_CORES=4 python3 parts/P2/fkeys.py 31.1 w=1920 passes=16 spp=4 | 10 | 9 | parts/P2/fk/3110.npz
+rise_3390 | HEAVY_CORES=4 python3 parts/P2/fkeys.py 33.9 w=1920 passes=16 spp=4 | 10 | 9 | parts/P2/fk/3390.npz
+rise_3610 | HEAVY_CORES=4 python3 parts/P2/fkeys.py 36.1 w=1920 passes=16 spp=4 | 10 | 9 | parts/P2/fk/3610.npz
