@@ -59,10 +59,11 @@ SOFT=float(os.environ.get('SOFT','.62'))          # smallest point, in pixels of
 class Web:
     def __init__(s,scale=1.):
         s.S=scale;s.w,s.h=round(1920*scale),round(804*scale);s.t=tables();s.thin(int(os.environ.get('WEB_THIN','1')));q=CACHE+'/web_T99.npy'
-        s.T99=1.;s.warp=None;s.off=(0.,0.)          # off: where the knot stands, pixels of the 1920 frame from the middle
+        s.T99=1.;s.mem=None;s.warp=None;s.off=(0.,0.)          # off: where the knot stands, pixels of the 1920 frame from the middle
         if not os.path.exists(q):
             sv=s.S,s.w,s.h;s.S,s.w,s.h=1.,1920,804;T=s.knots(D0,F0);np.save(q,np.percentile(T[...,1],99));s.S,s.w,s.h=sv
-        s.T99=float(np.load(q));s.warp=None
+        s.T99=float(np.load(q));s.warp=None;s.t['T99_']=s.T99;s.mids=1.;s.midg=0.;s.MIDL=2600.
+        import members;s.mem=members.Members(s)
         y,x=np.mgrid[:s.h,:s.w].astype(np.float32);s.x,s.y=(x+.5)/scale-960,(y+.5)/scale-402
     def thin(s,n):
         X=np.load(CACHE+'/web_X.npy',mmap_mode='r');B=np.load(CACHE+'/web_B.npy',mmap_mode='r');s.X=np.ascontiguousarray(X[::n]);s.B=np.ascontiguousarray(B[::n])
@@ -90,6 +91,10 @@ class Web:
         if gain is not None:w=w*gain
         x,y,_=s.project(P,D,f)
         if move is not None:x=x+move[:,0];y=y+move[:,1]
+        if s.mem is not None:          # single galaxies: members.py
+            def xy(Q,k):
+                u,v,_=s.project(Q,D,f);return (u,v) if move is None else (u+move[k,0],v+move[k,1])
+            s.mem.light(I,D,f,w,s.midg*s.MIDL*float(s.t['T99_'])*(1 if gain is None else gain[s.mem.mid]),xy);w=w*(1-s.mem.share(D,f));w[s.mem.mid]*=s.mids
         q=t['S'];i=q[:,0].astype(int);k=(f/(z*D))/(F0/(t['hz']*D0));ok=w[i]*q[:,6]>2e-4;q=q[ok];i=i[ok];k=k[i];S=s.S;b=0 if soft is None else soft[i]
         return ovals(I,(x[i]+q[:,1]*k)*S,(y[i]+q[:,2]*k)*S,np.hypot(np.maximum(q[:,3]*k,.55),b)*S,np.hypot(np.maximum(q[:,4]*k,.5),b)*S,q[:,5],t['hc'][i]*(w[i]*q[:,6]*S*S)[:,None])/np.float32(s.T99)
     def halo(s,D,f,k=1.,big=0.):

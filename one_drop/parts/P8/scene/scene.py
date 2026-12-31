@@ -1,14 +1,14 @@
 """the two pictures. python3 scene.py drop|flower [w=1920] [spp=64] [seed=0] [x0,x1 as parts: part=0/4] [coarse] [out=name]
    writes linear light to data/flower/r/<name>.exr. finish.py joins and develops."""
-import sys,os,json,pickle,math,numpy as np;H='/home/user/lantern-engine/one_drop';sys.path[:0]=[H,H+'/scenes/flower']
+import sys,os,json,pickle,gzip,math,numpy as np                                                       # P8's own copy of scenes/flower/scene.py as snapped by the moth builder. run by ../full.py, which sets FD (data) first
 import bpy,mathutils;from bl import *;import plant as p,grow as G
 from plant import unit
-D=H+'/data/flower';M=D+'/maps/';a=dict(x.split('=') for x in sys.argv[2:] if '=' in x);what=sys.argv[1];C='coarse' in sys.argv;gf=lambda k,d:type(d)(a.get(k,d))
+D=FD;M=D+'/maps/';a=dict(x.split('=') for x in sys.argv[2:] if '=' in x);what=sys.argv[1];C='coarse' in sys.argv;gf=lambda k,d:type(d)(a.get(k,d))
 W_=gf('w',1920);H_=round(W_*804/1920);spp=gf('spp',64);seed=gf('seed',0);OFF=np.array(json.load(open(D+f"/off{a.get('dtag','')}.json")))                                      # OFF: the round belly of the drop comes to (0,0,0)
 os.makedirs(D+'/r',exist_ok=True)
 fresh();S=setup(W_,H_,spp,seed,denoise='raw' not in sys.argv,bounces=(gf('b',14),4,8,14,8),clamp=gf('clamp',0.))
 S.render.use_persistent_data='raw' in sys.argv;S.cycles.caustics_reflective=True;S.cycles.caustics_refractive=True;S.cycles.blur_glossy=gf('blur',.0);S.cycles.use_light_tree=True
-P=pickle.load(open(D+('/plant_c.pkl' if C else '/plant.pkl'),'rb'));DW=pickle.load(open(D+('/dew_c.pkl' if C else '/dew.pkl'),'rb')) if 'bare' not in sys.argv else None
+P=pickle.load(gzip.open(D+'/plant.pkl.gz'));DW=pickle.load(gzip.open(D+'/dew.pkl.gz')) if 'bare' not in sys.argv else None
 def put(name,m,mat,**k):
     o=mesh(name,m,mat,**k);o.location=OFF.tolist()
     if name.startswith(('corolla','bud','thread','vine','stalk','twig')) and name!='corolla1':SKIN.objects.link(o)
@@ -99,24 +99,3 @@ if MNEE:
         if o.name in('dew','drop'):o.cycles.is_caustics_caster=o.name=='dew'
 # ---------------------------------------------------------------- far things
 SHRUBS=gf('shrubs',0);SHADE=gf('shade',1);import far;far.build(globals())
-# ---------------------------------------------------------------- the lens
-pit=math.radians(gf('pitch',3.));look=np.array([0,math.cos(pit),-math.sin(pit)])
-if what=='drop':dist,high,ap,foc=160.,8.2,gf('ap',2.2),160-gf('front',2.2)
-else:dist,high,ap,foc=600.,150.,gf('ap',11.),600.
-if what=='near':                                                                                                        # a loupe for looking at details: at=x,y,z wide=mm
-    q=np.array([float(v) for v in a['at'].split(',')]);camera(q-look*200,q,fov=2*math.degrees(math.atan(gf('wide',20.)/400)),focus=200,aperture=gf('ap',1.))
-elif what=='moth':camera(MOTH+[0,-500,0],MOTH+[0,0,-15],fov=30)
-else:camera(-look*dist,(0,0,0),fov=2*math.degrees(math.atan(high/2*1920/804/dist)),focus=foc,aperture=ap)
-if 'part' in a:
-    i,m=map(int,a['part'].split('/'));S.render.use_border=True;S.render.use_crop_to_border=True;S.render.border_min_x=0;S.render.border_max_x=1;S.render.border_min_y=i/m;S.render.border_max_y=(i+1)/m
-if 'box' in a:x0,x1,y0,y1=map(float,a['box'].split(','));S.render.use_border=True;S.render.use_crop_to_border=False;S.render.border_min_x,S.render.border_max_x,S.render.border_min_y,S.render.border_max_y=x0,x1,1-y1,1-y0
-import time;t=time.time()
-if 'raw' not in sys.argv:shoot(f"{D}/r/{a.get('out',what)}.exr");print('PICTURE',time.time()-t,'s')
-else:                                                                                                                   # full pictures in passes: every pass is a whole noisy picture, finish.py adds them up. carries on where it stopped
-    vl=bpy.context.view_layer;vl.cycles.denoising_store_passes=True;q=S.render.image_settings;q.media_type='MULTI_LAYER_IMAGE';q.file_format='OPEN_EXR_MULTILAYER';q.color_depth='16';fo=f"{D}/r/{a.get('out',what)}";os.makedirs(fo,exist_ok=True);lim=gf('minutes',9.)*60;T0=time.time();k=0;last=0
-    while k<gf('passes',8):
-        f=f'{fo}/{k:03d}.exr'
-        if not os.path.exists(f):
-            if time.time()-T0+last>lim:print('time is up');break
-            t=time.time();S.cycles.seed=1000+k;shoot(fo+'/tmp.exr');os.replace(fo+'/tmp.exr',f);last=time.time()-t;print('PASS',k,round(last,1),'s',flush=True)
-        k+=1

@@ -15,3 +15,5 @@ Read `BRIEF.md` (goal: photo-real; would a stranger take it for a photograph?), 
 - Do not touch `out/`, `film.py`, `kit.py`, other parts, or git. Never delete anything in `rough/`.
 
 Order: get the part to draw at full size · look at 8 to 12 single frames at 100 % beside the approved stills and the rough frames · cure what full size reveals · test movement on short stretches · then draw.
+
+**Christopher's one change after the rough film (December 31): the moth sits on the flower from the first frame.** Read `parts/NOTE_MOTH.md`. It concerns P1, and in a small way P2.

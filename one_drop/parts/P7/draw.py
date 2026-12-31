@@ -29,7 +29,7 @@ class Part:
         return s._w
     # ------------------------------------------------ then: the calculated web
     def web(s,T):
-        W=s.w_();D,f=K.D(T),K.f(T);W.warp=None;gs=gh=gm=ms=mh=None;hal=1.;soft=(None,None)
+        W=s.w_();D,f=K.D(T),K.f(T);W.warp=None;W.mids,W.midg=K.MIDS(T),K.MIDG(T);gs=gh=gm=ms=mh=None;hal=1.;soft=(None,None)
         if TH(T)>207.9:c=s.change();W.warp=c.web_warp(T);gs,ms=c.grains(T);gh,mh=c.knots(T);gm=c.gasmap(T);hal=1-ss(211.5,216.3,TH(T));soft=c.soft(T)
         if K.GLOW(T)>0:gm=np.full((s.h,s.w),1+1.0*K.GLOW(T),np.float32)
         w=s.wave(T)

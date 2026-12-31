@@ -30,6 +30,7 @@ class Melt:
         X=np.arange(-1700,1701,20.);Y=np.arange(-900,901,20.);gx,gy=np.meshgrid(X,Y);Q=np.stack([gx.ravel(),gy.ravel()],1);d=cKDTree(A).query(Q)[0];fr=np.array([(x,y) for x in range(-1700,1701,425) for y in(-900,900)]+[(x,y) for x in(-1700,1700) for y in range(-450,451,300)],float)
         g=RBFInterpolator(np.concatenate([A,fr]),np.concatenate([B-A,fr*0]),kernel='thin_plate_spline',smoothing=300)(Q);g*=np.exp(-(np.maximum(d-40,0)/230)**2)[:,None];g=cv2.GaussianBlur(g.reshape(gx.shape+(2,)).astype(np.float32),(0,0),1.8);s.F=g;s.g0=(X[0],Y[0],20.)
         ax,bx=np.gradient(g[...,0],20),np.gradient(g[...,1],20);print('river: least stretch',round(float(((1+ax[1])*(1+bx[0])-ax[0]*bx[1]).min()),2),'furthest way',round(float(np.hypot(g[...,0],g[...,1]).max())),flush=True)
+        r=np.random.default_rng(21);n=len(real.t['SP']);s.pull=dict(SP=r.beta(1.3,1.1,n).astype(np.float32));h=np.exp(r.normal(0,1.15,n));s.heavy=(h/h.mean()).astype(np.float32);s.fat=np.clip(.55+.13*np.log(np.maximum(h,.2)/.2),.55,1.05).astype(np.float32);s.CROWD=.16
         # ---- every galaxy gets a grain
         t=web.t;P=t['P'];z=P[:,2]+D;gr=np.stack([P[:,0]/z*f,-P[:,1]/z*f],1);w=fog(z/D,.08,.092)/np.maximum(z/D,.25)**1.6;lum=w*t['c'].sum(1);ins=(np.abs(gr[:,0])<1250)&(np.abs(gr[:,1])<650);big=np.where(ins&(lum>np.quantile(lum[ins],.86)))[0];tree=cKDTree(gr[big])
         P=real.t['AP'];z=P[:,2]+D;ok=z>30;z=np.maximum(z,30);p=np.stack([P[:,0]/z*f,-P[:,1]/z*f],1)-c;s.d=s.field(p);y=p+s.d;ins=ok&(np.abs(y[:,0])<1250)&(np.abs(y[:,1])<640);s.i=i=np.where(ins)[0];r=np.random.default_rng(11);d,j=tree.query(y[i],k=28,workers=2);b=big[j];h=14+.5*d[:,:1];pr=lum[b]**.6*np.exp(-(d/h)**2/2)+1e-12;pr=np.cumsum(pr,1);k=(pr<(r.random(len(i))*pr[:,-1])[:,None]).sum(1);s.j=j=b[np.arange(len(i)),np.minimum(k,27)]
@@ -57,7 +58,7 @@ class Melt:
         return pre+(1-pre)*sv(197.28+.35*r,197.92+.55*r,T)
     def draw(s,T):
         """linear light of the real map and of the web, each before the toe of its scene, and the near spirals"""
-        W,R,N,t=s.W,s.R,s.N,s.W.t;D,f=K.D(T),K.f(T);o,sh=s.off(T);W.off=o;R.off=sh;W.warp=None;c=np.array(clump(T));kr=size(T)/size(TR);u1=s5(194.9,197.35,T)
+        W,R,N,t=s.W,s.R,s.N,s.W.t;D,f=K.D(T),K.f(T);o,sh=s.off(T);W.off=o;R.off=sh;W.warp=None;W.mids,W.midg=K.MIDS(T),K.MIDG(T);own_=ss(195.2,196.5,T);c=np.array(clump(T));kr=size(T)/size(TR);u1=s5(194.9,197.35,T)
         # ---- real map: glow and gas flow along with the galaxies, on their way they turn violet
         grid=None
         if u1>0:gy,gx=np.mgrid[0:52,0:122]*16.;q=np.stack([gx.ravel()-960-o[0],gy.ravel()-402-o[1]],1)/kr;grid=(s.field(q)*np.float32(kr*u1)).reshape(52,122,2)
@@ -65,7 +66,7 @@ class Melt:
         def bend(k,x,y):
             if u1<=0 or k=='AP':return x,y
             m=np.isfinite(x);q=np.stack([x[m]-960-o[0],y[m]-402-o[1]],1)/kr;d=s.field(q)*(kr*u1)
-            if k in('SP','CP') and T>195.8:p=q+s.field(q);r_,j_=s.tree.query(p);d+=(s.line_[j_]-p)*(np.exp(-(r_/75)**2)*.8*ss(195.8,197.3,T)*kr)[:,None]          # the glow draws together onto the threads
+            if k in('SP','CP') and T>195.8:p=q+s.field(q);r_,j_=s.tree.query(p);d+=(s.line_[j_]-p)*(np.exp(-(r_/75)**2)*(.62*s.pull[k][m] if k=='SP' else .7)*ss(195.8,197.3,T)*kr)[:,None]          # the glow draws together onto the threads
             x=x.copy();y=y.copy();x[m]+=d[:,0];y[m]+=d[:,1];return x,y
         R.bend=bend;gone={}
         def seen(k,x,y):
@@ -76,7 +77,7 @@ class Melt:
         s.places=(x,y);see=R.see
         def see_(k,D_,f_):return (x,y,z) if k=='AP' else see(k,D_,f_)
         R.see=see_
-        try:I=real11.toe(R.light(D,f,(lambda k,x_,y_:keep if k=='AP' else seen(k,x_,y_)) if T>194.75 else None))*R.dim()
+        try:I=R.light(D,f,(lambda k,x_,y_:keep if k=='AP' else seen(k,x_,y_)*(1-.93*own_ if k=='SP' else 1-.6*own_ if k=='CP' else 1.)) if T>194.75 else None);I=real11.toe(I if own_<=0 else s.crowd(I,D,f,own_,seen))*R.dim()
         finally:R.see=see;R.warp=None;R.bend=None
         # ---- the web
         J=0.
@@ -91,6 +92,9 @@ class Melt:
             J=web12.toe(L)+W.halo(D,f,ss(195.9,198.,T)**2,4.5*K.GLOW(T));J=J*W.dim()
         W.off=(0.,0.);R.off=(0.,0.)
         return I,J,s.spirals(T,D,f,sh,o)
+    def crowd(s,I,D,f,q,seen):
+        """what was the river's soft glow, as single small galaxies: the same places, the same light"""
+        R=s.R;t=R.t;x,y,z=R.see('SP',D,f);m=np.isfinite(x);w=(seen('SP',x,y)*s.heavy)[m]*np.float32(q*s.CROWD/R.n['S']);S=R.S;L=np.array([1.,.80,.52],np.float32);L/=L@web12.LU.astype(np.float32);c=t['Sc'][m]*w[:,None]*L;return dots(I,x[m]*S,y[m]*S,np.maximum(s.fat[m]*S,web12.SOFT),c*S*S)
     def spirals(s,T,D,f,sh,o):
         N=s.N;x,y,k=N.place(D,f);x=x+sh[0];y=y+sh[1];P=s.W.t['hP'][s.nk];z=P[:,2]+D;hx=960+o[0]+P[:,0]/z*f;hy=402+o[1]-P[:,1]/z*f;u=ss(194.9,197.1,T);w=1-ss(194.6,197.3,T);x=x+(hx-x)*u;y=y+(hy-y)*u;old=N.place
         if T>=197.3:return np.zeros((N.h if hasattr(N,'h') else round(804*N.s),round(1920*N.s),3),np.float32)

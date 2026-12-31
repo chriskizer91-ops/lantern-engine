@@ -2,7 +2,7 @@
 
 A film for Christopher's song *Breath of the Sands* (4:19): from one drop of dew on a honeysuckle, backwards without a cut, to the cosmic web, which becomes brain cells; out through the eye of a luna moth on the same flower; back to the drop.
 
-**Where it stands (Dec 31, 2026): step 1, the stills, he said yes. Step 2, the rough film with the song, is made and sent: it waits for his yes.** Then step 3: 1920 x 804, 24 a second, in pieces, shared between sessions. Do not start it before he has said yes.
+**Where it stands (Dec 31, 2026): he said yes to the stills and to the rough film. Step 3, the final at 1920 x 804, is being made** (`FINAL.md`, `FILM=final`). His one change: the moth sits on the flower from the very first frame (`parts/NOTE_MOTH.md`); everything else exactly as in the rough film. The heavy Blender pictures are shared with helper sessions through the private repository one-drop-pieces (`helper.py`, `HELPER.md`).
 
 The rough film: `film.py` is the clock (stops, song, joining: `python3 film.py join`), `ROUGH.md` the rules, `parts/P1` … `parts/P8` the moving parts (each from one approved still to another, so every handoff lies inside one part), `parts/reports.json` and the newer `parts/fixes.json` what every builder says about commands, handoffs, weak places, cheats, times and what the final needs. `seamcheck.py` looks for jumps in the joined film. The song is not in the repository: `SONG=path python3 film.py join`.
 

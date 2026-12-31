@@ -1,7 +1,6 @@
 """grows the whole plant and saves it: data/flower/plant.pkl.   python3 grow.py [coarse]
    World, millimetres: the camera looks along +y, x is right, z is up. The drop of the film hangs at (0,0,0)."""
-import sys,os,pickle,math,numpy as np
-H='/home/user/lantern-engine/one_drop';sys.path[:0]=[H+'/scenes/flower'];D=H+'/data/flower'
+import sys,os,pickle,math,numpy as np;D=''
 import plant as p
 from plant import unit,basis,ss
 from scipy.optimize import minimize

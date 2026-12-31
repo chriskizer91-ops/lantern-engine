@@ -54,18 +54,31 @@ void sun_at(float h,float*o){sunT(h,A_.sun[2],o);for(int w=0;w<3;w++)o[w]*=A_.E0
 // ---------------------------------------------------------------- the picture
 typedef struct{float sh[27],Esky[3],kleaf,thru,far,fogsky,fogsun,phase1,sat,vary;} Look;
 static inline void shirr(const float*c,const float*n,float*o){float x=n[0],y=n[1],z=n[2],b[9]={.282095f*3.141593f,.488603f*2.094395f*y,.488603f*2.094395f*z,.488603f*2.094395f*x,1.092548f*.785398f*x*y,1.092548f*.785398f*y*z,.315392f*.785398f*(3*z*z-1),1.092548f*.785398f*x*z,.546274f*.785398f*(x*x-y*y)};for(int w=0;w<3;w++){float s=0;for(int i=0;i<9;i++)s+=c[i*3+w]*b[i];o[w]=s>0?s:0;}}
+// P3, final film: from high above a point of the picture holds several trees. then single crowns must not sparkle all alike (it looked like felt): FAR (0..1, set by the clock) lets them melt into the mean of the forest,
+// with whole stands of lighter, darker, warmer and cooler trees instead, and slopes shaded by the shape of the land. 0 = as in still 04
+static float FAR=0,PXM=1/2058.f;void set_far(float a,float pxm){FAR=a;PXM=pxm;}
+static inline float soft1(float x){return x/sqrtf(1+x*x);}
 static void shade(const Look*K,const double*e,const double*r,double t,int l,float*o){double x=e[0]+r[0]*t,y=e[1]+r[1]*t,z=e[2]+r[2]*t;const Lev*L=L_+l;float u=(x-L->x0)/L->d,v=(y-L->y0)/L->d;int i=(int)(u+.5f),j=(int)(v+.5f);size_t q=(size_t)j*L->nx+i;
- float drop=(x*x+y*y)/(2*A_.R),h=z+drop,al[3],n[3],vis,amb,micro=1;for(int w=0;w<3;w++){float c=0;if(L->hc||l==nL-1){int a=(int)u,b=(int)v;float fu=u-a,fv=v-b;const unsigned char*p=L->c+((size_t)b*L->nx+a)*3+w;c=(p[0]*(1-fu)+p[3]*fu)*(1-fv)+(p[L->nx*3]*(1-fu)+p[L->nx*3+3]*fu)*fv;}else c=L->c[q*3+w];c/=255.f;al[w]=c*c*.5f;}
+ float drop=(x*x+y*y)/(2*A_.R),h=z+drop,al[3],n[3],vis,amb,micro=1,fw=FAR>0?FAR*ss(5.f,17.f,(float)t*PXM):0;for(int w=0;w<3;w++){float c=0;if(L->hc||l==nL-1){int a=(int)u,b=(int)v;float fu=u-a,fv=v-b;const unsigned char*p=L->c+((size_t)b*L->nx+a)*3+w;c=(p[0]*(1-fu)+p[3]*fu)*(1-fv)+(p[L->nx*3]*(1-fu)+p[L->nx*3+3]*fu)*fv;}else c=L->c[q*3+w];c/=255.f;al[w]=c*c*.5f;}
  {float R=.70f*al[0]+.30f*al[1],B=1.25f*al[2]-.25f*al[1];al[0]=R;al[2]=fmaxf(B,.12f*al[1]);}   // the satellite's three narrow bands → the wide red, green and blue of a film
  // no two stands of trees and no two crowns are quite the same green: old oak, tulip poplar, dying hemlock (made up; the satellite's own colour stays the middle)
  if(Fo.n3&&K->vary>0){float a=n3(Fo.n3,(float)(x*.105),(float)(y*.105),3.5f),b=n3(Fo.n3,(float)(x*.027),(float)(y*.027),60.5f),c=l==nL-1?0:n3(Fo.n3,(float)(x*1.05),(float)(y*1.05),90.5f),k=n3(Fo.n3,(float)(x*.83+40),(float)(y*.83),20.5f);
-  float g=K->vary,m=expf(g*(.20f*a+.13f*b+.30f*c)),wm=g*(.07f*b+.07f*a+.10f*k);al[0]*=m*(1+wm);al[1]*=m*(1-.10f*wm);al[2]*=m*(1-.5f*wm);}
+  if(fw>0){a*=1-.65f*fw;c*=1-fw;k*=1-.5f*fw;}
+  float g=K->vary,m=expf(g*(.20f*a+.13f*b+.30f*c)),wm=g*(.07f*b+.07f*a+.10f*k);
+  if(fw>0){float p1=soft1(2.4f*n3(Fo.n3,(float)(x*.0095+b*.5f),(float)(y*.0095+a*.5f),33.5f)),p2=soft1(2.f*n3(Fo.n3,(float)(x*.0031+7+p1*.12f),(float)(y*.0031),71.5f)),p3=soft1(2.f*n3(Fo.n3,(float)(x*.0098+70),(float)(y*.0098+20),15.5f)),p4=n3(Fo.n3,(float)(x*.00082+3),(float)(y*.00082+50),47.5f);
+   m*=expf(fw*(.15f*p1+.13f*p2+.13f*p4));wm+=fw*(.16f*p3+.11f*p2-.05f*p1);}
+  al[0]*=m*(1+wm);al[1]*=m*(1-.10f*wm);al[2]*=m*(1-.5f*wm);}
  {float Y=.25f*al[0]+.67f*al[1]+.08f*al[2];for(int w=0;w<3;w++)al[w]=Y+(al[w]-Y)*K->sat;}
  vis=bilb(L->vis,L->nx,u,v);amb=bilb(L->amb,L->nx,u,v);
  float gx,gy;if(L->hc){int k;float D=2.f;gx=(height(x+D,y,&k)-height(x-D,y,&k))/(2*D);gy=(height(x,y+D,&k)-height(x,y-D,&k))/(2*D);
-   int a=((int)floor(x*.5+.5))&(TN-1),b=((int)floor(y*.5+.5))&(TN-1);size_t m=(size_t)b*TN+a;float H=L->hc[q]*(1.f/72);if(H>.1f){float tt=Ti.tint[m]/128.f,ww=(Ti.warm[m]-128)/100.f;al[0]*=tt*(1+.30f*ww);al[1]*=tt;al[2]*=tt*(1-.15f*ww);amb*=Ti.ao[m]/255.f;
-     float tn=A_.sun[2]/-A_.sun[0],s=2.5f,zz=height(x,y,&k);if(zz<z)zz=z;for(int g=0;g<16&&s<150;g++){float hh=height(x-s,y,&k);float df=hh-(zz+s*tn);if(df>0){micro=0;break;}s*=1.32f;}}}
- else{int d=1;gx=(L->h[q+d]-L->h[q-d])/(2*d*L->d);gy=(L->h[q+(size_t)d*L->nx]-L->h[q-(size_t)d*L->nx])/(2*d*L->d);}
+   int a=((int)floor(x*.5+.5))&(TN-1),b=((int)floor(y*.5+.5))&(TN-1);size_t m=(size_t)b*TN+a;float H=L->hc[q]*(1.f/72);if(H>.1f){float tt=Ti.tint[m]/128.f,ww=(Ti.warm[m]-128)/100.f;if(fw>0){tt=1+(tt-1)*(1-.6f*fw);ww*=1-.6f*fw;}al[0]*=tt*(1+.30f*ww);al[1]*=tt;al[2]*=tt*(1-.15f*ww);amb*=Ti.ao[m]/255.f;
+     float tn=A_.sun[2]/-A_.sun[0],s=2.5f,zz=height(x,y,&k);if(zz<z)zz=z;for(int g=0;g<16&&s<150;g++){float hh=height(x-s,y,&k);float df=hh-(zz+s*tn);if(df>0){micro=0;break;}s*=1.32f;}
+     if(fw>0){float d=L->d,gX=(bil(L->h,L->nx,L->ny,fmaxf(u-1,0),v)-bil(L->h,L->nx,L->ny,fminf(u+1,L->nx-2.01f),v))/(2*d),gY=(bil(L->h,L->nx,L->ny,u,fmaxf(v-1,0))-bil(L->h,L->nx,L->ny,u,fminf(v+1,L->ny-2.01f)))/(2*d),q_=1/sqrtf(1+gX*gX+gY*gY),mu=(gX*A_.sun[0]+gY*A_.sun[1]+A_.sun[2])*q_;   // the slope without trees: how much of the crowns there stands in the Sun
+       float mm=clampf(.30f+.95f*mu,.0f,.96f),cr=.62f*fw;micro+=(mm-micro)*cr;gx+=(-gX*1.15f-gx)*.55f*fw;gy+=(-gY*1.15f-gy)*.55f*fw;}}}
+ else{int d=1;gx=(L->h[q+d]-L->h[q-d])/(2*d*L->d);gy=(L->h[q+(size_t)d*L->nx]-L->h[q-(size_t)d*L->nx])/(2*d*L->d);
+   if(fw>0&&l==0&&i>20&&j>20&&i<L->nx-21&&j<L->ny-21){int D=12;float GX=(L->h[q+D]-L->h[q-D])/(2*D*L->d),GY=(L->h[q+(size_t)D*L->nx]-L->h[q-(size_t)D*L->nx])/(2*D*L->d);unsigned r=hsh(i,j,911);float s=0;      // the fine map has its trees in it: take the light of several places round about
+     for(int g=0;g<10;g++){int a=(int)((rn(r,2*g+1)-.5f)*22),b=(int)((rn(r,2*g+2)-.5f)*22);s+=L->vis[(size_t)(j+b)*L->nx+i+a];}
+     vis+=(s*(1/2550.f)-vis)*.66f*fw;gx+=(GX*1.15f-gx)*.6f*fw;gy+=(GY*1.15f-gy)*.6f*fw;}}
  float m=1/sqrtf(1+gx*gx+gy*gy);n[0]=-gx*m;n[1]=-gy*m;n[2]=m;float nl=n[0]*A_.sun[0]+n[1]*A_.sun[1]+n[2]*A_.sun[2];if(nl<0)nl=0;
  float lit=vis*micro,fs=0,fk=0,fb=1;if(Fo.F){float a=(float)((x-Fo.x0)/Fo.d),b=(float)((y-Fo.y0)/Fo.d);if(a>=0&&b>=0&&a<Fo.nx-1.01f&&b<Fo.ny-1.01f){float F=bil(Fo.F,Fo.nx,Fo.ny,a,b);fog_at(x,y,h,F,&fs,&fk,&fb);float w=1-ss(F+20,F+60,h);fs*=w;fk*=w;fb=1-w*(1-fb);if(Fo.G){float G=bil(Fo.G,Fo.nx,Fo.ny,a,b);fb=fb<G?fb:G;}}}
  float E[3],S[3];shirr(K->sh,n,S);sun_at(h,E);float g=l==nL-1?K->far*(.55f*nl+.12f):(1-K->thru)*nl+K->thru;

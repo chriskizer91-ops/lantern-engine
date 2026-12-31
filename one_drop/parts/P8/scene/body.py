@@ -3,7 +3,7 @@
    python3 body.py  →  data/moth/parts/*.npz (skin, wool, eyes, feelers, legs), still in moth axes; scene.py puts them on the flower"""
 import numpy as np,math,sys,os,time
 from scipy.spatial import cKDTree
-H='/home/user/lantern-engine/one_drop';D=H+'/data/moth/parts/'
+D=''
 unit=lambda a:np.asarray(a,float)/np.maximum(np.linalg.norm(a,axis=-1,keepdims=True),1e-12)
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 EYE=np.array([0.05,1.42,0.]);ER=np.array([1.36,1.27,1.45])                                 # near eye: middle, half axes

@@ -3,10 +3,10 @@
 import sys,os,math,numpy as np,bpy,mathutils
 from bl import mesh as mesh_,Nodes
 import limbs as lb
-D='/home/user/lantern-engine/one_drop/data/moth/parts/';unit=lambda q:np.asarray(q,float)/np.linalg.norm(q)
+D=os.environ.get('ONEDROP_DATA','/home/user/lantern-engine/one_drop/data')+'/parts/P8/N/moth/';hairX=lambda z:z['X0'][:,None]+z['dX'].astype(np.float32);unit=lambda q:np.asarray(q,float)/np.linalg.norm(q)
 CR=(.90,.84,.72);PL_=(.150,.052,.062);PK=(.30,.130,.140)
 def build(o):
-    g=lambda k,d:type(d)(o.get(k,d));mi=np.array([-1.,1,1]) if o.get('mirror') else np.ones(3);flip=bool(o.get('mirror'));S=bpy.context.scene;whole=bool(o.get('whole'));OBJ=[];SPARK=[];SOLID=[]
+    g=lambda k,d:type(d)(o.get(k,d));mi=np.array([-1.,1,1]) if o.get('mirror') else np.ones(3);flip=bool(o.get('mirror'));S=bpy.context.scene;whole=bool(o.get('whole'));OBJ=[];SPARK=[];SOLID=[];LEGS=[]
     YAW,ROLL=math.radians(g('yaw',43.)),math.radians(g('roll',18.));E=np.array([g('ex',-6.9),g('ey',-1.2),g('ez',-.1)])                       # E: middle of the near eye
     F0=np.array([math.cos(YAW),-math.sin(YAW),0]);L0=np.array([-math.sin(YAW),-math.cos(YAW),0]);c_,s_=math.cos(ROLL),math.sin(ROLL);RY=np.array([[c_,0,-s_],[0,1,0],[s_,0,c_]]);MR=RY@np.stack([F0,L0,[0,0,1.]],1);EYE=np.array([.05,1.42,0.]);T0=E-MR@EYE
     # turned about the up axis last, so that roll lifts the head in the moth's own upright plane
@@ -24,7 +24,7 @@ def build(o):
         """a hollow scale-hair: scatters light, lets a good part through, a thin shine"""
         n=Nodes(name);c=n.node('ShaderNodeAttribute',attribute_name='col').outputs['Vector'];d=n.node('ShaderNodeBsdfDiffuse',{'Color':c});tc=n.mix(1.,c,(*warm,1),'MULTIPLY');t=n.node('ShaderNodeBsdfTranslucent',{'Color':tc});gl=n.node('ShaderNodeBsdfGlossy',{'Color':(1,1,1,1),'Roughness':rough});m=n.node('ShaderNodeMixShader',[through,d,t]);n.out(n.node('ShaderNodeMixShader',[shine,m,gl]));return n.mat
     FUR=fur('fur',.55,.05,.35)
-    z=np.load(D+'wool.npz');th=g('thin',1);hairs('wool',put(z['X'][::th]),z['R'][::th]*(th**.5),z['C'][::th],FUR)
+    z=np.load(D+'wool.npz');th=g('thin',1);hairs('wool',put(hairX(z)[::th]),z['R'][::th]*(th**.5),z['C'][::th],FUR)
     z=np.load(D+'skin.npz');n=Nodes('skin');n.out(n.node('ShaderNodeBsdfDiffuse',{'Color':n.node('ShaderNodeAttribute',attribute_name='col').outputs['Vector']}));mesh('skin',dict(v=put(z['v']),f=z['f'],col=z['col']),n.mat)
     z=np.load(D+'small.npz');hairs('loose',put(z['X']),z['R'],z['C'],FUR)
     def water(name,r):n=Nodes(name);n.out(n.node('ShaderNodeMixShader',[n.m('MULTIPLY',n.node('ShaderNodeLightPath').outputs['Is Shadow Ray'],.85),n.node('ShaderNodeBsdfGlass',{'Color':(1,1,1,1),'Roughness':r,'IOR':1.333}),n.node('ShaderNodeBsdfTransparent',{'Color':(1,1,1,1)})]));return n.mat
@@ -54,6 +54,7 @@ def build(o):
         """pts: joints in the world (hip, knee, ankle, toes …), r: half width at each. cream towards the hip, plum outside; hairs get shorter and the foot thinner towards its end"""
         P=[np.array(q,float) for q in pts];h,k_,an=P[0],P[1],P[2];u1=unit(k_-h);u2=unit(an-k_);A_,B_=k_-u1*.55,k_+u2*.60;C=np.concatenate([h+(A_-h)*np.linspace(0,1,26)[:-1,None],lb.bez([A_,k_+(u1-u2)*.10,B_],15)[:-1],B_+(an-B_)*np.linspace(0,1,34)[:,None]]);C=C+np.cross(u2,unit(np.cross(u2,[0,0,1])))[None]*(np.sin(np.linspace(0,1,len(C))*np.pi*3)*.05)[:,None]
         sl=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]);kn=np.linalg.norm(A_-h)+.5;w=np.interp(sl,[0,kn*.6,kn-.35,kn+.05,kn+.7,kn+(sl[-1]-kn)*.6,sl[-1]-.25,sl[-1]],[r[0],r[0]*.98,r[1]*1.0,r[1]*1.08,r[1]*.92,r[2]*1.18,r[2]*1.05,r[2]*.8]);kn/=sl[-1]
+        LEGS.append(dict(P=P,i=len(OBJ)))
         def dress(C,w,tone,n,L):
             v,f,_=lb.tube(C,w,w*.9,16);mesh('leg',dict(v=v,f=f),SHELL)
             for N_,l,wd,li in((n,L,18,7),(n//26,L*1.35,11,26)):X,R,c=lb.scales(rng,C,w,N_,l,wd,li,tone);hairs('leghair',X,R,c,LEGF)
@@ -73,7 +74,7 @@ def build(o):
     if whole:
         r_=np.random.default_rng(78)
         for hip,knee,ankle,ft in((M2(-4.6,3.2,-6.8),np.array([-6.2,-4.6,-8.6]),np.array([-.6,-4.4,-8.3]),np.array([4.0,-3.2,-6.6])),(M2(-7.0,3.0,-7.2),np.array([-9.6,-4.0,-13.5]),np.array([-3.6,-3.6,-14.5]),np.array([2.2,-1.5,-13.2])),(M2(-2.6,-1.6,-6.2),np.array([-3.6,.6,-4.6]),np.array([.4,.9,-3.6]),np.array([4.2,-1.2,-1.6])),(M2(-4.4,-2.6,-6.6),np.array([-4.2,1.2,-8.8]),np.array([1.0,.2,-7.6]),np.array([4.3,-1.6,-3.6]))):leg(r_,[hip,knee]+foot(ankle,ft),R_)
-        q=np.load(D+'abdomen.npz');n=Nodes('belly');n.out(n.node('ShaderNodeBsdfDiffuse',{'Color':(.5,.46,.38,1)}));mesh('belly',dict(v=put(q['v']),f=q['f']),n.mat);tb=g('thinb',1);hairs('bellywool',put(q['X'][::tb]),q['R'][::tb]*tb**.5,q['C'][::tb],FUR)
+        q=np.load(D+'abdomen.npz');n=Nodes('belly');n.out(n.node('ShaderNodeBsdfDiffuse',{'Color':(.5,.46,.38,1)}));mesh('belly',dict(v=put(q['v']),f=q['f']),n.mat);tb=g('thinb',1);hairs('bellywool',put(hairX(q)[::tb]),q['R'][::tb]*tb**.5,q['C'][::tb],FUR)
     if whole or g('wings',0):
         Z=np.load(D+'wings.npz');rw=np.random.default_rng(31)
         def wingskin(k):
@@ -99,4 +100,4 @@ def build(o):
         col=bpy.data.collections.new('moth');[col.objects.link(ob) for ob in OBJ];l=bpy.data.lights.new('card','AREA');l.shape='DISK';l.size=420.;l.energy=g('card',1.)*1e6;l.color=(.80,.82,1.);l.use_shadow=True;ob=bpy.data.objects.new('card',l);at=np.array([g('cx',-60.),-430.,g('cz',160.)])*mi;ob.location=at.tolist();ob.rotation_euler=mathutils.Vector((at-E*mi).tolist()).to_track_quat('Z','Y').to_euler();S.collection.objects.link(ob);ob.visible_glossy=False;ob.visible_transmission=False;ob.visible_camera=False;ob.light_linking.receiver_collection=col
         if g('moresun',.35)>0 and 'sun' in bpy.data.objects:                                                             # a third more sun on the moth than on the flower
             so=bpy.data.objects['sun'];l2=so.data.copy();l2.energy=so.data.energy*g('moresun',.35);l2.cycles.is_caustics_light=False;s2=bpy.data.objects.new('mothsun',l2);s2.rotation_euler=so.rotation_euler;S.collection.objects.link(s2);s2.visible_glossy=False;s2.visible_transmission=False;s2.light_linking.receiver_collection=col
-    return dict(E=E,MR=MR,T0=T0,put=put,obj=OBJ,spark=np.concatenate(SPARK) if SPARK else np.zeros((0,8)),solid=SOLID)
+    return dict(E=E,MR=MR,T0=T0,put=put,obj=OBJ,legs=LEGS,spark=np.concatenate(SPARK) if SPARK else np.zeros((0,8)),solid=SOLID)
