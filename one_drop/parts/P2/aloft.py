@@ -21,8 +21,9 @@ def draw(T,w=960,spp=4,seed=None):
     return I,z
 A0,A1=round(45.2*24)-3,round(58.6*24)+4                                                                # the frames that are painted
 def plan(n):
-    """how fine frame n is painted: width, rays a point (1, 4, 9 or 16)"""
-    return (640,1) if n<1188 else (960,4 if n>=1364 and n%2==0 else 1)
+    """how fine frame n is painted: width, rays a point (1, 4, 9 or 16). every second frame only: steady() makes the ones between"""
+    return (640 if n<1200 else 960,4 if n>=1366 and n%4==0 else 1)
+painted=lambda n:n%2==0
 def raw(n):
     """frame n of the land: linear light, distance along the ray (m), painted once and kept"""
     f=f'{D}{n:05d}.npz'
@@ -37,13 +38,23 @@ _rc={}
 def flow(z,a,b,w,h):
     """where the points of frame a (camera way.at) lie in frame b. z = distance along the ray in a"""
     A,B=way.at(a),way.at(b);x=(np.arange(w)+.5-w/2)/(A['f']*w);y=(h/2-np.arange(h)-.5)/(A['f']*w);X,Y=np.meshgrid(x,y);d=X[...,None]*A['R'][0]+Y[...,None]*A['R'][1]+A['R'][2];d/=np.linalg.norm(d,axis=-1,keepdims=True);t=np.where(z>50,z,4e5);p=(A['eye']-B['eye'])+d*t[...,None];q=p@B['R'].T;g=B['f']*w;return (w/2+q[...,0]/q[...,2]*g-.5).astype(np.float32),(h/2-q[...,1]/q[...,2]*g-.5).astype(np.float32),np.linalg.norm(p,axis=-1).astype(np.float32)
-def steady(n,k=3):
-    """frame n averaged with the ones around it, each moved to its place through the distances"""
-    I,z=raw(n);h,w=I.shape[:2];z1=cv2.medianBlur(z,3);g0=plan(n)[1];s=I*g0;g=np.full((h,w),g0,np.float32)
-    for m in range(max(A0,n-k),min(A1,n+k)+1):
-        if m==n:continue
-        J,zj=raw(m);u,v,t=flow(z1,n/24,m/24,w,h);J=np.maximum(cv2.remap(J,u,v,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE),0);zz=cv2.remap(zj,u,v,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);ok=((u>=0)&(v>=0)&(u<=w-1)&(v<=h-1)&((np.abs(zz-t)<.08*t+80)|(z1<50))).astype(np.float32)*plan(m)[1];s+=J*ok[...,None];g+=ok
-    return s/g[...,None],z1
+def depth(n):
+    """distance along each line of sight at frame n, from the nearest painted frame"""
+    if painted(n):return cv2.medianBlur(raw(n)[1],3)
+    zk=cv2.medianBlur(raw(n-1)[1],3);h,w=zk.shape;t=np.where(zk>50,zk,0).astype(np.float32);zk=t
+    for _ in range(2):u,v,q=flow(t,n/24,(n-1)/24,w,h);z=cv2.remap(zk,u,v,cv2.INTER_NEAREST,borderMode=cv2.BORDER_REPLICATE);t=np.where((z>50)&(t>50),np.maximum(t+z-q,51),z).astype(np.float32)
+    return t
+def steady(n,k=5):
+    """frame n as the mean of the painted frames around it, each moved to its place through the distances: no flicker of leaves"""
+    z1=depth(n);h,w=z1.shape;s=np.zeros((h,w,3),np.float32);g=np.zeros((h,w),np.float32);near=None
+    for m in sorted(range(max(A0,n-k),min(A1,n+k)+1),key=lambda m:abs(m-n)):
+        if not painted(m):continue
+        J,zj=raw(m)
+        if m==n:u=None;ok=np.ones((h,w),np.float32)
+        else:u,v,t=flow(z1,n/24,m/24,w,h);J=np.maximum(cv2.remap(J,u,v,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE),0);zz=cv2.remap(zj,u,v,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);ok=((u>=0)&(v>=0)&(u<=w-1)&(v<=h-1)&((np.abs(zz-t)<.08*t+80)|(z1<50))).astype(np.float32)
+        if near is None:near=J
+        ok=ok*plan(m)[1]*(1-abs(m-n)/(k+1.5));s+=J*ok[...,None];g+=ok
+    return np.where(g[...,None]>.05,s/np.maximum(g,1e-6)[...,None],near),z1
 _ve=None
 def veil(T):
     """the light of the darkest hundredth of the picture, as a smooth curve in time (finish.py measures it picture by picture, which would flicker)"""
@@ -54,7 +65,7 @@ def veil(T):
         else:return None
     return float(np.interp(T,_ve[0],_ve[1]))
 def measure():
-    N=[n for n in range(A0,A1+1,4)];v=[float(np.percentile(cv2.resize(steady(n,1)[0],(960,402))[...,1],1)) for n in N];x=np.pad(np.log(v),6,'edge');g=np.exp(-.5*(np.arange(-6,7)/2.4)**2);g/=g.sum();np.save(D+'veil.npy',np.stack([np.array(N)/24,np.exp(np.convolve(x,g,'valid'))]));print(np.round(v,5))
+    N=[n for n in range(A0+(A0%2),A1+1,4)];v=[float(np.percentile(steady(n,2)[0][...,1],1)) for n in N];x=np.pad(np.log(v),6,'edge');g=np.exp(-.5*(np.arange(-6,7)/2.4)**2);g/=g.sum();np.save(D+'veil.npy',np.stack([np.array(N)/24,np.exp(np.convolve(x,g,'valid'))]));print(np.round(v,5))
 def tone(I,z,T):
     v=veil(T) if T else None
     if v is None:return FN.tone(I,z,**FN.Q)

@@ -33,7 +33,7 @@ def lights(I,T):
     far=np.hypot(*(xe-ctr).T)/W;t0=224.5+.9*r[:,0]+.3*np.clip(far,0,1);s=sm(0,1,(T-t0)/2.7)[:,None];p=xb*(1-s)+xe*s                                                       # its way into the comb
     m=sm(0,1,(T-t0-1.9)/1.);q=1-s[:,0];R=swell(T)*((.70+.60*r[:,2])*q+1.*(1-q));full=.5*sp;R=np.minimum(R,full)*(1-m)+full*m;R=np.maximum(R,1.)
     born=sm(222.3+.8*r[:,1],223.9+.9*r[:,1],T);glow=np.interp(T,[222.3,223.6,224.6,226.,227.6],[1.5,.55,.34,.55,.95]);v=L['kind'][:,None]==2;c0=np.where(v,VIO*(1-.6*(r[:,3:4]>.72))+ROSE*.6*(r[:,3:4]>.72),GOLD)*(.22+1.25*r[:,4:5]**1.7)
-    u1=sm(.05,.6,s);u2=sm(.4,1.,s);mid=np.array([.27,.085,.04])*(.4+.9*r[:,4:5]);c=np.where(v,c0*(1-u1)+mid*u1,c0);c=(c*(1-u2)*glow+L['col'][k]*u2*(1-(1-glow)*(1-u2))*(.74+.26*m[:,None]))*born[:,None]
+    u1=sm(.05,.6,s);u2=sm(.4,1.,s);mid=np.array([.27,.085,.04])*(.4+.9*r[:,4:5]);c=np.where(v,c0*(1-u1)+mid*u1,c0);c=(c*(1-u2)*glow+L['col'][k]*u2*(1-(1-glow)*(1-u2))*(.74+.26*m[:,None]))*(born*(1+(1-s[:,0])*.26*np.sin(2*math.pi*(.22+.38*r[:,5])*T+40*r[:,0])*ss(223.,224.5,T)))[:,None]                    # they are alive: each one swells and sinks slowly, until it has found its place
     ed=.46-.26*s[:,0];n=(p[:,0]>-120)&(p[:,0]<W+120)&(p[:,1]>-120)&(p[:,1]<H+120)&(born>.002);paintlights(I,p[n],dv[n],c[n],m[n],R[n],ed[n],L['prof'],0.);return I
 def swell(T):
     """radius of a light that is out of focus, pixels: the whole brain goes soft by the same measure"""

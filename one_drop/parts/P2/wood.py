@@ -56,7 +56,7 @@ def _place():
 def _soil():
     """my own ground: a net that gets wider with the distance"""
     n,m=220,300;r=np.concatenate([[0],np.geomspace(.5,900,n-1)]);a=np.linspace(0,2*np.pi,m,endpoint=False);X=r[:,None]*np.cos(a);Y=r[:,None]*np.sin(a)-14;Z=height(X,Y);V=np.stack([X,Y,Z],-1).reshape(-1,3);i=np.arange(n*m).reshape(n,m);j=np.roll(i,-1,1);F=np.concatenate([np.stack([i[:-1],i[1:],j[1:]],-1).reshape(-1,3),np.stack([i[:-1],j[1:],j[:-1]],-1).reshape(-1,3)])
-    e=.6+.02*np.hypot(X,Y+14);gx=(height(X+e,Y)-height(X-e,Y))/(2*e);gy=(height(X,Y+e)-height(X,Y-e))/(2*e);N=trees.U(np.stack([-gx,-gy,np.ones_like(gx)],-1)).reshape(-1,3);rn=np.random.default_rng(3);c=np.array([.040,.024,.017])*np.exp(P0.fbm(X*.7,Y*.7,5,4)*2.2+rn.normal(0,.25,X.shape))[...,None];g=np.clip(P0.fbm(X*.35,Y*.35,8,4)*3+.45,0,1)[...,None];c=c*(1-g)+np.array([.026,.042,.012])*g;B=trees.Bag();B.add(V,F,c.reshape(-1,3),.55,N,0);return B.out()
+    e=.6+.02*np.hypot(X,Y+14);gx=(height(X+e,Y)-height(X-e,Y))/(2*e);gy=(height(X,Y+e)-height(X,Y-e))/(2*e);N=trees.U(np.stack([-gx,-gy,np.ones_like(gx)],-1)).reshape(-1,3);rn=np.random.default_rng(3);c=np.array([.082,.050,.040])*np.exp(P0.fbm(X*.7,Y*.7,5,4)*2.2+rn.normal(0,.25,X.shape))[...,None];g=np.clip(P0.fbm(X*.35,Y*.35,8,4)*3+.45,0,1)[...,None];c=c*(1-g)+np.array([.045,.066,.022])*g;B=trees.Bag();B.add(V,F,c.reshape(-1,3),.9,N,0);return B.out()
 def _set(i,V,A,F):V=F32(V);F=np.ascontiguousarray(F,np.int32);m=(V.min(0)+V.max(0))/2;R=float(np.linalg.norm(V-m,axis=1).max());_keep.append((V,A,F));_l.set_mesh(i,P(V),P(A),P(F),len(V),len(F),R,*map(float,m))
 def start():
     global _up,TR,SH,TZ,SZ
@@ -67,18 +67,18 @@ def start():
         for l,(V,A,F) in enumerate(q):_set(k*3+l,V,A,F)
     _set(100,*_soil());TR,SH=_place();TZ=height(TR[:,0],TR[:,1])-.1;SZ=height(SH[:,0],SH[:,1])-.05-.15*SH[:,3]
     # the treetops seen from the sun
-    a=np.cross(SUN,[0,0,1.]);a/=np.linalg.norm(a);b=np.cross(a,SUN);X=560.;w,h=5120,1280;mid=np.array([-20.,-60.,25.]);e=mid+SUN*700;R=np.stack([a*-1*-1,b,-SUN]);R[0]=np.cross(-SUN,[0,0,1.]);R[0]/=np.linalg.norm(R[0]);R[1]=np.cross(R[0],-SUN);I=copies(None);I=I[(np.random.default_rng(8).random(len(I))<.60)|(I['mesh']==100)].copy();Z=np.empty(w*h,np.float32);_l.draw(P(F64(e)),P(F64(R)),1.,w,h,P(I),len(I),P(F32([0,0])),X,0.,P(Z),None);sh=np.concatenate([e,R.ravel()]);Z=Z.reshape(h,w);_keep.append((Z,sh));_l.set_sun_forest(P(Z),P(F64(sh)),X,h,w);_up=True
+    a=np.cross(SUN,[0,0,1.]);a/=np.linalg.norm(a);b=np.cross(a,SUN);X=560.;w,h=5120,1280;mid=np.array([-20.,-60.,25.]);e=mid+SUN*700;R=np.stack([a*-1*-1,b,-SUN]);R[0]=np.cross(-SUN,[0,0,1.]);R[0]/=np.linalg.norm(R[0]);R[1]=np.cross(R[0],-SUN);I=copies(None);I=I[(np.random.default_rng(8).random(len(I))<.60)&(I['mesh']!=100)].copy();Z=np.empty(w*h,np.float32);_l.draw(P(F64(e)),P(F64(R)),1.,w,h,P(I),len(I),P(F32([0,0])),X,0.,P(Z),None);sh=np.concatenate([e,R.ravel()]);Z=Z.reshape(h,w);_keep.append((Z,sh));_l.set_sun_forest(P(Z),P(F64(sh)),X,h,w);_up=True
 def copies(eye,far=700.):
     """which trees to draw, how fine"""
     o=[]
     for T,Z in((TR,TZ),(SH,SZ)):
-        d=np.zeros(len(T))+20 if eye is None else np.sqrt((T[:,0]-eye[0])**2+(T[:,1]-eye[1])**2+(np.maximum(eye[2]-Z-30,0))**2);q=np.where((T[:,2]==4)|(T[:,2]==5),2.3,1.);l=np.where(d<30*q,0,np.where(d<100*q,1,2));k=d<far;I=np.zeros(k.sum(),IN);c,s=np.cos(T[k,4]),np.sin(T[k,4]);z=T[k,3];I['M']=np.stack([c*z,-s*z,0*z,T[k,0],s*z,c*z,0*z,T[k,1],0*z,0*z,z,Z[k]],1);r=np.random.default_rng(5).normal(0,1,(len(T),2))[k];I['tint']=np.exp(.14*r[:,:1])*(1+np.array([.045,0,-.03])*r[:,1:]);I['mesh']=T[k,2].astype(int)*3+(l[k] if eye is not None else np.minimum(l[k]+1,2));I['tint'][T[k,5]>0]*=-1;o.append(I)
+        d=np.zeros(len(T))+20 if eye is None else np.sqrt((T[:,0]-eye[0])**2+(T[:,1]-eye[1])**2+(np.maximum(eye[2]-Z-30,0))**2);q=np.where((T[:,2]==4)|(T[:,2]==5),2.3,1.);l=np.where(d<46*q,0,np.where(d<150*q,1,2));k=d<far;I=np.zeros(k.sum(),IN);c,s=np.cos(T[k,4]),np.sin(T[k,4]);z=T[k,3];I['M']=np.stack([c*z,-s*z,0*z,T[k,0],s*z,c*z,0*z,T[k,1],0*z,0*z,z,Z[k]],1);r=np.random.default_rng(5).normal(0,1,(len(T),2))[k];I['tint']=np.exp(.14*r[:,:1])*(1+np.array([.045,0,-.03])*r[:,1:]);I['mesh']=T[k,2].astype(int)*3+(l[k] if eye is not None else np.minimum(l[k]+1,2));I['tint'][T[k,5]>0]*=-1;o.append(I)
     g=np.zeros(1,IN);g['M']=[1,0,0,0,0,1,0,0,0,0,1,0];g['tint']=-1;g['mesh']=100;return np.concatenate(o+[g])
 # ------------------------------------------------------------------ the mist
 def zgrid(L,nz=80):return np.concatenate([[0],np.geomspace(max(1.6,.035*L),max(95.,9.*L),nz)]).astype(np.float32)
 def cond(T):
     """how the air is at every moment: the wood's own mist gives way to the mist we rise through"""
-    L=way.dist(T);b=Bank();b.kap=curve(T,(28.6,0),(31,.10),(34,.42),(37.5,.95),(41,1.2),(44,1.75),(49,1.9),(51.4,1.5),(53,.65),(54.6,.12),(56.2,0));b.cover=curve(T,(28,.35),(36,.45),(42,.50),(46.3,.42),(48.4,.24),(49.0,.22),(50.6,-.05),(51.6,-.50),(52.7,-1.15),(54.5,-1.9),(56.4,-2.4));b.soft=.55;b.r0=curve(T,(47,3),(50,120),(52.5,900),(56,1500));b.r1=curve(T,(47,16),(50,700),(52.5,3200),(56,5000));b.top=720;b.topw=200;b.amp=.05;b.warp=.20;b.big=curve(T,(28,.42),(42,.42),(47,.75),(56,.75));b.sheet=.35;b.dx,b.dy,b.dz=.006*(T-28),.003*(T-28),0;b.far=0 if T<44 else math.exp(curve(T,(44,math.log(2e4)),(50,math.log(3200)),(56,math.log(3200))))
+    L=way.dist(T);b=Bank();b.kap=curve(T,(28.6,0),(31,.10),(34,.42),(37.5,.95),(41,1.2),(44,1.75),(46.4,2.6),(47.6,2.5),(49,1.9),(51.4,1.5),(53,.65),(54.6,.12),(56.2,0));b.cover=curve(T,(28,.35),(36,.45),(42,.50),(45.6,.62),(47.2,.62),(48.7,.28),(49.2,.20),(50.6,-.05),(51.6,-.50),(52.7,-1.15),(54.5,-1.9),(56.4,-2.4));b.soft=.55;b.r0=curve(T,(47,3),(50,120),(52.5,900),(56,1500));b.r1=curve(T,(47,16),(50,700),(52.5,3200),(56,5000));b.top=720;b.topw=200;b.amp=.05;b.warp=.20;b.big=curve(T,(28,.42),(42,.42),(47,.75),(56,.75));b.sheet=.35;b.dx,b.dy,b.dz=.006*(T-28),.003*(T-28),0;b.far=0 if T<44 else math.exp(curve(T,(44,math.log(2e4)),(50,math.log(3200)),(56,math.log(3200))))
     w=Wd();w.thick,w.wisp,w.near=K3['thick'],K3['wisp'],K3['near'];w.wk=(1-film.ss(40,46,T))/(1+(max(L-13,0)/26)**1.3);w.forest=.92;b.pad=.85*(1-film.ss(40.5,46,T));w.fk=.72*film.ss(33.5,38,T);sw=max(K3['sw'],.0085*L);fa=1-film.ss(28.8,33.,T);w.shaft,w.sw,w.ring,w.rw=K3['shaft']*K3['sw']/sw*fa,sw,K3['ring']*(1-film.ss(31,36,T)),max(K3['rw'],3.*sw);w.gap,w.gx0,w.gx1=K3['gap'],K3['gx0'],K3['gx1'];w.att=K3['att'];w.ksh=1.9
     w.sun[:]=list(SUN);w.seye[:]=list(STILL[0]);w.sR[:]=list(STILL[1].ravel());w.sf=P0.FPX
     warm=np.array([1.,.63,.265]);vio=np.array([.50,.43,1.06]);g=curve(T,(28,1.),(34,1.3),(37,2.0),(41,2.7),(46,3.9),(52,4.6));a=curve(T,(28,.20),(36,.19),(42,.46),(47,.80),(52,.78))
@@ -143,7 +143,7 @@ def photos(T,K,M,w,h):
     """the photographs on both sides of this distance, melted: light, distance, how sure"""
     if T<=KEYS[0]:J,Z,G=shot(KEYS[0],K,M,w,h);return J,Z,np.ones_like(Z)*(G>0)
     i=min(int(np.searchsorted(KEYS,T)),len(KEYS)-1);a,b=KEYS[i-1],KEYS[i]
-    if T>=b:J,Z,G=shot(b,K,M,w,h);return J,Z,edge(G,2+w*.05*film.ss(b,b+1.3,T))
+    if T>=b:J,Z,G=shot(b,K,M,w,h);return J,Z,edge(G,2+w*.07*film.ss(b,b+.8,T))
     A,B=shot(a,K,M,w,h),shot(b,K,M,w,h);t=film.ss(a+.45*(b-a),b,T);ea=edge(A[2],2+w*.035*film.ss(a,a+.7,T));wa=(1-t)*ea*np.where(A[2]>.5,1,.03);wb=(t+(1-t)*(1-ea)+1e-3)*np.where(B[2]>.5,1,.03)*(B[2]>0);s=wa+wb+1e-9;wa=(wa/s).astype(np.float32);wb=(wb/s).astype(np.float32)
     return A[0]*wa[...,None]+B[0]*wb[...,None],np.where(wa>wb,A[1],B[1]),np.maximum(ea*(A[2]>0),edge(B[2],w*.05)*(B[2]>0))
 # ------------------------------------------------------------------ the picture
@@ -162,7 +162,7 @@ def smear(J,K,s,W,H):
 def forest(T,K,M,w,h,sup):
     e=way.towood(K['eye']);R=K['R']@way.M.T;L=K['L'];W,H=w*sup,h*sup
     I=copies(e,900.);Z=np.empty((3,H,W),np.float32);A=np.empty((3,H,W),AT);zs=F32([.42*min(L,60),.17*min(L,60)]);_l.draw(P(F64(e)),P(F64(R)),K['f'],W,H,P(I),len(I),P(zs),0.,.35,P(Z),P(A))
-    li=Li();li.sun[:]=list(SUNC*np.array([.36,.33,.28]));li.sky[:]=list(SKYC*np.array([.81,.81,.9]));li.leaf[:]=[.58,.47,.62];li.bias=.25;li.ao0=.10;wp=1-film.ss(35.4,38.6,T);out=None
+    li=Li();kl=film.ss(40.1,41.5,T);li.sun[:]=list(SUNC*np.array([.36,.33,.28])*(1-.42*kl));li.sky[:]=list(SKYC*np.array([.81,.81,.9]));li.leaf[:]=[.58-.04*kl,.47-.05*kl,.62+.45*kl];li.bias=.25;li.ao0=.10;wp=1-film.ss(35.4,38.6,T);out=None
     for l in(0,1,2):
         O=np.empty((H,W,4),np.float32);z=Z[l].copy();_l.shade(P(F64(e)),P(F64(R)),K['f'],W,H,P(z),P(A[l]),P(F64(SUN)),C.addressof(li),P(O));old=(A[l]['k']>=16)&(z<1e8)
         if l==0:

@@ -23,6 +23,7 @@ if __name__=='__main__':
     for f in F:
         f=int(f)
         if film.have('P8',f) and 'again' not in A:continue
+        if 247.1<film.at(f)<251.65 and not os.path.exists(f'{HERE}/data/parts/P8/fly/{f}.npz'):print('no moth yet for',f);continue
         if time.time()-t0>lim:print('time is up at',film.at(f));break
         film.save('P8',f,picture(film.at(f)));k+=1
     print(k,'frames',round(time.time()-t0),'s, processor',round(time.process_time()))

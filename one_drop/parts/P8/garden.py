@@ -26,9 +26,9 @@ def wingD(P,T):
 class Rich(Key):
     """a key that knows which of its pixels belong to feelers, wool, flower …"""
     def __init__(s,*a,foot0=None,**k):
-        super().__init__(*a,**k);X=s.X;b=lambda m:cv2.GaussianBlur(m.astype(np.float32),(0,0),1.2);s.foot=foot(s.h) if foot0 is None and s.leg==1 else V(0,0,0);y=s.P[...,1];s.m={}
-        for n,m in dict(near=(X==2)&(y<0.4),far=(X==2)&(y>=.4),wool=np.isin(X,(1,6)),wing=X==3,step=X==7,plant=(X==10)|(X==11),drop=X==11,moth=np.isin(X,(1,2,3,4,5,6,7))).items():
-            if m.any():s.m[n]=b(m)[...,None]
+        super().__init__(*a,**k);X=s.X;b=lambda m:cv2.GaussianBlur(m.astype(np.float32),(0,0),1.2);s.foot=foot(s.h) if foot0 is None and s.leg==1 else V(0,0,0);y=s.P[...,1];s.m={};K9=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(11,11));shut=lambda m:cv2.morphologyEx(m.astype(np.uint8),cv2.MORPH_CLOSE,K9)>0
+        for n,m in dict(near=shut((X==2)&(y<.4)),far=shut((X==2)&(y>=.4)),wool=np.isin(X,(1,6))&~shut(X==2),wing=X==3,step=X==7,plant=(X==10)|(X==11),drop=X==11,moth=np.isin(X,(1,2,3,4,5,6,7))).items():
+            if m.any():s.m[n]=(m.astype(np.float32) if n in('plant','drop') else b(m))[...,None]
     def moved(s,T):
         D=np.zeros_like(s.P);m=s.m;P=s.P
         if 'near' in m:D+=m['near']*feelerD(P,T,0)
@@ -60,7 +60,7 @@ def _load():
     add([0,1],'P14',8.,np.maximum(npy('14_moth_eye')-g('moth/r/eye2_glints.npy'),0),1.);add([1],'P14b',120.,np.maximum(npy('14b_moth_on_flower')-g('moth/r/whole2_glints.npy'),0),1.);add([2],'P01',8.2,np.maximum(npy('01_drop')-g('flower/r/drop_glints.npy'),0),1.)
     k=next((q for q in L[1] if q.rank>0 and q.h>100),None)
     if k is not None:                                                                                                   # still 14b serves the flower without the moth too: everywhere but where the moth is
-        import copy;n=copy.copy(k);m=np.isin(k.X[PAD:-PAD,PAD:-PAD],(1,2,3,4,5,6,7)).astype(np.uint8);m=cv2.GaussianBlur(cv2.dilate(m,np.ones((15,15),np.uint8)).astype(np.float32),(0,0),3.);n.edge=k.edge*(1-m)+1e-5;n.m={a:b for a,b in k.m.items() if a in('plant','drop')};L[2].append(n)
+        import copy;n=copy.copy(k);m=np.isin(k.X[PAD:-PAD,PAD:-PAD],(1,2,3,4,5,6,7)).astype(np.uint8);m=cv2.GaussianBlur(cv2.dilate(m,np.ones((15,15),np.uint8)).astype(np.float32),(0,0),3.);n.only=1-m;n.m={a:b for a,b in k.m.items() if a in('plant','drop')};L[2].append(n)
     for l in L:L[l].sort(key=lambda k:k.l)
     _tiny_load(L[2]);return L
 KEY=None;MISS=[]
@@ -69,19 +69,26 @@ def keys(leg):
     if KEY is None:KEY=_load()
     return KEY[leg]
 def weights(L,l,reach=.42):
-    """the two keys on either side share the picture; a finished still takes over when it is close"""
-    x=np.array([k.l for k in L]);w=np.zeros(len(L));i=int(np.clip(np.searchsorted(x,l)-1,0,len(x)-2)) if len(L)>1 else 0
-    if len(L)>1:t=np.clip((l-x[i])/(x[i+1]-x[i]),0,1);t=t*t*(3-2*t);w[i]=1-t;w[i+1]=t
-    else:w[0]=1
-    for j,k in enumerate(L):
-        if k.rank>0:s=1-ss(.10,reach,abs(l-k.l));w=w*(1-s);w[j]+=s
-    return w
+    """→ [(key, weight)] for the two keys on either side, and [(finished still, how much it lies over them)]"""
+    N=[k for k in L if k.rank==0];S=[(k,1-ss(.04,reach,abs(l-k.l))) for k in L if k.rank>0];x=np.array([k.l for k in N]);o=[]
+    if len(N)>1:i=int(np.clip(np.searchsorted(x,l)-1,0,len(x)-2));t=np.clip((l-x[i])/(x[i+1]-x[i]),0,1);t=t*t*(3-2*t);o=[(N[i],max(1-t,.004)),(N[i+1],max(t,.004))]
+    elif len(N):o=[(N[0],1.)]
+    return o,[(k,s) for k,s in S if s>.002]
 def blend(L,w,c,T):
-    o=np.zeros((H,W,3),np.float32);g=np.zeros((H,W),np.float32);far=np.zeros((H,W),np.float32)
-    for k,a in zip(L,w):
-        if a<.003:continue
-        I,e,Z,_=carry(k,c,k.moved(T));q=a*e+1e-7*(Z<1e8);o+=I*q[...,None];g+=q;far+=q*(Z>c['d']+300)
-    return o/np.maximum(g,1e-9)[...,None],far/np.maximum(g,1e-9)
+    under,over=w;o=np.zeros((H,W,3),np.float32);g=np.zeros((H,W),np.float32);far=np.zeros((H,W),np.float32)
+    if not(over and over[0][1]>=.9999 and c['h']<=over[0][0].h*1.0005 and not hasattr(over[0][0],'only')):
+        for k,a in under:I,e,Q_,Z,_=carry(k,c,k.moved(T));q=a*e*Q_;o+=I*q[...,None];g+=q;far+=q*(Z>c['d']+300)
+        o/=np.maximum(g,1e-12)[...,None];far/=np.maximum(g,1e-12)
+    for k,s in over:
+        I,e,Q_,Z,(u,v)=carry(k,c,k.moved(T));z=c['h']/k.h-1;m=float(np.clip(2.6*z,.003,.28));f=lambda q,m:np.clip(np.minimum(q,1-q)/m,0,1);b=np.minimum(f(u,m),f(v,min(.45,m*1.7)))*(e>0);b=(b*b*(3-2*b)).astype(np.float32)
+        if hasattr(k,'only'):b=b*cv2.remap(k.only,(u*k.w-.5).astype(np.float32),(v*k.h_-.5).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+        q1=s*b*np.minimum(Q_*1.02,1);p=q1/(q1+(1-s*b)*np.minimum(g,1)*1.+(1-s*b)*2e-5+1e-9);o=o*(1-p)[...,None]+I*p[...,None];far=far*(1-p)+p*(Z>c['d']+300);g=np.maximum(g*(1-p),Q_*p)
+    bad=np.clip((.02-g)/.015,0,1)                                                                                        # nobody has seen this place: the soft wood behind goes on
+    if (bad>0).any():
+        q=np.where(g>.02,g*(.0005+far),0).astype(np.float32);F=0;N=0
+        for sg in(6,20,60):F=F+(6/sg)**4*cv2.GaussianBlur(o*q[...,None],(0,0),sg);N=N+(6/sg)**4*cv2.GaussianBlur(q,(0,0),sg)
+        F=F/np.maximum(N,1e-20)[...,None];b=cv2.GaussianBlur(bad.astype(np.float32),(0,0),1.)[...,None];o=o*(1-b)+F*b;far=np.maximum(far,b[...,0])
+    return o.astype(np.float32),far.astype(np.float32)
 E01=None
 def sunspark(I,c,T,k=1.):
     """the sun mirrored in the drop, small and very bright; from far away lifted, as in the stills"""
@@ -89,7 +96,7 @@ def sunspark(I,c,T,k=1.):
     if E01 is None:E01=nospark(np.load(OUTD+'01_drop.npy').astype(np.float32),camh(2,8.2))[1]/4.                                                   # still 01 has 4 pixels for one of ours
     P=SPARK+plantD(SPARK,T)+dropD(SPARK,T);R=frame_of(c);q=R@(P-c['eye']);f=W/2/math.tan(math.radians(c['fov'])/2);x,y=W/2+q[0]/q[2]*f,H/2-q[1]/q[2]*f
     if not(-9<x<W+9 and -9<y<H+9):return I
-    lift=(max(c['h'],8.2)/8.2)**.819;t=T-TLIFT;tw=1+(.45*math.exp(-t/2.5)*osc(t,5.1)*(1-ss(255.5,257.3,T)) if t>0 else .06*osc(T,.9));e=np.asarray(E01)*(8.2/c['h'])**2*lift*k*tw;return kit.splat(I,[x],[y],e[None],.80)
+    lift=(max(c['h'],8.2)/8.2)**.819;t=T-TLIFT;tw=1+(.45*math.exp(-t/2.5)*osc(t,5.1)*(1-ss(255.5,257.3,T))+.13*osc(T,.55)*osc(T,.23,1.)*(1-ss(257.6,258.7,T)) if t>0 else .06*osc(T,.9));e=np.asarray(E01)*(8.2/c['h'])**2*lift*k*tw;return kit.splat(I,[x],[y],e[None],.80)
 # ---------------------------------------------------------------- the moth in the air, the falling dew, the tiny moth in the drop
 SWAP=(247.08,247.36)
 def flying(I,T,k=1.):
@@ -109,7 +116,7 @@ def falling(I,c,T):
     for p,t0,r in zip(*FALL):
         t=T-t0
         if t<-.02 or t>.35:continue
-        u=np.clip(t+np.linspace(-.5,.5,60)*.5/24,0,None);X=p+plantD(p,t0)-np.stack([0*u,0*u,4905.*u*u],1);q=(X-c['eye'])@R.T;x=W/2+q[:,0]/q[:,2]*f;y=H/2-q[:,1]/q[:,2]*f;kit.splat(I,x,y,np.tile(np.array([1.,.72,.42])*r*r*.34*(120/c['h'])**1.2/60,(60,1)),.75)
+        u=np.clip(t+np.linspace(-.5,.5,60)*.5/24,0,None);X=p+plantD(p,t0)-np.stack([0*u,0*u,4905.*u*u],1);q=(X-c['eye'])@R.T;x=W/2+q[:,0]/q[:,2]*f;y=H/2-q[:,1]/q[:,2]*f;kit.splat(I,x,y,np.tile(np.array([1.,.72,.42])*r*r*10.*(120/c['h'])**1.2/60,(60,1)),.75)
     return I
 TINY=None
 P1F=None
@@ -157,12 +164,12 @@ def flower(T,c):
 def finish(I,far,c,leg,T,moth=1.):
     G=np.zeros((H,W,3),np.float32);GF=G.copy();D=np.zeros_like(Q)
     if T>TLIFT-.7:D=np.where(MO[:,None]|(FARR[:,None]>0),0.,plantD(Q,T))
-    t=T-TLIFT;tw=1+.12*np.sin(RND[:,0]*6.28+T*2*math.pi*(.3+.9*RND[:,1]));tw=tw*(1+(1.1*math.exp(-t/1.2)*np.sin(RND[:,2]*6.28+t*2*math.pi*(2+3*RND[:,3])) if t>0 else 0));tw=np.clip(tw,0,2.6);tw=1+(tw-1)*(1-ss(256.4,257.5,T));tw[FARR>0]=1.
+    t=T-TLIFT;tw=1+.12*np.sin(RND[:,0]*6.28+T*2*math.pi*(.3+.9*RND[:,1]));tw=tw*(1+(1.1*math.exp(-t/1.2)*np.sin(RND[:,2]*6.28+t*2*math.pi*(2+3*RND[:,3])) if t>0 else 0));tw=np.clip(tw,0,2.6);tw=1+(tw-1)*(1-ss(257.6,258.7,T));tw[FARR>0]=1.
     draw(G,c,leg,D,tw*(FARR==0),moth=moth);draw(GF,c,leg,D,(FARR>0)*1.);return I+G+GF*cv2.GaussianBlur(far,(0,0),.8)[...,None]
 def picture(T):
     leg=legof(T);c=cam(T);x=ss(*SWAP,T)
     if x<1:
-        L=[k for k in keys(1) if k.rank>0 and k.h>100] if leg==2 else keys(leg);I=finish(*blend(L,weights(L,math.log(c['h'])) if leg<2 else [1.],c,T),c,min(leg,1),T)
+        L=[k for k in keys(1) if k.rank>0 and k.h>100] if leg==2 else keys(leg);I=finish(*blend(L,weights(L,math.log(c['h'])) if leg<2 else ([],[(L[0],1.)]),c,T),c,min(leg,1),T)
     if x>0:F=flying(flower(T,c),T);I=F if x>=1 else I*(1-x)+F*x
     I=falling(I,c,T);I=tiny(I,c,T);return sunspark(I,c,T)
 if __name__=='__main__':

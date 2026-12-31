@@ -38,7 +38,7 @@ void march(const double*eye,const double*R,double f,double asp,int gx,int gy,int
 #pragma omp parallel for schedule(dynamic,1)
  for(int j=0;j<gy;j++)for(int i=0;i<gx;i++)for(int q=0;q<nz;q++){size_t id=((size_t)j*gx+i)*nz+q;float z0=zn[q],z1=zn[q+1];float vs=0,sw=0,sb=0,vf=0;unsigned s=(unsigned)(i*7919+j*104729+q*1299709);s=hs(s);float X=0,Y=0,Z=0;
    for(int m=0;m<nm;m++){float a=(i+rn(&s))/gx-.5f,b=(.5f-(j+rn(&s))/gy)*asp,z=z0+(z1-z0)*((m+rn(&s))/nm);float xx=a/f,yy=b/f;float x=eye[0]+z*(xx*R[0]+yy*R[3]+R[6]),y=eye[1]+z*(xx*R[1]+yy*R[4]+R[7]),h=eye[2]+z*(xx*R[2]+yy*R[5]+R[8]);
-     if(W->wk>0){{float v=vis_w(((m*10)/nm+(i+j+q)%2)%10,x,y,h,.04f);vs+=v<0?vis_f(x,y,h,.3f):v;}float n=nw(x*.22f,y*.16f,h*.55f)+.5f*nw(x*.55f+3,y*.4f,h*1.3f)+.25f*nw(x*1.3f,y*.9f+7,h*3.1f);float t=ss(4,17,z);sw+=W->thick*expf(W->wisp*1.6f*n)*(W->near+(1-W->near)*t);}
+     if(W->wk>0){{float v=y<-6.5f-3.f*rn(&s)?-1:vis_w(((m*10)/nm+(i+j+q)%2)%10,x,y,h,.04f);vs+=v<0?vis_f(x,y,h,.3f):v;}float n=nw(x*.22f,y*.16f,h*.55f)+.5f*nw(x*.55f+3,y*.4f,h*1.3f)+.25f*nw(x*1.3f,y*.9f+7,h*3.1f);float t=ss(4,17,z);sw+=W->thick*expf(W->wisp*1.6f*n)*(W->near+(1-W->near)*t);}
      if(B->kap>0&&(m&1)==0)sb+=bank(B,x,y,h);
      vf+=vis_f(x,y,h,.3f);X+=x;Y+=y;Z+=h;}
    float in=1.f/nm;X*=in;Y*=in;Z*=in;vs*=in;sw*=in;sb*=2*in*(nm/2*2==nm?1.f:(float)nm/(nm+1));vf*=in;if(B->pad>0){float ex=eye[0],ey=eye[1],ez=eye[2]-1.5,Lc=sqrtf(ex*ex+ey*ey+ez*ez);sb*=1-B->pad*(1-ss(.10f*Lc,.75f*Lc,.5f*(z0+z1)));}

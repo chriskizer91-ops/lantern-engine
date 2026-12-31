@@ -41,7 +41,7 @@ def glints():
     if 'gl' not in _P:sys.path.append(H_+'/scenes/flower');import far;_P['gl']=far.glints();sys.path.pop()
     return _P['gl']
 # ---------------------------------------------------------------- the moth
-_mt=[(0,(143,800,43)),(1.7,(139,690,52)),(3.6,(128,520,47)),(5.6,(150,470,30)),(8,(170,560,52)),(11,(160,700,60)),(14.1,(143,800,43)),(16.4,(70,850,30)),(18.6,(-75,960,55)),(20.6,(-330,1350,150)),(22.6,(-820,2150,330)),(24.8,(-1650,3500,640)),(27,(-2500,5200,900))]
+_mt=[(0,(143,800,43)),(1.7,(139,690,52)),(3.6,(112,455,50)),(5.6,(125,410,34)),(8,(165,540,50)),(11,(160,700,60)),(14.1,(143,800,43)),(16.4,(70,850,30)),(18.6,(-75,960,55)),(20.6,(-330,1350,150)),(22.6,(-820,2150,330)),(24.8,(-1650,3500,640)),(27,(-2500,5200,900))]
 def moth_at(T):
     """millimetres, mirrored: it comes closer behind the drop, hangs in the air left of the flower in still 02, then crosses slowly behind it and away to the right, up to the wisteria"""
     from scipy.interpolate import CubicSpline
@@ -79,16 +79,16 @@ def plant_key(T):
 def plant_times():
     if 'pt' not in _P:_P['pt']=sorted(int(f[:-4])/1000 for f in os.listdir(OUT+PD) if f.endswith('.npz'))
     return _P['pt']
-def plant(c,w,h):
+def plant(c,w,h,shift=None):
     """the plant with a clear background (premultiplied, 4 channels) and its distance, from the two key pictures around this moment"""
-    Ts=plant_times();T=min(max(c['T'],Ts[0]),Ts[-1]);i=max(0,min(np.searchsorted(Ts,T,'right')-1,len(Ts)-2));a,b=Ts[i],Ts[i+1];la,lb=WAY.at(a)['w'],WAY.at(b)['w'];u=float(np.clip(math.log(WAY.at(T)['w']/la)/math.log(lb/la),0,1)) if lb>la*1.0001 else 0.;u=u*u*(3-2*u);O=0;Zo=0
-    x=((np.arange(w)+.5)/w-.5)*2*c['tan'];y=(.5*h/w-(np.arange(h)+.5)/w)*2*c['tan'];X,Y=np.meshgrid(x,y);ray=(X[...,None]*c['R'][0]+Y[...,None]*c['R'][1]+c['R'][2]);keys=[(t,g) for t,g in((a,1-u),(b,u)) if g>.002]
+    Ts=plant_times();T=min(max(c['T'],Ts[0]),Ts[-1]);i=max(0,min(np.searchsorted(Ts,T,'right')-1,len(Ts)-2));a,b=Ts[i],Ts[i+1];la,lb=WAY.at(a)['w'],WAY.at(b)['w'];u=float(np.clip(math.log(WAY.at(T)['w']/la)/math.log(lb/la),0,1)) if lb>la*1.0001 else 0.;u=u*u*(3-2*u);O=0;Zo=0;Wt=0
+    X,Y=np.meshgrid(np.arange(w)+.5,np.arange(h)+.5);sx,sy=shift if shift is not None else (0,0);X=((X-sx)/w-.5)*2*c['tan'];Y=(.5*h/w-(Y-sy)/w)*2*c['tan'];ray=(X[...,None]*c['R'][0]+Y[...,None]*c['R'][1]+c['R'][2]);keys=[(a,1-u),(b,u)]
     for t,g in keys:
         C,Z,k=plant_key(t);hh,ww=Z.shape;f=ww/2/k['tan'];z=np.full((h,w),c['d'],np.float32)
         for _ in range(4):
             P=c['eye']+ray*z[...,None]-k['eye'];q=P@k['R'].T;mx=(ww/2+q[...,0]/q[...,2]*f-.5).astype(np.float32);my=(hh/2-q[...,1]/q[...,2]*f-.5).astype(np.float32);zk=cv2.remap(Z,mx,my,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);z=(zk+(c['eye']-k['eye'])@k['R'][2]*-1.).astype(np.float32)
-        out=(mx<-1)|(mx>ww)|(my<-1)|(my>hh);o=cv2.remap(C,mx,my,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE);O=O+g*o;Zo=Zo+g*z
-    n=sum(g for _,g in keys);O=O/n;O[...,3]=np.clip(O[...,3],0,1);O[...,:3]=np.maximum(O[...,:3],0);return O,Zo/n
+        g=(g+.002)*np.clip(np.minimum(np.minimum(mx+.5,ww-.5-mx),np.minimum(my+.5,hh-.5-my))/2,0,1)+1e-6+(.03*(1-float(ss(3.,4.3,T))) if t==a else 0);o=cv2.remap(C,mx,my,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE);O=O+g[...,None]*o;Zo=Zo+g*z;Wt=Wt+g          # what one key picture does not show comes from the other
+    n=Wt;O=O/n[...,None];O[...,3]=np.clip(O[...,3],0,1);O[...,:3]=np.maximum(O[...,:3],0);return O,Zo/n
 def breath(T,c,w):
     """a movement of air so light that only the nearest look shows it: how far each part of the plant moves, in points of the picture"""
     e=float(ss(.1,2.2,T))*w/960*curve(T,(0,5.2),(4,5.2),(8,3.),(14.1,1.1),(20,.5),(24,0),(29,0));mm=c['w']*1000/w
@@ -102,13 +102,13 @@ def spark01():
         _P['sp']=o
     return _P['sp']
 # ---------------------------------------------------------------- everything together
-MELT=(14.5,18.6);TONE=(16.2,22.8);WK=None
+MELT=(14.4,18.0);TONE=(16.6,23.6);WK=None
 def woods(T,w,h):
     global WK
     if WK is None:WK=mix.Keys('woods')
     return mix.wood(T,WK,w,h,shaft=float(ss(math.log(1.6),math.log(6.),math.log(WAY.at(T)['d']))))
 def behind02(c,T,w,h):
-    I=photo(c,w,h);g=1-float(ss(15.2,18.4,T));I=far_things(I,c,g) if g>0 else I;r=np.random.default_rng(3);gl=[]
+    I=photo(c,w,h);g=1-float(ss(14.8,17.6,T));I=far_things(I,c,g) if g>0 else I;r=np.random.default_rng(3);gl=[]
     for i,(q,rad,col,k) in enumerate(glints()):a=r.uniform(0,6.28);gl.append((q,rad,col,k,(1-float(ss(14.8+i*.35,17.6+i*.35,T)))*(1+.16*ss(0,1.5,T)*math.sin(T*r.uniform(.5,1.1)+a))))
     return sparks.rounds(I,c,gl)
 def light(T,w=960,h=402,parts=None):
@@ -117,13 +117,12 @@ def light(T,w=960,h=402,parts=None):
     if T>MELT[0]:
         Q,Zw,B,_,own=woods(T,w,h);Q=Q*EVW
         if tone<1:
-            lp=lambda x:cv2.resize(cv2.GaussianBlur(cv2.resize(x,(240,100),interpolation=cv2.INTER_AREA),(0,0),17),(w,h),interpolation=cv2.INTER_CUBIC);r=((np.maximum(lp(A),0)+.004)/(np.maximum(lp(Q),0)+.004))**(1-tone);Q=Q*r
+            lp=lambda x:cv2.resize(cv2.GaussianBlur(cv2.resize(x,(240,100),interpolation=cv2.INTER_AREA),(0,0),13),(w,h),interpolation=cv2.INTER_CUBIC);r=((np.maximum(lp(A),0)+.004)/(np.maximum(lp(Q),0)+.004))**(1-tone);Q=Q*r
     I=Q if k>=1 else A if k<=0 else A*(1-k)+Q*k
     md=1-float(ss(24.4,26.4,T));I=moth_direct(I.astype(np.float32).copy(),c,T,md) if md>0 else I
-    p,zp=plant(c,w,h);f=breath(T,c,w);X,Y=np.meshgrid(np.arange(w,dtype=np.float32)+.5,np.arange(h,dtype=np.float32)+.5);sh=f(X,Y);amp=max(np.abs(sh[0]).max(),np.abs(sh[1]).max())
+    f=breath(T,c,w);X,Y=np.meshgrid(np.arange(w,dtype=np.float32)+.5,np.arange(h,dtype=np.float32)+.5);sh=f(X,Y);p,zp=plant(c,w,h,sh)
     if T<10:                                                                                                                         # the moth in the drop
-        V,ok,x0,y0,kk=(moth_in_drop(T),*_P['dr'][1:]);c0=WAY.at(0.);s=c0['w']/c['w']*(w/960)/kk;L=V if s*2>1 else cv2.GaussianBlur(V,(0,0),.42/s);M=np.array([[s,0,w/2+(x0-480*kk)*s-.5+.5*s],[0,s,h/2+(y0-201*kk)*s-.5+.5*s]]);L=cv2.warpAffine(L,M,(w,h),flags=cv2.INTER_LINEAR);p[...,:3]=p[...,:3]*(1-L[...,3:]*p[...,3:])+L[...,:3]
-    if amp>.03:p=cv2.remap(p,(X-.5-sh[0]).astype(np.float32),(Y-.5-sh[1]).astype(np.float32),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+        V,ok,x0,y0,kk=(moth_in_drop(T),*_P['dr'][1:]);c0=WAY.at(0.);s=c0['w']/c['w']*(w/960)/kk;L=V if s*2>1 else cv2.GaussianBlur(V,(0,0),.42/s);M=np.array([[s,0,w/2+(x0-480*kk)*s-.5+.5*s],[0,s,h/2+(y0-201*kk)*s-.5+.5*s]]);L=cv2.warpAffine(L,M,(w,h),flags=cv2.INTER_LINEAR);L=cv2.remap(L,(X-.5-sh[0]).astype(np.float32),(Y-.5-sh[1]).astype(np.float32),cv2.INTER_LINEAR);p[...,:3]=p[...,:3]*(1-L[...,3:]*p[...,3:])+L[...,:3]
     a=np.clip(p[...,3:],0,1);C=np.maximum(p[...,:3],0)*ev
     if B is not None:Fo,To=mix.lay(np.full((h,w),c['d'],np.float32),B);C=C*To[...,None]+Fo*a*EVW;g=mix.sm(.10,.30,zp-Zw)[...,None];a=a*(1-g);C=C*(1-g)
     a=a*(1-own);C=C*(1-own);I=I*(1-a)+C;I=np.ascontiguousarray(I.astype(np.float64))

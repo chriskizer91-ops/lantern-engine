@@ -15,6 +15,7 @@ if 'flower' not in A:
         if o.name.startswith('hero_shoot'):o.visible_camera=False
 print('open',round(time.time()-t0,1),flush=True);last=0
 for T in TS:
+    if os.path.exists(name(T)):continue
     if time.time()-t0+last>gf('minutes',9.)*60:print('time is up');break
     t=time.time();c=WAY.at(T);M=np.eye(4);M[:3,0]=c['R'][0];M[:3,1]=c['R'][1];M[:3,2]=-c['R'][2];M[:3,3]=c['eye'];cam.matrix_world=mathutils.Matrix(M.tolist());cam.data.angle=2*math.atan(c['tan']);C.seed=int(T*997)
     q=R.image_settings;q.media_type='MULTI_LAYER_IMAGE';q.file_format='OPEN_EXR_MULTILAYER';q.color_depth='32';f=f'{OUT}tmpw_{os.getpid()}.exr';R.filepath=f;bpy.ops.render.render(write_still=True)

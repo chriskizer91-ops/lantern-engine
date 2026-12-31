@@ -69,6 +69,7 @@ if what=='keys':
                 b_=mm['v']-c0;ax=unit(np.linalg.svd(b_[::37],full_matrices=False)[2][0]);nn=unit(np.linalg.svd(b_[::37],full_matrices=False)[2][2]);bb=np.cross(nn,ax);R=np.stack([X,np.cross(N,X),N],1)@np.stack([ax,bb,nn]);L_=np.abs(b_@ax).max();o=mesh('ext_leaf',dict(v=b_@R.T*sc+C[j]+X*(L_*sc+2.5),f=mm['f'],uv=mm['uv']),leafm['leaf1' if (k+(sg>0))%2==0 else 'leaf2']);EXT.append(o)
     last=0;import resource
     for T in TS:
+        if os.path.exists(name(T)):continue
         if time.time()-t0+last>gf('minutes',9.)*60:print('time is up');break
         t=time.time();c=aim(T,'sharp' not in A);dd=c['d']*1000;extension(c['d']) if c['d']>.45 else None;f=1-float(WAY.ss(math.log(3.5),math.log(7.5),math.log(c['d'])));[setattr(q,'default_value',f) for q in FADE]
         m_.start=max(0,dd-350);m_.depth=700+max(0,dd-600)*1.2;S.cycles.seed=int(T*1000)%99991;q=render(f"{OUT}tmp_{os.getpid()}.exr");C=get(q,'Combined','RGBA');al,no=get(q,'Denoising Albedo'),get(q,'Denoising Normal','XYZ');mi=np.nan_to_num(next(v for k,v in q.items() if 'Mist' in k)).astype(np.float32)[:,::-1]

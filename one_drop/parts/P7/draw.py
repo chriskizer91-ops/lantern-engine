@@ -30,8 +30,8 @@ class Part:
         if s._w is None:W=s._w=Web(s.S);W.rx=None
         W=s._w;D,f=K.D(T),K.f(T);W.warp=None;gs=gh=gm=ms=mh=None;hal=1.;t=W.t
         if T<199.2:                    # it lights up: faint and far out at first, then in all its threads at 197.8, from the knot outwards
-            def lit(x,y):r=np.minimum(np.hypot(x-960,(y-402)*1.2)/960,1.2).astype(np.float32);pre=np.maximum(.42*sv(196.4-1.6*r,198.-1.5*r,T),sv(195.2,197.3,T)*np.exp(-(r/.055)**2));return pre+(1-pre)*sv(197.22+.42*r,197.84+.6*r,T)
-            P=t['P'];z=P[:,2]+D;gs=lit(960+P[:,0]/z*f,402-P[:,1]/z*f);P=t['hP'];z=P[:,2]+D;x,y=960+P[:,0]/z*f,402-P[:,1]/z*f;gh=np.where(np.hypot(x-960,y-402)<24,sv(195.4,198.0,T)**2,lit(x,y));gm=lit(W.x+960,W.y+402);hal=ss(196.,198.,T)**2
+            def lit(x,y,core=1.):r=np.minimum(np.hypot(x-960,(y-402)*1.2)/960,1.2).astype(np.float32);pre=np.maximum(.42*sv(196.4-1.6*r,198.-1.5*r,T),core*sv(195.2,197.3,T)*np.exp(-(r/.055)**2));return pre+(1-pre)*sv(197.22+.42*r,197.84+.6*r,T)
+            P=t['P'];z=P[:,2]+D;gs=lit(960+P[:,0]/z*f,402-P[:,1]/z*f);P=t['hP'];z=P[:,2]+D;x,y=960+P[:,0]/z*f,402-P[:,1]/z*f;gh=np.where(np.hypot(x-960,y-402)<24,sv(195.4,198.0,T)**2,lit(x,y));gm=lit(W.x+960,W.y+402,.2);hal=ss(196.,198.,T)**2
         elif T>207.9:c=s.change();W.warp=c.web_warp(T);gs,ms=c.grains(T);gh,mh=c.knots(T);gm=c.gasmap(T);hal=1-ss(211.5,216.3,T)
         I=web12.toe(W.light(D,f,gm,gs,gh,ms,mh))+W.halo(D,f,hal);sw=1+.16*bump(T,198.05,.45,1.2)+.26*bump(T,199.95,1.3,2.4);return I*W.dim()*np.float32(sw)
     # ------------------------------------------------ last: the cells
@@ -72,7 +72,7 @@ if __name__=='__main__':
         for T in TT:F.append(p.frame(T))
         F=np.array(F);np.savez(SCR+o.get('name','small')+'.npz',F=F,T=TT);print(len(TT),'frames',round(time.time()-t),'s')
     if a[0]=='all':
-        k,n=map(int,a[1].split('/'));A,B=(float(a[2]),float(a[3])) if len(a)>3 else (0,1e9);p=Part(w/1920);t=time.time();m=0;J=[q for q in film.span('P7') if A<=film.at(q)<=B and not film.have('P7',q)];J=[q for i,q in enumerate(J) if i*n//len(J)==k]
+        k,n=map(int,a[1].split('/'));A,B=(float(a[2]),float(a[3])) if len(a)>3 else (0,1e9);p=Part(w/1920);t=time.time();m=0;J=[q for q in film.span('P7') if A<=film.at(q)<=B];J=[q for i,q in enumerate(J) if i*n//len(J)==k and ('again' in o or not film.have('P7',q))]
         for q in J:
             film.save('P7',q,p.frame(film.at(q)));m+=1
             if time.time()-t>540:print('time is up');break

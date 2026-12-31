@@ -16,7 +16,16 @@ RATE=_rate(a);_c=np.concatenate([[0],np.cumsum(.5*(RATE[1:]+RATE[:-1])/480)]);PE
 _lg=lambda T,T0:float(np.interp(T,_t,_c)-np.interp(T0,_t,_c))
 def D(T):return D12*math.exp(_lg(T,T12)) if T>195.5 else D11*math.exp(_lg(T,T11))      # Mpc: from home (which is where the knot will be)
 def f(T):return math.exp(math.log(F11)+(math.log(F12)-math.log(F11))*ss(194.9,200.6,T))      # the lens opens from 45 to 50 degrees while the web opens
-def Lb(T):return 220.*math.exp(_lg(T,T13))                # micrometres from the middle of still 13
+def _p8():
+    """P8 picks up speed from 219.8 on. in the half second we share, we go exactly as it does"""
+    try:import importlib.util as u;q=u.spec_from_file_location('p8path',ONE+'/parts/P8/path.py');m=u.module_from_spec(q);q.loader.exec_module(m);return lambda T:m.lh(T)-math.log(m.H13)
+    except Exception as e:print('P8 path not readable:',e);return lambda T:.06*(T-T13)
+_g8=None
+def Lb(T):
+    """micrometres from the middle of still 13"""
+    global _g8
+    if T<=T13:return 220.*math.exp(_lg(T,T13))
+    _g8=_g8 or _p8();return 220.*math.exp(_g8(T))
 rate=lambda T:float(np.interp(T,_t,RATE))
 size12=lambda T:D12/D(T)*f(T)/F12        # how large things at the knot are, compared with still 12
 size13=lambda T:220./Lb(T)               # the same for still 13

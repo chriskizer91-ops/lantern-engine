@@ -44,7 +44,7 @@ class Stream:
         for n,v in dict(P=P,w=w,k=k,a=a,m=m,g=g,kind=np.full(len(w),kind)).items():setattr(s,n,np.concatenate([getattr(s,n),v]))
     def light(s,T,c=None):
         c=c or cam(T);a,b=cam(T-SH/2),cam(T+SH/2);I=np.zeros((c.h,c.w,3),np.float32);x,y,z=see(c,s.P);xa,ya,_=see(a,s.P);xb,yb,_=see(b,s.P);w=s.w/np.maximum(z,1e-9)*c.f;e=c.R@R11[0];dt=math.degrees(math.atan2(-e[1],e[0]))
-        g=s.g*np.where(s.kind==1,np.clip((w-3)/8,0,1)*(1-float(ss(190.3,193.,T))),1.);ok=(z>0)&(w>1.2)&(w<3000)&(np.abs(x-c.w/2)<c.w/2+w)&(np.abs(y-c.h/2)<c.h/2+w)&(g>.002);s.seen=int(ok.sum())
+        g=s.g*np.where(s.kind==1,1.35*np.clip((w-3)/8,0,1)*(1-float(ss(190.3,193.,T))),1.);ok=(z>0)&(w>1.2)&(w<3000)&(np.abs(x-c.w/2)<c.w/2+w)&(np.abs(y-c.h/2)<c.h/2+w)&(g>.002);s.seen=int(ok.sum())
         for i in np.where(ok)[0][np.argsort(-z[ok])]:
             L=s.pyr[s.k[i]];l=0
             while l<len(L)-1 and L[l+1].shape[0]>=1.6*w[i]:l+=1
@@ -69,6 +69,7 @@ class River:
         V=(np.array([.17,.10,.95]),np.array([.34,.16,.85]),np.array([.80,.34,.52]),np.array([1.,.56,.17]));K=[0,V[0]*.05,V[0]*.7,V[1],(.6*V[1]+.4*V[2])*.6,(.5*V[2]+.5*V[3])*.15];G=np.zeros((402,960,3),np.float32)
         for zone,more in(((62.,105.),0.),((30.,62.,62.,105.),2.6),((9.,30.,30.,62.),6.)):          # the nearer, the softer
             q=gas(t['GX'],t['GB'],e,M,c.f/2,960,402,*zone)
+            if more:q=q*np.float32(.6)
             for b in range(1,6):
                 J=cv2.GaussianBlur(q[...,b],(0,0),max(math.hypot([0,4.5,2.8,1.7,1.2,1.0,1.0][b]*1.33*.5,more),.3))[...,None]*(K[b]*(.3*math.exp(1.1*b))**.4).astype(np.float32)
                 G+=J

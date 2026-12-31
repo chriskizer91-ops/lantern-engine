@@ -17,6 +17,7 @@ class Big:
     """a galaxy: drawn fresh while large, from a ready picture when small"""
     def __init__(s,name,A,O,radius,turn):
         s.d=Disc(name);s.A,s.O,s.rad,s.name=A,O,radius,name;s.veils={};s.turn=turn;s.ready=None;s.C=s.d.C*s.d.Q[:,None]
+        if name=='m31':k=(s.d.P[:,0]<-20.2)&(s.d.P[:,1]<-4);s.C[k]*=.3           # one lone star cloud off the far end, outside the frame of still 10: it looked like a crumb
     def dust(s,T):
         """how much each star is dimmed: worked out every second or two along the road, in between blended"""
         g=s.turn;i=int(np.clip(np.searchsorted(g,T)-1,0,len(g)-2));k=float(np.clip((T-g[i])/(g[i+1]-g[i]),0,1))
@@ -125,3 +126,10 @@ if __name__=='__main__':
             if time.time()-t0>m*60:break
             FM.save('P6',n,F.picture(n/24,n));d+=1
         print('drew',d,'left',sum(not FM.have('P6',n) for n in FM.span('P6')),'cpu',round(time.process_time()),'s wall',round(time.time()-t0),flush=True);import resource;print('GB',resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6)
+    if sys.argv[1]=='again':                                                # again A B LIST : draws frames anew that are older than this program, one after another; the old ones stay until then
+        a=sys.argv;m=float(dict(q.split('=') for q in a if '=' in q).get('minutes',9.5));t0=time.time();new=max(os.path.getmtime(HERE+'/'+f) for f in('picture.py','sky.py','stream.py','path.py','disc.py','paint.c'));L=[n for n in FM.span('P6') if float(a[2])<=n/24<float(a[3])];F=Film6();d=0
+        for n in L:
+            if FM.have('P6',n) and os.path.getmtime(FM.path('P6',n))>new:continue
+            if time.time()-t0>m*60:break
+            FM.save('P6',n,F.picture(n/24,n));d+=1
+        print('drew',d,'of',len(L),'cpu',round(time.process_time()),'wall',round(time.time()-t0),flush=True)

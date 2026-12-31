@@ -126,18 +126,21 @@ def misty(O,Z,c,B,tow=1.):
     h,w=Z.shape;Fo,To=lay(Z,B);Q=O*To[...,None]+Fo
     if tow:a,l=tower(c,w,h);g=sm(80,93,Z)[...,None]*K['tower']*tow;Q=Q*(1-g*(a-.35*l)[...,None]*np.array([1.,.90,.72],np.float32))
     return Q.astype(np.float32)
-_S3=None
+_S3=None;SS=1.5                                                                                                                                # SS: the pictures are moved at this many times the size, so that edges stay smooth
 def still03(c,w,h):
-    """still 03's own picture moved to this camera (only near 28 s), and how blurred it is there already"""
+    """still 03 itself, its mist taken away with the mist of 28.1 s, so that with the same mist it is still 03 again to the last point. moved to this camera (only near 28 s); and how blurred it is already."""
     global _S3
-    if _S3 is None:z=np.load(OUT+'still03.npz');D=np.minimum(z['z'].astype(np.float32),300);_S3=(z['c'].astype(np.float32),D,dict(eye=WAY.EYE3,R=WAY.R3,tan=WAY.TAN[2]))
-    C,D,k=_S3;o=np.zeros((h,w,3),np.float32);wt=np.zeros((h,w),np.float32);zb=np.zeros((h,w),np.float32);_throw(C,D,k['eye'],k['R'],k['tan'],c['R'],c['eye'],c['tan'],w,h,o,wt,zb,1.,.06);n=(C.shape[1]/w)**2;m=np.maximum(wt,1e-6);Z=np.where(wt>0,zb/m,1);r3=w/2/c['tan']*.011*(1/WAY.D3-1/np.maximum(Z+WAY.D3-c['d'],.05));return o/m[...,None],Z,np.clip(wt/(n*.35),0,1)**2,r3
+    if _S3 is None:
+        D=np.load(OUT+'still03.npz')['z'];Q=np.load(H_+'/out/03_woods.npy').astype(np.float32);k=dict(T=WAY.T3,eye=WAY.EYE3,R=WAY.R3,tan=WAY.TAN[2]);Fo,To=lay(D,beams(k));a,l=tower(k,1920,804);Q=Q/(1-sm(80,93,D)[...,None]*K['tower']*(a-.35*l)[...,None]*np.array([1.,.90,.72],np.float32));_S3=(np.maximum((Q-Fo)/np.maximum(To,.05)[...,None],-.08),D,k)
+    C,D,k=_S3;o=np.zeros((h,w,3),np.float32);wt=np.zeros((h,w),np.float32);zb=np.zeros((h,w),np.float32);_throw(C,D,k['eye'],k['R'],k['tan'],c['R'],c['eye'],c['tan'],w,h,o,wt,zb,1.,.06);n=(C.shape[1]/w)**2;m=np.maximum(wt,1e-6);Z=np.where(wt>0,zb/m,1);r3=w/2/c['tan']*.011*(1/WAY.D3-1/np.maximum(Z+WAY.D3-c['d'],.05));
+    f=np.clip(wt/(n*.30),0,1)**2;bl=lambda A:cv2.GaussianBlur(A,(0,0),2.2);g=np.maximum(bl(f),1e-4);o=o/m[...,None];O=np.where((f<1)[...,None],o*f[...,None]+(1-f[...,None])*bl(o*f[...,None])/g[...,None],o);Z=Z*f+(1-f)*bl(Z*f)/g;return O,Z.astype(np.float32),np.clip(g*1.5,0,1),r3
+def small(A,w,h):return cv2.resize(A,(w,h),interpolation=cv2.INTER_AREA)
 def wood(T,keys,w=960,h=402,shaft=1.,tow=1.,end=(25.8,27.5)):
     """the wood as the open lens sees it. returns light (in still 03's units), distances, the mist (for laying in the flower), camera, share of still 03's own picture"""
-    c=WAY.at(T);B=beams(c,shaft=shaft);u=float(sm(*end,T)) if os.path.exists(OUT+'still03.npz') else 0.;Q=0;Z=0
-    if u<1:O,Z=keys.view(c,w,h);Q=lens(misty(O,Z,c,B,tow),Z,c)
+    c=WAY.at(T);B=beams(c,shaft=shaft);u=float(sm(*end,T)) if os.path.exists(OUT+'still03.npz') else 0.;Q=0;Z=0;W,H=round(w*SS),round(h*SS)
+    if u<1:O,Zk=keys.view(c,W,H);Z=small(Zk,w,h);Q=lens(small(misty(O,Zk,c,B,tow),w,h),Z,c)
     if u>0:
-        O,Z3,wt,r3=still03(c,w,h)
-        if u<1:O=O*wt[...,None]+keys.view(c,w,h)[0]*(1-wt[...,None]);Z3=np.where(wt>.5,Z3,Z)
-        q=lens(misty(O,Z3,c,B,tow),Z3,c,r3);Q=q*u+Q*(1-u);Z=Z3
-    return Q.astype(np.float32),Z,B,c,u
+        O,Z3,wt,r3=still03(c,W,H);q=misty(O,Z3,c,B,tow)
+        if u<1:q=q*wt[...,None]+misty(keys.view(c,W,H)[0],Zk,c,B,tow)*(1-wt[...,None]);Z3=np.where(wt>.5,Z3,Zk)
+        r3=small(r3.astype(np.float32),w,h)/SS;Z3=small(Z3.astype(np.float32),w,h);q=lens(small(q,w,h),Z3,c,r3);Q=q*u+Q*(1-u);Z=Z3
+    return np.maximum(Q,0).astype(np.float32),Z,B,c,u

@@ -1,5 +1,5 @@
 """part P5, picture at time T.   python3 paint.py keys            traces the dust once for 70 places on the way → data/parts/P5/dust
-   python3 paint.py film a:b[:step] [w]      frames a…b of the film → rough/P5 (carries on where it stopped; +force draws again)
+   python3 paint.py film a:b[:step] [w]      frames a…b of the film → rough/P5 (carries on where it stopped; +force draws again; since=seconds: draws again what is older)
    python3 paint.py test w name T T T …      looks at single pictures → a contact sheet"""
 import sys,os,math;HOME='/home/user/lantern-engine/one_drop';sys.path[:0]=[HOME,HOME+'/parts/P5']
 import path as P;from path import camera,sm,PC,KP,FOV,M31,C9
@@ -23,7 +23,7 @@ def begin(T):
     k=1-float(sm(152,153.5,T));return nearfade(T) if T<152 else (.12*k,.45*k)
 def look(T):
     """the eye closes a little while we are in the bright disc of the Galaxy"""
-    a=float(sm(147.,157.,T));d=float(sm(145.6,150.2,T)*(1-sm(151.8,158.5,T)));return dict(exposure=3.2+.2*a-.85*d,contrast=1.12+.10*a+.08*d,bloom=.05+.01*a,vignette=.12-.02*a)
+    a=float(sm(147.,157.,T));d=float(sm(145.6,150.2,T)*(1-sm(151.8,158.5,T)));return dict(exposure=3.2+.2*a-.95*d,contrast=1.12+.10*a+.17*d,bloom=.05+.01*a,vignette=.12-.02*a)
 class Painter:
     def __init__(s,w=960):s.w,s.h=w,round(w*402/960);s.N=s.S=s.G=s.B=None;s.K={};s.V={}
     # ---------- the dust
@@ -51,7 +51,7 @@ class Painter:
     def sun08(s,c):
         """home as a star among the others (still 08): magnitude, softness and glow as there, fading with the distance"""
         import near as N;r=np.linalg.norm(c.eye)/PC;m=4.85+5*math.log10(max(r,1e-3)/10)-9.7;B=10**(-.4*(m-6));B=min(B,25.2*(1+math.log(max(B/25.2,1.)))**.5) if B>25.2 else B;k=s.w/1920;x,y,z=c.see(np.zeros((1,3)));I=np.zeros((s.h,s.w,3),np.float32);cl=np.array([1.,.715,.37]);g=cl.mean();cl=np.maximum(g+(cl-g)*(.72+.5*min(B/.5,1)),0);core=1.6*(1-math.exp(-B/1.6))+.12*math.log1p(B);so=.56+.10*np.clip(math.log10(B)+1,0,3)
-        z0=np.zeros(1);N.streaks(I,x,y,x,y,cl[None]*min(B,core*3.2)*k*k,np.array([math.hypot(so*k,.33)]))
+        z0=np.zeros(1);N.streaks(I,x,y,x,y,cl[None]*min(B,core*3.2)*k*k,np.array([math.hypot(so*k,.46 if k<.8 else .33)]))
         for sg,am,t in((2.4,.30,.6),(6.5,.16,3.),(17,.06,12.)):
             q=np.clip((B/t-.6)/.9,0,1);N.streaks(I,x,y,x,y,cl[None]*am*B**.8*3*k*k*q*q*(3-2*q),np.array([math.hypot(sg*k,.3)]))
         return I
@@ -69,7 +69,7 @@ class Painter:
             F=np.where(F>.25,.25*(1+np.log(np.maximum(F,.25)/.25)),F)*f      # a lens does not show a near star as a ball of light
             ok=F>1e-6;i,z,F,X=i[ok],z[ok],F[ok],X[ok]
             if not len(i):continue
-            col=C_[i]*F[:,None]*np.exp(-np.outer(s.veil(T,i,far),[g.q[8],1,g.q[9]]));so=np.full(len(i),.47) if far else np.minimum(np.hypot(.5,Z_[i]/z*k.f*.5),9.);N.streaks(J,X[:,0],X[:,1],X[:,2],X[:,3],col.astype(np.float64),so)
+            col=C_[i]*F[:,None]*np.exp(-np.outer(s.veil(T,i,far),[g.q[8],1,g.q[9]]));so=np.full(len(i),.56) if far else np.minimum(np.hypot(.5+.08*(1-float(sm(152.,161.,T))),Z_[i]/z*k.f*.5),9.);N.streaks(J,X[:,0],X[:,1],X[:,2],X[:,3],col.astype(np.float64),so)
         return L+J,A
     def veil(s,T,i,far):
         """dust in front of each star of the model: worked out every third of a second and shared between"""
@@ -115,9 +115,9 @@ if __name__=='__main__':
     import time,resource;a=sys.argv[1:]
     if a[0]=='keys':keys()
     elif a[0]=='film':
-        r=[int(v) for v in a[1].split(':')];force='+force' in a;p=Painter(960);t=time.process_time();m=0
+        r=[int(v) for v in a[1].split(':')];force='+force' in a;since=next((float(v[6:]) for v in a if v.startswith('since=')),0.);p=Painter(960);t=time.process_time();m=0
         for n in range(r[0],r[1],r[2] if len(r)>2 else 1):
-            if n not in film.span('P5') or (film.have('P5',n) and not force):continue
+            if n not in film.span('P5') or (film.have('P5',n) and not force and os.path.getmtime(film.path('P5',n))>=since):continue
             film.save('P5',n,p.picture(film.at(n),n));m+=1
         print(m,'frames, cpu each',(time.process_time()-t)/max(m,1),'memory',resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6,flush=True)
     elif a[0]=='test':

@@ -37,21 +37,23 @@ def catalogue():
     z=np.load(p);o={k:z[k] for k in z.files}
     for k in('','9','10','x'):o['c'+k]=lumcol(kelvin(o['T'+k]))
     return o
-LIFT=lambda T:1+2.6*float(ss(182.5,187.5,T))                                # in the emptiest stretch the exposure of the far galaxies rises: the eye gets used to the dark
+LIFT=lambda T:1+3.4*float(ss(182.5,187.5,T))                                # in the emptiest stretch the exposure of the far galaxies rises: the eye gets used to the dark
 class Sky:
     def __init__(s):s.o=catalogue();s.tex={}
     def ovals(s,I,c,P,flux,rs_px,ba,pa,e,col):
         x,y,z=see(c,P);ok=(z>0)&(x>-60)&(x<c.w+60)&(y>-60)&(y<c.h+60)&(flux>0);J=np.zeros_like(I,np.float64);_gal(J,x[ok],y[ok],(col*flux[:,None])[ok],rs_px[ok].astype(float),ba[ok].astype(float),pa[ok].astype(float),e[ok].astype(np.int64));I+=J.astype(np.float32);return ok.sum()
     def far(s,I,c,T,real=1.,made=1.,lod=None):
         """all distant galaxies. real, made: how much of the light of the survey's galaxies and of the invented faint ones"""
-        o=s.o;k=float(ss(165.,178.,T));b=float(ss(180.5,184.5,T));D=np.exp(np.log(o['D1'])*(1-k)+np.log(o['D2'])*k);P=o['u']*D[:,None];f2=c.f**2;q=1.
+        o=s.o;sum_=I;I=np.zeros_like(I);k=float(ss(165.,178.,T));b=float(ss(180.5,184.5,T));D=np.exp(np.log(o['D1'])*(1-k)+np.log(o['D2'])*k);P=o['u']*D[:,None];f2=c.f**2;q=1.
         if real>0:
             if b>0:q=(D/np.maximum(np.linalg.norm(P-c.eye,axis=1),200.))**b
             w=real*LIFT(T);s.ovals(I,c,P,unitL(o['m'])*f2*q*q*w,o['rs']/206264.8*c.f*q,o['ba'],o['pa'],o['e'],o['c'])
         for nm,w in(('9',1-float(ss(166,176,T))),('10',float(ss(166,176,T))),('x',float(ss(180.2,182.5,T)))):
-            w*=made*LIFT(T)
+            w*=made*(1+.3*(LIFT(T)-1))                                       # the invented ones less: they must not look like a field of stars
             if w>0:s.ovals(I,c,o['P'+nm],unitL(o['m'+nm])*f2*w,o['rs'+nm]/206264.8*c.f,o['ba'+nm],o['pa'+nm],o['e'+nm],o['c'+nm])
-        return I
+        k=float(ss(163.2,166.5,T))                                          # a point that wanders from pixel to pixel twinkles: a little softer, a little more light, and it is quiet. (at still 09 exactly as there)
+        if k>0:I=cv2.GaussianBlur(I,(0,0),.85*k*c.w/1920+.01)*np.float32(1+.35*k)
+        sum_+=I;return sum_
     # ---------------------------------------------------------------- real photographs hung in space
     def texture(s,key,ra,de,fov,survey='CDS/P/Skymapper/DR4/color',N=900,tint=None,holes=(),thr=1.5):
         """the cleaning of behind.photo(), once"""
@@ -81,7 +83,7 @@ class Sky:
         T=L[l];g=T.shape[0]/N;x0,y0=int(x[0]-R*1.2)-3,int(y[0]-R*1.2)-3;ww=int(2.4*R)+6;H=cv2.getPerspectiveTransform((src*g-.5).astype(np.float32),np.stack([X-x0-.5,Y-y0-.5],1).astype(np.float32));q=cv2.warpPerspective(T,H,(ww,ww),flags=cv2.INTER_AREA);tot=float((q@LU32).sum());q=q*(Lsun*(c.f/z[0])**2/max(tot,1e-12))*w;paste(I,q,x0,y0)
     def clouds(s,I,c,T,far=1.):
         s.photo(I,c,'cena',201.365,-43.019,3800,.55,30.,far,tint=(1.18,.96,.80));s.photo(I,c,'n4945',196.364,-49.468,3700,.45,16.,far,tint=(1.08,.98,.84))
-        w=float(ss(163.,170.,T))      # they come into the frame only later; still 09 does not have them
+        w=float(ss(163.,170.,T))*(.72+.28*float(ss(171.5,178.,T)))      # they come into the frame only later; still 09 does not have them
         s.photo(I,c,'lmc',80.894,-69.4,49.6,12,1.8,w,survey='nasa',tint=(.92,.98,1.25),thr=.1);s.photo(I,c,'smc',13.187,-72.829,62.4,7,.45,w,survey='nasa',tint=(.86,.99,1.35),holes=((6.02,-72.08,.42),(15.81,-70.85,.18)),thr=.1)
         for ra,de,d,M,re,ba,pa in DW:
             x,y,z=see(c,radec(ra,de,d)[None])
@@ -100,5 +102,5 @@ def companion_points():
     """M32 and NGC 205 as in andromeda.companions: smooth light and single stars"""
     o=[]
     for ra,de,d,L,re,ba,pa,k,T in [(10.0918,41.6853,824.,.33,.55,.52,170.,0,5000),(10.6743,40.8652,785.,.32,.11,.86,170.,1,4500)]:
-        P=radec(ra,de,d);m=P/d;e=unit(np.cross([0,0,1],m));n=np.cross(m,e);ax=n*math.cos(math.radians(pa))+e*math.sin(math.radians(pa));r=np.random.default_rng(int(ra));j=int(5200*L/.33);g=r.gamma(2,re/1.678,j);t=r.uniform(0,2*np.pi,j);X=ax*(g*np.cos(t))[:,None]+np.cross(m,ax)*(g*np.sin(t)*ba)[:,None]+m*(r.normal(0,1,j)*g*.4)[:,None]+P;M=-2.6+r.exponential(.5,j);o.append(dict(P=P,L=L,re=re,ba=ba,ax=ax,k=k,T=T,X=X,c=(lumcol(kelvin(r.uniform(3600,4900,j)))*(10**(-.4*(M-4.83))/1e9)[:,None]).astype(np.float32)))
+        L=L if k else L*.55;P=radec(ra,de,d);m=P/d;e=unit(np.cross([0,0,1],m));n=np.cross(m,e);ax=n*math.cos(math.radians(pa))+e*math.sin(math.radians(pa));r=np.random.default_rng(int(ra));j=5000;g=r.gamma(2,re/1.678,j);t=r.uniform(0,2*np.pi,j);X=ax*(g*np.cos(t))[:,None]+np.cross(m,ax)*(g*np.sin(t)*ba)[:,None]+m*(r.normal(0,1,j)*g*.4)[:,None]+P;M=-2.6+r.exponential(.5,j);o.append(dict(P=P,L=L,re=re,ba=ba,ax=ax,k=k,T=T,X=X,c=(lumcol(kelvin(r.uniform(3600,4900,j)))*(10**(-.4*(M-4.83))/1e9)[:,None]).astype(np.float32)))
     return o

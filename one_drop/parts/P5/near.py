@@ -173,7 +173,8 @@ def stars08(n,c0,c1,A_,B_,wB,gain=1.,shy=0.,sun=(0,0),lift=1.):
     w,h=c0.w,c0.h;k=w/1920;I=np.zeros((h,w,3),np.float32);N=len(n.q)
     if not hasattr(n,'_o'):n._o=(np.zeros((N,5),np.float32),np.zeros((N,2)),np.zeros((N,2)),np.zeros(N))
     O,P0,P1,Z=n._o;U=lambda q:(q['S'],G@q['cam'].eye,q['cam'].R@G.T,q['cam'].f,q['lt0'],q['ilr']);m=_stars(n.q,n.M,n.c,G@c0.eye,c0.R@G.T,G@c1.eye,c1.R@G.T,c0.f,w,h,k,gain,shy,np.array(sun,float),*U(A_),*U(B_),wB,KRGB,MIX['faint'],MIX['drop'],3e-4,O,P0,P1,Z)
-    O,P0,P1,Z=O[:m],P0[:m],P1[:m],Z[:m];a=gain*k*k*lift;soft=lambda s:np.hypot(s*k,.33);streaks(I,P0[:,0],P0[:,1],P1[:,0],P1[:,1],O[:,:3]*(O[:,3]*a)[:,None],soft(Z));B=O[:,4]
+    # stars are not drawn sharper than the picture elements, or they twinkle as they move
+    O,P0,P1,Z=O[:m],P0[:m],P1[:m],Z[:m];a=gain*k*k*lift;soft=lambda s:np.hypot(s*k,.46 if k<.8 else .33);streaks(I,P0[:,0],P0[:,1],P1[:,0],P1[:,1],O[:,:3]*(O[:,3]*a)[:,None],soft(Z));B=O[:,4]
     for sg,am,t in((2.4,.30,.6),(6.5,.16,3.),(17,.06,12.)):
         j=np.where(B>.6*t)[0];x=np.clip((B[j]/t-.6)/.9,0,1);streaks(I,P0[j,0],P0[j,1],P1[j,0],P1[j,1],O[j,:3]*(am*B[j]**.8*3*a*x*x*(3-2*x))[:,None],np.full(len(j),math.hypot(sg*k,.3)))
     return I
@@ -199,4 +200,4 @@ def pick(P,c,c0,c1,zmin,m=8,A=None):
     I,X=_buf[n];E=(lambda q:q) if A is None else (lambda q:A@q);T=(lambda R:R) if A is None else (lambda R:R@A.T);k=_pick(P,E(c.eye),T(c.R),E(c0.eye),T(c0.R),E(c1.eye),T(c1.R),c.f,c.w,c.h,m,zmin,I,X);return I[:k],X[:k]
 def grain(n,c,c0,c1,lift=1.):
     """the hundreds of thousands of faint stars of the Milky Way, each at its place in space"""
-    k=c.w/1920;i,X=pick(n.gp,c,c0,c1,60.,3,G);I=np.zeros((c.h,c.w,3),np.float32);streaks(I,X[:,0],X[:,1],X[:,2],X[:,3],(n.gc[i]*np.float32(k*k*lift)).astype(np.float64),np.full(len(i),.44));return I
+    k=c.w/1920;i,X=pick(n.gp,c,c0,c1,60.,3,G);I=np.zeros((c.h,c.w,3),np.float32);streaks(I,X[:,0],X[:,1],X[:,2],X[:,3],(n.gc[i]*np.float32(k*k*lift)).astype(np.float64),np.full(len(i),.54));return I
