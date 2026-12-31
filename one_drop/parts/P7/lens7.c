@@ -50,8 +50,9 @@ long render(const Cam*C,const Grid*G,long n,const float*P,const signed char*N,co
    const float*h=pal+3*heat[i];float g[6],dk=C->floor+(1-C->floor)/(1+powf(fabsf(z-C->zf)/C->deep,2.f)),*q=Q+4*J;grid(G,p,g);for(int a=0;a<3;a++)q[a]=(h[a]*emi[i]+C->veil*g[a]*rad[i])*dk;q[3]=rad[i];X[3*J]=x;X[3*J+1]=y;X[3*J+2]=area[i]*k*k;sl[J]=where(b);continue;}
   float c=nn[0]*v[0]+nn[1]*v[1]+nn[2]*v[2];if(c<=.02f)continue;
   float cov=area[i]*c*k*k;float g[6];grid(G,p,g);
-  float r=rad[i],T=1-expf(-2*r*c*C->mu);                       /* how much of its own light a body of this thickness shows here */
-  const float*h=pal+3*heat[i];float e=emi[i]*(C->body*T+C->rim*fminf(1/c-1,3.5f)*fminf(1,r*4+.25f));
+  float gh=GH?GH[i]:1,r=rad[i],T=1-expf(-2*r*c*C->mu);if(gh<1){float rg=r*fmaxf(gh,.02f);T=(1-expf(-2*rg*c*C->mu))*(1-expf(-2*r*C->mu))/(1-expf(-2*rg*C->mu))*1.3f;}   /* a faint body is a soft ball of light, brightest in the middle */
+                        /* how much of its own light a body of this thickness shows here */
+  const float*h=pal+3*heat[i];float e=emi[i]*(C->body*T+C->rim*gh*gh*fminf(1/c-1,3.5f)*fminf(1,r*4+.25f));
   float fl=sqrtf(g[3]*g[3]+g[4]*g[4]+g[5]*g[5])+1e-9f,L[3]={g[3]/fl,g[4]/fl,g[5]/fl};   /* where most light comes from */
   float nl=nn[0]*L[0]+nn[1]*L[1]+nn[2]*L[2],wr=fmaxf(0,(nl+.35f)/1.35f);float hv[3]={L[0]+v[0],L[1]+v[1],L[2]+v[2]};float lh=sqrtf(hv[0]*hv[0]+hv[1]*hv[1]+hv[2]*hv[2])+1e-6f;float nh=fmaxf(0,(nn[0]*hv[0]+nn[1]*hv[1]+nn[2]*hv[2])/lh);
   float gl=g[0]+g[1]+g[2]+1e-9f,dirp=fminf(1,fl/gl*1.6f);float fr=.03f+.97f*powf(1-c,5);
@@ -59,7 +60,6 @@ long render(const Cam*C,const Grid*G,long n,const float*P,const signed char*N,co
   float kn=nn[0]*C->key[0]+nn[1]*C->key[1]+nn[2]*C->key[2];float kh[3]={C->key[0]+v[0],C->key[1]+v[1],C->key[2]+v[2]};float kl=sqrtf(kh[0]*kh[0]+kh[1]*kh[1]+kh[2]*kh[2])+1e-6f;float ks=C->kspec*powf(fmaxf(0,(nn[0]*kh[0]+nn[1]*kh[1]+nn[2]*kh[2])/kl),C->kgloss)*(kn>0)*fminf(1,r*r*(emi[i]>0)*4)+C->kdif*fmaxf(0,kn)*(.3f+.7f*(1-c));   /* one lamp beside the lens, for the wet shine */
   float dk=C->floor+(1-C->floor)/(1+powf(fabsf(z-C->zf)/C->deep,2.f));
   float o=fminf(.97f,(1-expf(-2*r*c*C->occ))+.22f*(1-c)*(1-c)*fminf(1,5*r));
-  float gh=GH?GH[i]:1;
   float*q=Q+4*J;for(int a=0;a<3;a++)q[a]=(h[a]*e+gh*(g[a]*(df+sp)+C->kc[a]*ks))*dk;q[3]=o*gh;
   X[3*J]=x;X[3*J+1]=y;X[3*J+2]=cov;sl[J]=where(b);}
  free(ix);n=M;

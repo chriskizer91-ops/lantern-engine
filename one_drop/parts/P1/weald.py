@@ -5,7 +5,7 @@ OUT=os.environ.get('ONEDROP_DATA',H_+'/data')+'/parts/P1/';WD=OUT+'f/'+os.enviro
 _T={};_K={};NEAR='FWTHI'                                                                                              # from far to near
 def times(l,folder=None):
     f=folder or WD
-    if (l,f) not in _T:_T[l,f]=sorted(int(os.path.basename(p)[1:-4])/1000 for p in glob.glob(f+l+'[0-9]*.exr'))
+    if (l,f) not in _T:_T[l,f]=sorted(t for t in (int(os.path.basename(p)[1:-4])/1000 for p in glob.glob(f+l+'[0-9]*.exr')) if str(t) not in os.environ.get('SKIP','').split(','))
     return _T[l,f]
 JUMP=.035                                                                                                             # two neighbouring points further apart than this share of their distance belong to different things
 class Key:
@@ -156,9 +156,21 @@ def lens(Q,Z,c,full=False):
         if g.max()<=0:continue
         B=mix.blurdisc(np.dstack([Q[...,:3]*g[...,None],Q[...,3]*g]),abs(q));al=np.clip(B[...,3:],0,1);O[...,:3]+=(1-A)*B[...,:3];A+=(1-A)*al;S+=al
     S=np.ones_like(S) if full else np.clip(S,0,1);k=S/np.maximum(A,1e-3);O[...,:3]*=k;O[...,3:]=S;return O
+_BM={}
+SHAFT=lambda T:float(ss(math.log(1.6),math.log(6.),math.log(WAY.at(T)['d'])))
+def beams(T,step=3/24):
+    """the mist changes slowly: worked out every third frame, evenly between"""
+    i=math.floor(T/step+1e-6);u=T/step-i;u=0. if u<1e-4 else u
+    for j in (i,i+1)[:1 if u==0 else 2]:
+        if j not in _BM:
+            for q in [q for q in _BM if q not in(i,i+1)]:_BM.pop(q)
+            _BM[j]=mix.beams(WAY.at(j*step),gx=320,nz=120,shaft=SHAFT(j*step))
+    a=_BM[i]
+    if u==0:return a
+    b=_BM[i+1];return a[0]*np.float32(1-u)+b[0]*np.float32(u),a[1]*np.float32(1-u)+b[1]*np.float32(u),a[2]
 def wood(T,w,h,c=None,shaft=1.,layers=NEAR,folder=None,clear=False,fade={}):
     """→ the wood behind the flower as the lens sees it (light), distances of what is seen, the mist"""
-    c=c or WAY.at(T);B=mix.beams(c,gx=320,nz=120,shaft=shaft);O=None;Zo=None
+    c=c or WAY.at(T);B=beams(T);O=None;Zo=None
     for l in layers:
         q=layer(l,c,w,h,T,folder)
         if q is None:continue

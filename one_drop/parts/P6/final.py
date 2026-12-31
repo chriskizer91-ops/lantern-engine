@@ -8,7 +8,8 @@ import os,sys,math,time;os.environ.setdefault('FILM','final')
 from picture import *;import picture as PI;HERE=os.path.dirname(os.path.abspath(__file__));KEEP=ONE+'/data/parts/P6/'
 from lg import radec;from kit import unit;from behind import _gal
 cv2.setNumThreads(int(os.environ.get('HEAVY_CORES','1')));LOOKAT='/tmp/claude-0/s/325160146313/scratchpad/P6/'
-SOFT=lambda T:.60+.10*float(ss(163.,164.5,T))-.05*float(ss(168.5,170.,T))                       # roundness of single stars, points of the picture
+SH0=SH
+SOFT=lambda T:.60+.10*float(ss(163.,164.5,T))-.08*float(ss(168.5,170.,T))                       # roundness of single stars, points of the picture
 FAR=lambda T:.50*float(ss(163.2,166.5,T))                                   # the same for the distant galaxies
 # the frames at which the soft light is walked
 KEY={'mw':list(range(3876,4045,12))+list(range(4050,4152,6)),'m31':list(range(4168,4248,4))+list(range(4248,4440,6))};MELT=(4134,4146),(4418,4430)          # last: from these frames to these the small ready picture takes over
@@ -158,6 +159,7 @@ class FilmF(Film6):
                 if ok.any():a,b=cam(T-SH/2),cam(T+SH/2);xa,ya,_=see(a,P[ok]);xb,yb,_=see(b,P[ok]);dots(J,xx[ok],yy[ok],.62,C[ok]*((c.f/zz[ok])**2)[:,None].astype(np.float32),np.nan_to_num(np.stack([xb-xa,yb-ya],1)))
             I+=J*w
     def light(s,T,n=0,half=1,w=1920):
+        global SH;SH=ST.SH=SH0*(1-.999*float(ss(192.2,193.4,T)))                 # part 7 draws the river without a shutter: mine closes softly before we meet
         ev=3.4-.2*float(ss(165.,178.,T));I=s.two(T)*np.float32(2**ev)
         if T>183.5:
             if s.t is None:s.t=(StreamF(),RiverF())

@@ -2,7 +2,7 @@ P1, 0:00 to 0:28.6, at full size (1920 x 804, no grain)
 
 1. Pictures from the helpers (parts/P1/jobs.txt, jobs_wood.txt) must lie in data/parts/P1/f/flora and data/parts/P1/f/wood (python3 helper.py take).
 2. The frames, four workers; each stops after nine and a half minutes, the same line again carries on where it stopped:
-   cd /home/user/lantern-engine/one_drop && for i in 0 1 2 3; do FILM=final python3 heavy.py 2.5 1 -- python3 parts/P1/paint.py all $i/4 & done; wait
+   cd /home/user/lantern-engine/one_drop && for i in 0 1 2 3; do FILM=final python3 heavy.py 3 1 -- python3 parts/P1/paint.py all $i/4 & done; wait
    only a stretch, drawn again:   FILM=final python3 parts/P1/paint.py all 17 21 again
    single pictures to look at:    python3 parts/P1/paint.py 0 14.1 21.3        → data/parts/P1/look/
 3. Check:   FILM=final python3 film.py strip P1 ; FILM=final python3 film.py seams P1

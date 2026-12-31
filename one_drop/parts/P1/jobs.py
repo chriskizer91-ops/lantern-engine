@@ -1,5 +1,7 @@
 """writes parts/P1/jobs.txt (what the helper sessions draw) and needs.txt (what they need for it).   python3 parts/P1/jobs.py
    the moments of the key pictures are evenly spaced in how much the picture grows. a useful coarse set (every fourth) comes first, then the ones between"""
+import sys
+if 'force' not in sys.argv:sys.exit('jobs.txt is being drawn by the helpers; its rays and minutes were changed by hand after the first results (fewer rays, true times). this program would write the old ones again. add the word force if that is wanted')
 import os,sys,math,glob,numpy as np;H=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));ME=H+'/parts/P1';sys.path[:0]=[ME,H]
 import path as W
 _t=np.arange(0,28.65,.005);_lw=np.array([math.log(W.at(x)['w']) for x in _t]);_ld=np.array([math.log(W.at(x)['d']) for x in _t])

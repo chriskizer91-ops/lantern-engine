@@ -1,0 +1,13 @@
+P8 at full size. Every step carries on where it stopped with the same command. Run in /home/user/lantern-engine/one_drop
+
+1. The heavy pictures (helpers): every line of parts/P8/jobs.txt. They read only what parts/P8/needs.txt names and write data/parts/P8/K1.
+   One by hand:  HEAVY_CORES=4 python3 parts/P8/full.py eye 5592
+2. Light pictures of the far wood (done, 87 small pictures in data/parts/P8/back). Again from nothing, about 25 minutes on one processor:
+   python3 heavy.py 2.5 1 -- python3 parts/P8/full.py back $(cd parts/P8 && python3 -c "from keylist import *;print(','.join(map(str,BACK)))") bare w=480 passes=1 spp=160 out=back minutes=9
+3. The brain with all its points (done: data/parts/P8/brain/S.npz, 0.95 GB; can go once 219 to 227.2 s are drawn):
+   python3 heavy.py 5 2 -- python3 parts/P8/brain_prep.py ; python3 heavy.py 6.5 2 -- python3 parts/P8/brain.py prep 1
+4. The frames, into final/P8. 219 to 227.2 s need no heavy pictures; from 227.2 s on a frame is drawn only when all its keys are there (it says which are missing):
+   GB=3 sh parts/P8/final.sh 219 227.21 2
+   sh parts/P8/final.sh 227.2 259 3            (three at a time, 2.6 GB each; the last number is how many)
+   A stretch once more:  FILM=final python3 heavy.py 2.6 1 -- python3 parts/P8/run.py 236:238 again
+5. Look:  FILM=final python3 film.py strip P8 ; FILM=final python3 film.py seams P8

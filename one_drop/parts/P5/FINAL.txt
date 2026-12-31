@@ -3,6 +3,6 @@ from /home/user/lantern-engine/one_drop :
   parts/P5/all.sh 3        everything that is still missing, by 3 workers of one processor and 2 GB each, through the queue
 in single steps:
   parts/P5/keys.sh 2                     the dust round the Sun, 89 key pictures → data/parts/P5/dust_final (1.8 GB)
-  parts/P5/q.sh 2.0 1 python3 parts/P5/paint.py far      the light of the far disc for the last six seconds, 25 key pictures → data/parts/P5/far_*.npz (0.4 GB). stops after nine minutes: give it again until all 25 are there
+  parts/P5/q.sh 2.0 1 python3 parts/P5/paint.py far      the light of the far disc for the last six seconds, 26 key pictures → data/parts/P5/far_*.npz (0.4 GB). stops after nine minutes: give it again until all 26 are there
   parts/P5/film.sh 3015 3902 3           the frames → final/P5
   FILM=final python3 film.py strip P5  and  FILM=final python3 film.py seams P5

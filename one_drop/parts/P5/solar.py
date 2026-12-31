@@ -81,14 +81,14 @@ class Solar:
             P=np.zeros((h,w,3),np.float32)
             for n_,mag,col in(('venus',.2,[1,.95,.85]),('mercury',5.2,[1,.93,.85]),('earth',2.5,[.36,.62,1.]),('mars',5.0,[1,.55,.3]),('jupiter',.4,[1,.9,.75])):
                 x,y,z=c.see((AUPOS[n_]-AUPOS['sun'])[None])
-                if z[0]>0:b=.10*10**(-.4*.55*(mag-1.5))*g*.55;splat(P,x,y,np.array([col])*b*(m['earth'] if n_=='earth' else 1.3),.55);splat(P,x,y,np.array([col])*b*.5,1.1)
+                if z[0]>0:b=.10*10**(-.4*.55*(mag-1.5))*g*.55;u=getattr(c,'boost',1.);b*=u;splat(P,x,y,np.array([col])*b*(m['earth'] if n_=='earth' else 1.3),.55*u**.34);splat(P,x,y,np.array([col])*b*.5,1.1*u**.34)
             I+=P*m['planets']
         return I
     def spark(s,c):
         """Saturn once it is too small to show a shape: a gold point, growing out of the tiny disc"""
-        P=np.zeros((c.h,c.w,3),np.float32);r=np.linalg.norm(c.eye);d=np.linalg.norm(c.eye-SAT)/RS_AU;x,y,z=c.see(SAT[None]);g=min(1.,30/r)**1.5
+        u=getattr(c,'boost',1.);P=np.zeros((c.h,c.w,3),np.float32);r=np.linalg.norm(c.eye);d=np.linalg.norm(c.eye-SAT)/RS_AU;x,y,z=c.see(SAT[None]);g=min(1.,30/r)**1.5
         if d<130 or g<1e-4 or z[0]<=0:return P
-        f=ss(math.log(130),math.log(1100),math.log(d));splat(P,x,y,np.array([[1,.84,.58]])*.17*g*f*min(1.,(1100/d))**.25,.55);splat(P,x,y,np.array([[1,.84,.58]])*.05*g*f,1.2);return P
+        f=ss(math.log(130),math.log(1100),math.log(d));splat(P,x,y,np.array([[1,.84,.58]])*.17*g*f*u*min(1.,(1100/d))**.25,.55*u**.34);splat(P,x,y,np.array([[1,.84,.58]])*.05*g*f*u,1.2*u**.34);return P
     def sun(s,c,shut=1.):
         """the Sun as a camera sees it at this distance. shut: 1 = the glare of still 07, 0 = only a point"""
         x,y,z=c.see(np.zeros((1,3)));k=c.w/1920;o=np.zeros((c.h,c.w),np.float32);yy,xx=np.mgrid[0:c.h,0:c.w];u=5;x0,y0=int(x[0])-8,int(y[0])-8

@@ -139,6 +139,7 @@ class Painter:
             q,att=s.near(T,c,c0,c1);I+=q*eye(T)
         if T<139.4:
             import solar
+            if BIG:c.boost=1+2.*float(sm(126.9,129.6,T))                    # the planets are points: at full size they need this to be as plain as in the approved rough film
             if s.S is None:s.S=solar.Solar()
             Sa,Th=s.S.saturn(c,line=float(sm(128.6,131.2,T)));shut=1-float(sm(1.2,4.6,lr));glare,xy=s.S.sun(c,shut);hid=cv2.GaussianBlur(Th,(0,0),.7)[int(np.clip(xy[1],0,s.h-1)),int(np.clip(xy[0],0,s.w-1))];st=np.zeros_like(I);dim=1-float(sm(130.6,135.5,T))
             if dim>0:starfield(st,scaled(c,PC),at_pc=c.eye/PC,zero=-3.1,limit=10.5,s=.62 if BIG else .42,cap=.035);st=(st*10*(s.w/1920)**2+milkyway(c.rays())*.0009)*dim

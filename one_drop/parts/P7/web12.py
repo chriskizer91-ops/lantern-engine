@@ -90,7 +90,7 @@ class Web:
         return dots(I,x*s.S,y*s.S,np.maximum(np.hypot(t['s'][k],0 if soft is None else soft[k]),SOFT)*s.S,s.golden(t['c'][k])*(w[k]*s.S**2)[:,None])
     def golden(s,c):
         """while the grains turn into the light of the fibres they take on its gold"""
-        q=.72*s.warm;return c if q<=0 else (c*(1-q)+q*(c@LU)[:,None]*np.array([1.486,.92,.357])).astype(np.float32)
+        q=.85*s.warm;return c if q<=0 else (c*(1-q)+q*(c@LU)[:,None]*np.array([1.72,.84,.24])).astype(np.float32)
     def knots(s,D,f,gain=None,grow=1.5,move=None,soft=None):
         t=s.t;I=np.zeros((s.h,s.w,3),np.float32);P=t['hP'];z=1+P[:,2]/D;w=fog(z,.08,.088)*t['hw']/z**1.2*(D0/D)**grow
         if gain is not None:w=w*gain
@@ -99,9 +99,9 @@ class Web:
         if s.mem is not None:          # single galaxies: members.py
             def xy(Q,k):
                 u,v,_=s.project(Q,D,f);return (u,v) if move is None else (u+move[k,0],v+move[k,1])
-            s.mem.light(I,D,f,w,s.midg*s.MIDL*float(s.t['T99_'])*(1 if gain is None else gain[s.mem.mid]),xy,soft);w=w*(1-s.mem.share(D,f));w[s.mem.mid]*=s.mids
+            s.mem.gold=s.golden;s.mem.light(I,D,f,w,s.midg*s.MIDL*float(s.t['T99_'])*(1 if gain is None else gain[s.mem.mid]),xy,soft);w=w*(1-s.mem.share(D,f));w[s.mem.mid]*=s.mids
         q=t['S'];i=q[:,0].astype(int);k=(f/(z*D))/(F0/(t['hz']*D0));ok=w[i]*q[:,6]>2e-4;q=q[ok];i=i[ok];k=k[i];S=s.S;b=0 if soft is None else soft[i]
-        return ovals(I,(x[i]+q[:,1]*k)*S,(y[i]+q[:,2]*k)*S,np.hypot(np.maximum(q[:,3]*k,.55),b)*S,np.hypot(np.maximum(q[:,4]*k,.5),b)*S,q[:,5],t['hc'][i]*(w[i]*q[:,6]*S*S)[:,None])/np.float32(s.T99)
+        return ovals(I,(x[i]+q[:,1]*k)*S,(y[i]+q[:,2]*k)*S,np.hypot(np.maximum(q[:,3]*k,.55),b)*S,np.hypot(np.maximum(q[:,4]*k,.5),b)*S,q[:,5],s.golden(t['hc'][i])*(w[i]*q[:,6]*S*S)[:,None])/np.float32(s.T99)
     def halo(s,D,f,k=1.,big=0.):
         """the weak wide glow around the middle knot. big: more of it, and wider, while the web opens"""
         q=D0/D*f/F0;r=np.hypot(s.x-s.off[0],s.y-s.off[1])/q;return ((1/(1+(r/26)**2)**1.35)[...,None]*np.array([1.,.58,.34],np.float32)+.4*(1/(1+(r/80)**2)**1.6)[...,None]*np.array([.62,.36,.85],np.float32))*np.float32(.012*k)+(0 if big<=0 else ((1.5/(1+(r/34)**2)**1.3)[...,None]*np.array([1.,.60,.36],np.float32)+(1/(1+(r/150)**2)**1.5)[...,None]*np.array([.60,.34,.95],np.float32))*np.float32(.012*big))

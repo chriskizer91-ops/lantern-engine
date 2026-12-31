@@ -24,6 +24,6 @@ class Members:
         px=s.R*f/D;h=np.zeros(len(px),np.float32);h[s.big]=.82*np.clip((px[s.big]-3.)/4.,0,1);return h
     def light(s,I,D,f,w,mid,xy,soft=None):
         """adds them to I. w: light of every knot as web12.knots has it, before T99 ; mid: light of the great knot's galaxies ; xy(P) → where a place stands in the picture"""
-        W=s.W;S=W.S;t=W.t;h=s.share(D,f)*w;h[s.mid]=mid;L=h[s.k]*s.L;j=np.where(L>3e-3)[0];P=t['hP'][s.k[j]].copy();P[:,0]+=s.o[j,0];P[:,1]-=s.o[j,1];P[:,2]+=s.o[j,2];x,y=xy(P,s.k[j]);z=(f/(D+P[:,2]))/(F0/D0);g=np.clip(z/1.45,.8,1.6);a=s.sg[j]*g;a=a if soft is None else np.hypot(a,soft[s.k[j]]);c=s.c[j]*L[j][:,None]*S*S
+        W=s.W;S=W.S;t=W.t;h=s.share(D,f)*w;h[s.mid]=mid;L=h[s.k]*s.L;j=np.where(L>3e-3)[0];P=t['hP'][s.k[j]].copy();P[:,0]+=s.o[j,0];P[:,1]-=s.o[j,1];P[:,2]+=s.o[j,2];x,y=xy(P,s.k[j]);z=(f/(D+P[:,2]))/(F0/D0);g=np.clip(z/1.45,.8,1.6);a=s.sg[j]*g;a=a if soft is None else np.hypot(a,soft[s.k[j]]);c=s.gold(s.c[j])*L[j][:,None]*S*S
         ovals(I,x*S,y*S,np.maximum(a,.76)*S,np.maximum(a*s.ba[j],.70)*S,s.an[j],c*.72);b=np.where(L[j]>.12*np.maximum(h[s.k[j]],1e-9)*.2)[0]
         ovals(I,x[b]*S,y[b]*S,3.1*a[b]*S,3.1*a[b]*s.ba[j][b]*S,s.an[j][b],c[b]*.28);return I

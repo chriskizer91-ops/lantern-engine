@@ -36,7 +36,7 @@ def key(l,T):
     return _K[k]
 _T={}
 def times(l):
-    if l not in _T:_T[l]=sorted(int(os.path.basename(f)[1:-4])/1000 for f in glob.glob(FL+l+'[0-9]*.exr'))
+    if l not in _T:_T[l]=sorted(t for t in (int(os.path.basename(f)[1:-4])/1000 for f in glob.glob(FL+l+'[0-9]*.exr')) if str(t) not in os.environ.get('SKIP','').split(','))          # SKIP: for tests, a key that is held back
     return _T[l]
 OVER=1.08
 def moved(l,P,T,Tk):
@@ -81,8 +81,14 @@ def flora(c,w,h,sh,T):
     return P,zp,m,zb
 def moth_sparks(I,c,T,scale,sh):
     """dew on the moth that catches the sun"""
-    if 'ms' not in F0._P:z=np.load(H_+'/data/parts/P8/sparks.npz') if not os.path.exists(OUT+'moth_sparks.npz') else np.load(OUT+'moth_sparks.npz');k=z['m'];F0._P['ms']=(z['q'][k].astype(float),z['s'][k].astype(float),np.maximum(z['v'][0][k],0)*.6+.4*np.maximum(z['v'][1][k],0));F0._P['mr']=np.random.default_rng(8).random((k.sum(),4))
-    Q,S,v=F0._P['ms'];r=F0._P['mr'];h,w=I.shape[:2];q=(Q+ST.breathD(T)-(c['eye']-WAY.DROP)*1000)@c['R'].T;f=w/2/c['tan'];x=w/2+q[:,0]/q[:,2]*f;y=h/2-q[:,1]/q[:,2]*f;tw=1+.35*np.sin(r[:,0]*6.28+T*6.28*(.2+.7*r[:,1]));L=S*(f*f/(q**2).sum(1)*v*tw)[:,None]*scale;b=c['ap']*1000*np.abs(1/(c['foc']*1000)-1/q[:,2])*f
+    if 'ms' not in F0._P:
+        z=np.load(H_+'/data/parts/P8/sparks.npz') if not os.path.exists(OUT+'moth_sparks.npz') else np.load(OUT+'moth_sparks.npz');k=z['m'];F0._P['ms']=(z['q'][k].astype(float),z['s'][k].astype(float),np.maximum(z['v'][0][k],0)*.6+.4*np.maximum(z['v'][1][k],0));F0._P['mr']=np.random.default_rng(8).random((k.sum(),4))
+        F0._P['mq']=[np.zeros(k.sum(),bool)]*2
+        if times('N') and times('N')[0]<.01:                                                                          # which of them sit on the feelers: those move with them
+            o=[]
+            for l in 'NF':kk=key(l,times(l)[0]);p=(F0._P['ms'][0]-(kk.c['eye']-WAY.DROP)*1000)@kk.c['R'].T;f=kk.W/2/(kk.c['tan']*OVER);x=np.clip(kk.W/2+p[:,0]/p[:,2]*f-kk.x0,0,kk.C.shape[1]-1).astype(int);y=np.clip(kk.H/2-p[:,1]/p[:,2]*f-kk.y0,0,kk.C.shape[0]-1).astype(int);o.append(cv2.dilate(kk.C[...,3],np.ones((9,9),np.uint8))[y,x]>.4)
+            F0._P['mq']=o
+    Q,S,v=F0._P['ms'];r=F0._P['mr'];h,w=I.shape[:2];Q=Q+sum(F0._P['mq'][i][:,None]*ST.feelerD(Q,T,i) for i in(0,1));q=(Q+ST.breathD(T)-(c['eye']-WAY.DROP)*1000)@c['R'].T;f=w/2/c['tan'];x=w/2+q[:,0]/q[:,2]*f;y=h/2-q[:,1]/q[:,2]*f;tw=1+.35*np.sin(r[:,0]*6.28+T*6.28*(.2+.7*r[:,1]));L=S*(f*f/(q**2).sum(1)*v*tw)[:,None]*scale;b=c['ap']*1000*np.abs(1/(c['foc']*1000)-1/q[:,2])*f
     k=(x>-20)&(x<w+20)&(y>-20)&(y<h+20)&(v>.02);x,y,L,b=x[k],y[k],L[k],b[k]
     if sh:sx,sy=sh(x,y);x=x+sx;y=y+sy
     kit.splat(I,x,y,L,np.sqrt(.62**2+(b*.5)**2));return I
@@ -135,7 +141,7 @@ if __name__=='__main__':
     a=[x for x in sys.argv[1:] if '=' not in x];k=dict(x.split('=') for x in sys.argv[1:] if '=' in x);cv2.setNumThreads(int(os.environ.get('HEAVY_CORES',2)))
     if a[0]=='moth':small_moth();sys.exit()
     if a[0]=='all':
-        lo,hi=(float(a[1]),float(a[2])) if len(a)>2 and '/' not in a[1] else(-1,99);i,n=map(int,a[-1].split('/')) if '/' in a[-1] else(0,1);F=[f for f in film.span('P1') if f%n==i and lo<=film.at(f)<hi and('again' in a or not film.have('P1',f))];t0=time.time()
+        lo,hi=(float(a[1]),float(a[2])) if len(a)>2 and '/' not in a[1] else(-1,99);i,n=map(int,a[-1].split('/')) if '/' in a[-1] else(0,1);F=[f for f in film.span('P1') if (f//12)%n==i and lo<=film.at(f)<hi and('again' in a or not film.have('P1',f))];t0=time.time()
         for f in F:
             film.save('P1',f,picture(film.at(f)))
             if time.time()-t0>570:print('time is up');break
