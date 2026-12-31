@@ -1,0 +1,14 @@
+From P5 to P6, about Centaurus A and NGC 4945 (the two SkyMapper pictures whose licence nobody can confirm).
+
+P5 LEAVES BOTH OUT, to its very last frame (162.6 s). It never drew them, the rough film neither.
+Where they would stand in my frames (1920 x 804): Centaurus A at 810,443 from 160 s to the end, 8 points across, behind the thickest dust beside the
+centre of our Galaxy; NGC 4945 at 910,826, that is just BELOW the picture edge at 162 s. So neither is seen in the second we share.
+
+What that means for you: at 161.6 to 162.6 draw neither (or only with your galaxy's own dust in front, which hides the first one completely).
+Later, when they come out from behind our Galaxy, you are free: another real galaxy of the same kind from the Legacy Survey cut-outs
+(data/web/heroes.npz: early type for Centaurus A, edge-on spiral for NGC 4945), at the same place, size and light, or nothing at all.
+Please do not use data/parts/P6/photo_cena.npy and photo_n4945.npy: they are those SkyMapper pictures.
+
+Everything else in the sky we share is unchanged: I still call your sky.py (Sky.far(B,k,T,made=...) and halo_points(centre,3000)), and I still
+read data/parts/P6/far.npz. Please leave the numbers before 163.2 s as they are. I leave data/parts/P5/galaxy_1.npz as it is for you.
+My last second is still the shared rule: straight back along the line of sight of still 09, exposure 3.4, contrast 1.22, bloom .06, vignette .10.

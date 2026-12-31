@@ -5,10 +5,15 @@ import sys,os,math;HOME='/home/user/lantern-engine/one_drop';sys.path[:0]=[HOME,
 import path as P;from path import camera,sm,PC,KP,FOV,M31,C9
 from kit import *;import film
 KEEP=HOME+'/data/parts/P5/';DUST=KEEP+'dust/'
-KT=np.unique(np.round(np.r_[np.arange(131.5,137.4,.5),np.arange(137.5,150.76,.25)],3));KW,KH,WIDE=720,300,1.22      # the dust is traced at these times, with a wider lens, so that it can be slid
+BIG=film.FINAL                                                      # the final: everything at 1920 x 804, with its own dust keys
+KT=np.unique(np.round(np.r_[np.arange(131.5,137.4,.5),np.arange(137.5,150.76,.25)],3));KW,KH=720,300      # the dust is traced at these times, with a wider lens, so that it can be slid
+if BIG:DUST=KEEP+'dust_final/';KT=np.unique(np.round(np.r_[KT,np.arange(138.625,142.,.25),np.arange(146.125,149.5,.25)],3))
+def size(T):return (KW,KH) if not BIG else (960,402) if T<137.4 else (1600,670)
+def wide(T):return 1.22 if not BIG else 1.22-.12*float(sm(140.5,141.8,T))
 def scaled(c,u):
     k=Cam.__new__(Cam);k.__dict__.update(c.__dict__);k.eye=c.eye/u;return k
-def keycam(T):c=scaled(camera(T,KW,KH),PC);c.f=c.f/WIDE;c.fov=2*math.degrees(math.atan(c.w/2/c.f));return c
+def keycam(T):c=scaled(camera(T,*size(T)),PC);c.f=c.f/wide(T);c.fov=2*math.degrees(math.atan(c.w/2/c.f));return c
+def keyfile(T):return DUST+(f'{T:.3f}.npz' if BIG else f'{T:.2f}.npz')
 # ---------------------------------------------------------------- how strong each part is
 E7=2**(4.3-3.2)                                                    # the units of still 07 seen with the exposure of still 08
 def eye(T):
@@ -30,8 +35,10 @@ class Painter:
     def key(s,j):
         if j not in s.K:
             import near
-            if not os.path.exists(DUST+f'{KT[j]:.2f}.npz'):c=keycam(KT[j]);return dict(pic=np.zeros((KH,KW,4),np.float32),inv=np.full((KH,KW),.005,np.float32),S=np.zeros((2,KH,KW),np.float32),cam=c,lt0=2.,ilr=.2)      # not traced yet
-            z=np.load(DUST+f'{KT[j]:.2f}.npz');k=dict(I=z['I'],S=z['S'].astype(np.float32),D=z['D']);c=keycam(KT[j]);pic,inv=near.shade(k,c.f);s.K[j]=dict(pic=pic,inv=inv,S=k['S'],cam=c,lt0=math.log(float(z['t0'])),ilr=1/math.log(float(z['t1'])/float(z['t0'])))
+            if not os.path.exists(keyfile(KT[j])):
+                if BIG:raise SystemExit('the dust is not traced yet at %.3f'%KT[j])
+                c=keycam(KT[j]);return dict(pic=np.zeros((KH,KW,4),np.float32),inv=np.full((KH,KW),.005,np.float32),S=np.zeros((2,KH,KW),np.float32),cam=c,lt0=2.,ilr=.2)      # not traced yet
+            z=np.load(keyfile(KT[j]));k=dict(I=z['I'],S=z['S'].astype(np.float32),D=z['D'],**({'T':z['T']} if 'T' in z.files else {}));c=keycam(KT[j]);pic,inv=near.shade(k,c.f);s.K[j]=dict(pic=pic,inv=inv,S=k['S'],cam=c,lt0=math.log(float(z['t0'])),ilr=1/math.log(float(z['t1'])/float(z['t0'])))
             for a in list(s.K):
                 if abs(a-j)>2:del s.K[a]
         return s.K[j]
@@ -106,11 +113,15 @@ class Painter:
         return I
     def picture(s,T,frame=0):return film.look(s.light(T),grain=.0035,frame=frame,**look(T))
 def keys():
-    import near;os.makedirs(DUST,exist_ok=True);n=None
-    for T in ([float(v) for v in sys.argv[2:]] or KT):
-        f=DUST+f'{T:.2f}.npz'
+    """keys [i/n] [T T …]: worker i of n"""
+    import near,time;os.makedirs(DUST,exist_ok=True);n=None;q=sys.argv[2:];i,m=[int(v) for v in q.pop(0).split('/')] if q and '/' in q[0] else (0,1)
+    for T in ([float(v) for v in q] or KT[i::m]):
+        f=keyfile(T)
         if os.path.exists(f):continue
-        n=n or near.Near();k=n.key(keycam(T),n=190,fine=6);np.savez(f+'.tmp.npz',I=k['I'].astype(np.float16),S=k['S'].astype(np.float16),D=k['D'].astype(np.float32),t0=k['t0'],t1=k['t1']);os.replace(f+'.tmp.npz',f);print(T,flush=True)
+        n=n or near.Near();t=time.process_time();c=keycam(T);z={}
+        if BIG and T>137.4:k=n.key2(c);z=dict(I=k['I'].astype(np.float16),T=k['T'].astype(np.float16))
+        else:k=n.key(c,n=190,fine=6);z=dict(I=k['I'].astype(np.float16))
+        t_=f+f'.{os.getpid()}.tmp.npz';np.savez(t_,S=k['S'].astype(np.float16),D=k['D'].astype(np.float16 if BIG else np.float32),t0=k['t0'],t1=k['t1'],**z);os.replace(t_,f);print(T,'%.0f s'%(time.process_time()-t),flush=True)
 if __name__=='__main__':
     import time,resource;a=sys.argv[1:]
     if a[0]=='keys':keys()
