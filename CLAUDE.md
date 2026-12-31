@@ -78,6 +78,12 @@ In `blender/` (needs `pip install bpy pyoidn OpenEXR`): copy `sK.py`, build with
 
 The little scribbled monster who turns what he touches into blocks, in Honeysuckle Hollow and at the Honeysuckle Tower. A series. His folder stands on its own and has its own guide: read `terror/STORY.md` (who he is, what is Christopher's to decide), then `terror/CLAUDE.md`. First film: *Bitcrushed Terror*.
 
+A flight without a character: `terror/films/hollow_flight/STORY.md` (Aethermoor, the creek, the moth, the great tree, night; finished 31 December 2026).
+
+## Several conversations, one video (`many_hands/`)
+
+When he wants a film faster, or asks for helpers: read `many_hands/README.md` first. Helpers only draw, after he has said yes to the rough draft. `many_hands/box/` goes into a private repo, `many_hands/pieces.py` shares out, checks and joins.
+
 ## Driving films (`drive/`)
 
 Same listener, different painter: Christopher's driving game (the `Hollow-Creek-` repo, version 11) runs without a screen as a film set, and the trucks do exactly what the choreography says. First film: `films/apesanteur.js` ("Apesanteur", dark French rap, 95 bpm).
