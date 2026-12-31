@@ -56,6 +56,15 @@ def layer(l,c,w,h,T,folder=None):
         if g<=1e-6:continue
         o,e,r=carry(key(l,q,folder),c,w,h,T);g=g*e+1e-6;O=O+g[...,None]*o;Z=Z+g*r;W=W+g
     O=O/W[...,None];O[...,3]=np.clip(O[...,3],0,1);O[...,:3]=np.maximum(O[...,:3],0);return O.astype(np.float32),(Z/W).astype(np.float32)
+SHUT=float(os.environ.get('SHUT',.42))/24                                                                             # how long the shutter is open: at 24 pictures a second thin things near the edge would jump instead of glide
+def glide(Q,Z,c,centre=None):
+    """the short streak that everything draws while the lens backs away: along the line to the middle, longer for near things. Z in metres (or one number)"""
+    if SHUT<=0:return Q
+    h,w=Q.shape[:2];T=c['T'];a,b=WAY.at(T-.02),WAY.at(T+.02);vd=(b['d']-a['d'])/.04;vt=math.log(b['tan']/a['tan'])/.04;e=(vd/np.maximum(Z,.12)+vt)*SHUT;m=float(np.max(e))*w/2
+    if m<.35:return Q
+    n=int(min(9,max(3,math.ceil(m/1.6))))|1;cx,cy=centre or(w/2,h/2);X,Y=np.meshgrid(np.arange(w,dtype=np.float32)+.5-cx,np.arange(h,dtype=np.float32)+.5-cy);O=0;e=np.float32(e) if np.ndim(e)==0 else cv2.GaussianBlur(e.astype(np.float32),(0,0),2.)
+    for t in (np.arange(n)+.5)/n-.5:k=1+np.float32(t)*e;O=O+cv2.remap(Q,(X*k+cx-.5).astype(np.float32),(Y*k+cy-.5).astype(np.float32),cv2.INTER_LINEAR if abs(t)>1e-6 else cv2.INTER_NEAREST,borderMode=cv2.BORDER_REPLICATE)
+    return (O/n).astype(np.float32)
 ST=(-46,-34,-25,-18,-13,-9.4,-6.6,-4.4,-2.7,-1.3,0,1.,2.,3.2,4.7,6.6,9.,12,16,21,27,35,46,60,78)
 def lens(Q,Z,c,full=False):
     """Q light × cover, cover. cut into slices by how blurred they are, every slice blurred, laid over each other from near to far"""
@@ -79,7 +88,7 @@ def wood(T,w,h,c=None,shaft=1.,layers=NEAR,folder=None,clear=False,fade={}):
         if not clear:
             Fo,To=mix.lay(Z,B);Q=np.dstack([Q[...,:3]*To[...,None]+Fo*Q[...,3:],Q[...,3]])
             if l=='F':a,t=mix.tower(c,w,h);g=mix.sm(80,93,Z)[...,None]*mix.K['tower'];Q[...,:3]*=(1-g*(a-.35*t)[...,None]*np.array([1.,.90,.72],np.float32))
-            Q=lens(Q,Z,c,l=='F')
+            Q=glide(lens(Q,Z,c,l=='F'),Z,c)
         if l in fade:Q=Q*fade[l]
         if O is None:O=Q[...,:3].copy();Zo=Z.copy()
         else:O=O*(1-Q[...,3:])+Q[...,:3];Zo=np.where(Q[...,3]>.5,Z,Zo)

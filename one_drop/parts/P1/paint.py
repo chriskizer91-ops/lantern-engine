@@ -101,6 +101,7 @@ def light(T,w=1920,h=804,parts=None):
     sh=F0.breath(T,c,w);X,Y=np.meshgrid(np.arange(w,dtype=np.float32)+.5,np.arange(h,dtype=np.float32)+.5);far=T>MOTHLAST+.3
     if far:P,zp=layer('P',c,w,h,sh,T);m,zm=far_moth(c,w,h,T)
     else:P,zp,m,zm=flora(c,w,h,sh,T)
+    if T>2.6:import weald;P=weald.glide(P,zp/1000,c);m=weald.glide(m,zm/1000,c)
     C=P[...,:3]*ev;a=P[...,3:];mC=m[...,:3]*ev;ma=m[...,3:];kg=float(ss(17.5,25.5,T));gone=float(ss(26.2,27.4,T))
     if kg>0:                                                                                                          # with distance the flower takes on the light it has in still 03 (its petals get more sun there, a little yellower), and the leaves step back
         l=C.max(-1,keepdims=True)+1e-6;gold=mix.sm(.08,.40,(C[...,:1]-C[...,1:2])/l);C=C*(1+kg*(gold*np.array([1.35,1.75,1.5])-(1-gold)*.46)).astype(np.float32);mC=mC*(1+kg*np.array([.55,.62,.42],np.float32))
@@ -123,9 +124,16 @@ def light(T,w=1920,h=804,parts=None):
     if T>18:                                                                                                          # the glow round the flower (halo of scenes/woods/mist.py)
         x,y,_,_=F0.project((P0.FLOWER+np.array([0,0,.012])-WAY.DROP)*1000*MI,c,w,h);hk=float(ss(18.5,26.,T))*mix.K['halo']*EVW*(w/1920)**2;s_=w/1920*(WAY.D3/c['d'])**.45;[kit.splat(I,[x],[y],np.array([c_])*hk*(WAY.D3/c['d'])**.45,q_*s_) for q_,c_ in((5.,(26.,16.5,4.2)),(13.,(52.,31.,9.)),(38.,(90.,52.,20.)))]
     return I,c
+def small_moth():
+    """the moth as a small clean picture for part 2 → data/parts/P1/moth_small.npy (light × cover and cover, in the units of still 03's own light, without mist), .png (to look at), .json (where it stands)"""
+    import json;T=20.6;t=min(times('M'),key=lambda q:abs(q-T));k=key('M',t);C=np.clip(k.C,0,None);a=C[...,3];ys,xs=np.where(a>.02);x0,x1,y0,y1=xs.min()-6,xs.max()+7,ys.min()-6,ys.max()+7;f=k.W/2/(k.c['tan']*OVER);q=(WAY.DROP-k.c['eye'])@k.c['R'].T;X,Y=k.W/2+q[0]/q[2]*f-k.x0,k.H/2-q[1]/q[2]*f-k.y0;pxmm=f/q[2]/1000
+    C=C[y0:y1,x0:x1].copy();C[...,:3]*=2**F0.EV(28.1)/F0.EVW*np.array([1.55,1.62,1.42],np.float32);np.save(OUT+'moth_small.npy',C.astype(np.float16));c=WAY.at(28.1);g=960/c['tan'];q=(WAY.DROP-c['eye'])@c['R'].T;u,v=960+q[0]/q[2]*g,402-q[1]/q[2]*g;p=g/q[2]/1000
+    r=C[...,:3]/np.maximum(C[...,3:],1e-3);J=film.look(r*(C[...,3:]>.02),kit_ev:=.13,contrast=1.45,colour=1.27,bloom=0,vignette=0);cv2.imwrite(OUT+'moth_small.png',np.dstack([J[...,::-1],(np.clip(C[...,3],0,1)*255).round().astype(np.uint8)]))
+    d=dict(size=[C.shape[1],C.shape[0]],drop_in_picture=[round(float(X-x0),2),round(float(Y-y0),2)],points_per_mm=round(float(pxmm),4),at_28_1=dict(drop_in_frame=[round(float(u),2),round(float(v),2)],points_per_mm=round(float(p),4),scale=round(float(p/pxmm),4),moth_points=[round(C.shape[1]*p/pxmm,1),round(C.shape[0]*p/pxmm,1)]));json.dump(d,open(OUT+'moth_small.json','w'),indent=1);print(d)
 def picture(T,w=1920,h=804):I,c=light(T,w,h);return film.look(I,0.,**F0.LOOK(T))
 if __name__=='__main__':
     a=[x for x in sys.argv[1:] if '=' not in x];k=dict(x.split('=') for x in sys.argv[1:] if '=' in x);cv2.setNumThreads(int(os.environ.get('HEAVY_CORES',2)))
+    if a[0]=='moth':small_moth();sys.exit()
     if a[0]=='all':
         lo,hi=(float(a[1]),float(a[2])) if len(a)>2 and '/' not in a[1] else(-1,99);i,n=map(int,a[-1].split('/')) if '/' in a[-1] else(0,1);F=[f for f in film.span('P1') if f%n==i and lo<=film.at(f)<hi and('again' in a or not film.have('P1',f))];t0=time.time()
         for f in F:

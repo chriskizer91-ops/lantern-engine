@@ -47,7 +47,7 @@ class Big:
         f=KEEP+f'ready_{s.name}.npz'
         c=cam(T);k=inframe(c,s.A,s.O);z=np.linalg.norm(k.eye);kk=Cam.__new__(Cam);kk.eye=k.eye;d=-k.eye/z;y=k.R[1]-k.R[1]@d*d;y/=np.linalg.norm(y);kk.R=np.stack([np.cross(d,y)*np.sign(np.cross(d,y)@k.R[0]),y,d]);kk.w,kk.h=size,size;kk.f=size*.5*z/(s.rad*1.12);kk.fov=0
         if not os.path.exists(f):
-            O,A=s.d.light(kk,2,k=1);I=np.ascontiguousarray(O.astype(np.float32));x,y_,zz=see(kk,s.d.P);v=np.exp(-np.outer(s.d.veil(kk.eye),[s.d.q[8],1,s.d.q[9]]));dots(I,x,y_,np.hypot(.60,s.d.Z/zz*kk.f*.5),s.C*v*((kk.f/zz)**2)[:,None]);np.savez(f,I=I.astype(np.float32),A=A.astype(np.float32),M=plane(kk))
+            O,A=s.d.light(kk,2,k=1);I=np.ascontiguousarray(O.astype(np.float32));x,y_,zz=see(kk,s.d.P);v=np.exp(-np.outer(s.d.veil(kk.eye),[s.d.q[8],1,s.d.q[9]]));dots(I,x,y_,np.hypot(.60,s.d.Z/zz*kk.f*.5),s.C*v*((kk.f/zz)**2)[:,None]);np.savez(f+f'.{os.getpid()}.npz',I=I.astype(np.float32),A=A.astype(np.float32),M=plane(kk));os.replace(f+f'.{os.getpid()}.npz',f)
         q=np.load(f);L=[(q['I'],q['A'])]
         while L[-1][0].shape[0]>10:L.append(tuple(cv2.resize(a,None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA) for a in L[-1]))
         s.ready=(L,q['M'])
