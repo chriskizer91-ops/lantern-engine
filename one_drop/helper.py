@@ -102,12 +102,12 @@ def go(me,of):
 def take():
     R=remote();J=jobs();w=[f for j in J for f in j['out']];n=0
     for f in w:
-        p=f'{DATA}/{f}'
+        p=f'{DATA}/{f}';q=f'{p}.part{os.getpid()}'                                          # two may fetch at the same time
         if f in R and not os.path.exists(p+'.from') :
             os.makedirs(os.path.dirname(p),exist_ok=True)
             for i in range(5):
-                with open(p+'.part','wb') as o:r=subprocess.run(['gh','api','-H','Accept: application/vnd.github.raw+json',f'repos/{REPO}/git/blobs/{R[f][1]}'],stdout=o,stderr=subprocess.DEVNULL).returncode
-                if r==0 and os.path.getsize(p+'.part'):os.replace(p+'.part',p);open(p+'.from','w').write(R[f][0]);n+=1;break
+                with open(q,'wb') as o:r=subprocess.run(['gh','api','-H','Accept: application/vnd.github.raw+json',f'repos/{REPO}/git/blobs/{R[f][1]}'],stdout=o,stderr=subprocess.DEVNULL).returncode
+                if r==0 and os.path.getsize(q):os.replace(q,p);open(p+'.from','w').write(R[f][0]);n+=1;break
                 time.sleep(4*2**i)
             else:print('could not fetch',f)
     miss=[f for f in w if f not in R];print(n,'new pieces;',len(w)-len(miss),'of',len(w),'done; missing',miss[:12])
