@@ -12,3 +12,5 @@ out/
 *.flac
 *.ogg
 *.exr.tmp
+# One Drop: maps, scans and pictures are fetched again, not kept here
+one_drop/data/
