@@ -1,5 +1,5 @@
 """Shares the heavy pictures of the final between sessions, through the private repository one-drop-pieces (cloned beside lantern-engine).
-   the main session:   python3 helper.py pack P1 P2 P8      puts what the jobs need (parts/PX/needs.txt) into packs/PX, in slices of 90 MB, and sends them (branch main)
+   the main session:   python3 helper.py pack P1 P2 P8      puts what the jobs need (parts/PX/needs.txt; for P1w: parts/P1/needs2.txt) into packs/PX, in slices of 90 MB, and sends them (branch main)
                        python3 helper.py take               fetches every finished piece that is not here yet into data/, and says what is missing
                        python3 helper.py state              what is done, by whom, how long it took
    a helper session:   python3 helper.py ready              fetches and opens the packs, installs what is missing
@@ -41,18 +41,25 @@ def remote():
     return o
 def pack(parts):
     for p in parts:
-        n=[l.strip() for l in open(f'{HERE}/parts/{p}/needs.txt') if l.strip() and l[0]!='#'];miss=[f for f in n if not os.path.exists(DATA+'/'+f)]
+        n=[l.strip() for l in open(f'{HERE}/parts/{p[:2]}/'+('needs2.txt' if p[2:] else 'needs.txt')) if l.strip() and l[0]!='#'];miss=[f for f in n if not os.path.exists(DATA+'/'+f)]
         if miss:sys.exit(f'{p}: missing {miss[:5]}')
         d=f'{BOX}/packs/{p}';shutil.rmtree(d,ignore_errors=True);os.makedirs(d);open(d+'/list.txt','w').write('\n'.join(n)+'\n')
         sh(f"tar -C {DATA} -cf - -T {d}/list.txt | (command -v zstd >/dev/null && zstd -q -T3 -9 || gzip -5) | split -b 90M -d -a 3 - {d}/pack.",check=True);z=sorted(glob.glob(d+'/pack.*'));print(p,len(n),'files',len(z),'slices',sum(map(os.path.getsize,z))//2**20,'MB',flush=True)
         sh('git add packs/%s/list.txt'%p)
         for f in z:sh(f'git add {f}');sh(f'git commit -qm "{p}: {os.path.basename(f)}"',check=False);again('git push -q origin HEAD:main')          # one slice at a time: a push has a limit
 def ready():
-    os.makedirs(DATA,exist_ok=True);again('git fetch -q origin main');sh('git checkout -q FETCH_HEAD -- packs',check=False);sh('git reset -q',check=False)
-    for p in PARTS:
-        z=sorted(glob.glob(f'{BOX}/packs/{p}/pack.*'));m=f'{DATA}/.opened_{p}_{len(z)}'
-        if z and not os.path.exists(m):sh(f"cat {' '.join(z)} | ({'zstd -dc' if open(z[0],'rb').read(4)==bytes.fromhex('28b52ffd') else 'gzip -dc'}) | tar -C {DATA} -xf -");open(m,'w').close()
-        print(p,'opened' if z else 'has no pack yet',flush=True)
+    """opens every pack on branch main that is not open here yet"""
+    os.makedirs(DATA,exist_ok=True);again('git fetch -q origin main');P={}
+    for l in sh('git ls-tree -r FETCH_HEAD -- packs').splitlines():
+        q,f=l.split('\t');P.setdefault(f.split('/')[1],[]).append((f,q.split()[2]))
+    for p,L in sorted(P.items()):
+        z=[f for f,_ in L if '/pack.' in f];m=f'{DATA}/.opened_{p}_'+L[-1][1][:10]
+        if not z or os.path.exists(m) or os.path.exists(f'{DATA}/.opened_{p}_{len(z)}'):continue
+        for f in z:
+            c="gzip -dc" if sh(f'git cat-file blob FETCH_HEAD:{z[0]} | head -c 2 | od -An -tx1',check=False).split()==['1f','8b'] else "zstd -dc";break
+        r=subprocess.run(['bash','-o','pipefail','-c','('+' && '.join(f'git cat-file blob FETCH_HEAD:{f}' for f in z)+f') | {c} | tar -C {DATA} -xf -'],cwd=BOX)
+        if r.returncode:raise RuntimeError(f'pack {p} did not open')
+        open(m,'w').close();print(p,'opened',flush=True)
 def do(j,me):
     t=time.time();print(f"{time.strftime('%H:%M')} {j['part']} {j['name']} (about {j['min']:.0f} min)",flush=True);log=f'/tmp/job_{j["part"]}_{j["name"]}.log'.replace(' ','_')
     for k in range(6):
@@ -80,7 +87,7 @@ def go(me,of):
     while True:
         sh('git pull -q origin claude/youthful-heisenberg-a7ganj',cwd=HERE,check=False)
         if os.path.getmtime(os.path.abspath(__file__))!=born:print('a newer helper.py has come: starting again with it',flush=True);os.execv(sys.executable,[sys.executable,os.path.abspath(__file__),'go',str(me),str(of)])
-        J=jobs();ready() if any(not glob.glob(f'{DATA}/.opened_{p}_*') for p in {j['part'] for j in J}) else None;R=remote();C=claims();now=time.time()
+        ready();J=jobs();R=remote();C=claims();now=time.time()
         busy=lambda j:any(h!=me and now-t<60*(2.5*j['min']+20) for t,h in C.get((j['part'],j['name']),[]))                                        # an old mark counts for nothing: that helper has stopped
         left=[j for j in J if not all(f in R for f in j['out']) and (j['part'],j['name']) not in bad and not busy(j)]
         if not left:
