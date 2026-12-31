@@ -14,6 +14,6 @@ out/
 *.exr.tmp
 # One Drop: maps, scans and pictures are fetched again, not kept here
 one_drop/data/
-one_drop/scenes/**/*.so
+one_drop/**/*.so
 one_drop/scenes/**/*.blend*
 one_drop/rough/
