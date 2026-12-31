@@ -1,7 +1,8 @@
 """part 7 of the rough film: the river of galaxies → the cosmic web → nerve cells. 193.4 to 220.3 s.
+   from nothing (each through heavy.py 3 2): prep.py web ; real11.py prep ; brain13.py prep 2 ; fixmid.py 2 ; then draw.py all 0/3, 1/3, 2/3
    python3 draw.py test T … [w=960] [name=…]      single moments → scratch picture
    python3 draw.py small [w=240] [per=6]          the whole part very small → data/parts/P7/small_*.npz + strip in scratch
-   python3 draw.py all K/N [from to]              frames of the film that are still missing, share K of N (through heavy.py 3.2 2)"""
+   python3 draw.py all K/N [from to]              frames of the film that are still missing, share K of N (through heavy.py 2.8 2; add the word again=1 to draw over frames that exist)"""
 import os,sys,math,time,numpy as np,cv2
 import clock as K,film
 from clock import ss

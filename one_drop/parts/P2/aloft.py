@@ -29,7 +29,7 @@ def raw(n):
     f=f'{D}{n:05d}.npz'
     if not os.path.exists(f):I,z=draw(n/24,*plan(n));np.savez(f+'.tmp.npz',I=I.astype(np.float16),z=(z/100).astype(np.float16));os.replace(f+'.tmp.npz',f)
     if n not in _rc:
-        if len(_rc)>12:_rc.pop(min(_rc))
+        if len(_rc)>14:_rc.pop(min(_rc))
         q=np.load(f);I,z=q['I'].astype(np.float32),q['z'].astype(np.float32)*100
         if I.shape[1]!=960:I=cv2.resize(I,(960,402),interpolation=cv2.INTER_CUBIC);z=cv2.resize(z,(960,402),interpolation=cv2.INTER_NEAREST)
         _rc[n]=(I,z)
@@ -44,13 +44,14 @@ def depth(n):
     zk=cv2.medianBlur(raw(n-1)[1],3);h,w=zk.shape;t=np.where(zk>50,zk,0).astype(np.float32);zk=t
     for _ in range(2):u,v,q=flow(t,n/24,(n-1)/24,w,h);z=cv2.remap(zk,u,v,cv2.INTER_NEAREST,borderMode=cv2.BORDER_REPLICATE);t=np.where((z>50)&(t>50),np.maximum(t+z-q,51),z).astype(np.float32)
     return t
-def steady(n,k=5):
+OWN=.047                                                                                    # a painted frame is softened this much where it is used unmoved, as the moved ones are softened by moving
+def steady(n,k=None):
     """frame n as the mean of the painted frames around it, each moved to its place through the distances: no flicker of leaves"""
-    z1=depth(n);h,w=z1.shape;s=np.zeros((h,w,3),np.float32);g=np.zeros((h,w),np.float32);near=None
-    for m in sorted(range(max(A0,n-k),min(A1,n+k)+1),key=lambda m:abs(m-n)):
+    k=5+4*film.ss(1318,1364,n) if k is None else k;z1=depth(n);h,w=z1.shape;s=np.zeros((h,w,3),np.float32);g=np.zeros((h,w),np.float32);near=None
+    for m in sorted(range(max(A0,n-int(k)),min(A1,n+int(k))+1),key=lambda m:abs(m-n)):
         if not painted(m):continue
         J,zj=raw(m)
-        if m==n:u=None;ok=np.ones((h,w),np.float32)
+        if m==n:q=np.array([OWN,1-2*OWN,OWN],np.float32);J=cv2.sepFilter2D(J,-1,q,q);ok=np.ones((h,w),np.float32)
         else:u,v,t=flow(z1,n/24,m/24,w,h);J=np.maximum(cv2.remap(J,u,v,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE),0);zz=cv2.remap(zj,u,v,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);ok=((u>=0)&(v>=0)&(u<=w-1)&(v<=h-1)&((np.abs(zz-t)<.08*t+80)|(z1<50))).astype(np.float32)
         if near is None:near=J
         ok=ok*plan(m)[1]*(1-abs(m-n)/(k+1.5));s+=J*ok[...,None];g+=ok

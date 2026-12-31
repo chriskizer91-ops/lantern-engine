@@ -21,7 +21,12 @@ class Key:
         s.leg,s.h,s.l=leg,Hh,math.log(Hh);thread=(X==10)&(cv2.blur((X>0).astype(np.float32),(9,9))<.135);X=np.where(thread,0,X);              # spider silk is too thin to be carried: it stays with the wood behind
         c=camh(leg,Hh);s.c=c;h,w=X.shape;r=rays(c,w,h);R=frame_of(c);z=((P-c['eye'])@R[2]).astype(np.float32);far=(X==0)|(z<1);z[far]=0;zz=z.copy()
         # one ray per pixel gives a ragged edge: even it out, nearest thing first
-        z[far]=1e7;z=np.where((X>0)&(X<8),cv2.medianBlur(z,5),z).astype(np.float32);EL=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*n+1,2*n+1));more=int(round(np.interp(math.log(Hh),[math.log(14.),math.log(60.)],[4,1])));grow=2 if Hh>50 else grow;z1=np.where(X==0,cv2.erode(z,EL(grow+more)),cv2.erode(z,EL(grow)));X2=_nearest(X,z,z1,grow+more);z=z1;near=cv2.erode(z,EL(4));dirty=cv2.GaussianBlur(np.where(near<.985*z1,1.,0.).astype(np.float32),(0,0),1.)      # what lies close behind an edge still has some of the near thing in it: count it little
+        z[far]=1e7;z=np.where((X>0)&(X<8),cv2.medianBlur(z,5),z).astype(np.float32);EL=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*n+1,2*n+1));more=int(round(np.interp(math.log(Hh),[math.log(14.),math.log(60.)],[4,1])));grow=2 if Hh>50 else grow;z1=np.where(X==0,cv2.erode(z,EL(grow+more)),cv2.erode(z,EL(grow)));
+        if np.isin(X,(1,2,3,6)).any():                                                                                  # an outline of hair is ragged in the map: even it out
+            q=z1.astype(np.float32)
+            for _ in range(5):q=cv2.medianBlur(q,5)
+            z1=np.where(cv2.dilate(np.isin(X,(10,11,4)).astype(np.uint8),np.ones((17,17),np.uint8))>0,z1,q)
+        X2=_nearest(X,z,z1,grow+more);z=z1;near=cv2.erode(z,EL(4));dirty=cv2.GaussianBlur(np.where(near<.985*z1,1.,0.).astype(np.float32),(0,0),1.)      # what lies close behind an edge still has some of the near thing in it: count it little
         z=np.pad(z,PAD,'edge');s.P=(c['eye']+rays(c,w,h,PAD)*z[...,None]).astype(np.float64);s.X=np.pad(X2,PAD,'edge');s.w,s.h_=w,h;s.img=np.ascontiguousarray(img.astype(np.float32));s.wide=wide;s.rank=rank
         u,v=(np.arange(w)+.5)/w,(np.arange(h)+.5)/h;e=.30;f=lambda q,e:np.clip(np.minimum(q,1-q)/e,0,1);m=np.minimum(f(u,e*.6)[None],f(v,e*1.2)[:,None]);s.edge=(m*m*(3-2*m)).astype(np.float32)+1e-5;s.clean=(1-.985*dirty).astype(np.float32);s.z0=z
 @njit(cache=True)

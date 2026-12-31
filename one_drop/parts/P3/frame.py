@@ -1,6 +1,6 @@
 """one finished picture of P3.   frame(T,w) → 8-bit RGB.
    python3 frame.py land [spp]         paints the land's light for every second frame that is not there yet → data/parts/P3/land/ (the slow step; carries on where it stopped)
-   python3 frame.py draw [a b] [again] puts land, cloud and Earth together → rough/P3 (carries on; 'again' draws them anew)
+   python3 frame.py draw [a b] puts land, cloud and Earth together → rough/P3 (carries on; frames a…b first; delete a frame to draw it anew)
    python3 frame.py test w T T …       tests, straight to the scratch folder"""
 import sys,os,time;from path import *;import cv2,kit,film
 from cloud import cloud
@@ -47,7 +47,7 @@ def tone(I,z,T):
 def crisp(I,a,s=.9):r=np.sqrt(np.maximum(I,0));return np.maximum(r+a*(r-cv2.GaussianBlur(r,(0,0),s)),0)**2
 def land(I,z,T):return shown(tone(crisp(I,.06) if I.shape[1]==W else I,z,T),6.8,1.9,1.08)
 # ------------------------------------------------ Earth
-LIFT=c1([(56,.30),(77.8,.30),(79.5,.22),(83.5,0),(88,0)],.4);CLEAR=c1([(56,.0),(76.2,.0),(77.0,.30),(77.6,.72),(78.1,1),(88,1)],.15);HALO=c1([(56,.10),(76.4,.10),(77.3,.50),(77.8,.36),(78.3,0),(88,0)],.15)      # CLEAR = share of the Earth's light that comes straight through the veil, the rest is spread softly; HALO = how much the veil glows with it
+LIFT=c1([(56,.30),(77.8,.30),(79.5,.22),(83.5,0),(88,0)],.4);CLEAR=c1([(56,.0),(76.2,.0),(77.0,.30),(77.6,.72),(78.1,1),(88,1)],.15);HALO=c1([(56,0),(75.6,0),(76.5,.10),(77.3,.50),(77.8,.36),(78.3,0),(88,0)],.15)      # CLEAR = share of the Earth's light that comes straight through the veil, the rest is spread softly; HALO = how much the veil glows with it
 CR=.55;ED=CA+'earth/';os.makedirs(ED,exist_ok=True);EKEYS=list(range(1796,2084,4));_ek={}
 def ekey(n,w=W,ss=2):
     """the Earth's light, painted for every fourth frame and kept"""
@@ -61,9 +61,12 @@ def ekey(n,w=W,ss=2):
 def egather(n,w=W):
     """the Earth at film frame n from the two painted ones beside it: every point of the ball is followed exactly (only the distance and the turn of the camera change), the rim by its height above the ground"""
     import earth3;a=n//4*4
-    h=round(w*402/960);c=earth3.cam(film.at(n),w,h);R=6371.;U=c.eye/np.linalg.norm(c.eye);D=np.linalg.norm(c.eye)/R;d=c.rays();ca=d@-U;al=np.arccos(np.clip(ca,-1,1));e=d+U*ca[...,None];e/=np.maximum(np.linalg.norm(e,axis=-1,keepdims=True),1e-9);p=np.sin(al)*D;g=np.arcsin(np.clip(p,0,1))-al;k=np.clip((.992-p)/.05,0,1);k=k*k*(3-2*k);O=0
+    h=round(w*402/960);c=earth3.cam(film.at(n),w,h);R=6371.;U=c.eye/np.linalg.norm(c.eye);D=np.linalg.norm(c.eye)/R;d=c.rays();ca=d@-U;al=np.arccos(np.clip(ca,-1,1));e=d+U*ca[...,None];e/=np.maximum(np.linalg.norm(e,axis=-1,keepdims=True),1e-9);p=np.sin(al)*D;g=np.arcsin(np.clip(p,0,1))-al;k=np.clip((.992-p)/.05,0,1);k=k*k*(3-2*k);O=0;S=0
     for m,q in(((a,1-(n-a)/4),(a+4,(n-a)/4)) if n>a else ((a-4,.5),(a+4,.5))):                    # never one alone: its sharper look would flicker six times a second
-        b=earth3.cam(film.at(m),w,h);Db=np.linalg.norm(b.eye)/R;a1=np.arctan2(np.sin(g),Db-np.cos(g));a2=np.arcsin(np.clip(p/Db,0,1));t=(k*a1+(1-k)*a2)[...,None];v=-U*np.cos(t)+e*np.sin(t);x,y,z=b.see(v.reshape(-1,3),far=True);O=O+q*np.maximum(cv2.remap(ekey(m),(x.reshape(h,w)-.5).astype(np.float32),(y.reshape(h,w)-.5).astype(np.float32),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE),0)
+        b=earth3.cam(film.at(m),w,h);Db=np.linalg.norm(b.eye)/R;a1=np.arctan2(np.sin(g),Db-np.cos(g));a2=np.arcsin(np.clip(p/Db,0,1));t=(k*a1+(1-k)*a2)[...,None];v=-U*np.cos(t)+e*np.sin(t);x,y,z=b.see(v.reshape(-1,3),far=True);x,y=(x.reshape(h,w)-.5).astype(np.float32),(y.reshape(h,w)-.5).astype(np.float32)
+        q=(np.clip(np.minimum(np.minimum(x+.5,w-.5-x),np.minimum(y+.5,h-.5-y))/6,1e-4,1)*q)[...,None]                    # what lay outside the closer picture is taken from the farther one
+        O=O+q*np.maximum(cv2.remap(ekey(m),x,y,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE),0);S=S+q
+    O=O/S
     return O
 def earth(T,w,ss):
     import earth3;h=round(w*402/960);n=T*24;I=egather(int(round(n))) if w==W and abs(n-round(n))<1e-6 else earth3.light(T,w,ss);y=lin(shown(earth3.crisp(I,CR if w==W else .25),2.3+at(LIFT,T),1.45,1.12));k=at(CLEAR,T);q=cv2.resize(y,(w//4,h//4),interpolation=cv2.INTER_AREA) if k<.999 or at(HALO,T)>.004 else None;G_=lambda s_:cv2.resize(cv2.GaussianBlur(q,(0,0),s_*w/960/4),(w,h),interpolation=cv2.INTER_CUBIC)
@@ -75,7 +78,7 @@ def frame(T,w=W,ss=2,cw=480,L=None,grain=.0035,seed=None):
     if T<LAND_END:I,z=L if L is not None else gather(int(round(T*24)),w);D=lin(land(I,cv2.resize(z,(I.shape[1],I.shape[0])),T));k=film.ss(69.5,70.25,T);D=D*(1-k)+k*D.mean((0,1))
     if T>EARTH_ON:
         y,b,halo=earth(T,w,ss);D=b
-    if 60.5<T<79.:
+    if 64.6<T<79.:
         cw=min(cw,w);o,tr,_=cloud(T,cw,seed=seed);s=1.0*cw/480;o,tr=cv2.GaussianBlur(o,(0,0),max(s,.5)),cv2.GaussianBlur(tr,(0,0),max(s,.5))
         if cw!=w:o,tr=cv2.resize(o,(w,h),interpolation=cv2.INTER_CUBIC),cv2.resize(tr,(w,h),interpolation=cv2.INTER_CUBIC)
         # the Sun's side of the mist is brighter and warmer: the light is seen to turn with us, from the left (04) over the top to the right (05)
@@ -100,9 +103,9 @@ if __name__=='__main__':
             paint(n,spp=spp);k+=1
         print('painted',k,'left',len(N)-k,round(time.time()-t),'s',round(time.process_time()),'cpu')
     if a[0]=='draw':
-        F=list(film.span('P3'));q=[int(v) for v in a[1:] if v.isdigit()];F=[n for n in F if not q or q[0]<=n<=q[1]];t=time.time();k=0;lim=float(os.environ.get('MINUTES','9'))*60
+        F=list(film.span('P3'));q=[int(v) for v in a[1:] if v.isdigit()];F=sorted(F,key=lambda n:0 if not q or q[0]<=n<=q[1] else 1);t=time.time();k=0;lim=float(os.environ.get('MINUTES','9'))*60
         for n in F:
             if time.time()-t>lim:break
-            if ('again' not in a and film.have('P3',n)) or (film.at(n)<LAND_END and not (any(os.path.exists(landfile(k)) for k in range(n-3,n+1)) and any(os.path.exists(landfile(k)) for k in range(n,n+4)))):continue
+            if film.have('P3',n) or (film.at(n)<LAND_END and not (any(os.path.exists(landfile(k)) for k in range(n-3,n+1)) and any(os.path.exists(landfile(k)) for k in range(n,n+4)))):continue
             film.save('P3',n,frame(film.at(n)));k+=1
         print('drawn',k,round(time.time()-t),'s',round(time.process_time()),'cpu')

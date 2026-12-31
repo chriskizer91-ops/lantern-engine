@@ -87,18 +87,41 @@ def _throw(C,Z,ex,Ra,ta,Rb,eb,tb,w,h,O,Wt,Zb,bw,tol):
                         if g<.001 or c>D[j,i]*(1+tol)+.02:continue
                         g*=bw;Wt[j,i]+=g;Zb[j,i]+=g*c
                         for q in range(n):O[j,i,q]+=g*C[y,x,q]
+def clean(D):
+    """moss lets single rays slip through: their distances are wrong"""
+    D=np.where(D<.05,cv2.medianBlur(D,5),D);m=cv2.medianBlur(D,5);o=(D>1.07*m)&(D<3.4*m)&(D<60);return np.where(o&(cv2.blur(o.astype(np.float32),(3,3))<.6),m,D).astype(np.float32)
+def snap(D,n=3):
+    """at an edge a point is either on the near thing or on the far one, never floating between them"""
+    k=np.ones((n,n),np.uint8);a=np.log(np.maximum(cv2.erode(D,k),.05));b=np.log(np.maximum(cv2.dilate(D,k),.05));d=np.log(np.maximum(D,.05));return np.where(b-a>.16,np.exp(np.where(d-a<b-d,a,b)),D).astype(np.float32)
+_RT=None
+def like03(C,D,k):
+    """the last key pictures and still 03 were not drawn with the same care: each place in the wood gets the light still 03 gives it, broadly"""
+    global _RT
+    if _RT is None:
+        f=OUT+'like03.npy'
+        if not os.path.exists(f):return C
+        _RT=np.load(f)
+    x,y,z=in3(points(np.minimum(D,95),k));g=cv2.remap(_RT,(x/4-.5).astype(np.float32),(y/4-.5).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);return C*np.where((z>.5)[...,None],g,1.)
+def pool(C,D,k):
+    """the upper pool ends at a row of stones: near them the mirrored mist grows dim, or from close by it looks like a pale rock"""
+    s=1-float(sm(24.6,27.4,k['T']))
+    if s<=0:return C
+    P=points(np.minimum(D,95),k);m=np.exp(-((P[...,2]+.17)/.16)**4)*sm(5.6,5.9,P[...,1])*(1-sm(10.5,13,P[...,1]))*sm(.8,1.3,P[...,0])*s;return C*(1-cv2.GaussianBlur((m*(.62+.26*(1-sm(7.2,8.8,P[...,1])))).astype(np.float32),(0,0),1.5))[...,None]
 class Keys:
     """key pictures in a folder, two of them open at a time"""
-    def __init__(s,folder,up=1.5):s.f={int(os.path.basename(p)[:-4])/1000:p for p in glob.glob(OUT+folder+'/*.npz')};s.T=sorted(s.f);s.c={};s.up=up
+    def __init__(s,folder,size=1530):s.f={int(os.path.basename(p)[:-4])/1000:p for p in glob.glob(OUT+folder+'/*.npz')};s.T=sorted(s.f);s.c={};s.size=size
     def get(s,T):
         if T not in s.c:
             if len(s.c)>3:s.c.pop(min(s.c))
-            z=np.load(s.f[T]);C,D=z['c'].astype(np.float32),z['z'].astype(np.float32);D=np.minimum(D,400);h,w=D.shape;D=np.where(D<.05,cv2.medianBlur(D,5),D);W,H=round(w*s.up),round(h*s.up);s.c[T]=(np.maximum(cv2.resize(C,(W,H),interpolation=cv2.INTER_CUBIC),0),cv2.resize(D,(W,H),interpolation=cv2.INTER_LINEAR),WAY.at(T))
+            z=np.load(s.f[T]);C,D=z['c'].astype(np.float32),z['z'].astype(np.float32);D=np.minimum(D,400);h,w=D.shape;up=s.size/w;D=clean(D);C=np.asarray(like03(pool(C,D,WAY.at(T)),D,WAY.at(T)),np.float32);W,H=round(w*up),round(h*up);s.c[T]=(np.maximum(cv2.resize(C,(W,H),interpolation=cv2.INTER_CUBIC),0),snap(np.exp(cv2.resize(np.log(np.maximum(D,.05)),(W,H),interpolation=cv2.INTER_LINEAR)),3 if up<1.2 else 5 if up<2.2 else 7),WAY.at(T))
         return s.c[T]
     def view(s,c,w,h,tol=.06):
         T=min(max(c['T'],s.T[0]),s.T[-1]);i=max(0,min(np.searchsorted(s.T,T,'right')-1,len(s.T)-2));a,b=s.T[i],s.T[i+1];la,lb=WAY.at(a)['w'],WAY.at(b)['w'];u=np.clip(math.log(WAY.at(T)['w']/la)/math.log(lb/la),0,1);u=float(u*u*(3-2*u));O=np.zeros((h,w,3),np.float32);Wt=np.zeros((h,w),np.float32);Z=np.zeros((h,w),np.float32)
+        L=[]
         for t,g in((a,1-u),(b,u)):
-            C,D,k=s.get(t);o=np.zeros((h,w,3),np.float32);wt=np.zeros((h,w),np.float32);zb=np.zeros((h,w),np.float32);_throw(C,D,k['eye'],k['R'],k['tan'],c['R'],c['eye'],c['tan'],w,h,o,wt,zb,1.,tol);full=np.clip(wt/(s.up**2*.45),0,1)**2;m=np.maximum(wt,1e-6);g=(g+.004)*full+1e-5*(wt>0);O+=o/m[...,None]*g[...,None];Z+=zb/m*g;Wt+=g
+            C,D,k=s.get(t);o=np.zeros((h,w,3),np.float32);wt=np.zeros((h,w),np.float32);zb=np.zeros((h,w),np.float32);_throw(C,D,k['eye'],k['R'],k['tan'],c['R'],c['eye'],c['tan'],w,h,o,wt,zb,1.,tol);m=np.maximum(wt,1e-6);L.append((o/m[...,None],np.where(wt>0,zb/m,1e9),np.clip(wt/((s.size/w)**2*.40),0,1)**2,g))
+        near=np.minimum(*[np.where(q[2]>.25,q[1],1e9) for q in L])                                                    # what stands nearer hides what the other key picture still sees behind it
+        for o,z,full,g in L:g=((g+.004)*full+1e-5*(full>0))*np.where(z>near*1.10,.004,1.);O+=o*g[...,None];Z+=np.minimum(z,400)*g;Wt+=g
         hole=Wt<1e-7;O/=np.maximum(Wt,1e-9)[...,None];Z/=np.maximum(Wt,1e-9)
         if hole.any():m=(~hole).astype(np.float32);bl=lambda A:cv2.GaussianBlur(A,(0,0),4);wm=np.maximum(bl(m),1e-4);O=np.where(hole[...,None],bl(O*m[...,None])/wm[...,None],O);Z=np.where(hole,bl(Z*m)/wm,Z)
         return O,np.maximum(Z,.05)
@@ -131,16 +154,23 @@ def still03(c,w,h):
     """still 03 itself, its mist taken away with the mist of 28.1 s, so that with the same mist it is still 03 again to the last point. moved to this camera (only near 28 s); and how blurred it is already."""
     global _S3
     if _S3 is None:
-        D=np.load(OUT+'still03.npz')['z'];Q=np.load(H_+'/out/03_woods.npy').astype(np.float32);k=dict(T=WAY.T3,eye=WAY.EYE3,R=WAY.R3,tan=WAY.TAN[2]);Fo,To=lay(D,beams(k));a,l=tower(k,1920,804);Q=Q/(1-sm(80,93,D)[...,None]*K['tower']*(a-.35*l)[...,None]*np.array([1.,.90,.72],np.float32));_S3=(np.maximum((Q-Fo)/np.maximum(To,.05)[...,None],-.08),D,k)
+        D=snap(clean(np.load(OUT+'still03.npz')['z']));Q=np.load(H_+'/out/03_woods.npy').astype(np.float32);k=dict(T=WAY.T3,eye=WAY.EYE3,R=WAY.R3,tan=WAY.TAN[2]);Fo,To=lay(D,beams(k));a,l=tower(k,1920,804);Q=Q/(1-sm(80,93,D)[...,None]*K['tower']*(a-.35*l)[...,None]*np.array([1.,.90,.72],np.float32));_S3=(np.maximum((Q-Fo)/np.maximum(To,.05)[...,None],-.08),D,k)
     C,D,k=_S3;o=np.zeros((h,w,3),np.float32);wt=np.zeros((h,w),np.float32);zb=np.zeros((h,w),np.float32);_throw(C,D,k['eye'],k['R'],k['tan'],c['R'],c['eye'],c['tan'],w,h,o,wt,zb,1.,.06);n=(C.shape[1]/w)**2;m=np.maximum(wt,1e-6);Z=np.where(wt>0,zb/m,1);r3=w/2/c['tan']*.011*(1/WAY.D3-1/np.maximum(Z+WAY.D3-c['d'],.05));
-    f=np.clip(wt/(n*.30),0,1)**2;bl=lambda A:cv2.GaussianBlur(A,(0,0),2.2);g=np.maximum(bl(f),1e-4);o=o/m[...,None];O=np.where((f<1)[...,None],o*f[...,None]+(1-f[...,None])*bl(o*f[...,None])/g[...,None],o);Z=Z*f+(1-f)*bl(Z*f)/g;return O,Z.astype(np.float32),np.clip(g*1.5,0,1),r3
+    f=np.clip(wt/(n*.30),0,1)**2;bl=lambda A:cv2.GaussianBlur(A,(0,0),2.2);g=np.maximum(bl(f),1e-4);o=o/m[...,None];O=np.where((f<1)[...,None],o*f[...,None]+(1-f[...,None])*bl(o*f[...,None])/g[...,None],o);Z=Z*f+(1-f)*bl(Z*f)/g;e=max(3,int(w/160));return O,Z.astype(np.float32),cv2.GaussianBlur(np.pad(cv2.erode((g>.5).astype(np.float32)[1:-1,1:-1],np.ones((e,e))),1,mode='edge'),(0,0),1.5) if c['d']>WAY.D3 else np.clip(g*1.5,0,1),r3
+def learn03():
+    """→ like03.npy: how much brighter still 03 is than the key pictures, broadly, place by place (python3 -c "import mix;mix.learn03()")"""
+    c=WAY.at(WAY.T3);w,h=960,402;K_=Keys('woods');k,Z=K_.view(c,w,h);s,_,wt,_=still03(c,w,h);px,py=np.meshgrid((np.arange(w)+.5)*2,(np.arange(h)+.5)*2);ok=(np.hypot(px-918,py-412)>46).astype(np.float32)*(wt>.6)*(Z<60);b=lambda A:cv2.resize(cv2.GaussianBlur(np.dstack([A*ok[...,None],ok]).astype(np.float32),(0,0),9),(480,201),interpolation=cv2.INTER_AREA);a,d=b(np.clip(s,0,1.2)),b(np.clip(k,0,1.2));e=.004;r=np.clip((a[...,:3]+e*a[...,3:]+1e-4)/(d[...,:3]+e*d[...,3:]+1e-4),.55,2.2);n=np.clip(a[...,3:]*2,0,1);r=r*n+(1-n);np.save(OUT+'like03.npy',r.astype(np.float32));return r,s,k
 def small(A,w,h):return cv2.resize(A,(w,h),interpolation=cv2.INTER_AREA)
 def wood(T,keys,w=960,h=402,shaft=1.,tow=1.,end=(25.8,27.5)):
     """the wood as the open lens sees it. returns light (in still 03's units), distances, the mist (for laying in the flower), camera, share of still 03's own picture"""
-    c=WAY.at(T);B=beams(c,shaft=shaft);u=float(sm(*end,T)) if os.path.exists(OUT+'still03.npz') else 0.;Q=0;Z=0;W,H=round(w*SS),round(h*SS)
-    if u<1:O,Zk=keys.view(c,W,H);Z=small(Zk,w,h);Q=lens(small(misty(O,Zk,c,B,tow),w,h),Z,c)
+    c=WAY.at(T);B=beams(c,shaft=shaft);u=max(float(sm(*end,T)),1e-4*(T>end[0]-.5)) if os.path.exists(OUT+'still03.npz') else 0.;Q=0;Z=0;W,H=round(w*SS),round(h*SS)
+    if u<1 or c['d']>WAY.D3:Ok,Zk=keys.view(c,W,H);Z=small(Zk,w,h);Q=lens(small(misty(Ok,Zk,c,B,tow),w,h),Z,c) if u<1 else 0
     if u>0:
         O,Z3,wt,r3=still03(c,W,H);q=misty(O,Z3,c,B,tow)
-        if u<1:q=q*wt[...,None]+misty(keys.view(c,W,H)[0],Zk,c,B,tow)*(1-wt[...,None]);Z3=np.where(wt>.5,Z3,Zk)
-        r3=small(r3.astype(np.float32),w,h)/SS;Z3=small(Z3.astype(np.float32),w,h);q=lens(small(q,w,h),Z3,c,r3);Q=q*u+Q*(1-u);Z=Z3
+        if u<1 or c['d']>WAY.D3:q=q*wt[...,None]+misty(Ok,Zk,c,B,tow)*(1-wt[...,None]);Z3=np.where(wt>.5,Z3,Zk)
+        r3=small(r3.astype(np.float32),w,h)/SS;Z3=small(Z3.astype(np.float32),w,h);q=lens(small(q,w,h),Z3,c,r3)
+        if u<1:                                                                                                                # the shoot with the flower comes over first, so that it is never half there twice
+            o=(P0.FLOWER-c['eye'])@c['R'].T;f=w/2/c['tan'];s=(WAY.D3/c['d'])*w/1920;X,Y=np.meshgrid((np.arange(w)+.5-w/2-o[0]/o[2]*f)/s,(np.arange(h)+.5-h/2+o[1]/o[2]*f)/s);b=(sm(-165,-120,X)*(1-sm(14,34,X))*sm(-44,-20,Y)*(1-sm(80,125,Y)))[...,None].astype(np.float32);v=float(sm(end[0]-.5,end[0]+.7,T));uu=u+(max(u,v)-u)*b;Q=q*uu+Q*(1-uu)
+        else:Q=q
+        Z=Z3
     return np.maximum(Q,0).astype(np.float32),Z,B,c,u

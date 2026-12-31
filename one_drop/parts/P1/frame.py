@@ -1,7 +1,7 @@
 """one picture of P1.   python3 frame.py T [T …]            → rough/P1/<frame>.jpg     python3 frame.py all [i/n]   every frame that is missing     python3 frame.py small   the whole part tiny
    Layers from far to near: the photographed wood of still 02 or the real wood of still 03 · blurred things · the moth · the plant · sparks. Each side is counted in the light of its own still, brought together on the screen's scale."""
-import sys,os,math,time,json,numpy as np,cv2;H_='/home/user/lantern-engine/one_drop';sys.path[:0]=[H_+'/parts/P1',H_];OUT=H_+'/data/parts/P1/'
-import film,path as WAY,sparks,mix,kit
+import sys,os,math,time,json,numpy as np,cv2;H_='/home/user/lantern-engine/one_drop';sys.path[:0]=[H_+'/parts/P1',H_];OUT=H_+'/data/parts/P1/';ME=H_+'/parts/P1/'
+import film,path as WAY,sparks,mix,kit,place as P0
 from film import ss
 PD=os.environ.get('PLANT','plant');MI=np.array([-1.,1,1]);lerp=lambda a,b,k:a+(b-a)*k;loglerp=lambda a,b,k:math.exp(lerp(math.log(a),math.log(b),k))
 def curve(x,*P):
@@ -50,7 +50,7 @@ def moth_at(T):
 def beat(T):
     """how many wing beats so far: slow, with short glides; at the start the wings stand as in still 01"""
     if 'bt' not in _P:
-        t=np.arange(0,30,.01);r=3.1*np.array([ss(.25,1.1,x) for x in t])*(.62+.38*np.sin(t*1.15+.4)+.25*np.sin(t*2.3+2));r=np.maximum(r,.35)*(t>.25)*(1-.85*np.exp(-((t-14.1)/.55)**2));i=1410;q=r[:i].sum()*.01;r=r*np.where(t<14.1,round(q)/q,1);_P['bt']=(t,2.6/12+np.concatenate([[0],np.cumsum(r[:-1])])*.01)       # a glide at 14.1 s, wings open as in still 02
+        t=np.arange(0,30,.01);r=3.1*np.array([ss(.25,1.1,x) for x in t])*(.62+.38*np.sin(t*1.15+.4)+.25*np.sin(t*2.3+2));r=np.maximum(r,.35)*(t>.25)*(1-.85*np.exp(-((t-14.1)/.55)**2))*(1-.66*WAY.ss(7.5,9.3,t)*(1-WAY.ss(13.6,15.4,t)));i=1410;q=r[:i].sum()*.01;r=r*np.where(t<14.1,round(q)/q,1);_P['bt']=(t,2.6/12+np.concatenate([[0],np.cumsum(r[:-1])])*.01)       # a glide at 14.1 s, long slow beats while it is large in the picture, wings open as in still 02
     return float(np.interp(T,*_P['bt']))
 def wings(T):
     if 'mo' not in _P:z=np.load(OUT+'moth.npz');_P['mo']=z['c'].astype(np.float32);_P['ms']=float(z['size'])
@@ -83,10 +83,13 @@ def plant(c,w,h,shift=None):
     """the plant with a clear background (premultiplied, 4 channels) and its distance, from the two key pictures around this moment"""
     Ts=plant_times();T=min(max(c['T'],Ts[0]),Ts[-1]);i=max(0,min(np.searchsorted(Ts,T,'right')-1,len(Ts)-2));a,b=Ts[i],Ts[i+1];la,lb=WAY.at(a)['w'],WAY.at(b)['w'];u=float(np.clip(math.log(WAY.at(T)['w']/la)/math.log(lb/la),0,1)) if lb>la*1.0001 else 0.;u=u*u*(3-2*u);O=0;Zo=0;Wt=0
     X,Y=np.meshgrid(np.arange(w)+.5,np.arange(h)+.5);sx,sy=shift if shift is not None else (0,0);X=((X-sx)/w-.5)*2*c['tan'];Y=(.5*h/w-(Y-sy)/w)*2*c['tan'];ray=(X[...,None]*c['R'][0]+Y[...,None]*c['R'][1]+c['R'][2]);keys=[(a,1-u),(b,u)]
+    if c['d']>.8 and c['d']<8:                                                                                                         # where the vine hangs now, and how far it hung from there in each key picture
+        from scipy.spatial import cKDTree;import vine;N=vine.line(c['d']);Zq=cv2.resize(plant_key(keys[0][0])[1],(240,100),interpolation=cv2.INTER_AREA);Pq=c['eye']+cv2.resize(ray,(240,100),interpolation=cv2.INTER_AREA)*(Zq*c['d']/plant_key(keys[0][0])[2]['d'])[...,None];ds,ix=cKDTree(N).query(Pq);hang=(np.exp(-(ds/.035)**2)*np.clip(np.minimum(ix/12.,(259-ix)/12.),0,1))[...,None],ix
+    else:hang=None
     for t,g in keys:
-        C,Z,k=plant_key(t);hh,ww=Z.shape;f=ww/2/k['tan'];z=np.full((h,w),c['d'],np.float32)
+        C,Z,k=plant_key(t);mv=cv2.resize((hang[0]*(vine.line(k['d'])-N)[hang[1]]).astype(np.float32),(w,h),interpolation=cv2.INTER_LINEAR) if hang is not None else 0.;hh,ww=Z.shape;f=ww/2/k['tan'];z=np.full((h,w),c['d'],np.float32)
         for _ in range(4):
-            P=c['eye']+ray*z[...,None]-k['eye'];q=P@k['R'].T;mx=(ww/2+q[...,0]/q[...,2]*f-.5).astype(np.float32);my=(hh/2-q[...,1]/q[...,2]*f-.5).astype(np.float32);zk=cv2.remap(Z,mx,my,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);z=(zk+(c['eye']-k['eye'])@k['R'][2]*-1.).astype(np.float32)
+            P=c['eye']+ray*z[...,None]-k['eye']+mv;q=P@k['R'].T;mx=(ww/2+q[...,0]/q[...,2]*f-.5).astype(np.float32);my=(hh/2-q[...,1]/q[...,2]*f-.5).astype(np.float32);zk=cv2.remap(Z,mx,my,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);z=(zk+(c['eye']-k['eye'])@k['R'][2]*-1.).astype(np.float32)
         g=(g+.002)*np.clip(np.minimum(np.minimum(mx+.5,ww-.5-mx),np.minimum(my+.5,hh-.5-my))/2,0,1)+1e-6+(.03*(1-float(ss(3.,4.3,T))) if t==a else 0);o=cv2.remap(C,mx,my,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE);O=O+g[...,None]*o;Zo=Zo+g*z;Wt=Wt+g          # what one key picture does not show comes from the other
     n=Wt;O=O/n[...,None];O[...,3]=np.clip(O[...,3],0,1);O[...,:3]=np.maximum(O[...,:3],0);return O,Zo/n
 def breath(T,c,w):
@@ -123,9 +126,12 @@ def light(T,w=960,h=402,parts=None):
     f=breath(T,c,w);X,Y=np.meshgrid(np.arange(w,dtype=np.float32)+.5,np.arange(h,dtype=np.float32)+.5);sh=f(X,Y);p,zp=plant(c,w,h,sh)
     if T<10:                                                                                                                         # the moth in the drop
         V,ok,x0,y0,kk=(moth_in_drop(T),*_P['dr'][1:]);c0=WAY.at(0.);s=c0['w']/c['w']*(w/960)/kk;L=V if s*2>1 else cv2.GaussianBlur(V,(0,0),.42/s);M=np.array([[s,0,w/2+(x0-480*kk)*s-.5+.5*s],[0,s,h/2+(y0-201*kk)*s-.5+.5*s]]);L=cv2.warpAffine(L,M,(w,h),flags=cv2.INTER_LINEAR);L=cv2.remap(L,(X-.5-sh[0]).astype(np.float32),(Y-.5-sh[1]).astype(np.float32),cv2.INTER_LINEAR);p[...,:3]=p[...,:3]*(1-L[...,3:]*p[...,3:])+L[...,:3]
-    a=np.clip(p[...,3:],0,1);C=np.maximum(p[...,:3],0)*ev
+    a=np.clip(p[...,3:],0,1);C=np.maximum(p[...,:3],0)*ev;kg=float(ss(17.5,25.5,T))
+    if kg>0:                                                                                                                          # with distance the flower takes on the light it has in still 03 (its petals get more sun there, a little yellower), and the leaves step back
+        l=C.max(-1,keepdims=True)+1e-6;gold=mix.sm(.08,.40,(C[...,:1]-C[...,1:2])/l);C=C*(1+kg*(gold*np.array([1.35,1.75,1.5])-(1-gold)*.46)).astype(np.float32)
+    if T>15:xw=mix.points(zp.astype(np.float32),c)[...,0][...,None];b=mix.sm(-.74,-.50,xw);a=a*b;C=C*b*(1-.40*(1-mix.sm(-.30,-.14,xw)))                          # the vine is lost among the leaves on the great trunk
     if B is not None:Fo,To=mix.lay(np.full((h,w),c['d'],np.float32),B);C=C*To[...,None]+Fo*a*EVW;g=mix.sm(.10,.30,zp-Zw)[...,None];a=a*(1-g);C=C*(1-g)
-    a=a*(1-own);C=C*(1-own);I=I*(1-a)+C;I=np.ascontiguousarray(I.astype(np.float64))
+    gone=float(ss(26.2,27.4,T));a=a*(1-gone);C=C*(1-gone);I=I*(1-a)+C;I=np.ascontiguousarray(I.astype(np.float64))
     if T<21:sparks.beads(I,c,T,ev*(1-float(ss(17.,21.,T))),f)
     # the spark on the drop: true light in 01, eighteen times lifted in 02, one point of light in 03
     q=(w/(c['w']*1000)/(1920/(8.2*1920/804)))**2;t=T;tr=1+float(ss(0,.8,T))*(.16*math.sin(5.1*T)+.12*math.sin(8.3*T+1)+.09*math.sin(13.7*T+2));lift=loglerp(1.,18.,float(ss(3.,14.1,T)));kf=float(ss(17.,27.,T));px=w/(c['w']*1000)
@@ -133,20 +139,23 @@ def light(T,w=960,h=402,parts=None):
         if i and T>12:continue
         L=np.array(E)*q*lift*ev;L=np.exp(np.log(L)*(1-kf)+np.log(np.array([1.,.86,.62])*10*EVW*(w/1920)**2)*kf) if i==0 else L*(1-float(ss(9,12,T)));x,y=w/2+xm*px,h/2+ym*px
         if T>14.1:x_,y_,_,_=project([0,0,0],c,w,h);x,y=x_+xm*px,y_+ym*px
-        s=f(x,y);kit.splat(I,[x+s[0]],[y+s[1]],[L*tr],max(.62,.8*min(1.,px/49)+.25)*w/960 if w>=960 else .6)
+        s=f(x,y);L=L*(1-gone);kit.splat(I,[x+s[0]],[y+s[1]],[L*tr],max(.62,.8*min(1.,px/49)+.25)*w/960 if w>=960 else .6)
+    if T>18 and gone<1:                                                                                                               # the glow round the flower (halo of scenes/woods/mist.py)
+        x,y,_,_=project((P0.FLOWER+np.array([0,0,.012])-WAY.DROP)*1000*MI,c,w,h);hk=float(ss(18.5,26.,T))*(1-gone)*mix.K['halo']*EVW*(w/1920)**2;s_=w/1920*(WAY.D3/c['d'])**.45;[kit.splat(I,[x],[y],np.array([c_])*hk*(WAY.D3/c['d'])**.45,q_*s_) for q_,c_ in((5.,(26.,16.5,4.2)),(13.,(52.,31.,9.)),(38.,(90.,52.,20.)))]
     return I,c
 def picture(T,w=960,h=402):
     I,c=light(T,w,h);return film.look(I,0.,**LOOK(T))
 if __name__=='__main__':
     a=sys.argv[1:];cv2.setNumThreads(int(os.environ.get('HEAVY_CORES',2)))
-    if a[0]=='all':
-        i,n=map(int,a[1].split('/')) if len(a)>1 else(0,1);F=[f for f in film.span('P1') if f%n==i and not film.have('P1',f)];t0=time.time()
+    if a[0]=='all':                                                                                                                     # all [from to] [again] [i/n]: every frame that is missing (again: or older than the code); stops after nine and a half minutes, run again to go on
+        lo,hi=(float(a[1]),float(a[2])) if len(a)>2 else(-1,99);i,n=map(int,a[-1].split('/')) if '/' in a[-1] else(0,1);F=[f for f in film.span('P1') if f%n==i and lo<=film.at(f)<hi and not(film.have('P1',f) and ('again' not in a or os.path.getmtime(film.path('P1',f))>max(map(os.path.getmtime,(ME+'frame.py',ME+'mix.py')))))];t0=time.time()
         for f in F:
             film.save('P1',f,picture(film.at(f)))
             if time.time()-t0>570:print('time is up');break
         print(len(F),'asked',round(time.time()-t0),'s')
     elif a[0]=='small':
-        for T in np.arange(0,28.6,1/6):cv2.imwrite(f'{OUT}small/{round(T*1000):05d}.jpg',picture(T,240,100)[...,::-1])
+        os.makedirs(OUT+'small',exist_ok=True)
+        for T in np.arange(float(a[1]) if len(a)>1 else 0,float(a[2]) if len(a)>2 else 28.6,float(a[3]) if len(a)>3 else 1/6):cv2.imwrite(f'{OUT}small/{round(T*1000):05d}.jpg',picture(T,240,100)[...,::-1])
     else:
         os.makedirs(OUT+'look',exist_ok=True)
         for T in map(float,a):t=time.time();cv2.imwrite(f'{OUT}look/{round(T*1000):05d}.png',picture(T)[...,::-1]);print(T,round(time.time()-t,2),'s',flush=True)

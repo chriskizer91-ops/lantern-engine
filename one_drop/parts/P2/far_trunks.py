@@ -1,0 +1,3 @@
+"""P2: reads where the far trunks of still 03 stand, and how thick they are → data/parts/P2/far_trunks.npz"""
+import bpy,numpy as np,os
+R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))+'/data/';bpy.ops.wm.open_mainfile(filepath=R+'woods/woods_y.blend');o=bpy.data.objects['far_trunks'];n=len(o.data.vertices);v=np.zeros(n*3,np.float32);o.data.vertices.foreach_get('co',v);s=np.zeros(n*3,np.float32);o.data.attributes['scl'].data.foreach_get('vector',s);os.makedirs(R+'parts/P2',exist_ok=True);np.savez(R+'parts/P2/far_trunks.npz',p=v.reshape(-1,3),s=s.reshape(-1,3));print(n)

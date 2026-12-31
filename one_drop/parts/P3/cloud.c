@@ -28,7 +28,8 @@ void cloud(const double*e,const double*R3,double f,int w,int h,const float*sun,c
   float j0=rnd(i,j,seed),t=.02f+c->step0*j0;int n=0;
   while(t<c->tmax&&T>.008f&&n++<400){float st=c->step0+c->grow*t;float x=e[0]+r[0]*t,y=e[1]+r[1]*t,z=e[2]+r[2]*t;
    if(c->deck>=1&&z<c->wisp0&&r[2]<0)break;
-   float cv=cover(c,z),d=dens(c,x,y,z,t<5?5:t<26?4:3),fa=1-ss(.45f,1.f,t/c->tmax);float a=(d+c->haze*cv)*fa;
+   float cv=cover(c,z),d=dens(c,x,y,z,t<5?5:t<26?4:3),fa=(1-ss(.45f,1.f,t/c->tmax))*ss(0,c->ext,t);      // nothing is born right at the lens: it would flash
+   float a=(d+c->haze*cv)*fa;
    if(a>1e-4f){float ts=0,pv=0;for(int k=d>0?0:1;k<6;k+=d>0?1:2){float s=LS[k]*c->size*.12f;float q=dens(c,x+sun[0]*s,y+sun[1]*s,z+sun[2]*s,k<3?3:2)+c->haze*cv;ts+=q*(s-pv);pv=s;}
      ts*=c->hsun;float up=dens(c,x,y,z+.22f*c->size,2),dn=dens(c,x,y,z-.22f*c->size,2);float ao=expf(-.5f*up*c->size*.45f),al=expf(-.5f*dn*c->size*.45f);
      float ex=expf(-a*st),S0=.95f*expf(-ts)*p1+.34f*expf(-.42f*ts)*p2+.09f*expf(-.12f*ts)*p3;float g=T*(1-ex);

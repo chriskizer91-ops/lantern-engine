@@ -75,17 +75,17 @@ def weights(L,l,reach=.42):
     elif len(N):o=[(N[0],1.)]
     return o,[(k,s) for k,s in S if s>.002]
 def blend(L,w,c,T):
-    under,over=w;o=np.zeros((H,W,3),np.float32);g=np.zeros((H,W),np.float32);far=np.zeros((H,W),np.float32)
+    under,over=w;o=np.zeros((H,W,3),np.float32);g=np.zeros((H,W),np.float32);far=np.zeros((H,W),np.float32);seen_=np.zeros((H,W),np.float32)
     if not(over and over[0][1]>=.9999 and c['h']<=over[0][0].h*1.0005 and not hasattr(over[0][0],'only')):
-        for k,a in under:I,e,Q_,Z,_=carry(k,c,k.moved(T));q=a*e*Q_;o+=I*q[...,None];g+=q;far+=q*(Z>c['d']+300)
+        for k,a in under:I,e,Q_,Z,(u,v)=carry(k,c,k.moved(T));q=a*e*Q_;seen_=np.maximum(seen_,Q_*((u>0)&(u<1)&(v>0)&(v<1)));o+=I*q[...,None];g+=q;far+=q*(Z>c['d']+300)
         o/=np.maximum(g,1e-12)[...,None];far/=np.maximum(g,1e-12)
     for k,s in over:
         I,e,Q_,Z,(u,v)=carry(k,c,k.moved(T));z=c['h']/k.h-1;m=float(np.clip(2.6*z,.003,.28));f=lambda q,m:np.clip(np.minimum(q,1-q)/m,0,1);b=np.minimum(f(u,m),f(v,min(.45,m*1.7)))*(e>0);b=(b*b*(3-2*b)).astype(np.float32)
         if hasattr(k,'only'):b=b*cv2.remap(k.only,(u*k.w-.5).astype(np.float32),(v*k.h_-.5).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
-        q1=s*b*np.minimum(Q_*1.02,1);p=q1/(q1+(1-s*b)*np.minimum(g,1)*1.+(1-s*b)*2e-5+1e-9);o=o*(1-p)[...,None]+I*p[...,None];far=far*(1-p)+p*(Z>c['d']+300);g=np.maximum(g*(1-p),Q_*p)
-    bad=np.clip((.02-g)/.015,0,1)                                                                                        # nobody has seen this place: the soft wood behind goes on
+        q1=s*b*np.minimum(Q_*1.02,1);p=q1/(q1+(1-s*b)*np.minimum(g,1)*1.+(1-s*b)*2e-5+1e-9);o=o*(1-p)[...,None]+I*p[...,None];far=far*(1-p)+p*(Z>c['d']+300);seen_=np.maximum(seen_*(1-p),Q_*p)
+    bad=np.clip((.06-seen_)/.05,0,1)                                                                                        # nobody has seen this place: the soft wood behind goes on
     if (bad>0).any():
-        q=np.where(g>.02,g*(.0005+far),0).astype(np.float32);F=0;N=0
+        q=np.where(seen_>.06,seen_*(.0005+far),0).astype(np.float32);F=0;N=0
         for sg in(6,20,60):F=F+(6/sg)**4*cv2.GaussianBlur(o*q[...,None],(0,0),sg);N=N+(6/sg)**4*cv2.GaussianBlur(q,(0,0),sg)
         F=F/np.maximum(N,1e-20)[...,None];b=cv2.GaussianBlur(bad.astype(np.float32),(0,0),1.)[...,None];o=o*(1-b)+F*b;far=np.maximum(far,b[...,0])
     return o.astype(np.float32),far.astype(np.float32)
@@ -102,6 +102,7 @@ SWAP=(247.08,247.36)
 def flying(I,T,k=1.):
     """lays the moth (fly.py) over the picture"""
     f=f'{K_}fly/{round(T*24)}.npz'
+    k*=1-ss(251.15,251.68,T)
     if k<=0 or not os.path.exists(f):return I
     z=np.load(f);c,a,o=z['c'].astype(np.float32),z['a'].astype(np.float32),z['o'];n,m=a.shape
     if n<4:return I

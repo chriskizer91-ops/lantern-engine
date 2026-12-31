@@ -60,12 +60,12 @@ if what=='keys':
         EXT.clear();m=float(WAY.ss(math.log(1.1),math.log(5.5),math.log(d)));mix=lambda a,b:np.array(a,float)*(1-m)+np.array(b,float)*m
         W=[A3,A3+[.20,-.10,.16],mix((-.36,-.17,1.435),(-.34,-.17,1.45)),mix((-.14,-.065,1.352),(-.13,-.07,1.425)),mix((-.01,-.01,1.322),(-.035,-.02,1.432))];B=[world2mm(q) for q in W]+[v0+vt*42+np.array([0,0,-6*(1-m)]),v0]
         C=p.bez(B,8) if False else None;from scipy.interpolate import splprep,splev;t,_=splprep(np.array(B).T,s=0,k=3);C=np.stack(splev(np.linspace(0,1,260),t),1)[::-1];l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]);C=np.stack([np.interp(np.linspace(0,l[-1],260),l,C[:,j]) for j in range(3)],1)
-        wv=np.linspace(0,1,260);C=C+np.stack([0*wv,2.2*np.sin(wv*47),2.6*np.sin(wv*39+1)],1)*np.minimum(1,wv*12)[:,None]*np.minimum(1,(1-wv)*12)[:,None];tb,_=p.tube_along(C,(1.72+.6*wv)*(1+.05*np.sin(wv*90)),16);tb['uv']=tb['uv'].copy();tb['uv'][:,1]=-tb['uv'][:,1];o=mesh('ext_vine',tb,vine2);EXT.append(o)
+        wv=np.linspace(0,1,260);C=C+np.stack([0*wv,2.2*np.sin(wv*47)+13*np.sin(wv*15+.5),2.6*np.sin(wv*39+1)+13*np.sin(wv*19+2.2)*np.minimum(1,wv*3)],1)*np.minimum(1,wv*12)[:,None]*np.minimum(1,(1-wv)*12)[:,None];tb,_=p.tube_along(C,(1.72+.6*wv)*(1+.05*np.sin(wv*90)),16);tb['uv']=tb['uv'].copy();tb['uv'][:,1]=-tb['uv'][:,1];o=mesh('ext_vine',tb,vine2);EXT.append(o)
         rr=np.random.default_rng(9)
-        for k,u in enumerate((.36,.50,.63,.76,.88)):
+        for k,u in enumerate((.36,.50,.63,.76,.88,.19,.43,.57,.70,.82)):
             j=int(u*259);T_=unit(C[j]-C[j-2]);sd=unit(np.cross(T_,[.1,-1.,.2])+rr.normal(0,.25,3))
             for sg in(1,-1):
-                c0,mm=pair[(k+(sg>0))%2];X=unit(sd*sg-T_*.35+[0,0,.18]);N=unit(np.array([.25,-.35,.9])-X*(np.array([.25,-.35,.9])@X));sc=rr.uniform(.72,.98)*(1.-.10*k/4)
+                c0,mm=pair[(k+(sg>0))%2];X=unit(sd*sg-T_*.35+[0,0,.18]);N=unit(np.array([.25,-.35,.9])-X*(np.array([.25,-.35,.9])@X));sc=rr.uniform(.72,.98)*(1.-.10*k/4 if k<5 else .52)
                 b_=mm['v']-c0;ax=unit(np.linalg.svd(b_[::37],full_matrices=False)[2][0]);nn=unit(np.linalg.svd(b_[::37],full_matrices=False)[2][2]);bb=np.cross(nn,ax);R=np.stack([X,np.cross(N,X),N],1)@np.stack([ax,bb,nn]);L_=np.abs(b_@ax).max();o=mesh('ext_leaf',dict(v=b_@R.T*sc+C[j]+X*(L_*sc+2.5),f=mm['f'],uv=mm['uv']),leafm['leaf1' if (k+(sg>0))%2==0 else 'leaf2']);EXT.append(o)
     last=0;import resource
     for T in TS:

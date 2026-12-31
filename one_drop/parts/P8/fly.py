@@ -59,7 +59,7 @@ if __name__=='__main__':
             if f_ and q_.dot(last_q)<0:q_.negate()
             last_q=q_;hold.rotation_quaternion=q_;hold.keyframe_insert('location',frame=f_);hold.keyframe_insert('rotation_quaternion',frame=f_)
         aa=stroke(T)[1]
-        for ob in soft:ob.hide_render=aa>.30
+        for ob in soft:ob.hide_render=aa>.03
         for i,(ob,k,sd) in enumerate(wings):
             kb=ob.data.shape_keys.key_blocks if ob.data.shape_keys else None
             if kb is None:
