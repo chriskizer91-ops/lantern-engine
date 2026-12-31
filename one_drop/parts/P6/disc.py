@@ -5,7 +5,7 @@ import sys,os,math,copy;HERE=os.path.dirname(os.path.abspath(__file__));ONE=os.p
 import numpy as np,cv2
 from numba import njit,prange
 from march import march,dim,bil
-LU=np.array([.2126,.7152,.0722]);DUST=float(os.environ.get('DUST',45.))
+LU=np.array([.2126,.7152,.0722]);DUST=float(os.environ.get('DUST',54.))
 def make(name):
     if name=='mw':
         import milkyway as MW;from milkyway import S,noise;m=MW.mw(1)

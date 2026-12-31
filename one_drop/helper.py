@@ -23,7 +23,7 @@ def jobs(parts=PARTS):
     L=[]
     for p in parts:
         f=f'{HERE}/parts/{p}/jobs.txt';J=[]
-        if os.path.exists(f):
+        if os.path.exists(f) and os.path.exists(f'{HERE}/parts/{p}/GO.txt'):          # GO.txt: the main session says that this list is final
             for l in open(f):
                 if l.strip() and l[0]!='#':
                     n,c,m,g,r=[x.strip() for x in l.split('|')][:5];J.append(dict(part=p,name=n,cmd=c,min=float(m.split()[0]),gb=float(g.split()[0]),out=r.split()))
@@ -48,7 +48,7 @@ def pack(parts):
         sh('git add packs/%s/list.txt'%p)
         for f in z:sh(f'git add {f}');sh(f'git commit -qm "{p}: {os.path.basename(f)}"',check=False);again('git push -q origin HEAD:main')          # one slice at a time: a push has a limit
 def ready():
-    sh('git checkout -q main',check=False);again('git pull -q origin main');os.makedirs(DATA,exist_ok=True)
+    os.makedirs(DATA,exist_ok=True);again('git fetch -q origin main');sh('git checkout -q FETCH_HEAD -- packs',check=False);sh('git reset -q',check=False)
     for p in PARTS:
         z=sorted(glob.glob(f'{BOX}/packs/{p}/pack.*'));m=f'{DATA}/.opened_{p}_{len(z)}'
         if z and not os.path.exists(m):sh(f"cat {' '.join(z)} | ({'zstd -dc' if open(z[0],'rb').read(4)==bytes.fromhex('28b52ffd') else 'gzip -dc'}) | tar -C {DATA} -xf -");open(m,'w').close()
@@ -70,7 +70,7 @@ def go(me,of):
         else:sh(f'git checkout -q -B {b}')
     bad=set()
     while True:
-        J=jobs();R=remote();left=[j for j in J if not all(f in R for f in j['out']) and (j['part'],j['name']) not in bad]
+        sh('git pull -q origin claude/youthful-heisenberg-a7ganj',cwd=HERE,check=False);J=jobs();ready() if any(not glob.glob(f'{DATA}/.opened_{p}_*') for p in {j['part'] for j in J}) else None;R=remote();left=[j for j in J if not all(f in R for f in j['out']) and (j['part'],j['name']) not in bad]
         if not left:print('nothing left to do' if J else 'no jobs yet');return
         mine=[j for i,j in enumerate(J) if i%of==me-1 and j in left];j=mine[0] if mine else left[-1-(me-1)%len(left)]                                      # own share first, then others' jobs from the end
         if not mine:print('helping out:',end=' ')

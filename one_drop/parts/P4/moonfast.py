@@ -72,7 +72,7 @@ def walk(H,o,d,cell,M):
                 if math.sqrt(x*x+y*y+z*z)-R0-hgt(H,x,y,z)<0:hi=m
                 else:lo=m
             return .5*(lo+hi)
-        pt=t;t+=max(cell*.5,g*.6)
+        v=-(x*d[0]+y*d[1]+z*d[2])/q;pt=t;t+=max(cell*.5,.95*g/(max(v,0.)+.66*math.sqrt(max(1-v*v,0.))))
     return -1.
 @njit(cache=True,fastmath=True)
 def sunlit(H,x,y,z,s,cell,pen,M):
@@ -88,7 +88,7 @@ def sunlit(H,x,y,z,s,cell,pen,M):
             continue
         g=q-R0-hgt(H,a,b,c);mn=min(mn,g/t)
         if mn<-pen:return 0.
-        t+=max(cell*.6,abs(g)*.55)
+        t+=max(cell*.6,abs(g)*1.1)
         if t>1500:break
     f=(mn/pen+1)*.5;f=min(max(f,0.),1.);return f*f*(3-2*f)
 @njit(parallel=True,cache=True,fastmath=True)

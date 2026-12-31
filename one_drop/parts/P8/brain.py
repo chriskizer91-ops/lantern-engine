@@ -1,7 +1,7 @@
 """the brain of still 13 for a camera that backs away from it: signals run, the picture opens onto more cells.
    python3 brain.py prep     once: paints the cells as scenes/brain/shot.py does, adds what brain_prep.py found outside the frame → data/parts/P8/brain/S.npz
    B=Brain(); B.light(L, T, blur=1.) → linear light at 960 x 402; L µm from the knot"""
-import sys,os,math,numpy as np;HERE='/home/user/lantern-engine/one_drop';BD=HERE+'/data/parts/P8/brain/'
+import sys,os,math,numpy as np;HERE='/home/user/lantern-engine/one_drop';BD=HERE+'/data/parts/P8/brain/';sys.path.append(HERE);import film
 def prep(thin):
     argv=sys.argv;sys.argv=['shot.py','1','p8',f'thin={thin}'];sys.path[:0]=[HERE+'/scenes/brain'];src=open(HERE+'/scenes/brain/shot.py').read();a,b=src.index('from prep import *'),src.index("say('patches',len(S['P'])/1e6)");src=src[a:b]
     G={};PU=[]
@@ -33,9 +33,9 @@ def prep(thin):
     import resource;say('GB',resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6)
 if __name__=='__main__' and sys.argv[1]=='prep':prep(int(sys.argv[2]) if len(sys.argv)>2 else 3)
 class Brain:
-    def __init__(s,scale=.5):
+    def __init__(s,scale=None):
         sys.path[:0]=[p for p in(HERE,HERE+'/scenes/brain') if p not in sys.path];import lens,cam as CM
-        s.lens,s.CM=lens,CM;z=np.load(BD+('S.npz' if os.path.exists(BD+'S.npz') else 'S_thin.npz'));s.S={k:z[k] for k in('P','N','a','r','heat','emi')};s.pal=z['pal'];s.G=(z['g'],z['go'],float(z['gs']));s.scale=scale;s.HUB=z['HUB'];cell=z['cell'];first=list(z['first']);s.ways=[];s.idx={}
+        s.lens,s.CM=lens,CM;z=np.load(BD+('S.npz' if os.path.exists(BD+'S.npz') else 'S_thin.npz'));s.S={k:z[k] for k in('P','N','a','r','heat','emi')};s.pal=z['pal'];s.G=(z['g'],z['go'],float(z['gs']));s.scale=film.W/1920 if scale is None else scale;s.HUB=z['HUB'];cell=z['cell'];first=list(z['first']);s.ways=[];s.idx={}
         for b,node,size,amp in z['PU']:
             S0=z[f'swc{int(b)}'];s.ways.append((int(b),)+s.way(S0,int(node))+(size,amp))
         # more signals than in the still: they start once we are on our way back

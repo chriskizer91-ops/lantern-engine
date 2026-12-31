@@ -28,14 +28,17 @@ w=lambda y:7+.35*np.abs(y+6)
 x,y=spots(900,501,-28.,-2.5,w,.0,.5);n=len(x);put('p2_ferns','fern',ground(x,y)-[0,0,.02],spin(n,1,.12),rng(2).uniform(.6,1.3,n),rng(3).integers(0,4,n))
 x,y=spots(2600,502,-28.,-3.,w,.0,.8);n=len(x);put('p2_herbs','herb',ground(x,y)-[0,0,.01],spin(n,4,.15),rng(5).uniform(.6,1.4,n),rng(6).integers(0,len(LIB['herb'].objects),n))
 def leaves(name,n,k,y0,y1,x0,x1,s=(.7,1.3),far=1.):
-    r=rng(k);y=r.uniform(y0,y1,n);x=x0(y)+(x1(y)-x0(y))*r.random(n);q=(np.abs(x-stream(y))>half(y))&free(x,y,.9);x,y=x[q],y[q];n=len(x);p=ground(x,y);p[:,2]+=r.uniform(.004,.03,n)*far;put(name,'litter',p,onto(normal(x,y)+r.normal(0,.22,(n,3)),r.uniform(0,6.28,n)),r.uniform(*s,n),r.integers(0,len(LIB['litter'].objects),n))
+    r=rng(k);y=r.uniform(y0,y1,n);x=x0(y)+(x1(y)-x0(y))*r.random(n);q=(np.abs(x-stream(y))>half(y))|(y<-15.5);x,y=x[q],y[q];n=len(x);p=ground(x,y);p[:,2]+=r.uniform(.004,.03,n)*far;put(name,'litter',p,onto(normal(x,y)+r.normal(0,.22,(n,3)),r.uniform(0,6.28,n)),r.uniform(*s,n),r.integers(0,len(LIB['litter'].objects),n))
 leaves('p2_litter',26000,7,-24,-4.5,lambda y:-w(y),w)
 # further back, where only the last photographs look: bigger tufts, fewer of them
 w2=lambda y:14+.30*np.abs(y+26)
 x,y=spots(1500,511,-62.,-24,w2,-.05,.35,2.2);n=len(x);put('p2_ferns2','fern',ground(x,y)-[0,0,.02],spin(n,12,.12),rng(13).uniform(.8,1.6,n),rng(14).integers(0,4,n))
 x,y=spots(3600,512,-62.,-24.,w2,-.05,.5,2.);n=len(x);put('p2_herbs2','herb',ground(x,y)-[0,0,.01],spin(n,15,.15),rng(16).uniform(.9,1.9,n),rng(17).integers(0,len(LIB['herb'].objects),n))
 leaves('p2_litter2',30000,18,-60,-23,lambda y:-w2(y),w2,(1.1,2.0),2.)
-x,y=spots(150,513,-60.,-17.,w2,.02,.3,4.5);n=len(x);put('p2_rhodo','rhodo',ground(x,y)-[0,0,.05],spin(n,19,.2),rng(20).uniform(.9,2.,n),rng(21).integers(0,4,n))
+# the brook ends behind the camera of 03: stones, leaves and ferns where its water stops
+r=rng(514);n=46;y=r.uniform(-16.5,-10.5,n);y[:14]=-13.9+r.normal(0,.25,14);x=stream(y)+r.normal(0,.75,n);x[:14]=5.6+np.linspace(-1.5,1.5,14);z=r.lognormal(-1.0,.45,n).clip(.2,1.0);z[:14]=r.uniform(.5,.95,14);p=ground(x,y);p[:,2]=np.maximum(p[:,2],water(y)-.12)-z*.10;put('p2_stones','stone',p,spin(n,515,.3),np.stack([z*r.uniform(.8,1.3,n),z*r.uniform(.8,1.2,n),z*r.uniform(.55,.95,n)],1),r.integers(0,len(LIB['stone'].objects),n))
+n=60;y=r.uniform(-18,-13.2,n);x=stream(y)+r.normal(0,1.1,n);p=ground(x,y);p[:,2]=np.maximum(p[:,2],water(y)-.02)-.02;put('p2_ferns4','fern',p,spin(n,516,.15),r.uniform(.7,1.4,n),r.integers(0,4,n))
+sys.path.append(ROOT+'/parts/P1');from woodscene import brook;brook()                                       # P1's stones and leaves in the pool: the same brook on both sides of the handoff
 # the bank at the right, which was bare smooth moss: sorrel, grass, moss, leaves, ferns, in patches
 bx=lambda y:np.maximum(stream(y)+half(y)*1.3,2.);
 def bank(n,k,cut,sc,y0=-16.,y1=6.,wide=15.,gap=1.3):
@@ -68,9 +71,9 @@ def hang(q,r,drop,leafs):
         if r.random()<.50*(.45+i/m) or i==m-1:A.append(h[i]);B.append([r.normal(0,.16),r.normal(0,.16),r.uniform(0,6.28)]);C_.append(r.uniform(.75,1.25));D_.append(r.integers(6))
         if r.random()<leafs*(1.1-.8*i/m):a2.append(h[i]);b2.append([r.normal(0,.3),r.uniform(-.2,.7),r.uniform(0,6.28)]);c2.append(r.uniform(.8,1.3));d2.append(r.integers(4))
 o_=np.array([4.68,4.6,0.])
-for k,(z0,az,l,z1,n) in enumerate(((3.9,-165,3.6,4.15,30),(4.35,-60,3.0,4.9,26),(4.6,-125,2.6,5.3,26),(5.1,170,3.8,5.6,34),(5.4,-20,3.4,5.9,30),(5.9,-95,3.0,6.6,30),(6.5,150,3.2,7.2,30),(6.9,-40,3.2,7.6,28),(7.6,-150,2.8,8.5,26),(8.4,60,2.6,9.4,20),(8.9,-100,2.4,10.,20))):
+for k,(z0,az,l,z1,n) in enumerate(((3.9,-165,3.6,4.15,24),(4.35,-60,3.0,4.9,26),(4.6,-125,2.6,5.3,26),(5.1,170,3.8,5.6,34),(5.4,-20,3.4,5.9,30),(5.9,-95,3.0,6.6,30),(6.5,150,3.2,7.2,30),(6.9,-40,3.2,7.6,28),(7.6,-150,2.8,8.5,26),(8.4,60,2.6,9.4,20),(8.9,-100,2.4,10.,20))):
     a=math.radians(az);d=np.array([math.cos(a),math.sin(a),0]);p0=o_+[.03*z0,0,z0]+d*.45;drape([p0,p0+d*l*.35+[0,0,(z1-z0)*.75],p0+d*l*.72+[0,0,(z1-z0)*1.0],p0+d*l+[0,0,(z1-z0)*.80-.15]],n,700+k,(.35,1.5),.055)
-for k,(x0,y0,z0,az,l,z1,n) in enumerate(((-4.75,5.8,4.3,-120,2.4,4.9,16),(-4.8,5.8,5.4,-30,2.8,6.1,18),(-4.8,5.9,6.4,-150,2.6,7.0,16),(-.1,9.2,5.2,-80,2.6,5.7,14),(-.1,9.2,6.4,-160,2.6,7.1,14))):
+for k,(x0,y0,z0,az,l,z1,n) in enumerate(((-4.75,5.8,4.3,-120,2.4,4.9,9),(-4.8,5.8,5.4,-30,2.8,6.1,10),(-4.8,5.9,6.4,-150,2.6,7.0,9),(-.1,9.2,5.2,-80,2.6,5.7,14),(-.1,9.2,6.4,-160,2.6,7.1,14))):
     a=math.radians(az);d=np.array([math.cos(a),math.sin(a),0]);p0=np.array([x0,y0,z0])+d*.40;drape([p0,p0+d*l*.35+[0,0,(z1-z0)*.75],p0+d*l*.72+[0,0,(z1-z0)*1.0],p0+d*l+[0,0,(z1-z0)*.8-.12]],n,730+k,(.3,1.2),.042,.9)
 new=[mesh('p2_limbs',np.concatenate(VV),np.concatenate(FF),np.zeros((nn,2)),np.tile([[.075,.060,.048]],(nn,1)),STEM,link=W_),put('p2_wist','wist',np.array(A),np.array(B),np.array(C_),np.array(D_)),put('p2_wistleaf','wistleaf',np.array(a2),np.array(b2),np.array(c2),np.array(d2))]
 for o in new:o.visible_shadow=False                                                                      # the light in the wood stays that of still 03

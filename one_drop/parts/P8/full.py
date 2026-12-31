@@ -6,6 +6,7 @@
          drop    only a frame round the drop, water trembling truly
          fly     the moth in the air, cut out by the flower where it is behind it, and the shade it throws on the flower
          back    what is far behind, without flower and moth
+   The disc of the sun as water mirrors it is left out (add the word sun to have it): it is a point of light that few rays find, so weave.py lays those sparks in afterwards, exactly and without flicker.
    → data/parts/P8/OUT/<kind>_<n>.exr : R G B A light with a clear background, Z how far behind the plane of the picture's middle (mm), X which thing. turned the right way round (the scenes are built mirrored)"""
 import sys,os,math,time,numpy as np
 ME=os.path.dirname(os.path.abspath(__file__));H=os.path.dirname(os.path.dirname(ME));DATA=os.environ.get('ONEDROP_DATA',H+'/data');os.environ['ONEDROP_DATA']=DATA;FD=DATA+'/parts/P8/N';SC=ME+'/scene'
@@ -18,7 +19,7 @@ W_=gf('w',1920);H_=round(W_*804/1920);spp=gf('spp',16);PASS=gf('passes',3);mode=
 sys.argv=['scene.py',mode,f'w={W_}',f'spp={spp}','raw']+[x for x in A if x=='bare']+[f'{k}={v}' for k,v in a.items() if k in('b','clamp','sun','sky')];G={'__name__':'flowerscene','__file__':SC+'/scene.py','FD':FD};exec(compile(open(SC+'/scene.py').read(),SC+'/scene.py','exec'),G);S=G['S']
 for k in('DW','P'):G.pop(k,None)
 for ob in [q for q in bpy.data.objects if q.name=='moth']:bpy.data.objects.remove(ob)                                                                   # the far moth of 01 and 02 is this one: it is drawn afresh for every frame
-if 'nosun' in A:bpy.data.objects['sundisc'].hide_render=True
+if 'sun' not in A:bpy.data.objects['sundisc'].hide_render=True
 FAR=[ob for ob in bpy.data.objects if ob.name.startswith(('far','glint'))];PLANT=[ob for ob in bpy.data.objects if ob.type=='MESH' and ob not in FAR and ob.name not in('sundisc','drop')];DROP=bpy.data.objects['drop']
 for ob in bpy.data.objects:ob.pass_index=12 if ob in FAR else 11 if ob is DROP else 10
 S.cycles.sample_clamp_indirect=gf('ci',0.);S.cycles.sample_clamp_direct=gf('cd',0.)
@@ -37,7 +38,7 @@ if MOTH:
         for ob in OBJ:
             if nm(ob) in('winghair','fringe'):ob.data.materials.clear();ob.data.materials.append(wf)
         for m in [wf]+[q for q in bpy.data.materials if q.name in('wingfore','winghind')]:
-            t=m.node_tree;out=[n for n in t.nodes if n.type=='OUTPUT_MATERIAL'][0];s=out.inputs[0].links[0].from_socket;lp=t.nodes.new('ShaderNodeLightPath');mx=t.nodes.new('ShaderNodeMath');mx.operation='MAXIMUM';t.links.new(lp.outputs['Is Shadow Ray'],mx.inputs[0]);t.links.new(lp.outputs['Is Diffuse Ray'],mx.inputs[1]);ml=t.nodes.new('ShaderNodeMath');ml.operation='MULTIPLY';t.links.new(mx.outputs[0],ml.inputs[0]);tr=t.nodes.new('ShaderNodeBsdfTransparent');mi=t.nodes.new('ShaderNodeMixShader');t.links.new(ml.outputs[0],mi.inputs[0]);t.links.new(s,mi.inputs[1]);t.links.new(tr.outputs[0],mi.inputs[2]);t.links.new(mi.outputs[0],out.inputs[0]);SH.append(ml.inputs[1])
+            t=m.node_tree;out=[n for n in t.nodes if n.type=='OUTPUT_MATERIAL'][0];s=out.inputs[0].links[0].from_socket;lp=t.nodes.new('ShaderNodeLightPath');mx=t.nodes.new('ShaderNodeMath');mx.operation='MAXIMUM';t.links.new(lp.outputs['Is Shadow Ray'],mx.inputs[0]);t.links.new(lp.outputs['Is Diffuse Ray'],mx.inputs[1]);ml=t.nodes.new('ShaderNodeMath');ml.operation='MULTIPLY';t.links.new(mx.outputs[0],ml.inputs[0]);ge=t.nodes.new('ShaderNodeNewGeometry');sx=t.nodes.new('ShaderNodeSeparateXYZ');t.links.new(ge.outputs['Position'],sx.inputs[0]);mr=t.nodes.new('ShaderNodeMapRange');mr.interpolation_type='SMOOTHSTEP';t.links.new(sx.outputs[0],mr.inputs[0]);mr.inputs[3].default_value=1.;mr.inputs[4].default_value=0.;m2=t.nodes.new('ShaderNodeMath');m2.operation='MULTIPLY';t.links.new(lp.outputs['Is Camera Ray'],m2.inputs[0]);t.links.new(mr.outputs[0],m2.inputs[1]);m3=t.nodes.new('ShaderNodeMath');m3.operation='MAXIMUM';t.links.new(ml.outputs[0],m3.inputs[0]);t.links.new(m2.outputs[0],m3.inputs[1]);ml_=ml;ml=m3;WG.append(mr);tr=t.nodes.new('ShaderNodeBsdfTransparent');mi=t.nodes.new('ShaderNodeMixShader');t.links.new(ml.outputs[0],mi.inputs[0]);t.links.new(s,mi.inputs[1]);t.links.new(tr.outputs[0],mi.inputs[2]);t.links.new(mi.outputs[0],out.inputs[0]);SH.append(ml_.inputs[1])
 S.render.use_persistent_data=True;S.render.film_transparent=True;S.cycles.film_transparent_glass=False;S.cycles.use_denoising=False;vl=bpy.context.view_layer
 c=bpy.data.cameras.new('cam');co=bpy.data.objects.new('cam',c);S.collection.objects.link(co);S.camera=co;c.sensor_fit='HORIZONTAL';c.sensor_width=36;c.clip_start=.5;c.clip_end=1e6
 def aim(q):
@@ -95,9 +96,10 @@ for n in NS:
     if time.time()-t0+last>gf('minutes',24.)*60:print('time is up');break
     t=time.time();T=n/24;q=WAY.cam(T) if 'h' not in a else WAY.camh(int(a['leg']),float(a['h']));aim(q);box=BOX;f=f'{R}{KIND}_{n:05d}.exr';hh=q['h']
     if MOTH:
-        w=float(np.clip(math.log(hh/8.)/math.log(15.),0,1)) if whole else 0.;gsock.default_value=.30*(1-w)+.02*w
+        w=float(np.clip(math.log(hh/8.)/math.log(15.),0,1)) if whole else 0.;w=1. if KIND=='fly' else w;gsock.default_value=.30*(1-w)+.02*w
         if whole:card.data.energy=(.45+.15*w)*1e6
         for s in SH:s.default_value=1-w*w*(3-2*w)
+        for m in WG:x0=-15.+21.*WAY.ss(236.1,238.9,T);m.inputs[1].default_value=-x0;m.inputs[2].default_value=-(x0-10.)      # the wings come in from the left edge: see-through right of x0, solid 10 mm further left (x is mirrored here)
         if KIND!='fly' and 'rest' not in A:B=MV.T4(MV.breathD(T));pose(REST,B);pose(STEP,MV.T4(WAY.foot(hh)));[pose(FEEL[k],B@MV.feelM(T,k)) for k in(0,1)]
     if KIND in('flower','drop') and T>MV.TLIFT:tremble(T)
     if KIND=='drop':

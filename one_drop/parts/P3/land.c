@@ -56,6 +56,7 @@ typedef struct{float sh[27],Esky[3],kleaf,thru,far,fogsky,fogsun,phase1,sat,vary
 static inline void shirr(const float*c,const float*n,float*o){float x=n[0],y=n[1],z=n[2],b[9]={.282095f*3.141593f,.488603f*2.094395f*y,.488603f*2.094395f*z,.488603f*2.094395f*x,1.092548f*.785398f*x*y,1.092548f*.785398f*y*z,.315392f*.785398f*(3*z*z-1),1.092548f*.785398f*x*z,.546274f*.785398f*(x*x-y*y)};for(int w=0;w<3;w++){float s=0;for(int i=0;i<9;i++)s+=c[i*3+w]*b[i];o[w]=s>0?s:0;}}
 // P3, final film: from high above a point of the picture holds several trees. then single crowns must not sparkle all alike (it looked like felt): FAR (0..1, set by the clock) lets them melt into the mean of the forest,
 // with whole stands of lighter, darker, warmer and cooler trees instead, and slopes shaded by the shape of the land. 0 = as in still 04
+static float FS0=9.f,FS1=1.1f;void set_fogstep(float a,float b){FS0=a;FS1=b;}      // steps through the mist (m, and per point of the picture)
 static float FAR=0,PXM=1/2058.f;void set_far(float a,float pxm){FAR=a;PXM=pxm;}
 static inline float soft1(float x){return x/sqrtf(1+x*x);}
 static void shade(const Look*K,const double*e,const double*r,double t,int l,float*o){double x=e[0]+r[0]*t,y=e[1]+r[1]*t,z=e[2]+r[2]*t;const Lev*L=L_+l;float u=(x-L->x0)/L->d,v=(y-L->y0)/L->d;int i=(int)(u+.5f),j=(int)(v+.5f);size_t q=(size_t)j*L->nx+i;
@@ -66,7 +67,7 @@ static void shade(const Look*K,const double*e,const double*r,double t,int l,floa
   if(fw>0){a*=1-.65f*fw;c*=1-fw;k*=1-.5f*fw;}
   float g=K->vary,m=expf(g*(.20f*a+.13f*b+.30f*c)),wm=g*(.07f*b+.07f*a+.10f*k);
   if(fw>0){float p1=soft1(2.4f*n3(Fo.n3,(float)(x*.0095+b*.5f),(float)(y*.0095+a*.5f),33.5f)),p2=soft1(2.f*n3(Fo.n3,(float)(x*.0031+7+p1*.12f),(float)(y*.0031),71.5f)),p3=soft1(2.f*n3(Fo.n3,(float)(x*.0098+70),(float)(y*.0098+20),15.5f)),p4=n3(Fo.n3,(float)(x*.00082+3),(float)(y*.00082+50),47.5f);
-   m*=expf(fw*(.15f*p1+.13f*p2+.13f*p4));wm+=fw*(.16f*p3+.11f*p2-.05f*p1);}
+   m*=expf(fw*(.15f*p1+.14f*p2+.14f*p4));wm+=fw*(.085f*p3+.055f*p2-.03f*p1);}
   al[0]*=m*(1+wm);al[1]*=m*(1-.10f*wm);al[2]*=m*(1-.5f*wm);}
  {float Y=.25f*al[0]+.67f*al[1]+.08f*al[2];for(int w=0;w<3;w++)al[w]=Y+(al[w]-Y)*K->sat;}
  vis=bilb(L->vis,L->nx,u,v);amb=bilb(L->amb,L->nx,u,v);
@@ -100,7 +101,7 @@ void picture(const double*e,const double*R3,double f,int w,int h,int r0,int r1,i
 #define VT(w_) (TT[kk*3+w_]*(1-k_)+TT[kk*3+3+w_]*k_)
    float prev[3]={0,0,0};
    if(Fo.F&&t>0){double tt=1;double zf=Fo.top;if(e[2]>zf)tt=(zf-e[2])/r[2];if(tt>0){float cs=r[0]*A_.sun[0]+r[1]*A_.sun[1]+r[2]*A_.sun[2];float ph=lk->phase1*(.6f*hg(cs,.75f)+.4f*hg(cs,-.1f));
-      float step0=fmaxf(9.f,1.1f*tt/f);tt+=step0*fmodf(jr+a*.618034f,1.f);int n=0;while(tt<tend&&n++<1200&&Tf>.004f){double x=e[0]+r[0]*tt,y=e[1]+r[1]*tt;float z=(float)(e[2]+r[2]*tt+(x*x+y*y)/(2*A_.R)),F;float st=fmaxf(9.f,1.1f*tt/f);
+      float step0=fmaxf(FS0,FS1*tt/f);tt+=step0*fmodf(jr+a*.618034f,1.f);int n=0;while(tt<tend&&n++<1200&&Tf>.004f){double x=e[0]+r[0]*tt,y=e[1]+r[1]*tt;float z=(float)(e[2]+r[2]*tt+(x*x+y*y)/(2*A_.R)),F;float st=fmaxf(FS0,FS1*tt/f);
         if(x>Fo.x0+Fo.d*Fo.nx||x<Fo.x0-60000||y>Fo.y0+Fo.d*Fo.ny)break;
         float u_=(float)((x-Fo.x0)/Fo.d+.5),v_=(float)((y-Fo.y0)/Fo.d+.5);if(u_<0||v_<0||u_>=Fo.nx||v_>=Fo.ny){tt+=200;continue;}
         float cl=z-Fo.M[(size_t)(int)v_*Fo.nx+(int)u_]-Fo.amp*1.6f-24;if(cl>0){double q=cl/(-r[2]+.02);if(q>440)q=440;tt+=q>st?q:st;continue;}

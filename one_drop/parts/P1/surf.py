@@ -20,12 +20,11 @@ def surface(L,dep,c,alb=None,nor=None,part=None):
     q=su+L['sky']*SK+L['air']*(k['afar']+(k['air']-k['afar'])*(1-sm(13,30,z3)))[...,None]+L['fill']*FLL+L['rim']*SC*EXT*k['rim']
     if alb is not None:lum=q.mean(-1).astype(np.float32);med=cv2.medianBlur(lum,3);hot=lum>7*med+.8;q=np.where(hot[...,None],q*(med/np.maximum(lum,1e-6))[...,None],q);q=denoise(q,alb*np.where(dep>94,0,1)[...,None],nor)
     return np.maximum(q,0).astype(np.float32)
-# ---------------------------------------------------------------- on disk: half floats with the last bits left out (one part in 256: nobody sees it), high and low bytes apart, packed
-def _half(x,bits=2):q=x.astype(np.float16).view(np.uint16);r=1<<bits;return ((np.minimum(q.astype(np.uint32)+r//2,0x7bff))//r*r).astype(np.uint16)
-def _pack(x):b=x.view(np.uint8).reshape(-1,2);return np.concatenate([np.diff(b[:,1],prepend=np.uint8(0)),b[:,0]])
-def _open(b,shape):n=len(b)//2;return np.stack([b[n:],np.cumsum(b[:n],dtype=np.uint8)],1).reshape(-1).view(np.uint16).reshape(shape).view(np.float16)
-def store(f,c,a,z,part):
-    s=z.shape;z=np.where(a>.02,z,0) if a is not None else z;g=f+f'.{os.getpid()}.npz';np.savez_compressed(g,s=np.array(s),part=np.array(part),z=_pack(np.ascontiguousarray(_half(np.minimum(z,400),0))),**{f'c{i}':_pack(np.ascontiguousarray(_half(np.minimum(c[...,i],6e4)))) for i in range(3)},a=(np.clip(a,0,1)*255+.5).astype(np.uint8));os.replace(g,f)
+# ---------------------------------------------------------------- on disk: OpenEXR, light as DWAB (nobody sees what it leaves out), cover in 256 steps, distances with the last bits left out
+def _short(x,bits):q=x.astype(np.float16).view(np.uint16);r=1<<bits;return np.ascontiguousarray((np.minimum(q.astype(np.uint32)+r//2,0x7bff)//r*r).astype(np.uint16).view(np.float16))
+def store(f,c,a,z,part,level=30.):
+    import OpenEXR;z=np.where(a>.02,z,0) if a is not None else z;a=np.ones(z.shape,np.float32) if a is None else a;d={'A':_short(np.round(np.clip(a,0,1)*255)/255,0),'Z':_short(np.minimum(z,6e4),1),**{k:np.ascontiguousarray(np.clip(np.nan_to_num(c[...,i]),0,6e4).astype(np.float16)) for i,k in enumerate('RGB')}}
+    OpenEXR.File({'compression':OpenEXR.DWAB_COMPRESSION,'type':OpenEXR.scanlineimage,'dwaCompressionLevel':float(level),'part':','.join(str(int(v)) for v in part)},{k:OpenEXR.Channel(v) for k,v in d.items()}).write(f+f'.{os.getpid()}');os.replace(f+f'.{os.getpid()}',f)
 def load(f):
     """→ light × cover (h,w,3), cover, distance ahead (0 where there is nothing), part"""
-    z=np.load(f);s=tuple(z['s']);return np.stack([_open(z[f'c{i}'],s) for i in range(3)],-1).astype(np.float32),z['a'].astype(np.float32)/255,_open(z['z'],s).astype(np.float32),tuple(int(v) for v in z['part'])
+    import OpenEXR;q=OpenEXR.File(f,separate_channels=True);c=q.channels();return np.stack([c[k].pixels for k in 'RGB'],-1).astype(np.float32),c['A'].pixels.astype(np.float32),c['Z'].pixels.astype(np.float32),tuple(int(v) for v in q.header()['part'].split(','))

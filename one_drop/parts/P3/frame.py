@@ -4,7 +4,7 @@
    python3 frame.py test w T T …       tests, straight to the scratch folder"""
 import sys,os,time;from path import *;import cv2,kit,film
 from cloud import cloud
-CA=film.HERE+'/data/parts/P3/';LD=CA+'land/';os.makedirs(LD,exist_ok=True);TMP='/tmp/claude-0/s/325160146313/scratchpad/P3';W,H=960,402
+FI=film.FINAL;CA=film.HERE+'/data/parts/P3/';LD=CA+('land_f/' if FI else 'land/');os.makedirs(LD,exist_ok=True);TMP='/tmp/claude-0/s/325160146313/scratchpad/P3';W,H=film.W,film.H      # FILM=final: full size, own caches; framef.py puts the final frames together
 LAND_END,EARTH_ON=70.3,75.2
 c1=lambda pts,s=.3:smooth(curve(pts),s)
 def shown(I,exposure,contrast,colour,bloom=.06,vignette=.10):
@@ -49,7 +49,7 @@ def land(I,z,T):return shown(tone(crisp(I,.06) if I.shape[1]==W else I,z,T),6.8,
 # ------------------------------------------------ Earth
 RIM=.6
 LIFT=c1([(56,.30),(77.8,.30),(79.5,.22),(83.5,0),(88,0)],.4);CLEAR=c1([(56,.0),(75.,.0),(75.2,1),(88,1)],.02);HALO=c1([(56,0),(75.3,0),(76.2,.10),(77.2,.30),(77.7,.15),(78.3,0),(88,0)],.15)      # CLEAR = share of the Earth's light that comes straight through the veil, the rest is spread softly; HALO = how much the veil glows with it
-CR=.55;ED=CA+'earth/';os.makedirs(ED,exist_ok=True);EKEYS=list(range(1796,2084,4));_ek={}
+CR=.55;ED=CA+('earth_f/' if FI else 'earth/');os.makedirs(ED,exist_ok=True);EKEYS=list(range(1796,2084,4));_ek={}
 def ekey(n,w=W,ss=2):
     """the Earth's light, painted for every fourth frame and kept"""
     f=f'{ED}{n:05d}.npy'

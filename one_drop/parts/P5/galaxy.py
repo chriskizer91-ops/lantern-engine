@@ -8,6 +8,8 @@ import milkyway as MW
 from milkyway import GAL,SUN,S,noise,view,icrs
 from march import bil,sech2,old_light
 from numba import njit,prange
+sys.path.insert(0,HOME+'/parts/P5')
+from make08nz import nz
 KEEP=HOME+'/data/parts/P5/'
 def galcam(c):
     """kit camera (eye in kpc from the Sun, ICRS axes) → galaxy frame"""
@@ -43,6 +45,71 @@ def walk(eye,dirs,Y,T,Yb,Tb,Z0,W,Ag,px,p,cb,cd,cy,q,jit,n0,n1):
             if tau>14:break
         L[i,0]=l0;L[i,1]=l1;L[i,2]=l2;A[i,0]=math.exp(-tau*kr);A[i,1]=math.exp(-tau);A[i,2]=math.exp(-tau*kb);Dp[i,0]=dw/dl if dl>0 else 1e9
     return L,A,Dp
+@njit(fastmath=True,cache=True)
+def grit(N,x,y,z,foot,o):
+    """what the maps cannot hold (they have 13 parsecs of detail): threads in the dust o[0] and clumps in the starlight o[1], from 130 parsecs down to 2, only as fine as the picture can show (foot: a picture element, pc). places in kpc"""
+    x*=1000.;y*=1000.;z*=1000.;L=130.;a=1.;r=0.;c=0.;px=py=pz=0.;m=.55+.55*min(max(.5+.9*nz(N,x/310.,y/310.,z/310.),0.),1.)      # m: some places are smooth, others torn
+    for i in range(7):
+        q=min(max((L/foot-1.8)/2.6,0.),1.)
+        if q<=0:break
+        v=nz(N,(x+px)/L+.13*i,(y+py)/L+.29*i,(z+pz)/L+.41*i);r+=q*a*(.55-1.35*min(abs(v),1.));c+=q*a*max(min(v,1.3),-1.3);px+=.085*L*v;py-=.07*L*v;pz+=.06*L*v;a*=.70;L*=.52
+    r*=m;c*=m
+    o[0]=r;o[1]=c
+@njit(parallel=True,fastmath=True,cache=True)
+def walk2(eye,dirs,Y,T,Yb,Tb,Z0,W,Ag,px,p,cb,cd,cy,q,jit,n0,n1,N,m_,ad,ay,f0,sp):
+    """walk() for the final. two things are new: the steps through the disc lie on levels that stand still in space, so nothing shimmers; and near the lens the dust gets threads and the starlight clumps finer than the maps (ad, ay: how strong; f0: picture elements per radian). the texture sits on sheets that stand still in space, sp kpc apart across the line to Andromeda, and is read where the ray passes them"""
+    kr,kb,grey=q[8],q[9],p[30];n=len(dirs);L=np.zeros((n,3),np.float32);A=np.ones((n,3),np.float32);dz=q[5];am=eye[0]*m_[0]+eye[1]*m_[1]+eye[2]*m_[2]
+    for i in prange(n):
+        d=dirs[i];ex,ey,ez=eye;ux,uy,uz=d[0],d[1],d[2];h0=jit[i%len(jit)];um=-(ux*m_[0]+uy*m_[1]+uz*m_[2]);tag0=-999999;g0=np.zeros(2);g1=np.zeros(2)
+        b=-(ex*ux+ey*uy+ez*uz);c2=ex*ex+ey*ey+ez*ez-b*b;Rm=26.
+        if c2>Rm*Rm:continue
+        g=math.sqrt(Rm*Rm-c2);t=max(b-g,n0);t1=b+g;l0=l1=l2=0.;tau=0.;o=np.zeros(2);first=True;steep=abs(uz)>.10;hold=0;E0=E1=E2=w=z0=yb=tb=ag=0.;disc=False
+        while t<t1:
+            x=ex+ux*t;y=ey+uy*t;z=ez+uz*t;R2=x*x+y*y
+            if hold==0:w=bil(W,x,y,px*8) if R2<570 else 0.
+            zz=z-w;az=abs(zz);rc=math.sqrt(R2+z*z)
+            if az<q[4]:
+                dn=dz if t>5. else dz*.5 if t>2.6 or abs(uz)>.32 else dz*.25 if abs(uz)>.16 else dz*.125                                # near the lens the clumps are large in the picture: finer steps
+                if steep:
+                    v=z/dn;ds=((math.floor(v+1.001) if uz>0 else math.ceil(v-1.001))*dn-z)/uz
+                    if ds<.05*dn:ds=dn/abs(uz)
+                else:ds=dn/.10
+            elif az<.42:ds=max(az-q[4],dz*2.5)*.45/max(abs(uz),.12)+dz
+            else:ds=min((az-.42)/max(abs(uz),.05)*.6+dz*6,max(.12,rc*.17))
+            if rc<.5:ds=min(ds,max(.012,rc*.1))
+            if first:
+                if not steep:ds*=h0+.02
+                first=False
+            tm=t+ds*.5;xm=x+ux*ds*.5;ym=y+uy*ds*.5;zm=zz+uz*ds*.5;f=1.
+            if t<n1:f=min(max((tm-n0)/(n1-n0),0.),1.);f=f*f*(3-2*f)
+            # what is smooth is looked up once for several steps through the disc, never more than 75 parsecs: the old stars, the warp, the broad share of dust and young light
+            if hold==0:
+                hold=min(max(int(.075/ds),1),6) if az<q[4] and rc>1.4 else 1;tq=ds*.5*hold;xq=x+ux*tq;yq=y+uy*tq;zq=zz+uz*tq;old_light(xq,yq,zq,p,o)
+                rq=xq*xq+yq*yq;gr=min(1.,math.sqrt(rq)/(p[18]*3.6))*grey;E0=o[0]*cb[0]+o[1]*cd[0]*(1-.24*gr);E1=o[0]*cb[1]+o[1]*cd[1]*(1+.02*gr);E2=o[0]*cb[2]+o[1]*cd[2]*(1+.62*gr);disc=abs(zq)<.7 and rq<570
+                if disc:z0=bil(Z0,xq,yq,px*2);yb=bil(Yb,xq,yq,px*4)*q[7]/(2*q[6]);tb=bil(Tb,xq,yq,px*4)*q[3]/(2*q[2]);ag=bil(Ag,xq,yq,px*4) if yb>0 else 0.
+            hold-=1;e0=E0;e1=E1;e2=E2;k=0.
+            if disc and f>0:
+                a=zm-z0*.7;s=yb*sech2(zm/q[6]) if yb>0 else 0.
+                if abs(a)<q[0]*6:s+=bil(Y,xm,ym,px)*(1-q[7])*sech2(a/q[0])/(2*q[0])
+                a=(zm-z0)/q[1];k=tb*sech2(zm/q[2]) if tb>0 else 0.
+                if abs(a)<4.5:k+=bil(T,xm,ym,px)*(1-q[3])*math.exp(-.5*a*a)/(2.5066*q[1])
+                fd=ad*(1-min(max((tm-7.)/7.,0.),1.)) if ad>0 else 0.
+                if fd>0 and um>.05 and abs(zm)<.26 and tau<3. and (s>0 or k>1e-3):
+                    # the two sheets on either side of this step
+                    v=(am-um*tm)/sp;j=int(math.floor(v));fr=v-j
+                    if tag0!=j:
+                        if tag0==j+1:g1[0]=g0[0];g1[1]=g0[1]
+                        else:
+                            tj=(am-(j+1)*sp)/um
+                            if tj>0:grit(N,ex+ux*tj,ey+uy*tj,ez+uz*tj,tj*1000./f0,g1)
+                            else:g1[0]=0.;g1[1]=0.
+                        tag0=j;tj=(am-j*sp)/um;grit(N,ex+ux*tj,ey+uy*tj,ez+uz*tj,max(tj,.01)*1000./f0,g0)
+                    r=g0[0]*(1-fr)+g1[0]*fr;c=g0[1]*(1-fr)+g1[1]*fr;k*=math.exp(max(min(fd*(1.1*r+.24),2.2),-2.2));s*=math.exp(max(min(fd*ay/ad*(.42*c-.12*r-.25),2.),-2.))
+                if s>0:e0+=s*cy[0]*(1+.26*ag);e1+=s*cy[1]*(1+.05*ag);e2+=s*cy[2]*(1-.19*ag)
+            dt=k*ds*f;m=tau+dt*.5;ee=math.exp(-m)*f*ds;l0+=e0*f*ds*math.exp(-m*kr);l1+=e1*ee;l2+=e2*f*ds*math.exp(-m*kb);tau+=dt;t+=ds
+            if tau>9:break
+        L[i,0]=l0;L[i,1]=l1;L[i,2]=l2;A[i,0]=math.exp(-tau*kr);A[i,1]=math.exp(-tau);A[i,2]=math.exp(-tau*kb)
+    return L,A
 @njit(parallel=True,fastmath=True,cache=True)
 def veil(eye,P,T,Tb,Z0,W,px,q,n0,n1):
     """dust depth between the eye and each point, with the same soft beginning"""
@@ -80,6 +147,11 @@ class Galaxy:
         for w,m,h,lo,hi in((a**.8*near,int(k*.55),.045,60,4000),(b,int(k*.45),.20,50,900)):
             c=np.cumsum(w.ravel(),dtype=np.float64);j=np.minimum(np.searchsorted(c,r.random(m)*c[-1]),n*n-1);x=(j%n+r.random(m)-n/2)*s.px;y=(j//n+r.random(m)-n/2)*s.px;z=r.laplace(0,h*.7,m)+MW.warp(x,y);T=r.choice([9000,11000,15000,20000],m)*r.uniform(.85,1.15,m) if h<.1 else r.uniform(3600,5600,m);C=kelvin(T);W.append((np.c_[x,y,z],MW.powerlaw(r,m,lo,hi,2.0)/1e9,C/(C@[.2126,.7152,.0722])[:,None]))
         return [np.concatenate(q).astype(np.float32) for q in zip(*W)]
+    def light2(s,cam,near=(0.,0.),tex=0.,ay=1.):
+        """light() for the final. tex: how strong the invented fine detail near the lens is"""
+        import near as NE
+        if not hasattr(s,'N'):s.N=NE.noise()
+        d=cam.rays();sh=d.shape;O,A=walk2(np.asarray(cam.eye,float),d.reshape(-1,3),s.Y,s.T,s.Yb,s.Tb,s.Z0,s.W,s.Ag,s.px,s.p,*s.col,s.q,s.jit,near[0],near[1]+1e-9,s.N,GAL@V['m31'],float(tex),float(tex*ay),cam.f,.07);return O.reshape(sh),A.reshape(sh)
     def light(s,cam,near=(0.,0.),rays=None):
         d=(cam.rays() if rays is None else rays);sh=d.shape;O,A,D=walk(np.asarray(cam.eye,float),d.reshape(-1,3),s.Y,s.T,s.Yb,s.Tb,s.Z0,s.W,s.Ag,s.px,s.p,*s.col,s.q,s.jit,near[0],near[1]+1e-9);return O.reshape(sh),A.reshape(sh),D[:,0].reshape(sh[:2])
     def dust(s,eye,P,near=(0.,0.)):return veil(np.asarray(eye,float),np.asarray(P,float),s.T,s.Tb,s.Z0,s.W,s.px,s.q,near[0],near[1]+1e-9)

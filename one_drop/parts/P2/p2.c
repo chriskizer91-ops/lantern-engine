@@ -14,11 +14,12 @@ static inline float n3(float x,float y,float z){float fx=floorf(x),fy=floorf(y),
 // the noise of scenes/woods/mist.py, the same table
 static inline float nw(float x,float y,float z){float fx=floorf(x),fy=floorf(y),fz=floorf(z);int i=(int)fx,j=(int)fy,k=(int)fz;x-=fx;y-=fy;z-=fz;x=x*x*(3-2*x);y=y*y*(3-2*y);z=z*z*(3-2*z);float o=0;for(int a=0;a<2;a++)for(int b=0;b<2;b++)for(int c=0;c<2;c++)o+=TB[(((i+a)&63)*64+((j+b)&63))*64+((k+c)&63)]*(a?x:1-x)*(b?y:1-y)*(c?z:1-z);return o-.5f;}
 typedef struct{float kap,cover,soft,r0,r1,top,topw,amp,warp,dx,dy,dz,far,big,sheet,pad,haze,calm;} Bank;    // kap: how thick (light lost over a distance r at r) · cover: how closed · r0 r1: begins between these distances from the flower · top topw amp: upper side, how soft, how uneven (metres; shares of r when negative) · big: size of the largest shapes, share of r · haze: thin even mist that also fills the gaps (share of kap) · calm: 0…1, shadows inside the mist measured in more and even steps, not in few and thrown ones (less grain)
+static int FINE=3;void set_fine(int k){FINE=k;}                                                            // how many halvings below the largest shape the mist's grain goes (final film: 5)
 // mist whose shapes grow with the distance r from the flower: at every step of the way back they look the same size, and every shape stays where it is
 static inline float bankq(const Bank*B,float x,float y,float z,int fine){z-=1.5f;float r=sqrtf(x*x+y*y+z*z)+1e-3f;float e=ss(B->r0,B->r1,r);if(e<=0)return 0;if(B->far>0)e*=1-ss(B->far,B->far*2.2f,r);if(e<=0)return 0;
  float k0=log2f(r*B->big);int K=(int)floorf(k0);x+=B->dx*r;y+=B->dy*r;z+=B->dz*r;
  if(fine){float L=exp2f(K+1)*1.f,q=11/L,f=k0-K;float a=n3(x*q+3,y*q+50,z*q*1.4f+9),b=n3(x*q+77,y*q+20,z*q*1.4f+31);float q2=q*.5f,a2=n3(x*q2+13,y*q2+5,z*q2*1.4f+19),b2=n3(x*q2+57,y*q2+80,z*q2*1.4f+3);a=a*(1-f)+a2*f;b=b*(1-f)+b2*f;x+=B->warp*r*a;y+=B->warp*r*b;z+=B->warp*r*.35f*(a-b);}
- float o=0,t=0;for(int k=K+1;k>=(fine?K-3:K-1);k--){float u=k0-k;float w=ss(-1.f,0.f,u)*(1-ss(3.f,4.f,u));w*=exp2f(-.62f*(u>0?u:0));float q=14/exp2f(k),c=cosf(k*2.4f),s=sinf(k*2.4f);o+=w*n3((x*c-y*s)*q+k*17.3f,(x*s+y*c)*q+k*7.7f,z*q*1.7f+k*29.1f);t+=w*w;}
+ float o=0,t=0;for(int k=K+1;k>=(fine?K-FINE:K-1);k--){float u=k0-k;float w=ss(-1.f,0.f,u)*(1-ss((float)FINE,(float)FINE+1,u));w*=exp2f(-.62f*(u>0?u:0));float q=14/exp2f(k),c=cosf(k*2.4f),s=sinf(k*2.4f);o+=w*n3((x*c-y*s)*q+k*17.3f,(x*s+y*c)*q+k*7.7f,z*q*1.7f+k*29.1f);t+=w*w;}
  o*=1.9f/sqrtf(t);
  float g=o+B->cover;if(B->top!=0){float tp=B->top>0?B->top:-B->top*r,tw=B->topw>0?B->topw:-B->topw*r;g-=2.2f*ss(-1.f,1.f,(z-tp-B->amp*r*o)/tw);}
  float hz=B->kap/r*e*B->haze;if(g<=0)return hz;g=g/B->soft;g=g/(1+g);return hz+B->kap/r*e*g*(1+B->sheet*o);}

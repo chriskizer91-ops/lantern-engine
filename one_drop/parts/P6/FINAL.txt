@@ -1,0 +1,14 @@
+P6 at full size (1920 x 804, no grain), 162.1 to 193.9 s, frames 3879 to 4665 → final/P6/
+
+All frames, carries on where it stopped (start it once, twice, up to four times side by side with 0 1 2 3; each uses one processor and at most 2.2 GB, through the queue):
+   sh /home/user/lantern-engine/one_drop/parts/P6/job.sh 0
+Draw some seconds again:   python3 heavy.py 2.2 1 -- env FILM=final python3 parts/P6/final.py go 0 a=190 b=191.5 newer=$(date +%s)      (repeat with the SAME number until it says left 0)
+Look:                      python3 heavy.py 2.2 1 -- python3 parts/P6/final.py full NAME 176 190.8        (P6 scratch folder: LOOKAT in final.py)
+
+What it needs in data/parts/P6 and how each is made (only if missing):
+   python3 dust31.py            Andromeda's dust from WISE alone → m31_dust.npy (3 GB, 30 s; may be deleted after the next line)
+   python3 disc.py m31          → m31.npz (2.2 GB, 15 s)
+   python3 final.py ready       → ready_m31.npz, ready_mw.npz (the two galaxies when they are small)
+   python3 real6.py             → real6.npz (NGC 205, M33, Centaurus A, NGC 4945)
+   python3 more_get.py ; python3 more.py   → more.npz (36 more photographs; the kept ones were chosen by eye, numbers in final.py's notes)
+   road.npy (path.py new), far.npz (sky.py), pics.npz (pics.py) as in the rough film; data/parts/P5/galaxy_1.npz; data/parts/P7/near.npz, real.npz, real_n.npy

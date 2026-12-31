@@ -3,7 +3,7 @@
 import sys,os,math;HOME='/home/user/lantern-engine/one_drop';sys.path[:0]=[HOME,HOME+'/scenes/planets']
 from kit import *
 import make07 as M;from make07 import HG,ECL,SUN,AX,S0,RS,asteroids,ss
-import saturn as SA
+import saturn5 as SA
 from numba import njit,prange
 SAT=AUPOS['saturn']-AUPOS['sun'];RS_AU=RS/KM_AU
 _i,_O=np.radians([2.03,77.7]);_e2=np.cross(ECL,[1,0,0]);NZ=math.sin(_i)*math.sin(_O)*np.array([1,0,0])-math.sin(_i)*math.cos(_O)*_e2+math.cos(_i)*ECL
@@ -25,6 +25,19 @@ def dustlight(d,p0,N,n):
         o[i]=s_
     return o
 MIXS=dict(crescent=.055,shine=.36,rings=.062,ringshine=.22,zod=.64,E=.13,G=.17,ast=1.,stars=10.,mw=1.,planets=1.,sun=1.,moons=.25,earth=10.,fall=.95,top=.8,points=2500,fog=2.6)
+MOONS=M.MOONS
+def moons(cam,k,T):
+    """the moons at their places that morning (PyEphem), lit from behind: thin crescents a few pixels wide"""
+    import ephem;S=BODY['saturn'];e=unit(np.cross([0,0,1],S));n=np.cross(S,e);h,w=cam.h,cam.w;I=np.zeros((h,w,3),np.float32)
+    for name,km in MOONS.items():
+        m=getattr(ephem,name)();m.compute(ephem.Date('2026/7/7 11:15:00'));p=m.x*e-m.y*n-m.z*S;x,y,z=cam.see(p[None])
+        if not(z[0]>0 and -9<x[0]<w+9 and -9<y[0]<h+9):continue
+        if z[0]>np.linalg.norm(cam.eye) and T[int(np.clip(y[0],0,h-1)),int(np.clip(x[0],0,w-1))]<.5:continue      # behind the globe
+        r=km/RS/z[0]*cam.f;q=int(r+4);X,Y=int(x[0]),int(y[0]);g=(np.arange(2*q*12)+.5)/12-q;a,b=np.meshgrid(g+X-x[0],g+Y-y[0]);a/=r;b/=-r;d2=a*a+b*b;N=a[...,None]*cam.R[0]+b[...,None]*cam.R[1]-np.sqrt(np.maximum(1-d2,0))[...,None]*cam.R[2];v=np.where(d2<1,np.clip(N@SUN,0,1)*.9+.0012,0);v=cv2.resize(v,(2*q,2*q),interpolation=cv2.INTER_AREA);v=cv2.GaussianBlur(v,(0,0),.55*max(k,.6))
+        for j in range(2*q):
+            for i in range(2*q):
+                if 0<=Y-q+j<h and 0<=X-q+i<w:I[Y-q+j,X-q+i]+=v[j,i]*np.array([1,.97,.92],np.float32)
+    return I      # their night side darker than in make07: as a grey disc it looked like a fault
 def sizes(c,w,h,fov=None):
     k=Cam.__new__(Cam);k.eye,k.R=c.eye,c.R;k.w,k.h=w,h;k.fov=c.fov;k.f=c.f*w/c.w;return k
 class Solar:
@@ -44,7 +57,7 @@ class Solar:
         g=ss(40.,8.,d) if d<40 else 0.
         if g>0:
             q=sizes(k,w,h);E,G=M._dust(q.rays()@AX.T,AX@e,S0,30);E*=s.kE;G*=s.kG;up=lambda a:cv2.resize((a/(1+(a/3.)**2)**.5).astype(np.float32),(w,h),interpolation=cv2.INTER_CUBIC);I+=(up(E)[...,None]*np.array([.50,.48,1.],np.float32)*.0055*m['E']+up(G)[...,None]*np.array([.62,.68,1.],np.float32)*.004*m['G'])*T[...,None]*g
-            I+=M.moons(k,c.w/1920,T)*m['moons']*g
+            I+=moons(k,c.w/1920,T)*m['moons']*g
         return I,T
     def trace(s,k,x0,y0,w,h,n):
         r,U,L,t=s.rp if hasattr(s,'rp') else SA.ringprofile()

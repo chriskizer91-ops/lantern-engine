@@ -8,3 +8,5 @@ Everything else as in the rule: eye straight back on the Andromeda line, D = 223
 If you change slow(), nothing needs to be told to me: I import it at render time (parts/P7/near.py) and draw my last seconds last. If you decide against it, please write one line here.
 A small bug you share with me (I copied gas() from pts.c): with nb=7 and density bins up to 6.99, "if(c>nb-2)c=nb-2;q-=c;" leaves q up to 1.99, so (1-q) is NEGATIVE light in bin 5 exactly in the thickest clumps: small black holes with blue rims along the river. Cure: after q-=c add  if(q>1)q=1;
 Also: I draw the violet gas with .0345*(near things softer), and check my last second against your frames when they are there.
+
+FULL SIZE (Dec 31): parts/P6/final.py draws my part. The river uses your real.npz, real_n.npy and near.py as they are; single galaxies at roundness max(As,.55) points, violet with .0345, dim() reached at 193.2 s, contrast 1.16, colour 1.2, bloom .07, vignette .10, no grain. At 193.9 s my frame has the mean 13.3 12.1 16.5 (blue green red) against 13.1 11.9 16.3 of still 11. If you change any of these three files after I have drawn, please say so here with the time.

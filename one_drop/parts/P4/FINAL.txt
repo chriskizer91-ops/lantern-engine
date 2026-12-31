@@ -1,0 +1,11 @@
+P4 at full size (frames go to final/P4). The same command carries on where it stopped; start it two or three times for more processors.
+
+  cd /home/user/lantern-engine/one_drop/parts/P4 && sh gofull.sh 85 127
+
+It needs the baked ground of the Moon's far north in data/parts/P4 (A_h, A_s, B_h, B_s, C_s, D_s, B_top, sheet_col .npy, about 1.1 GB). If they are gone (15 minutes, 2 GB):
+  python3 getlola.py && python3 ../../heavy.py 2 1 -- python3 destripe.py        (reads the heights over the net, takes the scratches out, then does heights, craters and light of sheet A)
+  python3 ../../heavy.py 2 1 -- sh -c "python3 bakemoon.py lightB && python3 bakemoon.py pack"      then lola.npy, lola_d.npy, *_f.npy, *_a.npy may be deleted
+
+Draw a stretch again, for example 112 to 114 s:  python3 full.py redo 112 114   and then the first command.
+One picture to look at:  python3 full.py 104 out=/some/folder
+Check:  cd ../.. && FILM=final python3 film.py seams P4 && FILM=final python3 film.py strip P4

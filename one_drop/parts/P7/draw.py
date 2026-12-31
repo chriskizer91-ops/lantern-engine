@@ -29,12 +29,13 @@ class Part:
         return s._w
     # ------------------------------------------------ then: the calculated web
     def web(s,T):
-        W=s.w_();D,f=K.D(T),K.f(T);W.warp=None;W.mids,W.midg=K.MIDS(T),K.MIDG(T);gs=gh=gm=ms=mh=None;hal=1.;soft=(None,None)
+        W=s.w_();D,f=K.D(T),K.f(T);W.warp=None;W.mids,W.midg,W.core=K.MIDS(T),K.MIDG(T),K.CORE(T);W.warm=ss(210.3,213.,T);gs=gh=gm=ms=mh=None;hal=1.;soft=(None,None)
         if TH(T)>207.9:c=s.change();W.warp=c.web_warp(T);gs,ms=c.grains(T);gh,mh=c.knots(T);gm=c.gasmap(T);hal=1-ss(211.5,216.3,TH(T));soft=c.soft(T)
         if K.GLOW(T)>0:gm=np.full((s.h,s.w),1+1.0*K.GLOW(T),np.float32)
+        hz=ss(201.,205.5,T)*(1-ss(208.5,212.5,T))
         w=s.wave(T)
         if w is not None:gm=(1 if gm is None else gm)*(1+1.2*w)
-        return (web12.toe(W.light(D,f,gm,gs,gh,ms,mh,soft))+W.halo(D,f,hal,4.5*K.GLOW(T)))*W.dim()
+        return (web12.toe(W.light(D,f,gm,gs,gh,ms,mh,soft))+W.halo(D,f,hal,4.5*K.GLOW(T))+(W.haze(D,f)*np.float32(hz) if hz>0 else 0))*W.dim()
     def wave(s,T):
         """light that runs from the knot along the threads, once in every bar: 0…1 for each pixel, None when there is none. s.way: how long the way from the knot is, along the threads, in seconds"""
         if not BARS[0][0]-.8<T<BARS[-1][0]+3.2:return None
@@ -65,7 +66,8 @@ class Part:
         if w is not None:I=I*(1+w[...,None]*np.array([1.5,1.2,1.1],np.float32))
         return film.look(I,**L,frame=int(round(T*24)))
 if __name__=='__main__':
-    a=sys.argv[1:];o=dict(q.split('=') for q in a if '=' in q);a=[q for q in a if '=' not in q];w=int(o.get('w',960))
+    a=sys.argv[1:];o=dict(q.split('=') for q in a if '=' in q);a=[q for q in a if '=' not in q];w=int(o.get('w',film.W))
+    if a[0]=='missing':k,n=map(int,a[1].split('/'));J=[q for q in film.span('P7') if float(a[2])<film.at(q)<=float(a[3])];print(sum(not film.have('P7',q) for i,q in enumerate(J) if i*n//len(J)==k))
     if a[0]=='test':
         p=Part(w/1920)
         for q in a[1:]:
@@ -75,7 +77,7 @@ if __name__=='__main__':
         for T in TT:F.append(p.frame(T))
         F=np.array(F);np.savez(SCR+o.get('name','small')+'.npz',F=F,T=TT);print(len(TT),'frames',round(time.time()-t),'s')
     if a[0]=='all':
-        k,n=map(int,a[1].split('/'));A,B=(float(a[2]),float(a[3])) if len(a)>3 else (0,1e9);p=Part(w/1920);t=time.time();m=0;J=[q for q in film.span('P7') if A<=film.at(q)<=B];J=[q for i,q in enumerate(J) if i*n//len(J)==k and ('again' in o or not film.have('P7',q))]
+        k,n=map(int,a[1].split('/'));A,B=(float(a[2]),float(a[3])) if len(a)>3 else (0,1e9);p=Part(w/1920);t=time.time();m=0;J=[q for q in film.span('P7') if A<film.at(q)<=B];J=[q for i,q in enumerate(J) if i*n//len(J)==k and ('again' in o or not film.have('P7',q))]
         for q in J:
             film.save('P7',q,p.frame(film.at(q)));m+=1
             if time.time()-t>540:print('time is up');break

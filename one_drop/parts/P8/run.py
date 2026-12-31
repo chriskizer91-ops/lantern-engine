@@ -7,10 +7,10 @@ def light(T):
     a=ss(*JOIN,T);I=0
     if a<1:import lights;I=lights.picture(T)
     if T>227.2:
-        import garden;G=garden.picture(T)
+        import weave;G=weave.light(T)
         if a>=1:return G
         # the loose scales on the eye come in from the edge of the frame by themselves, they do not fade in
-        g=cv2.GaussianBlur(G,(0,0),1.);m=np.clip((g[...,2]/(g[...,0]+1e-4)-.42)/.2,0,1)*np.clip((g.mean(-1)-.018)/.02,0,1);m=np.minimum(cv2.GaussianBlur(cv2.dilate(m,np.ones((3,3),np.uint8)),(0,0),1.2),1)*ss(227.2,227.5,T);a=np.maximum(a,m)[...,None].astype(np.float32);I=I*(1-a)+G*a
+        zo=film.W/960;g=cv2.GaussianBlur(G,(0,0),1.*zo);m=np.clip((g[...,2]/(g[...,0]+1e-4)-.42)/.2,0,1)*np.clip((g.mean(-1)-.018)/.02,0,1);m=np.minimum(cv2.GaussianBlur(cv2.dilate(m,np.ones((2*round(zo)+1,)*2,np.uint8)),(0,0),1.2*zo),1)*ss(227.2,227.5,T);a=np.maximum(a,m)[...,None].astype(np.float32);I=I*(1-a)+G*a
     return I
 def picture(T):return film.look(light(T),**look(T))
 if __name__=='__main__':
@@ -23,7 +23,9 @@ if __name__=='__main__':
     for f in F:
         f=int(f)
         if film.have('P8',f) and 'again' not in A:continue
-        if 247.1<film.at(f)<251.65 and not os.path.exists(f'{HERE}/data/parts/P8/{os.environ.get("FLY","fly")}/{f}.npz'):print('no moth yet for',f);continue
+        if film.FINAL and film.at(f)>227.2 and 'anyway' not in A:
+            import weave;q=weave.lacking(film.at(f))
+            if q:print(f,'needs first:',q);continue
         if time.time()-t0>lim:print('time is up at',film.at(f));break
         film.save('P8',f,picture(film.at(f)));k+=1
     print(k,'frames',round(time.time()-t0),'s, processor',round(time.process_time()))

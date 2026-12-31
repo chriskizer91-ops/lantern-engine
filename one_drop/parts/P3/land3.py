@@ -7,6 +7,7 @@ _open=_C.CDLL;_C.CDLL=lambda p,*a,**k:_open(_so if str(p).endswith('scenes/land/
 import render as RD,finish as FN,kit;from lib import set_air
 TMP='/tmp/claude-0/s/325160146313/scratchpad/P3'
 _up=False
+def LB_():import lib;return lib
 def world3():
     """the ground of 04 with more land to the north (ground3.py). where 04 looks nothing is different"""
     from build import G as B;import fogbuild as FB,lib as LB;L=lambda n:np.load(G.D+n+'.npy',mmap_mode='r');O=film.HERE+'/data/parts/P3/';M=lambda n:np.load(O+n+'.npy',mmap_mode='r');from ground3 import dN,dC
@@ -17,8 +18,9 @@ def world3():
 def open_():
     global _up
     if not _up:set_air(haze=.020e-3,ray=(7.13e-6,13.8e-6,32.9e-6),Hh=1100.,mix=500.,blue=1.5,absorb=.06,E0=(1.,.88,.82));world3() if os.path.exists(film.HERE+'/data/parts/P3/F_s.npy') else RD.world();_up=True
+FARK=smooth(curve([(56,0),(59.,0),(63.5,1),(88,1)]),.3)      # final film: when the forest may be seen as stands instead of single crowns (land.c, FAR). 0 while the part before melts into this one
 def light(T,w=960,spp=4,air=(160,68),seed=None):
-    open_();h=round(w*402/960);K=land_cam(T,w,h)
+    open_();h=round(w*402/960);K=land_cam(T,w,h);l=LB_()._l;l.set_far.argtypes=[_C.c_float,_C.c_float];l.set_far(at(FARK,T) if film.FINAL else 0.,1/K.f)
     with contextlib.redirect_stdout(io.StringIO()):I,z=RD.picture(K,spp,air=air,seed=int(T*24)*7+3 if seed is None else seed)
     return I,z
 if __name__=='__main__':

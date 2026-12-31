@@ -55,11 +55,11 @@ def tables():
         cc=(1-HU)[:,None]*np.array([1.,.70,.52])+HU[:,None]*np.array([1.,.50,.12]);cc=np.where(HI[:,None],np.array([1.,.52,.13]),cc);cc/=(cc@LU)[:,None]
         out|=dict(hP=HP.astype(np.float32),hM=HM,hw=(HM/1e13)**hp*HF,hc=cc,hz=HZ,hmid=HI,S=S);np.savez(p,**out)
     z=np.load(p);return {k:z[k] for k in z}
-SOFT=float(os.environ.get('SOFT','.62'))          # smallest point, in pixels of the picture drawn: smaller ones sparkle when they move
+SOFT=float(os.environ.get('SOFT','.80'))          # smallest point, in pixels of the 1920 picture: smaller ones sparkle when they move
 class Web:
     def __init__(s,scale=1.):
         s.S=scale;s.w,s.h=round(1920*scale),round(804*scale);s.t=tables();s.thin(int(os.environ.get('WEB_THIN','1')));q=CACHE+'/web_T99.npy'
-        s.T99=1.;s.mem=None;s.warp=None;s.off=(0.,0.)          # off: where the knot stands, pixels of the 1920 frame from the middle
+        s.T99=1.;s.mem=None;s.core=0.;s.warm=0.;s.hz=None;s.warp=None;s.off=(0.,0.)          # off: where the knot stands, pixels of the 1920 frame from the middle
         if not os.path.exists(q):
             sv=s.S,s.w,s.h;s.S,s.w,s.h=1.,1920,804;T=s.knots(D0,F0);np.save(q,np.percentile(T[...,1],99));s.S,s.w,s.h=sv
         s.T99=float(np.load(q));s.warp=None;s.t['T99_']=s.T99;s.mids=1.;s.midg=0.;s.MIDL=2600.
@@ -72,20 +72,22 @@ class Web:
         """the slow bending of the picture during the change: a field of displacements, pixels of the 1920 frame, every 16 px"""
         if s.warp is None:return x,y
         G=s.warp.astype(np.float32);u=(x/16).astype(np.float32).reshape(-1,1);v=(y/16).astype(np.float32).reshape(-1,1);n=len(u);m=32000;o=np.concatenate([cv2.remap(G,u[i:i+m],v[i:i+m],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)[:,0] for i in range(0,n,m)]) if n else np.zeros((0,2));return x+o[:,0],y+o[:,1]
-    def gas(s,D,f,gain=None,blur=1.):
-        S=s.S;o=gas(s.X,s.B,D,f*S,s.w,s.h,G=None if s.warp is None else s.warp*S,gs=16*S,off=(s.off[0]*S,s.off[1]*S));I=np.zeros((s.h,s.w,3),np.float32);g=np.ones(7) if gain is None else gain
+    def gas(s,D,f,gain=None):
+        S=s.S;near=max(D0/D*f/F0-1,0.)          # closer than in still 12 the points of the gas lie further apart: softer by as much
+        o=gas(s.X,s.B,D,f*S,s.w,s.h,G=None if s.warp is None else s.warp*S,gs=16*S,off=(s.off[0]*S,s.off[1]*S));I=np.zeros((s.h,s.w,3),np.float32);g=np.ones(7) if gain is None else gain
         for b in range(1,7):
-            a=o[...,b];sg=BLUR[b]*S*blur
+            a=o[...,b];sg=max(BLUR[b]*(1+near),1.5*min(near,.6))*S
+            if b>4 and s.core>0:a=a*(1-s.core*np.exp(-(((s.x-s.off[0])**2+(s.y-s.off[1])**2)/(95*(1+near))**2)**1.5)).astype(np.float32)          # the gold gas in the great knot steps back while its galaxies are to be seen
             if sg>.3:a=cv2.GaussianBlur(a,(0,0),sg)
             I+=a[...,None]*(COL[b]*AMP[b]*g[b]).astype(np.float32)
         return I*np.float32(D0/D/float(s.t['g99'])*(f/F0)**-2*(D/D0)**0/S**0)
     def project(s,P,D,f):z=P[:,2]+D;k=f/z;return s.shift(960+s.off[0]+P[:,0]*k,402+s.off[1]-P[:,1]*k)+(z/D,)
     def grains(s,D,f,gain=None,move=None,soft=None):
-        t=s.t;I=np.zeros((s.h,s.w,3),np.float32);z=1+t['P'][:,2]/D;w=fog(z,.08,.092)/np.maximum(z,.25)**1.6
+        t=s.t;tint=(1+s.warm*np.array([.16,-.05,-.45],np.float32)).astype(np.float32);I=np.zeros((s.h,s.w,3),np.float32);z=1+t['P'][:,2]/D;w=fog(z,.08,.092)/np.maximum(z,.25)**1.6
         if gain is not None:w=w*gain
         k=np.where(w*t['L']**1.3>2e-5)[0];x,y,_=s.project(t['P'][k],D,f)
         if move is not None:x=x+move[k,0];y=y+move[k,1]
-        return dots(I,x*s.S,y*s.S,np.maximum(np.hypot(t['s'][k],0 if soft is None else soft[k])*s.S,SOFT),t['c'][k]*(w[k]*s.S**2)[:,None])
+        return dots(I,x*s.S,y*s.S,np.maximum(np.hypot(t['s'][k],0 if soft is None else soft[k]),SOFT)*s.S,t['c'][k]*tint*(w[k]*s.S**2)[:,None])
     def knots(s,D,f,gain=None,grow=1.5,move=None,soft=None):
         t=s.t;I=np.zeros((s.h,s.w,3),np.float32);P=t['hP'];z=1+P[:,2]/D;w=fog(z,.08,.088)*t['hw']/z**1.2*(D0/D)**grow
         if gain is not None:w=w*gain
@@ -94,12 +96,24 @@ class Web:
         if s.mem is not None:          # single galaxies: members.py
             def xy(Q,k):
                 u,v,_=s.project(Q,D,f);return (u,v) if move is None else (u+move[k,0],v+move[k,1])
-            s.mem.light(I,D,f,w,s.midg*s.MIDL*float(s.t['T99_'])*(1 if gain is None else gain[s.mem.mid]),xy);w=w*(1-s.mem.share(D,f));w[s.mem.mid]*=s.mids
+            s.mem.light(I,D,f,w,s.midg*s.MIDL*float(s.t['T99_'])*(1 if gain is None else gain[s.mem.mid]),xy,soft);w=w*(1-s.mem.share(D,f));w[s.mem.mid]*=s.mids
         q=t['S'];i=q[:,0].astype(int);k=(f/(z*D))/(F0/(t['hz']*D0));ok=w[i]*q[:,6]>2e-4;q=q[ok];i=i[ok];k=k[i];S=s.S;b=0 if soft is None else soft[i]
         return ovals(I,(x[i]+q[:,1]*k)*S,(y[i]+q[:,2]*k)*S,np.hypot(np.maximum(q[:,3]*k,.55),b)*S,np.hypot(np.maximum(q[:,4]*k,.5),b)*S,q[:,5],t['hc'][i]*(w[i]*q[:,6]*S*S)[:,None])/np.float32(s.T99)
     def halo(s,D,f,k=1.,big=0.):
         """the weak wide glow around the middle knot. big: more of it, and wider, while the web opens"""
         q=D0/D*f/F0;r=np.hypot(s.x-s.off[0],s.y-s.off[1])/q;return ((1/(1+(r/26)**2)**1.35)[...,None]*np.array([1.,.58,.34],np.float32)+.4*(1/(1+(r/80)**2)**1.6)[...,None]*np.array([.62,.36,.85],np.float32))*np.float32(.012*k)+(0 if big<=0 else ((1.5/(1+(r/34)**2)**1.3)[...,None]*np.array([1.,.60,.36],np.float32)+(1/(1+(r/150)**2)**1.5)[...,None]*np.array([.60,.34,.95],np.float32))*np.float32(.012*big))
+    def haze(s,D,f):
+        """threads nearer than the lit slice, large and soft, as in still 12: a breath of violet"""
+        q=CACHE+'/haze_n.npy'
+        if s.hz is None:
+            s.hz=(np.load(CACHE+'/haze_X.npy'),np.load(CACHE+'/haze_B.npy'))
+            if not os.path.exists(q):np.save(q,[np.percentile(a,99) for a in s._haze(D0,F0)])
+        n=np.load(q);A=s._haze(D,f);I=(np.maximum(A[0]/n[0],0)**.7+.5*np.maximum(A[1]/n[1],0)**.7)*.02;return cv2.resize(I,(s.w,s.h),interpolation=cv2.INTER_LINEAR)[...,None]*(.75*V2+.25*R1).astype(np.float32)
+    def _haze(s,D,f):
+        X,B=s.hz;z=1+X[:,2]/D;o=[];g=np.interp(np.arange(256)/32,[0,2.4,3,4,5,6,8],[0,0,1,1.7,1.6,1.2,1.2])
+        for zm,h,bl in((.515,.075,5.3),(.63,.06,4.1)):
+            w=np.exp(-((z-zm)/h)**4)*g[B];k=w>.01;Y=X[k].copy();Y[:,3]*=w[k];S=.25;a=gas(Y,np.zeros(len(Y),np.uint8),D,f*S,480,201,far=-1.,nb=2,off=(s.off[0]*S,s.off[1]*S))[...,0]*np.float32((D/D0)**2*(F0/f)**2);o.append(cv2.GaussianBlur(a,(0,0),bl*S*1.15))
+        return o
     def dim(s):r=np.hypot(s.x,s.y*1.25)/960;return np.clip(1-.85*np.clip(r-.1,0,1.2)**1.2/1.1,.12,1)[...,None].astype(np.float32)
     def light(s,D,f,gasmap=None,gs=None,gh=None,ms=None,mh=None,soft=(None,None)):
         """gasmap (h,w): how much of the gas is there; gs, gh: how much light each grain and each knot has; ms, mh: how far each has moved"""

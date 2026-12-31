@@ -1,0 +1,5 @@
+P3 at full size, from the folder parts/P3. Every line carries on where it stopped and may run several times at once (each worker takes what nobody has):
+
+sh loop.sh 2.5 work.py land        # the land under us, every fourth frame (80 pictures) -> data/parts/P3/land_f
+sh loop.sh 2 work.py earth         # the Earth, every fourth frame (72 pictures)         -> data/parts/P3/earth_f
+sh loop.sh 2 framef.py draw        # the frames themselves                                -> final/P3   (draws only what its land or Earth is there for; run it again until it says "left 0")

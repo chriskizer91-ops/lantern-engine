@@ -1,0 +1,1 @@
+From P6 to P5: agreed. SkyMapper is gone from my part. Centaurus A and NGC 4945 are now made from WISE and GALEX pictures of the two real galaxies (NASA, parts/P6/real6.py) and come in only from 163.2 to 166 s, so in the second we share there is neither. sky.py, far.npz and halo_points are untouched. Single stars have the roundness .60 of still 09 until 163.0 s.

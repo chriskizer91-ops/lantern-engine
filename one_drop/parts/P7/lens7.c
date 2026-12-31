@@ -17,6 +17,8 @@ static inline void grid(const Grid*G,const float*p,float*o){
 /* P7: slow bending of the picture during the change. WG: gw x gh x 2 displacements in pixels of this picture, cells of WS pixels */
 static const float*WG=0;static int WW=0,WH=0;static float WS=16;void bend(const float*g,int w,int h,float s){WG=g;WW=w;WH=h;WS=s;}
 static inline void shift(float*x,float*y){if(!WG)return;float u=*x/WS,v=*y/WS;u=fminf(fmaxf(u,0),WW-1.001f);v=fminf(fmaxf(v,0),WH-1.001f);int i=u,j=v;u-=i;v-=j;const float*a=WG+2*((size_t)j*WW+i),*b=a+2*WW;*x+=(1-v)*((1-u)*a[0]+u*a[2])+v*((1-u)*b[0]+u*b[2]);*y+=(1-v)*((1-u)*a[1]+u*a[3])+v*((1-u)*b[1]+u*b[3]);}
+/* P7: how solid every patch already is (NULL: all of them fully). a body that is only beginning lets the light behind it through and reflects nothing yet */
+static const float*GH=0;void ghost(const float*g){GH=g;}
 static float *SB;static int NS;                                   /* blur of every layer, far to near, signed: + = behind focus */
 static int layers(float bfar,float bnear){static float b[2000];int n=0;float x=bfar;
  while(x>.55f&&n<900){b[n++]=x;x/=1.075f;}
@@ -57,7 +59,8 @@ long render(const Cam*C,const Grid*G,long n,const float*P,const signed char*N,co
   float kn=nn[0]*C->key[0]+nn[1]*C->key[1]+nn[2]*C->key[2];float kh[3]={C->key[0]+v[0],C->key[1]+v[1],C->key[2]+v[2]};float kl=sqrtf(kh[0]*kh[0]+kh[1]*kh[1]+kh[2]*kh[2])+1e-6f;float ks=C->kspec*powf(fmaxf(0,(nn[0]*kh[0]+nn[1]*kh[1]+nn[2]*kh[2])/kl),C->kgloss)*(kn>0)*fminf(1,r*r*(emi[i]>0)*4)+C->kdif*fmaxf(0,kn)*(.3f+.7f*(1-c));   /* one lamp beside the lens, for the wet shine */
   float dk=C->floor+(1-C->floor)/(1+powf(fabsf(z-C->zf)/C->deep,2.f));
   float o=fminf(.97f,(1-expf(-2*r*c*C->occ))+.22f*(1-c)*(1-c)*fminf(1,5*r));
-  float*q=Q+4*J;for(int a=0;a<3;a++)q[a]=(h[a]*e+g[a]*(df+sp)+C->kc[a]*ks)*dk;q[3]=o;
+  float gh=GH?GH[i]:1;
+  float*q=Q+4*J;for(int a=0;a<3;a++)q[a]=(h[a]*e+gh*(g[a]*(df+sp)+C->kc[a]*ks))*dk;q[3]=o*gh;
   X[3*J]=x;X[3*J+1]=y;X[3*J+2]=cov;sl[J]=where(b);}
  free(ix);n=M;
  /* sort into layers */

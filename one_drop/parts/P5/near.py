@@ -60,18 +60,48 @@ def cloud(w,h,f,R,eye,Q,N,r0,lr,J,jo,jd,hot,hc,amb,K,t0,t1,n,m,ns,fine,HA,calm,p
                 if (s+1)*ns//tot>s*ns//tot:S[(s+1)*ns//tot-1,iy,ix]=tau
             Dp[iy,ix]=dw/dl if dl>0 else 0.
     return I,S,Dp
+@njit(fastmath=True,cache=True)
+def curls2(N,x,y,z,fine,st,foot):
+    """make08.curls, without what is finer than the picture can show there (foot: size of a picture element, pc; 0: everything)"""
+    a=1.;s=0.;L=13.;rd=0.;px=py=pz=0.;lost=0.
+    for o in range(fine):
+        q=1. if foot<=0 else min(max((L/foot-1.6)/2.4,0.),1.)
+        if q<=0:break
+        v=nz(N,(x+px)/L+.13*o,(y+py)/L+.29*o,(z+pz)/L+.41*o);v=v*st if o==0 else v;s+=q*a*max(min(v,1.2),-1.1)*(.55 if o==0 else 1.);rd+=q*a*(1.-1.9*min(abs(v),1.)-(1-st)*1.4*(o==0))*(.4 if o==0 else 1.);px+=.16*L*v;py-=.13*L*v;pz+=.11*L*v;a*=.66;L*=.5
+    return math.exp(max(min(.66*s+1.0*rd-1.05,3.4),-3.))
+@njit(fastmath=True,cache=True)
+def _sheets(mode,E,c0,d,m_,step,lo,hi,rr2,t_,big):
+    """where a ray passes the sheets that stand still in space. mode 0: balls round c0 (rr2: their radii, squared, rising), 1: planes across m_, step apart. fills t_ with rising distances, gives their number"""
+    n=0
+    if mode==1:
+        u=-(d[0]*m_[0]+d[1]*m_[1]+d[2]*m_[2])
+        if u<.05:return 0
+        a0=E[0]*m_[0]+E[1]*m_[1]+E[2]*m_[2];k=math.floor((a0-4.)/step)
+        if k>hi:k=hi
+        while k>=lo:
+            t_[n]=(a0-k*step)/u;n+=1;k-=1
+        return n
+    ax=E[0]-c0[0];ay=E[1]-c0[1];az=E[2]-c0[2];b=ax*d[0]+ay*d[1]+az*d[2];r2=ax*ax+ay*ay+az*az;p2=max(r2-b*b,0.)
+    ns_=len(rr2);s0=np.searchsorted(rr2,p2);s1=np.searchsorted(rr2,r2)
+    if b<0:                                                             # on the way towards c0 first
+        for s in range(s1-1,s0-1,-1):t_[n]=-b-math.sqrt(rr2[s]-p2);n+=1
+        first=s0
+    else:first=s1
+    for s in range(first,ns_):
+        t=-b+math.sqrt(rr2[s]-p2)
+        if t>big:break
+        t_[n]=t;n+=1
+    return n
 @njit(fastmath=True,parallel=True,cache=True)
-def cloud2(w,h,f,R,eye,m_,Q,N,r0,lr,J,jo,jd,hot,hc,amb,K,step,every,t0,t1,ns,fine,HA,calm,ple,gain,bs,s0,s1,edge0,edge1,lit):
-    """cloud() for the final. the dust is sampled on sheets that stand still in space (across the line to Andromeda, `step` parsecs apart), not on shells that travel with the lens: so every key picture shows the same threads, and they do not boil.
+def cloud2(w,h,f,R,eye,mode,c0,m_,step,rr2,Q,N,r0,lr,J,jo,jd,hot,hc,amb,K,t0,t1,nb,ns,fine,HA,calm,ple,gain,bs,s0,s1,edge0,edge1,lit,foot):
+    """cloud() for the final. the dust is sampled on sheets that stand still in space (up to 146 s the very sheets of still 08, balls round its lens; later planes across the line to Andromeda), not on shells that travel with the lens: so every key picture shows the same threads, those of the still, and they do not boil.
        light in 4 parts: the three lamps already mixed (lit: ambient, near, hot), and red hydrogen"""
-    a0=eye[0]*m_[0]+eye[1]*m_[1]+eye[2]*m_[2];hi=min(math.floor((a0-4.)/step),math.ceil(edge1/step));lo=-math.ceil(edge1/step);tot=int(hi-lo)
-    n=tot//every+2;BH,BW=h//bs+2,w//bs+2;B=np.zeros((BH,BW,n),np.float32);cx=w/2;cy=h/2
+    BH,BW=h//bs+2,w//bs+2;B=np.zeros((BH,BW,nb),np.float32);cx=w/2;cy=h/2;g=(t1/t0)**(1/(nb-1));sh_=np.array([t0*g**s for s in range(nb)])
     for iy in prange(BH):
         for ix in range(BW):
-            a=(ix*bs-cx)/f;b=(cy-iy*bs)/f;dx=a*R[0,0]+b*R[1,0]+R[2,0];dy=a*R[0,1]+b*R[1,1]+R[2,1];dz=a*R[0,2]+b*R[1,2]+R[2,2];q=1/math.sqrt(dx*dx+dy*dy+dz*dz);dx*=q;dy*=q;dz*=q;u_=-(dx*m_[0]+dy*m_[1]+dz*m_[2])
-            if u_<.05:continue
-            for s in range(n):
-                t=(a0-(hi-s*every)*step)/u_;x=eye[0]+t*dx;y=eye[1]+t*dy;z=eye[2]+t*dz;rr=math.sqrt(x*x+y*y+z*z)
+            a=(ix*bs-cx)/f;b=(cy-iy*bs)/f;dx=a*R[0,0]+b*R[1,0]+R[2,0];dy=a*R[0,1]+b*R[1,1]+R[2,1];dz=a*R[0,2]+b*R[1,2]+R[2,2];q=1/math.sqrt(dx*dx+dy*dy+dz*dz)
+            for s in range(nb):
+                td=t0*g**s;t=td*q;x=eye[0]+t*dx;y=eye[1]+t*dy;z=eye[2]+t*dz;rr=math.sqrt(x*x+y*y+z*z)
                 if rr>edge1 or rr<30:continue
                 pd=(x-ple[0])**2+(y-ple[1])**2+(z-ple[2])**2
                 if pd>40 and ball(Q,x,y,z,r0,lr)<3e-5:continue
@@ -81,28 +111,29 @@ def cloud2(w,h,f,R,eye,m_,Q,N,r0,lr,J,jo,jd,hot,hc,amb,K,step,every,t0,t1,ns,fin
                 v=ball(Q,x+st*(4.*wx+1.6*vx),y+st*(4.*wy+1.6*vy),z+st*(4.*wz+1.6*vz),r0,lr)
                 if pd<40:v+=.0035*math.exp(-pd/9.)
                 if v>0:
-                    e=min(max((edge1-rr)/(edge1-edge0),0.),1.);u=min(max((t-s0)/(s1-s0),0.),1.);B[iy,ix,s]=v*(v/.0022)**.28*gain*th*e*e*(3-2*e)*u*u*(3-2*u)
-    I=np.zeros((h,w,4),np.float32);S=np.zeros((ns,h//2,w//2),np.float32);Dp=np.zeros((h,w),np.float32);T=np.zeros((h,w),np.float32);nx,ny,nzz=J.shape[:3];lev=np.array([t0*(t1/t0)**((i+1)/ns) for i in range(ns)])
+                    e=min(max((edge1-rr)/(edge1-edge0),0.),1.);u=min(max((td-s0)/(s1-s0),0.),1.);B[iy,ix,s]=v*(v/.0022)**.28*gain*th*e*e*(3-2*e)*u*u*(3-2*u)
+    I=np.zeros((h,w,4),np.float32);S=np.zeros((ns,h//2,w//2),np.float32);Dp=np.zeros((h,w),np.float32);T=np.zeros((h,w),np.float32);nx,ny,nzz=J.shape[:3];lev=np.array([t0*(t1/t0)**((i+1)/ns) for i in range(ns)]);lo=-math.ceil(edge1/step);hi=math.ceil(edge1/step)
     for iy in prange(h):
-        L=np.zeros(3);hm=lit[2]
+        L=np.zeros(3);hm=lit[2];t_=np.zeros(4096);d=np.zeros(3)
         for ix in range(w):
             a=(ix+.5-cx)/f;b=(cy-iy-.5)/f;dx=a*R[0,0]+b*R[1,0]+R[2,0];dy=a*R[0,1]+b*R[1,1]+R[2,1];dz=a*R[0,2]+b*R[1,2]+R[2,2];q=1/math.sqrt(dx*dx+dy*dy+dz*dz);dx*=q;dy*=q;dz*=q;tau=0.;dl=0.;dw=1e-9;lv=0;keep=(iy&1)==0 and (ix&1)==0 and iy//2<h//2 and ix//2<w//2
-            u_=-(dx*m_[0]+dy*m_[1]+dz*m_[2])
-            if u_<.05:continue
-            u=min(max((ix+.5)/bs,0.),BW-1.001);v=min(max((iy+.5)/bs,0.),BH-1.001);i=int(v);j=int(u);fv=v-i;fu=u-j;w00=(1-fv)*(1-fu);w01=(1-fv)*fu;w10=fv*(1-fu);w11=fv*fu;ds=step/u_
-            for s in range(tot):
-                tt=(a0-(hi-s-.5)*step)/u_
+            d[0]=dx;d[1]=dy;d[2]=dz;n=_sheets(mode,eye,c0,d,m_,step,lo,hi,rr2,t_,t1*1.02);kb=0
+            u=min(max((ix+.5)/bs,0.),BW-1.001);v=min(max((iy+.5)/bs,0.),BH-1.001);i=int(v);j=int(u);fv=v-i;fu=u-j;w00=(1-fv)*(1-fu);w01=(1-fv)*fu;w10=fv*(1-fu);w11=fv*fu
+            for s in range(n-1):
+                tt=t_[s];ds=t_[s+1]-tt
                 while lv<ns and tt>lev[lv]:
                     if keep:S[lv,iy//2,ix//2]=tau
                     lv+=1
-                g_=(s+.5)/every;k=int(g_);c_=g_-k;d0=B[i,j,k]*w00+B[i,j+1,k]*w01+B[i+1,j,k]*w10+B[i+1,j+1,k]*w11;d1=B[i,j,k+1]*w00+B[i,j+1,k+1]*w01+B[i+1,j,k+1]*w10+B[i+1,j+1,k+1]*w11;d_=d0*(1-c_)+d1*c_
+                if tt<s0 or tt<t0:continue
+                while kb<nb-2 and tt>sh_[kb+1]:kb+=1
+                k=kb;c_=min((tt-sh_[k])/(sh_[k+1]-sh_[k]),1.);d0=B[i,j,k]*w00+B[i,j+1,k]*w01+B[i+1,j,k]*w10+B[i+1,j+1,k]*w11;d1=B[i,j,k+1]*w00+B[i,j+1,k+1]*w01+B[i+1,j,k+1]*w10+B[i+1,j+1,k+1]*w11;d_=d0*(1-c_)+d1*c_
                 x=eye[0]+tt*dx;y=eye[1]+tt*dy;z=eye[2]+tt*dz
-                if d_>5e-6:
+                if d_>5e-6 and tau<9.:
                     e=d_*ds;cu_=1.
                     if d_>1e-4:
                         st=1.
                         for o in range(len(calm)):st*=1-math.exp(-.5*((x-calm[o,0])**2+(y-calm[o,1])**2+(z-calm[o,2])**2)/calm[o,3]**2)
-                        cu_=curls(N,x,y,z,fine,st);e*=cu_
+                        cu_=curls2(N,x,y,z,fine,st,tt/f*foot);e*=cu_
                     de=d_*(.35+.65*cu_)*2.6
                     p=(x-jo[0])/jd;r=(y-jo[1])/jd;o_=(z-jo[2])/jd;ii=int(min(max(p,0.),nx-1.001));jj=int(min(max(r,0.),ny-1.001));kk=int(min(max(o_,0.),nzz-1.001));p=min(max(p-ii,0.),1.);r=min(max(r-jj,0.),1.);o_=min(max(o_-kk,0.),1.)
                     for c in range(3):L[c]=lit[0]*amb[c]+lit[1]*(((J[ii,jj,kk,c]*(1-o_)+J[ii,jj,kk+1,c]*o_)*(1-r)+(J[ii,jj+1,kk,c]*(1-o_)+J[ii,jj+1,kk+1,c]*o_)*r)*(1-p)+((J[ii+1,jj,kk,c]*(1-o_)+J[ii+1,jj,kk+1,c]*o_)*(1-r)+(J[ii+1,jj+1,kk,c]*(1-o_)+J[ii+1,jj+1,kk+1,c]*o_)*r)*p)
@@ -114,9 +145,9 @@ def cloud2(w,h,f,R,eye,m_,Q,N,r0,lr,J,jo,jd,hot,hc,amb,K,step,every,t0,t1,ns,fin
                     for c in range(3):I[iy,ix,c]+=L[c]*.62*math.exp(-K[c]*tau)*(1-math.exp(-K[c]*e))*(.06+.94*math.exp(-K[c]*de))
                     kq=math.exp(-K[1]*tau)*(1-math.exp(-K[1]*e));dl+=kq/tt;dw+=kq;tau+=e
                 for o in range(len(HA)):
-                    X=x-HA[o,0];Y=y-HA[o,1];Z=z-HA[o,2];h2=math.sqrt(X*X+Y*Y+Z*Z)/HA[o,3]
-                    if h2<1.35:
-                        h2+=.13*nz(N,X/9.,Y/9.,Z/9.)+.06*nz(N,X/4.,Z/4.,Y/4.);v_=min(max((1.-h2)/.22,0.),1.);I[iy,ix,3]+=HA[o,4]*v_*v_*(3-2*v_)*(.35+.65*h2*h2)*curls(N,X+3.,Y,Z,3,1.)*ds*math.exp(-K[0]*tau)
+                    X=x-HA[o,0];Y=y-HA[o,1];Z=z-HA[o,2];h2=(X*X+Y*Y+Z*Z)/(HA[o,3]*HA[o,3])
+                    if h2<1.8225:
+                        h2=math.sqrt(h2)+.13*nz(N,X/9.,Y/9.,Z/9.)+.06*nz(N,X/4.,Z/4.,Y/4.);v_=min(max((1.-h2)/.22,0.),1.);I[iy,ix,3]+=HA[o,4]*v_*v_*(3-2*v_)*(.35+.65*h2*h2)*curls(N,X+3.,Y,Z,3,1.)*ds*math.exp(-K[0]*tau)
             if keep:
                 while lv<ns:S[lv,iy//2,ix//2]=tau;lv+=1
             Dp[iy,ix]=dw/dl if dl>0 else 0.;T[iy,ix]=tau
@@ -124,10 +155,10 @@ def cloud2(w,h,f,R,eye,m_,Q,N,r0,lr,J,jo,jd,hot,hc,amb,K,step,every,t0,t1,ns,fin
 @njit(fastmath=True,cache=True)
 def streaks(I,x0,y0,x1,y1,c,s):
     """points of light that move from x0,y0 to x1,y1 while the shutter is open"""
-    h,w=I.shape[:2];gx=np.zeros(64);gy=np.zeros(64)
+    h,w=I.shape[:2];gx=np.zeros(132);gy=np.zeros(132)
     for i in range(len(x0)):
         L=math.hypot(x1[i]-x0[i],y1[i]-y0[i]);n=min(int(L/(.75*max(s[i],.6)))+1,260);r=max(1,int(3.*s[i]+1.));k=1/(2*s[i]*s[i])
-        if r>30:r=30
+        if r>64:r=64
         for q in range(n):
             a=(q+.5)/n;X=x0[i]+(x1[i]-x0[i])*a-.5;Y=y0[i]+(y1[i]-y0[i])*a-.5
             if not(X>-r and X<w+r and Y>-r and Y<h+r):continue
@@ -144,6 +175,45 @@ def streaks(I,x0,y0,x1,y1,c,s):
                     if 0<=u<w:
                         e=g*gx[l]
                         for b in range(3):I[v,u,b]+=c[i,b]*e
+LMAX=24.                                                           # no star is drawn longer than this many of 1920 points
+def _stamps():
+    """a small round disc with a soft edge, exp(-(r/a)**3), for 40 softnesses and 16 x 16 places inside a picture element, made once: SA softness a, SO where it begins in SK, half its width"""
+    A_=.74*1.36*1.045**np.arange(40);R=(1.75*A_+1.5).astype(int);O=np.concatenate([[0],np.cumsum(256*(2*R)**2)]);K=np.zeros(O[-1],np.float32)
+    for q,(a,r) in enumerate(zip(A_,R)):
+        g=np.arange(2*r)-r+1;ph=(np.arange(16)+.5)/16;d=g[None]-ph[:,None];r2=(d[:,None,:,None]**2+d[None,:,None,:]**2)/a**2;k=np.where(r2<4.6,np.exp(-r2**1.5),0);k/=k.sum((2,3),keepdims=True);K[O[q]:O[q+1]]=k.ravel()
+    return A_,O[:-1].copy(),R.astype(np.int64),K
+SA,SO,SR,SK=_stamps()
+@njit(fastmath=True,cache=True)
+def _trails(I,x0,y0,x1,y1,c,s,k,SA,SO,SR,SK,Lm):
+    h,w=I.shape[:2];ls=1/math.log(1.045)
+    for i in range(len(x0)):
+        dx=x1[i]-x0[i];dy=y1[i]-y0[i];L=math.hypot(dx,dy);l=L/k;f=1/(1+(l/22.)**2)
+        if f<.004:continue
+        kl=int(min(max(math.log(s[i]*1.36/SA[0])*ls+.5,0.),39.));r=SR[kl];n=1;q=1.;m=2*r;o0=SO[kl]
+        if L>.35:q=1/(1+(L/Lm)**3)**(1/3.);n=int(L*q/(.75*s[i]))+2
+        mx=(x0[i]+x1[i])*.5-.5;my=(y0[i]+y1[i])*.5-.5;R=r+L*q*.5
+        if not(mx>-R-1 and mx<w+R and my>-R-1 and my<h+R):continue
+        tw=0.
+        for j in range(n):v=(2*j+1.)/n-1;v=1-v*v;tw+=v*math.sqrt(v) if n>1 else 1.
+        for j in range(n):
+            v=(2*j+1.)/n-1;t=1-v*v;t=(t*math.sqrt(t) if n>1 else 1.)/tw*f;X=mx+dx*q*.5*v if n>1 else mx;Y=my+dy*q*.5*v if n>1 else my
+            fx=math.floor(X);fy=math.floor(Y);u0=int(fx)-r+1;v0=int(fy)-r+1;o=o0+(int((Y-fy)*16)*16+int((X-fx)*16))*m*m;c0=c[i,0]*t;c1=c[i,1]*t;c2=c[i,2]*t
+            if u0>=0 and v0>=0 and u0+m<=w and v0+m<=h:
+                for b in range(m):
+                    for e in range(m):z=SK[o+b*m+e];I[v0+b,u0+e,0]+=c0*z;I[v0+b,u0+e,1]+=c1*z;I[v0+b,u0+e,2]+=c2*z
+            else:
+                for b in range(m):
+                    if not 0<=v0+b<h:continue
+                    for e in range(m):
+                        if 0<=u0+e<w:z=SK[o+b*m+e];I[v0+b,u0+e,0]+=c0*z;I[v0+b,u0+e,1]+=c1*z;I[v0+b,u0+e,2]+=c2*z
+def trails(I,x0,y0,x1,y1,c,s,k):
+    """streaks() for the final. every star is a small round disc with a soft edge, wider than a picture element, so that its light is shared between neighbours without jumping.
+       a star that moves while the shutter is open: thin, pointed at both ends, never longer than LMAX; the faster it goes the fainter it is, so that near stars fade in as they fall behind. k: width of the picture / 1920"""
+    _trails(I,x0,y0,x1,y1,c,s,k,SA,SO,SR,SK,LMAX*1.25*k)
+def tame(P0,P1,k):
+    """the wide glow of moving stars: its way while the shutter is open shortened as in trails(), and how much of it is left"""
+    d=P1-P0;L=np.hypot(d[:,0],d[:,1])/k;q=1/(1+(L/LMAX)**3)**(1/3.);m=(P0+P1)*.5;d=d*(q*.7)[:,None]*.5;return m-d,m+d,1/(1+(L/22.)**2)/(1+(L/7.)**2)
+BIG=os.environ.get('FILM')=='final';FINE=.50                      # FINE: how much softer than in the still the faintest stars are drawn, so that they do not sparkle when they move
 class Near:
     KEYS=('q','M','c','hot','hc','mw','ha','gp','gc','gd')
     def __init__(s):
@@ -152,6 +222,7 @@ class Near:
         else:
             z=np.load(f)
             for k in s.KEYS:setattr(s,k,z[k])
+        if BIG:s.gp=(s.gp*5.+G@V['m31']*300.).astype(np.float32)      # the grain of the Milky Way belongs to the map behind it: at still 08 each star stands exactly on its own patch of light, and it drifts away from it by less than a degree
     def build(s):
         p,M,col=stars();p=p.copy();M=M.copy();r=np.linalg.norm(p,axis=1)+1e-9;u=PLE@G/136.;pl=np.where((p@u/r>math.cos(math.radians(2.6)))&(r>112)&(r<165))[0];rn=136+np.clip((r[pl]-136)*.12,-3,3);M[pl]+=5*np.log10(r[pl]/rn);p[pl]*=(rn/r[pl])[:,None]
         q=p@G.T;s.Q=np.load(A.D+'/dustball8.npy',mmap_mode='r');cum=np.load(A.D+'/dustcum.npy',mmap_mode='r')
@@ -183,11 +254,11 @@ class Near:
         if not hasattr(s,'Qf'):s.Qf=np.load(A.D+'/dustball8.npy');s.N=noise();s.J,s.jo,s.jd=A.lamps()
         amb=np.array([1.,.86,.80],np.float32)*.0042;I,S,D=cloud(c.w,c.h,c.f,c.R@G.T,eye,s.Qf,s.N,RB[0],LR,s.J,s.jo,s.jd,s.hot,s.hc,amb,KRGB,t0,t1,n,sub,ns,fine,HAB,CALM,PLE,MIX['gain'],4,soft[0],soft[1],edge[0],edge[1]);return dict(I=I,S=S,D=D,t0=t0,t1=t1)
 
-    def key2(s,c,step=2.5,every=3,fine=6,ns=24,soft=(8.,30.),edge=(620.,760.),bs=7):
+    def key2(s,c,planes=False,foot=0.,step=2.5,fine=6,ns=24,soft=(8.,30.),edge=(620.,760.),bs=5,nb=200):
         """key() for the final: sheets that stand still in space, lamps already mixed"""
-        eye=G@c.eye;r=np.linalg.norm(eye);t0=max(6.,r-edge[1]);t1=max(r+edge[1]*.98,60.);m=MIX
+        eye=G@c.eye;r=np.linalg.norm(eye);t0=max(6.,r-edge[1]);t1=max(r+edge[1]*.98,60.);m=MIX;gg=36.**(1/458.)
         if not hasattr(s,'Qf'):s.Qf=np.load(A.D+'/dustball8.npy');s.N=noise();s.J,s.jo,s.jd=A.lamps()
-        amb=np.array([1.,.86,.80],np.float32)*.0042;I,T,S,D=cloud2(c.w,c.h,c.f,c.R@G.T,eye,G@V['m31'],s.Qf,s.N,RB[0],LR,s.J,s.jo,s.jd,s.hot,s.hc,amb,KRGB,step,every,t0,t1,ns,fine,HAB,CALM,PLE,m['gain'],bs,soft[0],soft[1],edge[0],edge[1],np.array([m['amb'],m['near'],m['hot']])*m['scat']);return dict(I=I,T=T,S=S,D=D,t0=t0,t1=t1)
+        k=350;amb=np.array([1.,.86,.80],np.float32)*.0042;I,T,S,D=cloud2(c.w,c.h,c.f,c.R@G.T,eye,int(planes),G@V['m31']*300.,G@V['m31'],step,(25*gg**np.arange(-k,518.))**2,s.Qf,s.N,RB[0],LR,s.J,s.jo,s.jd,s.hot,s.hc,amb,KRGB,t0,t1,nb,ns,fine,HAB,CALM,PLE,m['gain'],bs,soft[0],soft[1],edge[0],edge[1],np.array([m['amb'],m['near'],m['hot']])*m['scat'],float(foot));return dict(I=I,T=T,S=S,D=D,t0=t0,t1=t1)
 
 # ---------------------------------------------------------------- a traced key picture, made ready to be slid
 def shade(k,f,mix=MIX):
@@ -202,13 +273,15 @@ def slide(pic,inv,kc,c):
     for _ in range(4):i=cv2.remap(inv,x,y,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);x,y,z=S(c.eye+d/i[...,None])
     m=np.minimum(np.minimum(x,kc.w-1-x),np.minimum(y,kc.h-1-y));k=np.clip(m/(.03*kc.w),0,1)*(z>0);return cv2.remap(pic,x,y,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE),(k*k*(3-2*k)).astype(np.float32)
 @njit(fastmath=True,cache=True)
+def _four(S,k,i,j,fy,fx):return (S[k,i,j]*(1-fx)+S[k,i,j+1]*fx)*(1-fy)+(S[k,i+1,j]*(1-fx)+S[k,i+1,j+1]*fx)*fy
+@njit(fastmath=True,cache=True)
 def _tau(S,eye,R,f,lt0,ilr,x,y,z):
     ns,h,w=S.shape;a=x-eye[0];b=y-eye[1];c=z-eye[2];u=a*R[0,0]+b*R[0,1]+c*R[0,2];v=a*R[1,0]+b*R[1,1]+c*R[1,2];q=a*R[2,0]+b*R[2,1]+c*R[2,2]
     if q<=1e-3:return 0.
-    i=min(max(int(h*.5-v/q*f),0),h-1);j=min(max(int(w*.5+u/q*f),0),w-1);d=math.sqrt(a*a+b*b+c*c);l=(math.log(max(d,1e-3))-lt0)*ilr*ns-1
+    yy=min(max(h*.5-v/q*f-.5,0.),h-1.001);xx=min(max(w*.5+u/q*f-.5,0.),w-1.001);i=int(yy);j=int(xx);fy=yy-i;fx=xx-j;d=math.sqrt(a*a+b*b+c*c);l=(math.log(max(d,1e-3))-lt0)*ilr*ns-1
     if l<=-1:return 0.
-    if l>=ns-1:return S[ns-1,i,j]
-    k=int(math.floor(l));g=l-k;s0=S[k,i,j] if k>=0 else 0.;return s0*(1-g)+S[k+1,i,j]*g
+    if l>=ns-1:return _four(S,ns-1,i,j,fy,fx)
+    k=int(math.floor(l));g=l-k;s0=_four(S,k,i,j,fy,fx) if k>=0 else 0.;return s0*(1-g)+_four(S,k+1,i,j,fy,fx)*g
 @njit(fastmath=True,cache=True)
 def _halo(t,B):t=min(max((B/t-.6)/.9,0.),1.);return t*t*(3-2*t)
 @njit(fastmath=True,cache=True)
@@ -241,7 +314,13 @@ def stars08(n,c0,c1,A_,B_,wB,gain=1.,shy=0.,sun=(0,0),lift=1.):
     if not hasattr(n,'_o'):n._o=(np.zeros((N,5),np.float32),np.zeros((N,2)),np.zeros((N,2)),np.zeros(N))
     O,P0,P1,Z=n._o;U=lambda q:(q['S'],G@q['cam'].eye,q['cam'].R@G.T,q['cam'].f*q['S'].shape[2]/q['cam'].w,q['lt0'],q['ilr']);m=_stars(n.q,n.M,n.c,G@c0.eye,c0.R@G.T,G@c1.eye,c1.R@G.T,c0.f,w,h,k,gain,shy,np.array(sun,float),*U(A_),*U(B_),wB,KRGB,MIX['faint'],MIX['drop'],3e-4,O,P0,P1,Z)
     # stars are not drawn sharper than the picture elements, or they twinkle as they move
-    O,P0,P1,Z=O[:m],P0[:m],P1[:m],Z[:m];a=gain*k*k*lift;soft=lambda s:np.hypot(s*k,.46 if k<.8 else .33);streaks(I,P0[:,0],P0[:,1],P1[:,0],P1[:,1],O[:,:3]*(O[:,3]*a)[:,None],soft(Z));B=O[:,4]
+    O,P0,P1,Z=O[:m],P0[:m],P1[:m],Z[:m];a=gain*k*k*lift;B=O[:,4]
+    if BIG:
+        l=np.clip(np.hypot(*(P1-P0).T)/k/9.,0,1);l=l*l*(3-2*l);z=np.hypot(Z,FINE);trails(I,P0[:,0],P0[:,1],P1[:,0],P1[:,1],O[:,:3]*(O[:,3]*a)[:,None],np.maximum((z*(1-l)+.76*l)*k,.74),k)
+        for sg,am,t in((2.4,.30,.6),(6.5,.16,3.),(17,.06,12.)):
+            j=np.where(B>.6*t)[0];x=np.clip((B[j]/t-.6)/.9,0,1);p0,p1,q=tame(P0[j],P1[j],k);w_=q>.01;j=j[w_];x=x[w_];streaks(I,p0[w_,0],p0[w_,1],p1[w_,0],p1[w_,1],O[j,:3]*(am*B[j]**.8*3*a*x*x*(3-2*x)*q[w_])[:,None],np.full(len(j),math.hypot(sg*k,.3)))
+        return I
+    soft=lambda s:np.hypot(s*k,.46 if k<.8 else .33);streaks(I,P0[:,0],P0[:,1],P1[:,0],P1[:,1],O[:,:3]*(O[:,3]*a)[:,None],soft(Z))
     for sg,am,t in((2.4,.30,.6),(6.5,.16,3.),(17,.06,12.)):
         j=np.where(B>.6*t)[0];x=np.clip((B[j]/t-.6)/.9,0,1);streaks(I,P0[j,0],P0[j,1],P1[j,0],P1[j,1],O[j,:3]*(am*B[j]**.8*3*a*x*x*(3-2*x))[:,None],np.full(len(j),math.hypot(sg*k,.3)))
     return I
@@ -267,4 +346,7 @@ def pick(P,c,c0,c1,zmin,m=8,A=None):
     I,X=_buf[n];E=(lambda q:q) if A is None else (lambda q:A@q);T=(lambda R:R) if A is None else (lambda R:R@A.T);k=_pick(P,E(c.eye),T(c.R),E(c0.eye),T(c0.R),E(c1.eye),T(c1.R),c.f,c.w,c.h,m,zmin,I,X);return I[:k],X[:k]
 def grain(n,c,c0,c1,lift=1.):
     """the hundreds of thousands of faint stars of the Milky Way, each at its place in space"""
-    k=c.w/1920;i,X=pick(n.gp,c,c0,c1,60.,3,G);I=np.zeros((c.h,c.w,3),np.float32);streaks(I,X[:,0],X[:,1],X[:,2],X[:,3],(n.gc[i]*np.float32(k*k*lift)).astype(np.float64),np.full(len(i),.54));return I
+    k=c.w/1920;i,X=pick(n.gp,c,c0,c1,60.,3,G);I=np.zeros((c.h,c.w,3),np.float32);C=(n.gc[i]*np.float32(k*k*lift)).astype(np.float64)
+    if BIG:trails(I,X[:,0],X[:,1],X[:,2],X[:,3],C,np.full(len(i),.76),k)
+    else:streaks(I,X[:,0],X[:,1],X[:,2],X[:,3],C,np.full(len(i),.54))
+    return I

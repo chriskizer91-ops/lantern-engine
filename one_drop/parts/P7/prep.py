@@ -11,5 +11,10 @@ def sheet(name,c,R,D,mx,my,z0,z1,zi0,zi1,keep,b0,db,bmin,s0,img,ax=.4663,ay=.195
 def web():
     argv=sys.argv;sys.argv=['x'];sys.path.insert(0,ONE+'/scenes/web');from draw12 import camera,B0,DB;M=json.load(open(ONE+'/scenes/web/match.json'))['view'];cam=camera(M['halo'],M['view'],M['roll'],1920,wide=M['wide_Mpc'],nv=M['nv']);np.savez(CACHE+'/cam12.npz',c=cam.c,R=cam.R,d=cam.d,f=cam.f)
     X,B=sheet('web384',cam.c,cam.R,620.,8.,8.,-120.,400.,-105.,100.,.12,B0,DB,float(os.environ.get('BMIN',.8)),2,2);q=int(os.environ.get('KEEP1OF','3'));X=np.ascontiguousarray(X[::q]);B=np.ascontiguousarray(B[::q]);X[:,3]*=q;np.save(CACHE+'/web_X.npy',X);np.save(CACHE+'/web_B.npy',B);print(np.bincount(B//32),X[:5])
+def haze():
+    """the threads between us and the slice of still 12 that is lit: only a faint haze"""
+    from draw12 import B0,DB
+    q=np.load(CACHE+'/cam12.npz');X,B=sheet('web384',q['c'],q['R'],620.,20.,20.,-300.,-150.,0.,0.,.16,B0,DB,2.5,1,2);np.save(CACHE+'/haze_X.npy',X);np.save(CACHE+'/haze_B.npy',B)
 if __name__=='__main__':
+    sys.path.insert(0,ONE+'/scenes/web')
     t=time.time();globals()[sys.argv[1]]();import resource;print('time',round(time.time()-t,1),'cpu',round(time.process_time(),1),'GB',resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6)

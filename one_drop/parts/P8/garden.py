@@ -1,5 +1,5 @@
 """from the first lenses of the eye (227.6) to the end: the moth, the flower, the drop. picture(T) → linear light at 960 x 402"""
-from sparks import *;import glob
+from sparks import *;import glob;ZO=W/960                                                                           # what is counted in pixels was tried at 960 across
 TLIFT=248.10                                                                                                        # the moth leaves the flower
 def osc(t,f,ph=0.):return math.sin(2*math.pi*f*t+ph)
 # ---------------------------------------------------------------- what moves
@@ -48,7 +48,7 @@ class Rich(Key):
         if 'drop' in m and T>TLIFT:D+=m['drop']*dropD(P,T)
         return D
 # ---------------------------------------------------------------- the keys
-SPARK=V(1.40,-.9,-.387)                                                                                             # the sun in the drop
+SPARK2=V(-1.290,-1.1,.38);SPARK=V(1.40,-.9,-.387)                                                                                             # the sun in the drop
 def nospark(I,c,r=9.):
     """takes the sun's spark out of the picture (it is drawn afresh, or it would flicker) → light taken, in this picture's pixels"""
     h_,w=I.shape[:2];R=frame_of(c);q=R@(SPARK-c['eye']);f=w/2/math.tan(math.radians(c['fov'])/2);x,y=w/2+q[0]/q[2]*f,h_/2-q[1]/q[2]*f;r=max(3.5,r*w/1920*8./c['h']) if c['h']<30 else 3.;m=int(r*2+4);x0,x1,y0,y1=int(x)-m,int(x)+m+1,int(y)-m,int(y)+m+1
@@ -100,16 +100,19 @@ E01=None
 def sunspark(I,c,T,k=1.):
     """the sun mirrored in the drop, small and very bright; from far away lifted, as in the stills"""
     global E01
-    if E01 is None:E01=nospark(np.load(OUTD+'01_drop.npy').astype(np.float32),camh(2,8.2))[1]/4.                                                   # still 01 has 4 pixels for one of ours
+    if E01 is None:E01=nospark(np.load(OUTD+'01_drop.npy').astype(np.float32),camh(2,8.2))[1]*(W/1920)**2                                                  # still 01 has 4 pixels for one of ours
     P=SPARK+plantD(SPARK,T)+dropD(SPARK,T);R=frame_of(c);q=R@(P-c['eye']);f=W/2/math.tan(math.radians(c['fov'])/2);x,y=W/2+q[0]/q[2]*f,H/2-q[1]/q[2]*f
     if not(-9<x<W+9 and -9<y<H+9):return I
-    lift=(max(c['h'],8.2)/8.2)**.819;t=T-TLIFT;tw=1+(.45*math.exp(-t/2.5)*osc(t,5.1)*(1-ss(255.5,257.3,T))+.13*osc(T,.55)*osc(T,.23,1.)*(1-ss(255.5,257.,T))+ss(255.5,257.,T)*(.20*osc(T-END,.47)+.10*osc(T-END,1.13)) if t>0 else .06*osc(T,.9));e=np.asarray(E01)*(8.2/c['h'])**2*lift*k*tw;return kit.splat(wander(I,c,T),[x],[y],e[None],.80)
+    lift=(max(c['h'],8.2)/8.2)**.819;t=T-TLIFT;tw=1+(.45*math.exp(-t/2.5)*osc(t,5.1)*(1-ss(255.5,257.3,T))+.13*osc(T,.55)*osc(T,.23,1.)*(1-ss(255.5,257.,T))+ss(255.5,257.,T)*(.20*osc(T-END,.47)+.10*osc(T-END,1.13)) if t>0 else .06*osc(T,.9));e=np.asarray(E01)*(8.2/c['h'])**2*lift*k*tw
+    if film.FINAL and T>250.5:                                                                                          # the second, small one inside its upper left: full-size keys are drawn without the sun's own disc, so both are laid in here
+        P=SPARK2+plantD(SPARK2,T)+dropD(SPARK2,T);q=R@(P-c['eye']);kit.splat(I,[W/2+q[0]/q[2]*f],[H/2-q[1]/q[2]*f],(np.array([621.,485.,260.])*(W/1920)**2*(8.2/c['h'])**2*ss(250.5,254.,T)*(1+.5*(tw-1)))[None],1.25)
+    return kit.splat(wander(I,c,T),[x],[y],e[None],.80 if ZO<=1 else .98)
 _WG=np.array([(254.7,-1.16,.02,-.5),(255.5,-1.14,-.42,-.6),(256.3,-.86,-.88,-.7),(257.1,-.32,-1.17,-.8),(257.8,.28,-1.14,-.8),(258.3,.78,-.90,-.9),(258.7,1.22,-.56,-.9),(259.,1.40,-.387,-.9)]);_wg=P_(_WG[:,0],_WG[:,1:])
 def wander(I,c,T):
     """one slow glint that wanders in the drop: a second, small, soft light slides along the inside of its belly and melts into the sun's own spark at the very end"""
     if not 254.7<T<END+.2:return I
     P=V(*[_wg(T)[i] for i in(0,2,1)]);P=P+plantD(P,T)+dropD(P,T);R=frame_of(c);q=R@(P-c['eye']);f=W/2/math.tan(math.radians(c['fov'])/2);x,y=W/2+q[0]/q[2]*f,H/2-q[1]/q[2]*f;k=ss(254.8,256.2,T)*(1-ss(258.4,258.8,T))*(1+.30*osc(T,.71,.6)+.15*osc(T,1.7,2.))*(8.2/c['h'])
-    kit.splat(I,[x],[y],(V(1.,.90,.72)*17.*k)[None],.85);return kit.splat(I,[x],[y],(V(1.,.80,.52)*15.*k)[None],3.0)
+    kit.splat(I,[x],[y],(V(1.,.90,.72)*17.*k*ZO**2)[None],.85*ZO);return kit.splat(I,[x],[y],(V(1.,.80,.52)*15.*k*ZO**2)[None],3.0*ZO)
 # ---------------------------------------------------------------- the moth in the air, the falling dew, the tiny moth in the drop
 SWAP=(247.08,247.36)
 _WV=None
@@ -144,21 +147,12 @@ def falling(I,c,T):
     for p,t0,r in zip(*FALL):
         t=T-t0
         if t<-.02 or t>.35:continue
-        u=np.clip(t+np.linspace(-.5,.5,60)*.5/24,0,None);X=p+plantD(p,t0)-np.stack([0*u,0*u,4905.*u*u],1);q=(X-c['eye'])@R.T;x=W/2+q[:,0]/q[:,2]*f;y=H/2-q[:,1]/q[:,2]*f;kit.splat(I,x,y,np.tile(np.array([1.,.72,.42])*r*r*10.*(120/c['h'])**1.2/60,(60,1)),.75)
+        u=np.clip(t+np.linspace(-.5,.5,60)*.5/24,0,None);X=p+plantD(p,t0)-np.stack([0*u,0*u,4905.*u*u],1);q=(X-c['eye'])@R.T;x=W/2+q[:,0]/q[:,2]*f;y=H/2-q[:,1]/q[:,2]*f;kit.splat(I,x,y,np.tile(np.array([1.,.72,.42])*r*r*10.*ZO**2*(120/c['h'])**1.2/60,(60,1)),.60+.15*ZO*ZO)
     return I
 TINY=None
-P1F=None
 def _p1():
     """part 1 draws the same moth through the same drop: its functions, with this part's flight"""
-    global P1F
-    if P1F is None:
-        keep={k:sys.modules.pop(k) for k in('path','sparks','frame','mix') if k in sys.modules};old=list(sys.path);sys.path[:0]=[HERE+'/parts/P1']
-        try:import frame as P1F_;P1F=P1F_
-        finally:
-            for k in('path','sparks','frame','mix'):sys.modules.pop(k,None)
-            sys.modules.update(keep);sys.path[:]=old
-        P1F.moth_at=mothmid;P1F.beat=mothbeat
-    return P1F
+    import tinymoth as P;P.moth_at=mothmid;P.beat=mothbeat;return P
 _mm=None
 def mothmid(T):
     """where the moth is, as part 1 counts (mirrored). Once it is out of the picture it turns about once on the left, still to be seen in the drop, and flies on until the last frame, where it is just where part 1 begins"""
@@ -179,7 +173,7 @@ def tiny(I,c,T):
     if T<248.5:return I
     P=_p1();q=0.;R=frame_of(c);f=W/2/math.tan(math.radians(c['fov'])/2)
     if q<1:
-        O=P.moth_in_drop(T);_,_,x0,y0,kk=P._P['dr'];g=(R@(V(0,0,0)+plantD(V(0,0,0),T)-c['eye']));X0,Y0=W/2+g[0]/g[2]*f,H/2-g[1]/g[2]*f;s=8.2/c['h']/kk*(160/c['d'])/(160/c['d']);O=cv2.GaussianBlur(O,(0,0),max(.01,.42/s)) if s<.9 else O;M=np.float32([[s,0,X0+(x0-480*kk)*s-.5+.5*s],[0,s,Y0+(y0-201*kk)*s-.5+.5*s]]);j=dropD(V(0,0,0),T);j=np.zeros(3) if np.ndim(j)==0 else j;M[0,2]+=j[0]*f/c['d'];M[1,2]-=j[2]*f/c['d'];L=cv2.warpAffine(O,M,(W,H),flags=cv2.INTER_LINEAR);k=(1-q)*ss(248.5,249.6,T);I=I*(1-np.clip(L[...,3:],0,1)*k)+L[...,:3]*k
+        O=P.moth_in_drop(T);_,_,x0,y0,kk=P._P['dr'];g=(R@(V(0,0,0)+plantD(V(0,0,0),T)-c['eye']));X0,Y0=W/2+g[0]/g[2]*f,H/2-g[1]/g[2]*f;s=ZO*8.2/c['h']/kk;O=cv2.GaussianBlur(O,(0,0),max(.01,.42/s)) if s<.9 else O;M=np.float32([[s,0,X0+(x0-480*kk)*s-.5+.5*s],[0,s,Y0+(y0-201*kk)*s-.5+.5*s]]);j=dropD(V(0,0,0),T);j=np.zeros(3) if np.ndim(j)==0 else j;M[0,2]+=j[0]*f/c['d'];M[1,2]-=j[2]*f/c['d'];L=cv2.warpAffine(O,M,(W,H),flags=cv2.INTER_LINEAR);k=(1-q)*ss(248.5,249.6,T);I=I*(1-np.clip(L[...,3:],0,1)*k)+L[...,:3]*k
     if q>0:
         D=TINY;s=8.2/c['h']*.5;p=V((1014.-960)*8.2/804,0,-(437.5-402)*8.2/804);g=R@(p-c['eye']);x,y=W/2+g[0]/g[2]*f,H/2-g[1]/g[2]*f;n,m=D.shape[:2];w=cv2.warpAffine(cv2.GaussianBlur(D,(0,0),.8),np.float32([[s,0,x-.5*s-.5+.5*s-s*(m-1)/2.],[0,s,y-.5*s-.5+.5*s-s*(n-1)/2.]]),(W,H),flags=cv2.INTER_LINEAR);I=np.maximum(I+w*q,0)
     return I.astype(np.float32)
@@ -193,9 +187,16 @@ sm_=lambda t:(lambda t:t*t*(3-2*t))(np.clip(t,0,1))
 def flower(T,c):
     """the flower without the moth"""
     L=keys(2);return finish(*blend(L,weights(L,math.log(c['h'])),c,T),c,2,T,0.)
+WHAT=None                                                                                                           # which of the moth's own sparks sit on a feeler (1 near, 2 far): weave.py finds out
+def mothD(T):
+    """the moth's own beads go with it: with its breath, its wool, its feelers"""
+    import move as MV;D=np.zeros_like(Q)+MV.breathD(T);w=WHAT if WHAT is not None else np.zeros(len(Q),int)
+    for f in(0,1):D=D+np.where((w==f+1)[:,None],MV.feelerD(Q,T,f),0.)
+    return D+np.where((w==0)[:,None],MV.woolD(Q,T),0.)
 def finish(I,far,c,leg,T,moth=1.):
     G=np.zeros((H,W,3),np.float32);GF=G.copy();D=np.zeros_like(Q)
     if T>TLIFT-.7:D=np.where(MO[:,None]|(FARR[:,None]>0),0.,plantD(Q,T))
+    if T<247.1:D=np.where(MO[:,None],mothD(T),D)
     t=T-TLIFT;tw=1+.12*np.sin(RND[:,0]*6.28+T*2*math.pi*(.3+.9*RND[:,1]));tw=tw*(1+(1.1*math.exp(-t/1.2)*np.sin(RND[:,2]*6.28+t*2*math.pi*(2+3*RND[:,3])) if t>0 else 0));tw=np.clip(tw,0,2.6);z=ss(255.3,257.,T)
     if z>0:s=.6*np.sin(T*6.283*(.12+.38*RND[:,1])+RND[:,0]*6.28)+.4*np.sin(T*6.283*(.2+.65*RND[:,3])+RND[:,2]*6.28);tw=tw*(1-z)+z*(np.exp(.62*s-.08)+2.2*(RND[:,2]>.93)*np.clip(s-.55,0,1)/.45)                          # dew never quite holds still (as in part 1)
     tw[FARR>0]=1.

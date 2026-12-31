@@ -23,26 +23,26 @@ class Turning:
         v=np.clip(.5+.30*v,0,1)          # lumps along every branch: they light up first, like grains on a thread, and grow together afterwards
         late=1-v
         t0=np.select([g==0,g==1,g==2,g==3,g==4,g==5,g==6,g==7],[209.0+rad/28.+2.6*late+.012*np.maximum(S-60,0),210.6+rad/35.+2.*late,210.8+rad/35.+2.*late,213.6+S,np.full(n,215.2),np.where(bd>.02,211.2+2.6*S,213.8+S),np.where(S>1.5,215.2,np.where(bd>.02,211.4+2.4*np.minimum(S,1),213.8)),208.8+3.8*S+1.5*late*(1-bd)+.8*bd]).astype(np.float32);t0=np.minimum(t0,np.where(g==4,215.2,214.8)).astype(np.float32)
-        dg=np.select([g==0,g==4,(g==6)&(S>1.5),g==7],[3.8,3.5,3.5,2.8],3.2).astype(np.float32);k0=np.select([g==4,(g==6)&(S>1.5),g==7,g>=5],[1.,1.,1-.45*bd,.14],.10+.06*v).astype(np.float32);tk=(t0-1.4*late*(g<3)+np.where(g==0,2.4,1.6)).astype(np.float32);dk=np.minimum(218.7-tk,6.2).astype(np.float32)
+        dg=np.select([g==0,g==4,(g==6)&(S>1.5),g==7],[3.8,3.5,3.5,2.8],3.2).astype(np.float32);k0=np.select([g==4,(g==6)&(S>1.5),g==7,g>=5],[1.,1.,1-.45*bd,.14],.10+.06*v).astype(np.float32);tk=(t0-1.4*late*(g<3)+np.where(g==0,2.4,1.6)).astype(np.float32);dk=np.minimum(218.7-tk,6.2).astype(np.float32);dk*=np.where(g==0,1-.3*np.clip(1-rad/16,0,1),1).astype(np.float32)
 # cell bodies start nearly as large as they will be, but dim, so that nothing grows while we back away; the far blurred branches begin before the last grains on the right are gone
         fat=np.linalg.norm(t['o'].astype(np.float32),axis=1);b1=(sv(3.5,7.,fat)*((g==1)|(g==2))).astype(np.float32);b2=(bd*(((g==5)|(g==6))&(S<=1.5))).astype(np.float32);t0+=(214.0-t0)*b1+(214.0+.7*np.minimum(S,1.5)-t0)*b2;dg+=(4.6-dg)*b1;dg+=(np.minimum(5.2,218.6-t0)-dg)*b2;k0+=(.86-k0)*np.maximum(b1,b2);k=g==4;t0[k]=213.9;dg[k]=4.7;s.solid=np.where(np.maximum(b1,b2)>.02)[0];s.solidity=np.maximum(b1,b2)[s.solid]
-        s.when=(t0,dg,tk,dk,k0);s.crowd=(g==7);s.k=np.empty(n,np.float32);s.g=np.empty(n,np.float32);s.signals()
+        s.when=(t0,dg,tk,dk,k0);s.crowd=(g==7);s.k=np.empty(n,np.float32);s.g=np.empty(n,np.float32);s.gh=np.ones(n,np.float32);s.beads=np.where((g==7)&(bd>.3))[0];s.beadn=bd[s.beads].astype(np.float32);s.signals()
         s.match()
     # ------------------------------------------------ the web's side
     def match(s):
         """at 211.4 s: every grain near a fibre slides onto it, every gold knot goes to a bead or a cell body"""
         T=C.TM;W,B=s.W,s.B;D,f=K.D(T),K.f(T);t=B.t;I,_=B.light(K.Lb(T),k=np.where(t['grp']==7,1,.3).astype(np.float32),g=(~np.isin(t['grp'],(4,))&~((t['grp']==6)&(t['s']>1.5))).astype(np.float32),open_=0.,signals=0.);l=cv2.resize(I.max(-1),(1920,804),interpolation=cv2.INTER_LINEAR);l=cv2.GaussianBlur(l,(0,0),1.2);m=cv2.GaussianBlur(l,(0,0),14);on=(l>1.35*m)&(l>.012);nc,lab,st,_=cv2.connectedComponentsWithStats(on.astype(np.uint8),connectivity=8);on=np.isin(lab,np.where((np.maximum(st[:,2],st[:,3])>42))[0])&(lab>0);s.target=l;s.on=on
         from scipy.ndimage import distance_transform_edt as edt
-        d,(iy,ix)=edt(~on,return_indices=True);r=np.random.default_rng(8);yy,xx=np.mgrid[:804,:1920];V=(np.stack([ix-xx,iy-yy],-1)*np.exp(-(d/30.)**4)[...,None]).astype(np.float32);V=cv2.GaussianBlur(V,(0,0),4.)          # the way to the nearest fibre, evened out so that no grain lines up with another
+        d,(iy,ix)=edt(~on,return_indices=True);r=np.random.default_rng(8);yy,xx=np.mgrid[:804,:1920];V=(np.stack([ix-xx,iy-yy],-1)*np.exp(-(d/62.)**4)[...,None]).astype(np.float32);V=cv2.GaussianBlur(V,(0,0),4.)          # the way to the nearest fibre, evened out so that no grain lines up with another
         def go(P):z=P[:,2]+D;x,y=960+P[:,0]/z*f,402-P[:,1]/z*f;e=C.look_up(C.FW,x,y);return x+e[:,0],y+e[:,1]
         x,y=go(W.t['P']);i,j=np.clip(x,0,1919).astype(int),np.clip(y,0,803).astype(int);q=d[j,i];v=V[j,i]*.92+r.normal(0,1.5,(len(x),2));k=1.-((x<0)|(x>1919)|(y<0)|(y>803));s.gm=(v*k[:,None]).astype(np.float32);n=len(x);s.ga=(208.6+3.4*r.random(n)).astype(np.float32)          # starts to slide
-        L=W.t['L'];right=sv(1180,1700,x);s.go=(211.2+4.6*r.random(n)**.85+.9*right).astype(np.float32);s.go+=np.where((q<14)&(l[j,i]>.05),.9,np.where(q>30,-1.0,0)).astype(np.float32);s.go=np.minimum(s.go,215.8);s.right=right          # goes out
+        L=W.t['L'];right=sv(1180,1700,x);u=r.random(n)**.85;s.go=(210.9+2.7*u+(.3+1.9*u+.9)*right).astype(np.float32);s.go+=np.where((q<14)&(l[j,i]>.05),.5,-1.7*sv(34.,70.,q)*(1-right)).astype(np.float32);s.go=np.minimum(s.go,213.7+1.7*right).astype(np.float32);s.right=right          # goes out
         # knots → beads: single places of gold light in the target
         t=B.t;b=(t['grp']==7)&(t['bead']>150)&(t['emi']>np.quantile(t['emi'][t['grp']==7],.6));P=t['P'][b];R_=t['R'].astype(float);q=(P-(t['AIM']-R_[2]*K.Lb(T)))@R_.T;kz=t['f']/q[:,2];X,Y=960+q[:,0]*kz,402-q[:,1]*kz;ok=(np.abs(q[:,2]-K.Lb(T))<45)&(X>0)&(X<1919)&(Y>0)&(Y<803);H=np.zeros((201,480),np.float32);np.add.at(H,((Y[ok]/4).astype(int),(X[ok]/4).astype(int)),1);H=cv2.GaussianBlur(H,(0,0),1.6);pk=(H==cv2.dilate(H,np.ones((7,7))))&(H>np.percentile(H[H>0],55));yy,xx=np.nonzero(pk);bead=np.stack([xx*4+2.,yy*4+2.],1);h=H[pk]
         so=t['SO'];q=(so[:,:3]-(t['AIM']-R_[2]*K.Lb(T)))@R_.T;kz=t['f']/q[:,2];sx=np.stack([960+q[:,0]*kz,402-q[:,1]*kz],1);ok=(so[:,3]>0)&(sx[:,0]>0)&(sx[:,0]<1919)&(sx[:,1]>0)&(sx[:,1]<803);s.body=sx[ok];E=np.concatenate([sx[ok],bead]);val=np.r_[np.full(ok.sum(),3.),h/h.max()]
         P=W.t['hP'];x,y=go(P);z=1+P[:,2]/D;w=C.fog(z,.08,.088)*W.t['hw'];from scipy.optimize import linear_sum_assignment as pair;c=np.where((w>np.quantile(w,.90))&(x>0)&(x<1919)&(y>0)&(y<803)&~W.t['hmid'])[0];c=c[np.argsort(-w[c])][:1400]
         dd=np.hypot(x[c][:,None]-E[None,:,0],y[c][:,None]-E[None,:,1]);cost=np.minimum(dd,150)/150+.25*np.abs((np.log(w[c])-np.log(w[c]).mean())[:,None]/3-(val-val.mean())[None])*.4;a,b_=pair(cost);good=dd[a,b_]<110;a,b_=c[a[good]],b_[good];n=len(x);s.hm=np.zeros((n,2),np.float32);s.hm[a]=np.stack([E[b_,0]-x[a],E[b_,1]-y[a]],1);print('beads',len(E),'cell bodies',ok.sum(),'knots that become one',len(a),'way',np.median(dd[dd.argmin(0),np.arange(len(E))]).round(1),'px',flush=True)
-        i,j=np.clip(x,0,1919).astype(int),np.clip(y,0,803).astype(int);u=np.setdiff1d(np.arange(n),a);s.hm[u]=V[j,i][u];s.ha=(208.4+2.2*r.random(n)).astype(np.float32);s.hright=sv(1180,1700,x);s.ho=(211.6+3.2*r.random(n)+1.0*s.hright).astype(np.float32);s.ho[a]+=.5;s.ho=np.minimum(s.ho,214.9+.9*s.hright);s.hmid=W.t['hmid']
+        i,j=np.clip(x,0,1919).astype(int),np.clip(y,0,803).astype(int);u=np.setdiff1d(np.arange(n),a);s.hm[u]=V[j,i][u];s.ha=(208.4+2.2*r.random(n)).astype(np.float32);s.hright=sv(1180,1700,x);s.ho=(211.3+2.4*r.random(n)+1.6*s.hright).astype(np.float32);s.ho[u]-=1.5*sv(34.,70.,d[j,i][u])*(1-s.hright[u]);s.ho[a]+=.5;s.ho=np.minimum(s.ho,214.+1.3*s.hright);s.hmid=W.t['hmid']
         r=np.random.default_rng(5);no=np.zeros((21,50),np.float32);no[:]=r.random((21,50));no=cv2.GaussianBlur(no,(0,0),1.6);no=(no-no.min())/(no.max()-no.min());no=cv2.resize(no,(s.W.w,s.W.h),interpolation=cv2.INTER_CUBIC);s.gt=(210.0+3.2*no+.4*sv(230,740,s.W.x)).astype(np.float32)
     def web_warp(s,T):return C.grid(C.FW,T,C.turn(th(T)))
     def grains(s,T):q=th(T);return (1-sv(s.go,s.go+1.4,q))*(1+1.2*s.right*ss(212.6,216.,T)),s.gm*(sv(s.ga,s.ga+3.2,q)*np.float32(C.E(T)))[:,None]
@@ -75,10 +75,12 @@ class Turning:
     def cells(s,T):
         if T>=218.75:k=g=None
         else:_when(th(T),*s.when,0.,s.k,s.g);k,g=s.k,s.g;g[s.crowd]*=np.float32(1+1.3*(1-ss(214.2,218.6,th(T))))          # while nothing else shines yet, the violet threads carry the light of the web's gas
+        if g is not None:g[s.beads]*=1+s.beadn*np.float32(2.4*ss(211.2,213.6,th(T))*(1-ss(215.6,218.7,th(T))))          # the swellings on them take over from the grains of gold that go out
         on=ss(217.0,218.2,T)
+        s.gh[:]=1;s.B.gh=None if g is None else s.gh
         def extra(P,e,h):
             if g is not None:          # a dim cell body lets the light behind it through, or it would stand there as a dark stone
-                q=g[s.solid];s.B.b[1][s.solid]*=1-s.solidity*(1-np.minimum(q,1)**2);e[s.solid]*=1+s.solidity*((.4+.6*q)/np.maximum(q,1e-3)-1)
+                q=np.minimum(g[s.solid],1);s.gh[s.solid]=1-s.solidity*(1-q*q);e[s.solid]*=1+s.solidity*(q*(.4+.6*q)-1)
             if on<=0:return
             for p,l,x0,v,sg,amp,k_ in s.run:
                 x=x0+v*(T-219.8)

@@ -29,6 +29,7 @@ def Lb(T):
 rate=lambda T:float(np.interp(T,_t,RATE))
 MIDS=lambda T:.05+.22*ss(197.3,198.7,T)+.73*ss(200.,205.4,T)          # the great knot: how much of it is soft light …
 MIDG=lambda T:(1-.65*ss(200.,205.4,T))*(D12/D(T))**1.5                  # … and how bright its single galaxies are (members.py)
+CORE=lambda T:.72*(1-ss(200.,205.4,T))                                  # the gold gas in the knot steps back for them
 GLOW=lambda T:ss(197.35,198.25,T)*(1-ss(199.9,203.2,T))          # while the web opens: more light in its threads and round the knot
 size12=lambda T:D12/D(T)*f(T)/F12        # how large things at the knot are, compared with still 12
 size13=lambda T:220./Lb(T)               # the same for still 13

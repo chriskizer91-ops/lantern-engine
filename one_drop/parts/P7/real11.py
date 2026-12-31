@@ -26,7 +26,7 @@ def prep():
     s=Real(1.);s.n=dict(A=1.,B=1.,S=1.,T=1.,C=1.);z=s.parts(D11,F11);n={k:float(np.percentile(v@LU,99.5)) for k,v in z.items()};print(n);np.save(CACHE+'/real_n.npy',n)
 class Real:
     def __init__(s,scale=1.):
-        s.S=scale;s.w,s.h=round(1920*scale),round(804*scale);z=np.load(CACHE+'/real.npz');s.t={k:z[k] for k in z};s.n=np.load(CACHE+'/real_n.npy',allow_pickle=True).item() if os.path.exists(CACHE+'/real_n.npy') else None;r=np.random.default_rng(4).random(len(s.t['BP']))<.5;s.half=r;y,x=np.mgrid[:s.h,:s.w].astype(np.float32);s.x,s.y=(x+.5)/scale-960,(y+.5)/scale-402;s.bend=None;s.off=(0.,0.);s.warp=None
+        s.S=scale;s.w,s.h=round(1920*scale),round(804*scale);z=np.load(CACHE+'/real.npz');s.t={k:z[k] for k in z};s.n=np.load(CACHE+'/real_n.npy',allow_pickle=True).item() if os.path.exists(CACHE+'/real_n.npy') else None;r=np.random.default_rng(4).random(len(s.t['BP']))<.5;s.half=r;y,x=np.mgrid[:s.h,:s.w].astype(np.float32);s.x,s.y=(x+.5)/scale-960,(y+.5)/scale-402;s.soft=.55;s.bend=None;s.off=(0.,0.);s.warp=None
     def see(s,k,D,f):
         """places in the picture (1920-wide pixels). bend(points' key, x, y) may move them"""
         P=s.t[k];z=P[:,2]+D;q=np.where(z>1,f/np.maximum(z,1),np.nan);x,y=960+s.off[0]+P[:,0]*q,402+s.off[1]-P[:,1]*q
@@ -34,7 +34,7 @@ class Real:
     def parts(s,D,f,seen=None):
         """A bright galaxies, B melted faint ones, S the river's own glow, T violet gas, C clusters. seen(key, x, y) → how much of each one's light is left"""
         o={};S=s.S;t=s.t;new=lambda:np.zeros((s.h,s.w,3),np.float32);g=lambda k,x,y:1. if seen is None else seen(k,x,y)[:,None]
-        x,y,z=s.see('AP',D,f);m=np.isfinite(x);o['A']=dots(new(),x[m]*S,y[m]*S,np.maximum(t['As'][m]*S,.55),(t['Ac']*g('AP',x,y))[m]*S*S)
+        x,y,z=s.see('AP',D,f);m=np.isfinite(x);o['A']=dots(new(),x[m]*S,y[m]*S,np.maximum(t['As'][m],s.soft)*S,(t['Ac']*g('AP',x,y))[m]*S*S)
         x,y,z=s.see('BP',D,f);m=np.isfinite(x);c=t['Bc']*g('BP',x,y)*S*S;I=new()
         for h,sg in((s.half,1.2),(~s.half,3.5)):a=dots(new(),x[m&h]*S,y[m&h]*S,.55,c[m&h]);I+=cv2.GaussianBlur(a,(0,0),max((sg*S)**2-.3,.05)**.5)
         o['B']=I;x,y,z=s.see('SP',D,f);m=np.isfinite(x);o['S']=cv2.GaussianBlur(dots(new(),x[m]*S,y[m]*S,.55,(t['Sc']*g('SP',x,y))[m]*S*S),(0,0),4*S)

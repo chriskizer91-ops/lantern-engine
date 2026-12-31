@@ -61,13 +61,14 @@ def _now(A,o,a,r,emi,heat,w,k,g,sig,P2,a2,r2,e2,h2):
         a2[i]=a[i]*q*q;r2[i]=r[i]*max(q,.45);v=w[i]/255.*sig;e2[i]=emi[i]*g[i]*(1+8.*v);h2[i]=min(255,int(heat[i]+127*v))
 class Brain:
     def __init__(s,scale=.5,file=FILE):
-        z=np.load(file);th=int(os.environ.get('BRAIN_THIN','1'));s.t={k:(z[k][::th] if k in('P','o','N','a','r','heat','emi','grp','s','bead','w') and th>1 else z[k]) for k in z};s.t['a']=s.t['a']*np.float32(th);s.t={k:np.ascontiguousarray(v) if np.ndim(v) else v for k,v in s.t.items()};s.S=scale;s.w,s.h=round(1920*scale),round(804*scale);t=s.t;n=len(t['a']);t['o']=t['o'].astype(np.float32);s.lib=C.CDLL(HERE+'/liblens7.so');s.lib.render.restype=C.c_long;s.b=[np.empty((n,3),np.float32),np.empty(n,np.float32),np.empty(n,np.float32),np.empty(n,np.float32),np.empty(n,np.uint8)];s.one=np.ones(n,np.float32);s.n=n
+        z=np.load(file);th=int(os.environ.get('BRAIN_THIN','1'));s.t={k:(z[k][::th] if k in('P','o','N','a','r','heat','emi','grp','s','bead','w') and th>1 else z[k]) for k in z};s.t['a']=s.t['a']*np.float32(th);s.t={k:np.ascontiguousarray(v) if np.ndim(v) else v for k,v in s.t.items()};s.S=scale;s.w,s.h=round(1920*scale),round(804*scale);t=s.t;n=len(t['a']);t['o']=t['o'].astype(np.float32);s.lib=C.CDLL(HERE+'/liblens7.so');s.lib.render.restype=C.c_long;s.b=[np.empty((n,3),np.float32),np.empty(n,np.float32),np.empty(n,np.float32),np.empty(n,np.float32),np.empty(n,np.uint8)];s.one=np.ones(n,np.float32);s.n=n;s.gh=None
     def light(s,Lb,k=None,g=None,open_=1.,signals=1.,warp=None,extra=None,shine=1.):
         """Lb: camera to the middle, micrometres (220 = still). k, g per patch. open_: how far the lens is open (0 everything sharp). warp: displacements in 1920-pixels every 16 px. extra(b): last changes to the arrays. shine: how much the bright branches already light up their neighbours"""
         t=s.t;S=s.S;P,a,r,e,h=s.b;_now(t['P'],t['o'],t['a'],t['r'],t['emi'],t['heat'],t['w'],s.one if k is None else k,s.one if g is None else g,signals,P,a,r,e,h)
         if extra is not None:extra(P,e,h)
         R=t['R'].astype(float);eye=t['AIM']-R[2]*Lb;ap=float(t['AP'])*Lb/220*open_;far=580.;Q=dict(mu=.6,rim=.35,body=1.,lit=.5,spec=.35,gloss=50,fres=.6,veil=.25,deep=22.,occ=.45,bmax=130*S,floor=.05);key=np.array([-.55,.6,.35]);key/=np.linalg.norm(key);key=(key*np.array([1,1,-1]))@R
         cam=_Cam((C.c_float*9)(*R.ravel()),(C.c_float*3)(*eye),float(t['f'])*S,s.w,s.h,Lb,ap*S,4,far,*[Q[q] for q in 'mu rim body lit spec gloss fres veil deep occ bmax floor'.split()],(C.c_float*3)(*key),(C.c_float*3)(.62,.42,.80),.05,60,.05);G=np.ascontiguousarray(t['grid']*np.float32(shine),np.float32);gr=_Grid(*G.shape[:3],(C.c_float*3)(*t['go']),float(t['gs']),G.ctypes.data)
+        s.lib.ghost(_p(s.gh))
         if warp is None:s.lib.bend(None,0,0,C.c_float(16))
         else:W=np.ascontiguousarray(warp*S,np.float32);s.lib.bend(_p(W),W.shape[1],W.shape[0],C.c_float(16*S))
         out=np.zeros((s.h,s.w,3),np.float32);al=np.ones((s.h,s.w),np.float32);E=[4,Lb-3,Lb+3,Lb+14,far]
