@@ -4,6 +4,8 @@ class Repairs:
     def __init__(s,flow):s.fl=flow;s.S=flow.S;s.way=flow.way;s.H=None;s.X,s.Y=flow.X,flow.Y;s.mist=None
     def fix(s,i,g,other):
         if 1152<=i<=1158:g=s.surface(i,g,other)
+        for n in s.NIGHT:
+            if n-3<=i<=n+2:g=s.melt(i,g,other,n)
         if 1440<=i<=1468:g=s.stem(i,g)
         if 1740<=i<=1753:g=s.strand(i,g)
         if 2084<=i<=2230:g=s.dust(i,g)
@@ -13,6 +15,13 @@ class Repairs:
         if s.mist is None:
             m=(other(1154).astype(np.float32)+other(1155))/2;q=cv2.resize(m,(480,270),interpolation=cv2.INTER_AREA);n=cv2.GaussianBlur(np.random.default_rng(4).normal(size=(270,480)).astype(np.float32),(0,0),16);s.mist=cv2.resize(cv2.GaussianBlur(q,(0,0),34)*(1+.05*n/n.std())[...,None],(s.fl.W,s.fl.H),interpolation=cv2.INTER_CUBIC)
         k={1152:.10,1153:.34,1154:.78,1155:.78,1156:.50,1157:.25,1158:.08}[i];x=g.astype(np.float32);m=s.mist*(x.mean()/s.mist.mean());return np.clip(x*(1-k)+m*k+.5,0,255).astype(np.uint8)
+    def calm(s,x):
+        """even dark surfaces (night sky, the dark under water) showed faint steps: where nothing is, the steps are smoothed away. x: light numbers, not yet rounded"""
+        b=cv2.GaussianBlur(x,(0,0),9);d=cv2.dilate(np.abs(cv2.GaussianBlur(x,(0,0),1.2)-b).max(2),np.ones((13,13),np.uint8));k=cv2.GaussianBlur(np.clip((5.-d)/2.,0,1),(0,0),6)[...,None];return x*(1-k)+b*k
+    NIGHT=(2578,2677)      # the first picture behind the surface, at night
+    def melt(s,i,g,other,n):
+        """through the water at night: what glowed on the one side melts into the dark of the other side instead of vanishing in one picture"""
+        k,q={-3:(.06,n),-2:(.18,n),-1:(.38,n),0:(.38,n-1),1:(.18,n-1),2:(.06,n-1)}[i-n];return np.clip(g*(1.-k)+other(q).astype(np.float32)*k+.5,0,255).astype(np.uint8)
     def stem(s,i,g):
         """the small toadstool behind the moth has a hole in its stem: the good half is mirrored over it. everything is measured on picture 1456 and follows the place in the wood"""
         W,H=s.fl.W,s.fl.H
@@ -40,12 +49,13 @@ class Repairs:
             if len(ok)<4:break
             last=np.average(row[ok],weights=m[ok]);rows.append((last,ok[0]+x0,ok[-1]+x0))
         if len(rows)<20:return g
-        rows=rows[::-1];O=L+1-len(rows);O=-O;first=0
+        rows=rows[::-1];rows=[rows[0]]*9+rows;O=len(rows)-L-1;first=0
         for k,r in enumerate(rows):
             if not r or k<first:continue
-            y=ty-O+k;c,a,b=r;t=min((k-first)/L,1.);half=(b-a)/2*(t**.75)*1.05;l,h=max(a-9,0),min(b+9,s.fl.W-1);xs=np.arange(l,h+1);q=((xs-l)/max(h-l,1))[:,None];fill=f[y,max(l-3,0):l+3].mean(0)*(1-q)+f[y,h-3:h+4].mean(0)*q;j=np.clip((half-np.abs(xs-c))/3+.5,0,1)[:,None]*min(1,t*4);j=j+(1-j)*float(ss(.80,1.,t));o[y,l:h+1]=f[y,l:h+1]*j+fill*(1-j)
+            y=ty-O+k;c,a,b=r;t=min(max(k-9,0)/L,1.);half=(b-a)/2*(t**.75)*1.05;l,h=max(a-9,0),min(b+9,s.fl.W-1);xs=np.arange(l,h+1);q=((xs-l)/max(h-l,1))[:,None];fill=f[y,max(l-3,0):l+3].mean(0)*(1-q)+f[y,h-3:h+4].mean(0)*q;j=np.clip((half-np.abs(xs-c))/3+.5,0,1)[:,None]*min(1,t*4);j=j+(1-j)*float(ss(.80,1.,t));o[y,l:h+1]=f[y,l:h+1]*j+fill*(1-j)
         y0=ty-O+first;q=o[y0-10:y0+L,x0:x1];z=f[y0-10:y0+L,x0:x1];ch=np.clip(np.abs(q-z).max(2)/12,0,1)[...,None];ch=cv2.GaussianBlur(ch,(0,0),1.5)[...,None];o[y0-10:y0+L,x0:x1]=q*(1-ch)+cv2.GaussianBlur(q,(0,0),1.3)*ch;return np.clip(o+.5,0,255).astype(np.uint8)
     VI=20.
+    HAZE=np.float32([15.,24.,20.])      # what the dust adds to the bark, blue green red
     def dust(s,i,g):
         """seen from farther away the gold dust turned into a weave like gauze: it becomes soft haze, all edges stay"""
         T=i/24;k=float(ss(2084/24,2100/24,T)*(1-ss(2190/24,2230/24,T)))
@@ -53,4 +63,4 @@ class Repairs:
         c=cam(s.way,T,near=.015);s.S.linear_light=None;P=[q for q in s.S.specks(T,c) if q[2]=='spore']
         if not P:return g
         W,H=s.fl.W,s.fl.H;e,X,Y,Z=[A(c[j:j+3],float) for j in(0,3,6,9)];tw=float(c[12]);d=P[0][0]-e;z=np.maximum(d@Z,.02);x=((d@X/z/tw+1)*W/8).astype(int);y=((H/2-d@Y/z/tw*W/2)/4).astype(int);ok=(d@Z>.02)&(x>=0)&(x<W//4)&(y>=0)&(y<H//4);m=np.bincount(y[ok]*(W//4)+x[ok],weights=P[0][1][ok],minlength=(W//4)*(H//4)).reshape(H//4,W//4).astype(np.float32);m=cv2.GaussianBlur(m,(0,0),5);m=np.clip(m/max(np.percentile(m[m>m.max()*.05],50),1e-9)*1.6,0,1);m=cv2.resize(cv2.GaussianBlur(m,(0,0),2),(W,H),interpolation=cv2.INTER_LINEAR)[...,None]*k
-        y0,y1=[f(np.nonzero(m[...,0].max(1)>.01)[0]) for f in(np.min,np.max)];q=g[y0:y1+1].astype(np.float32);b=cv2.bilateralFilter(cv2.bilateralFilter(q,11,26,3.2),11,18,3.);o=g.copy();o[y0:y1+1]=np.clip(q*(1-m[y0:y1+1])+b*m[y0:y1+1]+.5,0,255);return o
+        y0,y1=[f(np.nonzero(m[...,0].max(1)>.01)[0]) for f in(np.min,np.max)];q=g[y0:y1+1].astype(np.float32);b=cv2.bilateralFilter(cv2.bilateralFilter(q,11,26,3.2),11,18,3.);b=b*.80+q*.20;thin=float(ss(2094/24,2132/24,T))*.80;b=np.maximum(b-np.clip(m[y0:y1+1]*1.5-.5,0,1)*s.HAZE*thin,b*.7);o=g.copy();o[y0:y1+1]=np.clip(q*(1-m[y0:y1+1])+b*m[y0:y1+1]+.5,0,255);return o

@@ -29,7 +29,7 @@ def one(i):
     a=min((a for a in P if a<=i<P[a][0]),key=lambda a:P[a][0]-a);C=cv2.VideoCapture(P[a][1]);C.set(1,i-a);return C.read()[1]
 import importlib.util as U;sys.argv=['join',sky,'-',str(W),str(FPS),'-'];src=open(os.path.dirname(os.path.abspath(__file__))+'/join.py').read();cut=src.index('last=None;p=');exec(src[:cut]);PALE=(226,214,220)
 import wave;d=wave.open(song).getnframes()/wave.open(song).getframerate();print('song',d)
-enc=lambda size,crf,name:['-map','0:v','-map','1:a','-vf',f'scale={size}:flags=lanczos+accurate_rnd+full_chroma_int:out_color_matrix=bt709','-c:v','libx264','-preset','slow','-crf',str(crf),'-pix_fmt','yuv420p','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-c:a','aac','-b:a','320k','-shortest','-movflags','+faststart',name]
+enc=lambda size,crf,name:['-map','0:v','-map','1:a','-vf',f'scale={size}:flags=lanczos+accurate_rnd+full_chroma_int:out_color_matrix=bt709','-c:v','libx264','-preset','slow','-aq-mode','3','-crf',str(crf-2 if PART[0]>2500 else crf),'-pix_fmt','yuv420p','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-c:a','aac','-b:a','320k','-shortest','-movflags','+faststart',name]
 p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(PART[0]/FPS),'-i',SONG_,*enc('1920:1080',15,OUT_+('/part' if ONE else '/film')+' 1080p.mp4'),*enc('1280:720',21,OUT_+('/part' if ONE else '/film')+' 720p.mp4')],stdin=subprocess.PIPE);G=pieces();nxt=next(G,None);sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from flow import Flow;FL=Flow();from repairs import Repairs;RP=Repairs(FL);r=np.random.default_rng(3);noise=[cv2.GaussianBlur(r.normal(0,1.35,(H,W)).astype(np.float32),(0,0),.6) for _ in range(12)]
 q=np.fft.fft2(np.random.default_rng(12).normal(size=(1024,1024)));f=np.hypot(*np.meshgrid(np.fft.fftfreq(1024)*1024,np.fft.fftfreq(1024)*1024));CL=np.fft.ifft2(q*np.where(f>2.5,1/np.maximum(f,1)**1.75,0)).real.astype(np.float32);CL/=CL.std()      # a pattern without edges
 def fog(T):
@@ -49,5 +49,6 @@ for i in range(*PART):
         if w<1:x=fog(T)*(1-w)+x*w
     if A0<=T<B0:
         k=ss(A0,A0+.9,T)*(1-ss(B0-.9,B0,T));z=1+.012*(T-A0);M=np.float32([[z,0,W*.075*(1-z)],[0,z,H*.80*(1-z)]]);t=cv2.warpAffine(B,M,(W,H));s1=W/1280;sh=np.clip(cv2.GaussianBlur(t,(0,0),11*s1)*1.7+cv2.GaussianBlur(t,(0,0),2.4*s1)*.7,0,.7)[...,None]*k;x=x*(1-sh);x=x*(1-t[...,None]*k)+t[...,None]*k*np.float32([228,243,250])
-    x=(x+noise[i%12][...,None])*ss(0,1.4,T)*(1-ss(119.2,119.95,T));p.stdin.write(np.clip(x+.5,0,255).astype(np.uint8).tobytes())      # a breath of grain, so that soft skies do not show steps
+    if i>=2574:x=RP.calm(x)
+    x=(x+noise[i%12][...,None]*(1.45 if i>=2574 else 1.))*ss(0,1.4,T)*(1-ss(119.2,119.95,T));p.stdin.write(np.clip(x+.5,0,255).astype(np.uint8).tobytes())      # a breath of grain, so that soft skies do not show steps
 p.stdin.close();p.wait();print('film made')
