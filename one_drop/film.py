@@ -4,8 +4,9 @@
    python3 film.py strip P3   one picture of a whole part, two frames a second, to see movement at a glance → rough/strip_P3.jpg
    python3 film.py seams P3   finds jumps, stutters and flashes in a part"""
 import os,sys,math,glob,subprocess,numpy as np,cv2
-HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE);R=os.environ.get('ROUGH',HERE+'/rough');SONG=os.environ.get('SONG','/tmp/claude-0/s/325160146313/scratchpad/breath_of_the_sands.mp3')
-FPS=24;LONG=258.84;N=round(LONG*FPS);W,H=960,402
+HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE);FINAL=os.environ.get('FILM')=='final'      # FILM=final: full size, into final/ (without it: the rough film)
+R=os.environ.get('ROUGH',HERE+('/final' if FINAL else '/rough'));SONG=os.environ.get('SONG','/tmp/claude-0/s/325160146313/scratchpad/breath_of_the_sands.mp3')
+FPS=24;LONG=258.84;N=round(LONG*FPS);W,H=(1920,804) if FINAL else (960,402)
 # every stop: T seconds, name of the still, L the distance (metres) that sets the pace there and what it is measured to, rate: how fast L grows just there (share per second)
 STOPS=[dict(T=0.,s='01_drop',L=.160,to='the drop',rate=.00),dict(T=14.1,s='02_flower',L=.600,to='the drop',rate=.13),dict(T=28.1,s='03_woods',L=8.74,to='the flower',rate=.12),dict(T=58.1,s='04_land',L=16960.,to='the flower',rate=.10),
  dict(T=86.1,s='05_earth',L=2.2371e7,to='the middle of the Earth',rate=.05),dict(T=108.1,s='06_moon',L=4.678e6,to='the middle of the Moon',rate=.08),dict(T=126.1,s='07_solar_system',L=2.77233e8,to='the middle of Saturn',rate=.08),dict(T=144.1,s='08_nearby_stars',L=9.257e18,to='the Sun',rate=.10),
@@ -34,7 +35,7 @@ def look(I,exposure=0.,contrast=1.12,colour=1.18,bloom=.06,vignette=.10,grain=0.
 def path(part,n):return f'{R}/{part}/{n:05d}.jpg'
 def save(part,n,rgb):
     """frame n of the film, 8-bit RGB, any size of the right shape"""
-    p=path(part,n);os.makedirs(os.path.dirname(p),exist_ok=True);o=rgb if rgb.shape[:2]==(H,W) else cv2.resize(rgb,(W,H),interpolation=cv2.INTER_AREA if rgb.shape[1]>W else cv2.INTER_CUBIC);cv2.imwrite(p+'.tmp.jpg',o[...,::-1],[1,95]);os.replace(p+'.tmp.jpg',p)
+    p=path(part,n);os.makedirs(os.path.dirname(p),exist_ok=True);o=rgb if rgb.shape[:2]==(H,W) else cv2.resize(rgb,(W,H),interpolation=cv2.INTER_AREA if rgb.shape[1]>W else cv2.INTER_CUBIC);cv2.imwrite(p+'.tmp.jpg',o[...,::-1],[1,97,cv2.IMWRITE_JPEG_SAMPLING_FACTOR,cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444] if FINAL else [1,95]);os.replace(p+'.tmp.jpg',p)
 have=lambda part,n:os.path.exists(path(part,n))
 read=lambda p:cv2.imread(p) if os.path.exists(p) else None
 def still(s):return cv2.resize(cv2.imread(f'{HERE}/out/{s}.png'),(W,H),interpolation=cv2.INTER_AREA)
@@ -51,9 +52,15 @@ def frame(n):
             if i is None:i=still(min((q for q in STOPS if a<=q['T']<=b),key=lambda q:abs(q['T']-T))['s'])
         o+=k*i;g+=k
     return np.clip(o/max(g,1e-6),0,255).round().astype(np.uint8)
-def join(out=None):
-    out=out or R+'/one_drop_rough.mp4';p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-i',SONG,'-map','0:v','-map','1:a','-c:v','libx264','-crf','18','-preset','medium','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{LONG:.3f}',out],stdin=subprocess.PIPE)
-    for n in range(N):p.stdin.write(frame(n).tobytes())
+GRAIN=.0062
+def grainy(f,n):
+    """one film grain over the whole final film, new for every frame, strongest in the middle tones. the parts save their frames without any"""
+    y=f.astype(np.float32)/255;m=y.mean(-1);g=np.random.default_rng(n).normal(0,1,m.shape).astype(np.float32);g=cv2.GaussianBlur(g,(0,0),.6)*1.9;return np.clip((y+(g*GRAIN*(.35+1.3*np.sqrt(m)*(1-m)))[...,None])*255+.5,0,255).astype(np.uint8)
+def join(out=None,a=0,b=N):
+    """frames a to b with the sound of those seconds"""
+    a,b=int(a),int(b);out=out or R+('/one_drop.mp4' if FINAL else '/one_drop_rough.mp4');q=['-crf','16','-preset','slow','-tune','grain'] if FINAL else ['-crf','18','-preset','medium']
+    p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',f'{at(a):.4f}','-i',SONG,'-map','0:v','-map','1:a','-c:v','libx264',*q,'-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-movflags','+faststart','-t',f'{(b-a)/FPS:.3f}',out],stdin=subprocess.PIPE)
+    for n in range(a,b):f=frame(n);p.stdin.write((grainy(f,n) if FINAL else f).tobytes())
     p.stdin.close();p.wait();print(out)
 def strip(part,per=2,cols=8):
     F=[n for n in span(part) if n%(FPS//per)==0];I=[]
@@ -74,6 +81,6 @@ if __name__=='__main__':
     if not a:
         for q in STOPS:print(f"{int(q['T']//60)}:{q['T']%60:04.1f}  {q['s']:20s} {q['L']:.4g} m from {q['to']}, growing {q['rate']*100:.0f} % a second")
         [print(p,f'{x:.1f} to {y:.1f}',len(span(p)),'frames') for p,(x,y) in PARTS.items()]
-    elif a[0]=='join':join(*a[1:])
+    elif a[0]=='join':join(*a[1:])      # join [file [first frame, last frame]]
     elif a[0]=='strip':print(strip(a[1]))
     elif a[0]=='seams':[seams(p) for p in a[1:]]
