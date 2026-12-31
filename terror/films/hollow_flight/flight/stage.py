@@ -167,6 +167,7 @@ def _mask(text):
     if text not in _tx:
         F=ImageFont.truetype(FT,120);d=ImageDraw.Draw(Image.new('L',(8,8)));L=text.split('\n');wd=int(max(d.textlength(l,font=F) for l in L))+80;hh=136*len(L)+70;im=Image.new('L',(wd,hh),0);d=ImageDraw.Draw(im);[d.text((40,20+136*i),l,font=F,fill=255) for i,l in enumerate(L)];_tx[text]=np.asarray(im)
     return _tx[text]
+SLIDE=[(82.8,87.5,62.,85.58,86.60,86.92,87.40)]      # (words from, to, how far they step to the left in pixels of 1920, begins, there, leaves, back): the fungus words came within 8 pixels of the edge
 def put_words(g,c,T,W_=None):
     """draws the words of now into a finished picture (rgb)"""
     H,W=g.shape[:2];e,X,Y,Z=[A(c[i:i+3],float) for i in(0,3,6,9)];tw=float(c[12]);x=None
@@ -174,7 +175,7 @@ def put_words(g,c,T,W_=None):
         if not a<=T<b:continue
         k=float(ss(a,a+.5,T)*(1-ss(b-.5,b,T)));m=_mask(text);mh,mw=m.shape;sc=h/72.;q=PLACE(at,facing+(T-facing)*(more[0] if more else 0.));P=[q[0]+q[1]*(u-mw/2)*sc-q[2]*(v-mh/2)*sc for u,v in((0,0),(mw,0),(mw,mh),(0,mh))];D_=[p_-e for p_ in P];z=[d@Z for d in D_]
         if min(z)<.02:continue
-        dst=np.float32([[(d@X/zz/tw+1)*W/2,H/2-d@Y/zz/tw*W/2] for d,zz in zip(D_,z)]);M=cv2.getPerspectiveTransform(np.float32([[0,0],[mw,0],[mw,mh],[0,mh]]),dst);t=cv2.warpPerspective(m,M,(W,H),flags=cv2.INTER_AREA).astype(np.float32)/255;s1=W/1280;sh=np.clip(cv2.GaussianBlur(t,(0,0),9*s1)*1.7+cv2.GaussianBlur(t,(0,0),2.2*s1)*.7,0,.72)[...,None]*k;x=g.astype(np.float32) if x is None else x;x=x*(1-sh);x=x*(1-t[...,None]*k)+t[...,None]*k*np.float32([250,243,228])
+        dst=np.float32([[(d@X/zz/tw+1)*W/2,H/2-d@Y/zz/tw*W/2] for d,zz in zip(D_,z)]);dst[:,0]-=sum(px*float(ss(p0,p1,T)*(1-ss(p2,p3,T))) for a0,b0,px,p0,p1,p2,p3 in SLIDE if a0<=a and b<=b0)*W/1920;M=cv2.getPerspectiveTransform(np.float32([[0,0],[mw,0],[mw,mh],[0,mh]]),dst);t=cv2.warpPerspective(m,M,(W,H),flags=cv2.INTER_AREA).astype(np.float32)/255;s1=W/1280;sh=np.clip(cv2.GaussianBlur(t,(0,0),9*s1)*1.7+cv2.GaussianBlur(t,(0,0),2.2*s1)*.7,0,.72)[...,None]*k;x=g.astype(np.float32) if x is None else x;x=x*(1-sh);x=x*(1-t[...,None]*k)+t[...,None]*k*np.float32([250,243,228])
     return g if x is None else np.clip(x,0,255).astype(np.uint8)
 WAY=[None]
 def PLACE(at,facing):
