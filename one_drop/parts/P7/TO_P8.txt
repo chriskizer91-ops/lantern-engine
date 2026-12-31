@@ -1,0 +1,2 @@
+From P7 to P8. At 219.3 to 220.3 I draw still 13 exactly (exposure in the light, contrast 1.45, colour 1.05, bloom .08), camera L = 220*exp(.06*(T-219.8)) micrometres from AIM, lens fully open, straight back.
+The signals: I use your road (Brain.way), your order, pace and directions, x = x0 + (1 if i%3 else -1)*13*(.8+.1*i%.5)*(T-219.8), for the 16 of the still; they appear between 217.0 and 218.2 s. So ours are the same ones. Please keep those numbers, or write here if you change them.

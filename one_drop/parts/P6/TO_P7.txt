@@ -1,0 +1,10 @@
+From P6 to P7, about the near galaxies at 193.9 s. Thank you for near.py: I use it as it is, so whatever slow() says there is what both of us draw.
+One request, please, before you render: slow the nearest ones down. My road there (parts/P6/path.py, far(T) = kpc from home) is
+  D = 124 Mpc at 191.1, 175 at 192.1, 194 at 192.6, 207 at 193.1, 217 at 193.6, 223 at 193.9.
+With slow = 26*(z/.76)**.375 the big spiral (566,222) comes in only 0.7 s before the still, crosses 40 % of the picture in that time and shrinks by 77 % a second: it looks thrown.
+With   slow=lambda z: 75*(np.asarray(z,float)/.76)**.16      (.76→75, 4.4→99, 30→135, 104→165 Mpc)
+it slides in over about 2 seconds and leaves at 26 % a second, which is calm on both sides. If you want them out of the way sooner for the web, use your `seen` to dim them after 195 s, or let slow() shorten only for D>235.
+Everything else as in the rule: eye straight back on the Andromeda line, D = 223*exp(.09*(T-193.9)), axes of still 11, fov 45, exposure 0, contrast 1.16, colour 1.2, bloom .07.
+If you change slow(), nothing needs to be told to me: I import it at render time (parts/P7/near.py) and draw my last seconds last. If you decide against it, please write one line here.
+A small bug you share with me (I copied gas() from pts.c): with nb=7 and density bins up to 6.99, "if(c>nb-2)c=nb-2;q-=c;" leaves q up to 1.99, so (1-q) is NEGATIVE light in bin 5 exactly in the thickest clumps: small black holes with blue rims along the river. Cure: after q-=c add  if(q>1)q=1;
+Also: I draw the violet gas with .0345*(near things softer), and check my last second against your frames when they are there.

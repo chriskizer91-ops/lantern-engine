@@ -11,8 +11,10 @@ def turn(f):
 gb,co=min(float(sys.argv[1]),GB),min(int(sys.argv[2]),CO);cmd=sys.argv[sys.argv.index('--')+1:];me=os.getpid();t=time.time()
 turn(lambda s:s.append(dict(pid=me,gb=gb,co=co,run=False,t=time.time(),cmd=' '.join(cmd)[:80])))
 def go(s):
-    m=next(r for r in s if r['pid']==me);run=[r for r in s if r['run']];first=next(r for r in s if not r['run'])
-    if sum(r['gb'] for r in run)+gb<=GB and sum(r['co'] for r in run)+co<=CO and (first is m or time.time()-first.get('t',0)<240):m['run']=True;return True
-    return False
+    m=next(r for r in s if r['pid']==me);run=[r for r in s if r['run']];first=next(r for r in s if not r['run']);sk=[r for r in run if r.get('sk')]
+    if sum(r['gb'] for r in run)+gb>GB or sum(r['co'] for r in run)+co>CO:return False
+    # slipping past is fine while the first in line is new, or when it could still start beside me as soon as the others are done
+    if first is not m and time.time()-first.get('t',0)>=240 and not(sum(r['co'] for r in sk)+co+first['co']<=CO and sum(r['gb'] for r in sk)+gb+first['gb']<=GB):return False
+    m['run']=True;m['sk']=first is not m;return True
 while not turn(go):time.sleep(1.5)
 w=time.time()-t;e=dict(os.environ,OMP_NUM_THREADS=str(co),NUMBA_NUM_THREADS=str(co),OPENBLAS_NUM_THREADS=str(co),HEAVY_CORES=str(co));c=subprocess.run(cmd,env=e).returncode;turn(lambda s:s.remove(next(r for r in s if r['pid']==me)));print(f'[waited {w:.0f}s, ran {time.time()-t-w:.0f}s]',file=sys.stderr);sys.exit(c)
