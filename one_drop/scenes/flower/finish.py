@@ -3,7 +3,7 @@
 import sys,glob;sys.path[:0]=['/home/user/lantern-engine/one_drop']
 from kit import *
 SC='/tmp/claude-0/s/325160146313/scratchpad/flower'
-SPARKFROM='drop5'
+SPARKFROM='drop7'
 def show(name,out,ex=0.,**k):return develop(exr(f'{HERE}/data/flower/r/{name}.exr'),out,exposure=ex,folder=SC,keep=False,**k)
 def load(p):
     import OpenEXR

@@ -1,0 +1,2 @@
+"""old and new side by side. python3 side.py NAME → scratch: NAME_full (one above the other), NAME_900 (as on a phone)"""
+import sys,cv2,numpy as np;H='/home/user/lantern-engine/one_drop/';S='/tmp/claude-0/s/325160146313/scratchpad/moth2/';n=sys.argv[1];a,b=cv2.imread(H+'data/moth_before/'+n+'.png'),cv2.imread(H+'out/'+n+'.png');q=np.zeros((12,1920,3),np.uint8);cv2.imwrite(S+n+'_full.png',np.vstack([a,q,b]));r=lambda x:cv2.resize(x,(900,377),interpolation=cv2.INTER_AREA);cv2.imwrite(S+n+'_900.png',np.vstack([r(a),q[:,:900],r(b)]))

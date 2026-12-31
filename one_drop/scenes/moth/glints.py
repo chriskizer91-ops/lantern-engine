@@ -8,6 +8,7 @@ def patch(a,b):
 src=src.replace("H+'/scenes/flower'",repr(FL)).replace("H+'/data/flower'",repr(FD))
 patch("eye=-look*dist;","look=CAM['look'];dist,high,ap,foc=CAM['dist'],CAM['high'],CAM['ap'],CAM['foc'];eye=CAM['eye'];")
 patch("tree=BVHTree","V=np.concatenate([V,CAM['V']]);T=np.concatenate([T,CAM['T']+n]);tree=BVHTree")
+patch("X=np.array([1.,0,0])","X=CAM['right']")
 r=np.random.default_rng(6);sp=CAM['spark'];sp=sp[r.random(len(sp))<gain].copy();sp[:,3]*=np.exp(r.normal(-.35,.35,len(sp)))
 patch("c=SP[:,:3]+OFF;","SP=np.concatenate([SP,MS-np.concatenate([OFF,np.zeros(MS.shape[1]-3)])]);c=SP[:,:3]+OFF;")
 patch("np.save(f'{D}/r/{what}_glints.npy'","np.save(OUTF")

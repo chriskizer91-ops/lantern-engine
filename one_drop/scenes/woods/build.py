@@ -37,7 +37,7 @@ def barkmat(n):
     b=N('Bump',i_0=1.,i_1=.012);hm=N('Mix',data_type='FLOAT');L(mk.outputs[0],hm.inputs[0]);ha=N('Math',operation='MULTIPLY_ADD',i_1=.55);L(n4.outputs[0],ha.inputs[0]);L(hi.outputs[0],ha.inputs[2]);L(ha.outputs[0],hm.inputs[2]);L(n1.outputs[0],hm.inputs[3]);L(hm.outputs[0],b.inputs['Height']);L(b.outputs[0],P.inputs['Normal']);finish(t,L,P.outputs[0]);M[k]=m;return m
 def lobes(th,seed,n):
     r=rng(seed);a=np.linspace(0,2*pi,n,endpoint=False)+r.normal(0,.55/n*3,n);w=r.uniform(.16,.30,n);h=r.uniform(.45,1.1,n);d=(th[...,None]-a+pi)%(2*pi)-pi;return (h*np.exp(-(d/w)**2)).max(-1),a,h
-def trunk(name,kind,r0,top,seed,du,dz,flare=.75,lam=.42,depth=.042,lean=(0,0),z0=-.5,nl=7,at=(0,0),moss=1.,back=None,zfine=None,shade=1.):
+def trunk(name,kind,r0,top,seed,du,dz,flare=.75,lam=.42,depth=.042,lean=(0,0),z0=-.5,nl=7,at=(0,0),moss=1.,back=None,zfine=None,shade=1.,marks=()):
     """a great old trunk standing at `at`. du,dz: size of the net. back: how coarse the side away from the camera may be"""
     h,c,old=bark(kind);r=rng(seed);n=max(24,int(2*pi*r0/du));th=np.linspace(0,2*pi,n,endpoint=False)-pi
     if back:
@@ -45,9 +45,16 @@ def trunk(name,kind,r0,top,seed,du,dz,flare=.75,lam=.42,depth=.042,lean=(0,0),z0
     z=np.arange(z0,min(top,zfine or top),dz);z=np.r_[z,np.arange(z[-1]+dz*4,top,.25)] if zfine and top>zfine else z
     Th,Z=np.meshgrid(th,z,indexing='ij');lo,la,lh=lobes(Th,seed,nl);zz=np.maximum(Z,0);f=flare*r0*(np.exp(-zz/lam)*(.18+.82*lo)+.16*np.exp(-zz/(lam*3.2)));f=f+np.minimum(Z,0)*-.8*lo*r0
     body=r0*(1-.012*zz)*(1+.030*np.sin(2*Th+r.uniform(0,6)+.3*zz)+.022*np.sin(3*Th+r.uniform(0,6)-.4*zz)+.014*np.sin(5*Th+zz*.5))
-    H,Wd=h.shape;U=(Th+pi)*r0+r.uniform(0,2);wob=.05*np.sin(zz*1.3+r.uniform(0,6))+.03*np.sin(zz*3.1);px=((U+wob)/MM);px=np.abs((px+Wd)%(2*Wd-2)-Wd+1);py=(Z-z0+r.uniform(0,.3))/MM;py=np.abs((py+H)%(2*H-2)-H+1);sm=lambda A:map_coordinates(A,[py,px],order=1,mode='nearest')
+    U_=lambda t:(t+pi)*r0
+    H,Wd=h.shape;U=(Th+pi)*r0+r.uniform(0,2);wob=.05*np.sin(zz*1.3+r.uniform(0,6))+.03*np.sin(zz*3.1);px=((U+wob)/MM);py=(Z-z0+r.uniform(0,.3))/MM;extra=0*Th;dim=0*Th+1;calm=0*Th+1
+    for kd,t_,z_,w_,h_ in marks:                                                                                                                 # what a long life leaves on a trunk: knots the furrows flow around, a healed cleft, a place where the bark has come off
+        dx=((Th-t_)*r0+.02*np.sin(zz*9+t_*7))/w_;dy=(Z-z_)/h_;q=np.exp(-dx*dx-dy*dy);rr=np.sqrt(dx*dx+dy*dy)
+        if kd=='knot':px=px-1.15*w_*dx*np.exp(-.8*(dx*dx+dy*dy))/MM;extra=extra+.42*w_*q+.07*w_*np.sin(rr*11+1.3*np.arctan2(dy,dx))*np.exp(-(rr/1.0)**4)-.16*w_*np.exp(-(dx/.16)**2-(dy/.5)**2);dim=dim*(1-.35*np.exp(-(dx/.16)**2-(dy/.5)**2))
+        if kd=='cleft':k_=np.exp(-np.abs(dy)**5);b_=.16+.30*(1-dy*dy).clip(0,1)*(1+.35*np.sin(Z*23+t_*9)*np.sin(Z*9));extra=extra+k_*(-1.25*w_*np.exp(-(dx/b_)**4)+.50*w_*np.exp(-((np.abs(dx)-b_-.42)/.34)**2));dim=dim*(1-.88*k_*np.exp(-(dx/b_)**4));px=px-.7*w_*np.sign(dx)*np.exp(-np.abs(dx)*1.1)*k_/MM
+        if kd=='bare':e_=np.exp(-(np.maximum(0,np.maximum(np.abs(dx+.30*np.sin(Z*8)+.16*np.sin(Z*31)),np.abs(dy+.12*np.sin(dx*5+1)))-.72)/.10)**2);calm=calm*(1-.93*e_);extra=extra-.030*e_+.010*e_*np.sin(U_(Th)*38+1.5*np.sin(Z*4));dim=dim*(1+.75*e_)
+    px=np.abs((px+Wd)%(2*Wd-2)-Wd+1);py=np.abs((py+H)%(2*H-2)-H+1);sm=lambda A:map_coordinates(A,[py,px],order=1,mode='nearest')
     hb=sm(h)-.5;big=map_coordinates(gaussian_filter(h,2.2),[np.abs((py/MAC+410+H)%(2*H-2)-H+1),np.abs((px/MAC+900+Wd)%(2*Wd-2)-Wd+1)],order=1)-.5;flat=lambda q,k:np.where(q>0,k*(1-np.exp(-q/k)),q);bg=flat(big+.02,.045);ol=sm(old)                 # the same bark twice: once at its own size, once much bigger, for the deep old furrows between flat ridges
-    disp=depth*(3.4*bg+.95*flat(hb,.10)+.16*(ol-.75));R=body+f+disp;cav=np.clip(1.0+4.2*np.minimum(bg,.03)+1.1*np.minimum(hb,.12),.10,1.25)
+    disp=depth*(3.4*bg+.95*flat(hb,.10)+.16*(ol-.75))*calm;R=body+f+disp+extra;cav=np.clip(1.0+(4.2*np.minimum(bg,.03)+1.1*np.minimum(hb,.12))*calm,.10,1.25)*dim
     cx=at[0]+lean[0]*zz+.05*np.sin(zz*.45+seed);cy=at[1]+lean[1]*zz+.04*np.sin(zz*.38+seed*2);a=Th-pi/2;V=np.stack([cx+R*np.cos(a),cy+R*np.sin(a),Z+float(land(*at,False))],-1)
     north=math.radians(90+90-0)                                                                                                                  # moss likes the shaded north side: to the camera's left, a little behind it
     nd=np.array([-math.sin(math.radians(P0.THETA+68.24)),math.cos(math.radians(P0.THETA+68.24))]);no=np.cos(a)*nd[0]+np.sin(a)*nd[1];ms=np.clip(.42*(no*.5+.5)+.55*np.exp(-zz/.8)+.42*fbm(Th*r0*1.6,zz*.7,seed%50,4)+.10-.05*zz,0,1)*moss

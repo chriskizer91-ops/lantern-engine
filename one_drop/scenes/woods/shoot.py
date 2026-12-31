@@ -5,8 +5,9 @@
 import bpy,sys,os,math,numpy as np,mathutils,time,resource,atexit;atexit.register(lambda:print('most memory',resource.getrusage(resource.RUSAGE_SELF).ru_maxrss//1024,'MB',f'{time.time()-T:.0f}s'));sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import place as P0
 DW='/home/user/lantern-engine/one_drop/data/woods/';T=time.time();bpy.ops.wm.open_mainfile(filepath=DW+os.environ.get('BLEND','woods.blend'));S=bpy.context.scene;VL=bpy.context.view_layer;R=S.render;C=S.cycles;R.engine='CYCLES';R.threads_mode='FIXED';R.threads=int(os.environ.get('HEAVY_CORES',4))
 C.use_denoising=False;C.use_adaptive_sampling=False;C.pixel_filter_type='BLACKMAN_HARRIS';C.filter_width=.01;R.use_persistent_data=True;C.max_bounces=5;C.diffuse_bounces=3;C.glossy_bounces=2;C.transmission_bounces=4;C.transparent_max_bounces=48;C.sample_clamp_indirect=2.5;C.sample_clamp_direct=0;C.caustics_reflective=False;C.caustics_refractive=False;C.use_light_tree=False;C.debug_use_spatial_splits=False
-S.view_settings.view_transform='Standard';VL.use_pass_z=True;VL.pass_alpha_threshold=.5;R.film_transparent=True
+S.view_settings.view_transform='Standard';VL.use_pass_z=True;VL.use_pass_mist=True;VL.pass_alpha_threshold=.5;R.film_transparent=True
 I_=R.image_settings;I_.media_type='MULTI_LAYER_IMAGE';I_.file_format='OPEN_EXR_MULTILAYER';I_.color_depth='32';I_.exr_codec='ZIPS' if 'ZIPS' in [e.identifier for e in I_.bl_rna.properties['exr_codec'].enum_items] else 'ZIP'
+if S.world:m_=S.world.mist_settings;m_.start=0.;m_.depth=110.;m_.falloff='LINEAR'                                          # the mist pass: the mean distance of what a point shows, edges of leaves included
 cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam'));S.collection.objects.link(cam);S.camera=cam;cam.data.sensor_width=P0.WIDE;cam.data.sensor_fit='HORIZONTAL';cam.data.clip_start=.05;cam.data.clip_end=500
 def channels(p):
     import OpenEXR;f=OpenEXR.File(p,separate_channels=True);return {k:v.pixels for q in f.parts for k,v in q.channels.items()}
@@ -33,10 +34,10 @@ for k in range(first,first+n):
     e=P0.EYE+ro[0]*lx+ro[1]*ly;M=np.stack([ro[0],ro[1],-ro[2]],1);cam.matrix_world=mathutils.Matrix(np.vstack([np.c_[M,e],[0,0,0,1]]).tolist())
     cam.data.shift_x=(jx-lx*fp/foc)/w;cam.data.shift_y=(jy-ly*fp/foc)/w;C.seed=k*7+1;R.filepath=DW+f'tmp_{tag}_{first}';bpy.ops.render.render(write_still=True);c=channels(DW+f'tmp_{tag}_{first}.exr')
     if k==first:print(list(c)[:60],flush=True)
-    z=next(v for kk,v in c.items() if kk.endswith(('ViewLayer.Depth.Z','ViewLayer.Depth.V')) or kk=='Z').astype(np.float32);sun=rgb(c,'Combined_sun');sky=rgb(c,'Combined_sky');allv=rgb(c,'Combined');O=dict(sun=sun.astype(np.float16),sky=sky.astype(np.float16),air=np.maximum(allv-sun-sky,0).astype(np.float16),z=np.minimum(z,6e4).astype(np.float16),alb=(rgb(c,'Denoising Albedo')*255).clip(0,255).astype(np.uint8),nor=(rgb(c,'Denoising Normal')*127).clip(-127,127).astype(np.int8),j=np.array([lx,ly,jx,jy,foc]))
+    z=next(v for kk,v in c.items() if kk.endswith(('ViewLayer.Depth.Z','ViewLayer.Depth.V')) or kk=='Z').astype(np.float32);sun=rgb(c,'Combined_sun');sky=rgb(c,'Combined_sky');allv=rgb(c,'Combined');has=any('Combined_fill' in q for q in c);fi=rgb(c,'Combined_fill') if has else 0*sun;ri=rgb(c,'Combined_rim') if has else 0*sun;mi=next(v for kk,v in c.items() if 'Mist' in kk).astype(np.float32);xx,yy=np.meshgrid((np.arange(w)+.5-w/2)/fp,(np.arange(h)+.5-h/2)/fp);cs=1/np.sqrt(1+xx*xx+yy*yy);cs=cs[CR[1]:CR[3],CR[0]:CR[2]] if CR else cs;O=dict(fill=fi.astype(np.float16),rim=ri.astype(np.float16),m=(mi*110*cs).astype(np.float16),sun=sun.astype(np.float16),sky=sky.astype(np.float16),air=np.maximum(allv-sun-sky-fi-ri,0).astype(np.float16),z=np.minimum(z,6e4).astype(np.float16),alb=(rgb(c,'Denoising Albedo')*255).clip(0,255).astype(np.uint8),nor=(rgb(c,'Denoising Normal')*127).clip(-127,127).astype(np.int8),j=np.array([lx,ly,jx,jy,foc]))
     if CR:
-        B={q:v.copy() for q,v in np.load(f).items()}
-        for q in('sun','sky','air','z','alb','nor'):assert O[q].shape[:2]==(CR[3]-CR[1],CR[2]-CR[0]),O[q].shape;B[q][CR[1]:CR[3],CR[0]:CR[2]]=O[q]
+        B={q:v.copy() for q,v in np.load(f).items()} if os.path.exists(f) else {q:np.zeros((h,w)+v.shape[2:],v.dtype) if q!='j' else v for q,v in O.items()}
+        for q in[q for q in O if q!='j']:assert O[q].shape[:2]==(CR[3]-CR[1],CR[2]-CR[0]),O[q].shape;B[q][CR[1]:CR[3],CR[0]:CR[2]]=O[q]
         O=B
     np.savez(f,**O);print(k,f'{time.time()-T:.0f}s',flush=True)
 try:os.remove(DW+f'tmp_{tag}_{first}.exr')

@@ -9,7 +9,7 @@ def glints():
 def sprig(sun):
     """where the leaves stand that shade the old trumpet: place, turn, size"""
     unit=lambda a:np.asarray(a,float)/np.linalg.norm(a);e=unit([-.6,.8,-.09]);e=unit(e-sun*(e@sun));f=np.cross(sun,e);o=[]
-    for a_,b_,z_,sc,ro in((3.5,1.,0.,.80,.35),(24.,-14.,14.,.72,1.3),(20.,22.,-12.,.7,-.7)):X=e*math.cos(ro)+f*math.sin(ro);o.append((np.array([-7.,21.,0.])+sun*(400+z_)+e*a_+f*b_,np.stack([X,np.cross(sun,X),sun],1),sc))
+    for a_,b_,z_,sc,ro in((3.0,3.,0.,.78,.35),(31.,-26.,14.,.62,1.3)):X=e*math.cos(ro)+f*math.sin(ro);o.append((np.array([-7.,21.,0.])+sun*(400+z_)+e*a_+f*b_,np.stack([X,np.cross(sun,X),sun],1),sc))
     return o
 def build(g):
     bpy,D,M,mesh,Nodes,G,unit,p,camera=[g[k] for k in('bpy','D','M','mesh','Nodes','G','unit','p','camera')];rng=np.random.default_rng(12)
