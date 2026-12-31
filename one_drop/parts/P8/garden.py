@@ -6,7 +6,14 @@ def osc(t,f,ph=0.):return math.sin(2*math.pi*f*t+ph)
 def swing(T):
     """the flower after the moth has gone: it springs up, and comes to rest"""
     t=T-TLIFT;a=0. if t<=0 else .030*math.exp(-t/1.35)*math.sin(2*math.pi*1.02*t)*ss(0,.12,t);b=0. if t<=0 else .018*math.exp(-t/1.5)*math.sin(2*math.pi*.8*t+.4)*ss(0,.25,t);k=.0022*ss(TLIFT-.6,TLIFT-.15,T)*(1-ss(TLIFT,TLIFT+.15,T))*osc(T,6.);q=1-ss(255.,257.3,T);return (a+k)*q,b*q
+END=film.LONG;AIR=(255.3,257.4)                                                                                     # from here on the last picture breathes as part 1's first one does, and passes through its first position exactly at the end
+def air(P,T):
+    """a movement of air so light that only the nearest look shows it (parts/P1/frame.py: breath), counted back from the end, where it is nothing"""
+    t=T-END;e=.056*ss(*AIR,T);p=P[...,0]*.16+P[...,2]*.03;g=lambda f,o,q:np.sin(f*t+o-p*q)-np.sin(o-p*q);return np.stack([e*(.62*g(.83,.2,1.)+.38*g(1.71,1.9,1.7)),0*p,-e*.42*(.6*g(.97,2.1,1.)+.4*g(2.1,.4,1.5))],-1)
 def plantD(P,T):
+    if T>AIR[0]:return _swung(P,T)+air(P,T)
+    return _swung(P,T)
+def _swung(P,T):
     a,b=swing(T)
     if a==0 and b==0:return 0.
     A=V(100.,0,30.);q=P-A;w=(lambda x:x*x*(3-2*x))(np.clip((92.-P[...,0])/45.,0,1));return np.stack([(-a*q[...,2])*w*-1,(b*-q[...,0])*w,(-a*q[...,0])*w],-1)
@@ -96,18 +103,38 @@ def sunspark(I,c,T,k=1.):
     if E01 is None:E01=nospark(np.load(OUTD+'01_drop.npy').astype(np.float32),camh(2,8.2))[1]/4.                                                   # still 01 has 4 pixels for one of ours
     P=SPARK+plantD(SPARK,T)+dropD(SPARK,T);R=frame_of(c);q=R@(P-c['eye']);f=W/2/math.tan(math.radians(c['fov'])/2);x,y=W/2+q[0]/q[2]*f,H/2-q[1]/q[2]*f
     if not(-9<x<W+9 and -9<y<H+9):return I
-    lift=(max(c['h'],8.2)/8.2)**.819;t=T-TLIFT;tw=1+(.45*math.exp(-t/2.5)*osc(t,5.1)*(1-ss(255.5,257.3,T))+.13*osc(T,.55)*osc(T,.23,1.)*(1-ss(257.6,258.7,T)) if t>0 else .06*osc(T,.9));e=np.asarray(E01)*(8.2/c['h'])**2*lift*k*tw;return kit.splat(I,[x],[y],e[None],.80)
+    lift=(max(c['h'],8.2)/8.2)**.819;t=T-TLIFT;tw=1+(.45*math.exp(-t/2.5)*osc(t,5.1)*(1-ss(255.5,257.3,T))+.13*osc(T,.55)*osc(T,.23,1.)*(1-ss(255.5,257.,T))+ss(255.5,257.,T)*(.20*osc(T-END,.47)+.10*osc(T-END,1.13)) if t>0 else .06*osc(T,.9));e=np.asarray(E01)*(8.2/c['h'])**2*lift*k*tw;return kit.splat(wander(I,c,T),[x],[y],e[None],.80)
+_WG=np.array([(254.7,-1.16,.02,-.5),(255.5,-1.14,-.42,-.6),(256.3,-.86,-.88,-.7),(257.1,-.32,-1.17,-.8),(257.8,.28,-1.14,-.8),(258.3,.78,-.90,-.9),(258.7,1.22,-.56,-.9),(259.,1.40,-.387,-.9)]);_wg=P_(_WG[:,0],_WG[:,1:])
+def wander(I,c,T):
+    """one slow glint that wanders in the drop: a second, small, soft light slides along the inside of its belly and melts into the sun's own spark at the very end"""
+    if not 254.7<T<END+.2:return I
+    P=V(*[_wg(T)[i] for i in(0,2,1)]);P=P+plantD(P,T)+dropD(P,T);R=frame_of(c);q=R@(P-c['eye']);f=W/2/math.tan(math.radians(c['fov'])/2);x,y=W/2+q[0]/q[2]*f,H/2-q[1]/q[2]*f;k=ss(254.8,256.2,T)*(1-ss(258.4,258.8,T))*(1+.30*osc(T,.71,.6)+.15*osc(T,1.7,2.))*(8.2/c['h'])
+    kit.splat(I,[x],[y],(V(1.,.90,.72)*17.*k)[None],.85);return kit.splat(I,[x],[y],(V(1.,.80,.52)*15.*k)[None],3.0)
 # ---------------------------------------------------------------- the moth in the air, the falling dew, the tiny moth in the drop
 SWAP=(247.08,247.36)
+_WV=None
+def behind(T,c):
+    """how much of the flying moth is hidden by the flower: the far wing beats behind the blossom, not in front of it. 0…1 for every pixel"""
+    global _WV
+    import fly
+    if _WV is None:Z=np.load(HERE+'/data/moth/parts/wings.npz');_WV={k:Z[k] for k in Z.files if k[-2:] in('_P','_v')}
+    ctr=V(-10.,0,-3.);A,_=fly.turn(0.);pc0=A@ctr+E-A@V(.05,1.42,0.);R=frame_of(c);f=W/8/math.tan(math.radians(c['fov'])/2);w,h=W//4,H//4+1;D=np.full((h,w),1e6,np.float32);sp=.5*fly.SHUT(T)/24;r=np.random.default_rng(1);u=r.normal(size=(900,3));u/=np.linalg.norm(u,axis=1)[:,None];t=r.random((900,1));body=(V(5,0,-3)*(1-t)+V(-20,0,-20)*t)+u*np.where(t<.35,8.,5.)
+    for Ts in(T-sp,T-sp/2,T,T+sp/2,T+sp):
+        R1=fly.turn(Ts)[1];pc=pc0+fly.where(Ts)
+        for i,X in enumerate([body]+[np.asarray(fly.wing(_WV,k,sd,Ts,_WV[f'{k}{sd}_v'])) for k in('fore','hind') for sd in(1,-1)]):q=((X-ctr)@R1.T+pc-c['eye'])@R.T;x=(w/2+q[:,0]/q[:,2]*f).astype(int);y=(H/8-q[:,1]/q[:,2]*f).astype(int);m=(x>=0)&(x<w)&(y>=0)&(y<h);np.minimum.at(D,(y[m],x[m]),(q[m,2]-(25. if i==0 else 0.)).astype(np.float32))
+    for _ in range(5):D=np.where(D>9e5,cv2.erode(D,np.ones((3,3),np.uint8)),D)
+    D[D>9e5]=0;D=cv2.resize(cv2.GaussianBlur(D,(0,0),.6),(w*4,h*4),interpolation=cv2.INTER_LINEAR)[:H,:W];k=min((q for q in keys(2) if q.rank==0),key=lambda q:abs(q.l-math.log(c['h'])));_,_,Q_,Z,(u,v)=carry(k,c,k.moved(T))
+    if not hasattr(k,'raw'):x=np.load(f'{K_}K/{name(2,k.h)}.npz')['I'][:,::-1];k.raw=cv2.GaussianBlur(np.isin(x,(10,11)).astype(np.float32),(0,0),.8)                          # the true outline: the net of the key goes a little beyond it
+    o=np.clip((D-Z-3.)/8.,0,1)*np.clip(cv2.remap(k.raw,(u*k.w-.5).astype(np.float32),(v*k.h_-.5).astype(np.float32),cv2.INTER_LINEAR)*1.6-.3,0,1);return cv2.GaussianBlur(o.astype(np.float32),(0,0),.55)
 def flying(I,T,k=1.):
     """lays the moth (fly.py) over the picture"""
-    f=f'{K_}fly/{round(T*24)}.npz'
+    f=f'{K_}{os.environ.get("FLY","fly")}/{round(T*24)}.npz'
     k*=1-ss(251.15,251.68,T)
     if k<=0 or not os.path.exists(f):return I
     z=np.load(f);c,a,o=z['c'].astype(np.float32),z['a'].astype(np.float32),z['o'];n,m=a.shape
     if n<4:return I
     if n*m>400:c=cv2.GaussianBlur(c,(0,0),.7);a=cv2.GaussianBlur(a,(0,0),.7)
-    s=I[o[1]:o[1]+n,o[0]:o[0]+m];s[:]=s*(1-k*np.clip(a,0,1))[...,None]+k*c;return I
+    b=(1-behind(T,cam(T))[o[1]:o[1]+n,o[0]:o[0]+m]);c=c*b[...,None];a=a*b;s=I[o[1]:o[1]+n,o[0]:o[0]+m];s[:]=s*(1-k*np.clip(a,0,1))[...,None]+k*c;return I
 def _dew():
     r=np.random.default_rng(12);i=np.where((~MO)&(FARR==0)&(Q[:,0]<70)&(Q[:,0]>-25)&(Q[:,2]>-60)&(seen(1,math.log(120.))>.5))[0];i=r.choice(i,16,replace=False);return Q[i]-V(0,.5,.6),TLIFT+.05+np.sort(r.gamma(1.6,.28,16)),r.uniform(.45,1.1,16)
 FALL=_dew()
@@ -134,19 +161,23 @@ def _p1():
     return P1F
 _mm=None
 def mothmid(T):
-    """where the moth is, as part 1 counts (mirrored). Once it is out of the picture it turns about once on the left, still to be seen in the drop, and comes to its place in still 01"""
+    """where the moth is, as part 1 counts (mirrored). Once it is out of the picture it turns about once on the left, still to be seen in the drop, and flies on until the last frame, where it is just where part 1 begins"""
     global _mm;import fly
     if T<251.6:return (E+fly.where(T))*V(-1,1,1)
     if _mm is None:
-        from scipy.interpolate import CubicSpline;t=[251.4,251.6,252.8,254.,255.2,256.4,257.4];p=[E+fly.where(251.4),E+fly.where(251.6),V(-205.,640.,74.),V(-262.,560.,26.),V(-182.,585.,-18.),V(-128.,715.,14.),V(-143.,800.,43.)];_mm=CubicSpline(t,np.array(p),bc_type=('not-a-knot',(1,np.zeros(3))))
-    t=min(T,257.4);w=1-ss(256.,257.4,T);return (_mm(t)+w*ss(251.6,252.4,T)*V(3.*math.sin(T*2.3),0,4.5*math.sin(6.283*mothbeat(T)-.8)))*V(-1,1,1)
+        from scipy.interpolate import CubicSpline;t=[251.4,251.6,252.8,254.,255.2,256.4,257.4];p=[E+fly.where(251.4),E+fly.where(251.6),V(-205.,640.,74.),V(-262.,560.,26.),V(-182.,585.,-18.),V(-128.,715.,14.),V(-143.,800.,43.)];a=CubicSpline(t,np.array(p),bc_type=('not-a-knot',(1,np.zeros(3))));t=[255.,255.9,256.8,257.6,258.3,END];p=[a(255.),V(-138.,640.,-14.),V(-88.,690.,22.),V(-108.,735.,58.),V(-133.,787.,42.),V(-143.,800.,43.)];_mm=(a,CubicSpline(t,np.array(p),bc_type=((1,a(255.,1)),(1,V(-15.8,24.5,5.9)))))
+    w=1-ss(258.,END,T);return (_mm[int(T>255.)](min(T,END+.2))+w*ss(251.6,252.4,T)*V(3.*math.sin(T*2.3),0,4.5*math.sin(6.283*mothbeat(T)-.8)))*V(-1,1,1)
+_mb=None
 def mothbeat(T):
-    """wing beats: they slow down and stop where still 01 has them (2.6 of 12)"""
-    x=min(T,257.4)-257.4;return 2.6/12+3.*x-(1.9*x if x>-1 else 0) if x>-1 else 2.6/12+5.6*(x+1)-1.1
+    """wing beats: from 255 on they slow down, and in the last frame the wings stand where still 01 has them (2.6 of 12)"""
+    global _mb
+    if T<=255.:return 2.6/12+5.6*(T-256.4)-1.1
+    if _mb is None:g=np.linspace(255.,END+.3,800);f=np.interp(g,[255.,256.,257.6,258.4,END+.3],[5.6,4.2,3.,1.9,1.]);c=np.concatenate([[0],np.cumsum(f)[:-1]])*(g[1]-g[0]);a=2.6/12+5.6*(255.-256.4)-1.1;z=a+np.interp(END,g,c);n=round(z-2.6/12)+2.6/12;c=c+(n-z)*np.clip((g-255.)/(END-255.),0,None)**2;_mb=(g,a+c)
+    return float(np.interp(T,*_mb))
 def tiny(I,c,T):
-    """the moth upside down inside the drop. From 257.4 on it is the one of still 01 itself"""
+    """the moth upside down inside the drop, drawn by part 1's own function to the very end"""
     if T<248.5:return I
-    P=_p1();q=ss(256.9,257.45,T) if TINY is not None else 0.;R=frame_of(c);f=W/2/math.tan(math.radians(c['fov'])/2)
+    P=_p1();q=0.;R=frame_of(c);f=W/2/math.tan(math.radians(c['fov'])/2)
     if q<1:
         O=P.moth_in_drop(T);_,_,x0,y0,kk=P._P['dr'];g=(R@(V(0,0,0)+plantD(V(0,0,0),T)-c['eye']));X0,Y0=W/2+g[0]/g[2]*f,H/2-g[1]/g[2]*f;s=8.2/c['h']/kk*(160/c['d'])/(160/c['d']);O=cv2.GaussianBlur(O,(0,0),max(.01,.42/s)) if s<.9 else O;M=np.float32([[s,0,X0+(x0-480*kk)*s-.5+.5*s],[0,s,Y0+(y0-201*kk)*s-.5+.5*s]]);j=dropD(V(0,0,0),T);j=np.zeros(3) if np.ndim(j)==0 else j;M[0,2]+=j[0]*f/c['d'];M[1,2]-=j[2]*f/c['d'];L=cv2.warpAffine(O,M,(W,H),flags=cv2.INTER_LINEAR);k=(1-q)*ss(248.5,249.6,T);I=I*(1-np.clip(L[...,3:],0,1)*k)+L[...,:3]*k
     if q>0:
@@ -165,12 +196,21 @@ def flower(T,c):
 def finish(I,far,c,leg,T,moth=1.):
     G=np.zeros((H,W,3),np.float32);GF=G.copy();D=np.zeros_like(Q)
     if T>TLIFT-.7:D=np.where(MO[:,None]|(FARR[:,None]>0),0.,plantD(Q,T))
-    t=T-TLIFT;tw=1+.12*np.sin(RND[:,0]*6.28+T*2*math.pi*(.3+.9*RND[:,1]));tw=tw*(1+(1.1*math.exp(-t/1.2)*np.sin(RND[:,2]*6.28+t*2*math.pi*(2+3*RND[:,3])) if t>0 else 0));tw=np.clip(tw,0,2.6);tw=1+(tw-1)*(1-ss(257.6,258.7,T));tw[FARR>0]=1.
+    t=T-TLIFT;tw=1+.12*np.sin(RND[:,0]*6.28+T*2*math.pi*(.3+.9*RND[:,1]));tw=tw*(1+(1.1*math.exp(-t/1.2)*np.sin(RND[:,2]*6.28+t*2*math.pi*(2+3*RND[:,3])) if t>0 else 0));tw=np.clip(tw,0,2.6);z=ss(255.3,257.,T)
+    if z>0:s=.6*np.sin(T*6.283*(.12+.38*RND[:,1])+RND[:,0]*6.28)+.4*np.sin(T*6.283*(.2+.65*RND[:,3])+RND[:,2]*6.28);tw=tw*(1-z)+z*(np.exp(.62*s-.08)+2.2*(RND[:,2]>.93)*np.clip(s-.55,0,1)/.45)                          # dew never quite holds still (as in part 1)
+    tw[FARR>0]=1.
     draw(G,c,leg,D,tw*(FARR==0),moth=moth);draw(GF,c,leg,D,(FARR>0)*1.);return I+G+GF*cv2.GaussianBlur(far,(0,0),.8)[...,None]
+BEAM=(232.55,235.3)
+def beam(I,far,c,T):
+    """the sun finds a gap in the leaves: its light slides over the fur from the left, reaches the eye as the tune comes home (233.8) and draws back to the shoulder, where still 14 has it"""
+    if not BEAM[0]<T<BEAM[1]:return I
+    X,Y=np.meshgrid(np.arange(W)+.5-W/2,H/2-np.arange(H)-.5);m=c['h']/H;x=X*m+c['to'][0]-E[0];z=Y*m+c['to'][2]-E[2];wob=.16*np.sin(1.9*z+.7)+.10*np.sin(4.3*z+2.)+.05*np.sin(9.*z);s=x-.42*z+wob
+    f=float(np.interp(T,_BT,_BF));k=float(np.interp(T,_BT,_BA));g=1/(1+np.exp((s-f)/.24));g=g*(.45+.55*np.exp(-np.maximum(f-s,0)/3.2))*k*(1-np.clip(far,0,1));return (I*(1+g[...,None]*np.array([1.70,1.32,.68]))).astype(np.float32)
+_BT=np.linspace(232.5,235.4,120);_BF=P_([232.5,233.,233.8,234.5,235.4],[-3.6,-2.6,-.35,.9,1.4])(_BT);_BA=np.array([ss(232.55,233.5,t)*(1-ss(234.,235.3,t)) for t in _BT])
 def picture(T):
     leg=legof(T);c=cam(T);x=ss(*SWAP,T)
     if x<1:
-        L=[k for k in keys(1) if k.rank>0 and k.h>100] if leg==2 else keys(leg);I=finish(*blend(L,weights(L,math.log(c['h'])) if leg<2 else ([],[(L[0],1.)]),c,T),c,min(leg,1),T)
+        L=[k for k in keys(1) if k.rank>0 and k.h>100] if leg==2 else keys(leg);I,fa=blend(L,weights(L,math.log(c['h'])) if leg<2 else ([],[(L[0],1.)]),c,T);I=finish(beam(I,fa,c,T),fa,c,min(leg,1),T)
     if x>0:F=flying(flower(T,c),T);I=F if x>=1 else I*(1-x)+F*x
     I=falling(I,c,T);I=tiny(I,c,T);return sunspark(I,c,T)
 if __name__=='__main__':

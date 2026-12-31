@@ -109,13 +109,14 @@ PLAN=dict(venus=(.2,[1,.95,.85]),mercury=(5.2,[1,.93,.85]),mars=(5.0,[1,.55,.3])
 def ramps(T):
     """how the eye opens"""
     k=float(s5(109.5,119.5,T));return dict(ev=2.3+.2*float(ss(88,106,T))+1.8*k,contrast=1.45-.33*k,colour=1.12+.06*k,bloom=.06-.01*k,vignette=.10+.02*k,k=k)
-DARK=16.                                                                                       # with nothing bright in the picture the eye opens further: stars come up, and sink again when the Sun arrives
+DARK=36.                                                                                       # with nothing bright in the picture the eye opens further: stars come up, and sink again when the Sun arrives
+eyeopen=lambda T:float(ss(112.2,114.5,T)*(1-ss(116.9,120.4,T)))
 def starlight(I,c,p,quarter,blur):
     """the real stars, as short streaks when they move. their light grows with the lens (f squared), exactly right in 06 and in 07"""
     d,b,col,m=once('stars',_stars);up=float(ss(97.5,107.5,p['T']))
     if up<=0:return
     e=float(ss(107,118,p['T']));gain=10*(p['f']/F7)**2*(1+.164*(1-e));cc=.035;z=d@c.R[2];k=z>math.cos(math.atan(.56*math.hypot(1,.42)/p['f'])+.02)
-    dk=float(ss(112.6,115.8,p['T'])*(1-ss(116.6,120.4,p['T'])))
+    dk=eyeopen(p['T'])
     lim=9.+1.5*e;k&=m<lim+.3;b=b[k]*np.clip((lim+.3-m[k])/.6,0,1);b=cc*(1-np.exp(-b/cc)) if e>=1 else b*(1-e)+cc*(1-np.exp(-b/cc))*e;b=b*gain*up;b=b*(1+DARK*dk)/(1+b*dk*DARK/.9);l=col[k]*(b*quarter)[:,None];n=len(blur)
     for q in blur:
         v=d[k]@q.R.T;add(I,q.w/2+v[:,0]/v[:,2]*q.f,q.h/2-v[:,1]/v[:,2]*q.f,l/n,(.335+.10*dk)*q.w/960)
@@ -128,18 +129,23 @@ def sunglare(c,k):
     X,Y=np.meshgrid(np.arange(w)+.5,np.arange(h)+.5);o=gl(X,Y).astype(np.float32);B=box(x[0],y[0],22*big*k+4,w,h)
     if B:s=8;X,Y=np.meshgrid((np.arange(B[0]*s,B[1]*s)+.5)/s,(np.arange(B[2]*s,B[3]*s)+.5)/s);o[B[2]:B[3],B[0]:B[1]]=cv2.resize(gl(X,Y).astype(np.float32),(B[1]-B[0],B[3]-B[2]),interpolation=cv2.INTER_AREA)
     return o[...,None]*np.array([1,.93,.80],np.float32),x[0],y[0]
+def warmth(c):
+    """the Sun's gold light in the lens, before the Sun itself is in the picture: announces it softly, gone when the dust light has taken over"""
+    a=float(ss(113.2,115.3,c.T)*(1-ss(115.3,117.9,c.T)))
+    if a<=0:return 0.
+    x,y,z=c.see(SP[None]);X,Y=np.meshgrid(np.arange(c.w)+.5,np.arange(c.h)+.5);r=np.hypot(X-x[0],Y-y[0])/c.w*960;return (a*.0024/(1+(r/120)**2)**1.4).astype(np.float32)[...,None]*np.array([1,.70,.40],np.float32)
 def asteroidlight(c,k):
     import make07 as M7;p,Hm=once('ast',M7.asteroids);rel=p-(c.eye-SP)/KM_AU;dist=np.linalg.norm(rel,axis=1);r=np.linalg.norm(p,axis=1);b=10**(-.4*(Hm+5*np.log10(r*dist)-20.5));b=2.2*(b/(1+b/4))**.55;x,y,z=c.see(rel,far=True);A=np.zeros((c.h,c.w,3),np.float32);ok=z>0;near=b>np.sort(b[ok])[-2500]
     col=b[:,None]*np.array([1,.8,.55]);j=ok&near;add(A,x[j],y[j],col[j],.6*k);j=ok&~near;add(A,x[j],y[j],col[j],2.6*k);return A*.00022*k*k
 def farsky(c,p,k,blur):
     """everything beyond: stars, Milky Way, dust light, asteroids, planets (not the Sun's glare)"""
     T=p['T'];h,w=c.h,c.w;I=np.zeros((h,w,3),np.float32);starlight(I,c,p,k*k,blur);a=float(ss(110.5,118,T))
-    if a>0:q=camera(p,w//3,h//3);I+=UPS(milkyway(q.rays()),w,h)*(.0009*a)
-    a=float(ss(116.3,119.9,T))
-    if a>0:z=UPS(np.log(np.maximum(zodiac(c)/once('z7',_z7),1e-9)),w,h);z=np.exp(z)**.95;z=z/(1+z/.8);I+=z[...,None]*np.array([1,.745,.425],np.float32)*(.0128*a)
-    a=float(ss(118.3,120.5,T))
+    if a>0:q=camera(p,w//3,h//3);I+=UPS(milkyway(q.rays()),w,h)*(.0009*a*(1+1.5*eyeopen(T)))
+    a=float(ss(113.8,120.1,T))
+    if a>0:z=UPS(np.log(np.maximum(zodiac(c)/once('z7',_z7),1e-9)),w,h);z=np.exp(z)**(.95+.5*(1-a));z=z/(1+z/.8);I+=z[...,None]*np.array([1,.745,.425],np.float32)*(.0128*a)
+    a=float(ss(118.8,120.5,T))
     if a>0:I+=asteroidlight(c,k)*a
-    a=float(ss(113.5,117.5,T))
+    a=float(ss(114.,117.5,T))
     if a>0:
         for n_,(mag,col) in PLAN.items():
             q=(AUPOS[n_]-AUPOS['earth'])*KM_AU;x,y,z=c.see(q[None])
@@ -157,45 +163,46 @@ def smear(layer,cover,c,blur,centre,rad):
     return tuple(v*(1-w)+w*np.mean([cv2.warpAffine(v,M,(c.w,c.h),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE) for M in A],0) for v in(layer,cover))      # what leaves the picture is carried on past its edge
 def light(T,w=960,fine=1.,shutter=.5,sub=5):
     """linear light of the moment T"""
-    h=round(w*402/960);k=w/1920;p=pose(T);c=camera(p,w,h);c.T=T;ts=[T+shutter/24*((j+.5)/sub-.5) for j in range(sub)]
-    fast=107<T<120.7;blur=[camera(pose(t),w,h) for t in ts] if fast else [c]
+    h=round(w*402/960);k=w/1920;p=pose(T);c=camera(p,w,h);u=camera(dict(p,eye=p['home']),w,h);c.T=u.T=T;ts=[T+shutter/24*((j+.5)/sub-.5) for j in range(sub)]
+    fast=107<T<120.7;ps=[pose(t) for t in ts] if fast else [p];blur=[camera(q,w,h) for q in ps];ublur=[camera(dict(q,eye=q['home']),w,h) for q in ps]      # u = the same camera, where Earth and Moon are seen from
     if T>121.5:F_,S_=saturn_time(c,p,k,fine);return F_
-    I=farsky(c,p,k,blur);g=np.mean([sunglare(q,k)[0] for q in blur],0) if 116.4<T<119 else sunglare(c,k)[0];I+=g;D=p['D'];r=c.f*RE/D
+    I=farsky(c,p,k,blur);g=np.mean([sunglare(q,k)[0] for q in blur],0) if 113.5<T<120.62 else sunglare(c,k)[0];I+=g+warmth(c);D=p['D'];r=c.f*RE/D
     # Earth: a disc while it is one, then a point with the same light
     if r>.35:
-        B,e,q=earth(c,fine);tot=e.sum((0,1));E=np.zeros((h,w,3),np.float32);Q=np.ones((h,w),np.float32);E[B[2]:B[3],B[0]:B[1]]=e;Q[B[2]:B[3],B[0]:B[1]]=q
+        B,e,q=earth(u,fine);tot=e.sum((0,1));E=np.zeros((h,w,3),np.float32);Q=np.ones((h,w),np.float32);E[B[2]:B[3],B[0]:B[1]]=e;Q[B[2]:B[3],B[0]:B[1]]=q
         if r>40 and T<112:E=crisp(E,.25 if T<95 else .35,.5*w/960)
         if fast and r>1:
-            E,Q=smear(E,Q,c,blur,np.zeros(3),RE)
+            E,Q=smear(E,Q,u,ublur,np.zeros(3),RE)
         once(('tot',w),lambda:{}).update({round(T,3):(tot,r)})
         disc=float(ss(.9,2.2,r));I=I*np.where(disc>0,Q,1.)[...,None]*1.+E*disc if disc>=1 else I*(1-disc*(1-Q[...,None]))+E*disc
     else:disc=0.;tot=np.zeros(3)
     if disc<1:
         if r<=.35:e_=once(('small',w),lambda:small(w));tot=e_[0]*(r/e_[1])**2
-        lead=float(ss(114.5,115.6,T)*(1-ss(117.4,121.5,T)));fin=E7L*k*k*(1+4.5*lead);t=(tot**2+fin**2*float(ss(112.5,115.5,T)))**.5;x,y,_=c.see(np.zeros((1,3)));add(I,x,y,t*(1-disc),(.36+.12*lead)*2*k);add(I,x,y,t*((.05+.09*lead)*(1-disc)),1.1*2*k)
+        lead=float(ss(114.5,115.6,T)*(1-ss(117.4,121.5,T)));fin=E7L*k*k*(1+4.5*lead);t=(tot**2+fin**2*float(ss(112.5,115.5,T)))**.5;x,y,_=u.see(np.zeros((1,3)));add(I,x,y,t*(1-disc),(.36+.12*lead)*2*k);add(I,x,y,t*((.05+.09*lead)*(1-disc)),1.1*2*k)
     if p['L']<2e9:
-        m=moon(c,fine) if c.f*RM/p['L']>.35 and T>97 else None;rm=c.f*RM/p['L']
+        m=moon(u,fine) if c.f*RM/p['L']>.35 and T>97 else None;rm=c.f*RM/p['L']
         if m is not None:
             B,e,q=m;M=np.zeros((h,w,3),np.float32);V_=np.zeros((h,w),np.float32);M[B[2]:B[3],B[0]:B[1]]=e;V_[B[2]:B[3],B[0]:B[1]]=q
             if rm>40:M=crisp(M,.35,.5*w/960)
             tm=e.sum((0,1));dm=float(ss(.9,2.2,rm))
-            if fast and rm>1:M,V_=smear(M,V_,c,blur,MP,RM)
+            if fast and rm>1:M,V_=smear(M,V_,u,ublur,MP,RM)
             I=I*(1-dm*V_[...,None])+M*dm
         elif T>109:e_=once(('smallm',w),lambda:smallm(w));tm=e_[0]*(rm/e_[1])**2;dm=0.
-        if T>109 and dm<1:x,y,_=c.see(MP[None]);add(I,x,y,tm*(1-dm),.36*2*k)
+        if T>109 and dm<1:x,y,_=u.see(MP[None]);add(I,x,y,tm*(1-dm),.36*2*k)
     if T>119.4:
         S_,thr,hid=saturn_light(c,p,k,fine,T);a=float(ss(119.5,120.3,T));I=(I-g)*(1-a+a*thr[...,None])+g*(1-a+a*hid)+S_*a
     return I
 def crisp(I,a,s):r=np.sqrt(np.maximum(I,0));return (np.maximum(r+a*(r-cv2.GaussianBlur(r,(0,0),s)),0)**2).astype(np.float32)
+homecam=lambda t,w:(lambda p:camera(dict(p,eye=p['home']),w,round(w*402/960)))(pose(t))
 def small(w):
     """light of the Earth just before it becomes a point, so that the point can take over"""
     q=lambda t:w*float(at(FL,t))*RE/pose(t)['D'];t=113.;
     while q(t)>1.:t+=1/96
-    c=camera(pose(t),w,round(w*402/960));c.T=t;_,e,_=earth(c);return e.sum((0,1)),c.f*RE/np.linalg.norm(c.eye)
+    c=homecam(t,w);c.T=t;_,e,_=earth(c);return e.sum((0,1)),c.f*RE/np.linalg.norm(c.eye)
 def smallm(w):
     q=lambda t:w*float(at(FL,t))*RM/pose(t)['L'];t=112.
     while q(t)>1.:t+=1/96
-    c=camera(pose(t),w,round(w*402/960));c.T=t;_,e,_=moon(c);return e.sum((0,1)),c.f*RM/np.linalg.norm(c.eye-MP)
+    c=homecam(t,w);c.T=t;_,e,_=moon(c);return e.sum((0,1)),c.f*RM/np.linalg.norm(c.eye-MP)
 # ---------------------------------------------------------------- Saturn
 def _norm():
     """the two numbers make07 took from its own picture, so that the haze keeps one brightness on the way"""
@@ -225,7 +232,10 @@ def saturn_time(c,p,k,fine):
     S_,thr,hid=saturn_light(c,p,k,fine,p['T']);return I*thr[...,None]+g*hid+S_,None
 def _probe(T,w=960):
     h=round(w*402/960);c=camera(pose(T),w,h);x,y,_=c.see(np.zeros((1,3)));I=light(T,w)*2**ramps(T)['ev'];a,b=int(x[0]),int(y[0]);return I[b-7:b+8,a-7:a+8].sum((0,1)).round(2)
+def early(T):
+    """the Moon comes 2.4 s sooner than the path was first planned: the way out from the Earth is a little quicker, the way past the Moon slower. nothing changes before 87.8 s and from 06 (108.1 s) on"""
+    return T+2.4*float(ss(87.8,98.6,T)*(1-ss(98.6,108.1,T)))
 def frame(T,w=960,fine=1.,grain=None):
-    q=ramps(T);grain=.0035*q['k'] if grain is None else grain;return film.look(light(T,w,fine),q['ev'],q['contrast'],q['colour'],q['bloom'],q['vignette'],grain,frame=round(T*24))
+    n=round(T*24);T=early(T);q=ramps(T);grain=.0035*q['k'] if grain is None else grain;return film.look(light(T,w,fine),q['ev'],q['contrast'],q['colour'],q['bloom'],q['vignette'],grain,frame=n)
 if __name__=='__main__':
     t=time.time();c0=time.process_time();T=float(sys.argv[1]);w=int(sys.argv[2]) if len(sys.argv)>2 else 960;o=frame(T,w);cv2.imwrite(C+'/'+(sys.argv[3] if len(sys.argv)>3 else f't{T:.2f}')+'.png',o[...,::-1]);print(T,round(time.time()-t,1),'s',round(time.process_time()-c0,1),'cpu s')

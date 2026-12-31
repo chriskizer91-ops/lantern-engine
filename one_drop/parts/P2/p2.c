@@ -13,7 +13,7 @@ static inline float n3(float x,float y,float z){float fx=floorf(x),fy=floorf(y),
  float p=((N(i,j,k)*(1-x)+N(i1,j,k)*x)*(1-y)+(N(i,j1,k)*(1-x)+N(i1,j1,k)*x)*y)*(1-z)+((N(i,j,k1)*(1-x)+N(i1,j,k1)*x)*(1-y)+(N(i,j1,k1)*(1-x)+N(i1,j1,k1)*x)*y)*z;return p*(1/127.5f)-1;}
 // the noise of scenes/woods/mist.py, the same table
 static inline float nw(float x,float y,float z){float fx=floorf(x),fy=floorf(y),fz=floorf(z);int i=(int)fx,j=(int)fy,k=(int)fz;x-=fx;y-=fy;z-=fz;x=x*x*(3-2*x);y=y*y*(3-2*y);z=z*z*(3-2*z);float o=0;for(int a=0;a<2;a++)for(int b=0;b<2;b++)for(int c=0;c<2;c++)o+=TB[(((i+a)&63)*64+((j+b)&63))*64+((k+c)&63)]*(a?x:1-x)*(b?y:1-y)*(c?z:1-z);return o-.5f;}
-typedef struct{float kap,cover,soft,r0,r1,top,topw,amp,warp,dx,dy,dz,far,big,sheet,pad;} Bank;    // kap: how thick (light lost over a distance r at r) · cover: how closed · r0 r1: begins between these distances from the flower · top topw amp: upper side, how soft, how uneven (metres; shares of r when negative) · big: size of the largest shapes, share of r
+typedef struct{float kap,cover,soft,r0,r1,top,topw,amp,warp,dx,dy,dz,far,big,sheet,pad,haze,calm;} Bank;    // kap: how thick (light lost over a distance r at r) · cover: how closed · r0 r1: begins between these distances from the flower · top topw amp: upper side, how soft, how uneven (metres; shares of r when negative) · big: size of the largest shapes, share of r · haze: thin even mist that also fills the gaps (share of kap) · calm: 0…1, shadows inside the mist measured in more and even steps, not in few and thrown ones (less grain)
 // mist whose shapes grow with the distance r from the flower: at every step of the way back they look the same size, and every shape stays where it is
 static inline float bankq(const Bank*B,float x,float y,float z,int fine){z-=1.5f;float r=sqrtf(x*x+y*y+z*z)+1e-3f;float e=ss(B->r0,B->r1,r);if(e<=0)return 0;if(B->far>0)e*=1-ss(B->far,B->far*2.2f,r);if(e<=0)return 0;
  float k0=log2f(r*B->big);int K=(int)floorf(k0);x+=B->dx*r;y+=B->dy*r;z+=B->dz*r;
@@ -21,7 +21,7 @@ static inline float bankq(const Bank*B,float x,float y,float z,int fine){z-=1.5f
  float o=0,t=0;for(int k=K+1;k>=(fine?K-3:K-1);k--){float u=k0-k;float w=ss(-1.f,0.f,u)*(1-ss(3.f,4.f,u));w*=exp2f(-.62f*(u>0?u:0));float q=14/exp2f(k),c=cosf(k*2.4f),s=sinf(k*2.4f);o+=w*n3((x*c-y*s)*q+k*17.3f,(x*s+y*c)*q+k*7.7f,z*q*1.7f+k*29.1f);t+=w*w;}
  o*=1.9f/sqrtf(t);
  float g=o+B->cover;if(B->top!=0){float tp=B->top>0?B->top:-B->top*r,tw=B->topw>0?B->topw:-B->topw*r;g-=2.2f*ss(-1.f,1.f,(z-tp-B->amp*r*o)/tw);}
- if(g<=0)return 0;g=g/B->soft;g=g/(1+g);return B->kap/r*e*g*(1+B->sheet*o);}
+ float hz=B->kap/r*e*B->haze;if(g<=0)return hz;g=g/B->soft;g=g/(1+g);return hz+B->kap/r*e*g*(1+B->sheet*o);}
 static inline float bank(const Bank*B,float x,float y,float z){return bankq(B,x,y,z,1);}
 void bank_many(const Bank*B,const float*p,float*o,int n){
 #pragma omp parallel for
@@ -46,7 +46,7 @@ void march(const double*eye,const double*R,double f,double asp,int gx,int gy,int
      float sh=1-W->ring*ss(W->sw*1.1f,W->sw*2.6f,rho)*(1-ss(W->rw*.55f,W->rw*1.6f,rho))*(1-ss(5,9,al));float b=expf(-(rho/W->sw)*(rho/W->sw)),tp=ss(-2.6f,-.3f,al)*(1-ss(4,9,al));vs*=sh;vs=fmaxf(vs,b*tp);sw+=W->shaft*b*tp;
      float ex=X-W->seye[0],ey=Y-W->seye[1],ez=Z-W->seye[2],qx=ex*W->sR[0]+ey*W->sR[1]+ez*W->sR[2],qz=ex*W->sR[6]+ey*W->sR[7]+ez*W->sR[8];if(qz>20){float u=960+qx/qz*W->sf;vs*=1-ss(W->gx0,W->gx0+70,u)*(1-ss(W->gx1-60,W->gx1,u))*ss(20,40,qz)*W->gap;}
      vs*=1-W->fk*(1-vf);vs*=expf(-W->att*.045f*cl(40-al,0,60));}
-   float vb=1;if(sb>0&&W->ksh>0){float r=sqrtf(X*X+Y*Y+(Z-1.5f)*(Z-1.5f)),t=0,p=0;static const float st[4]={.05f,.14f,.32f,.70f};float jt=.75f+.5f*rn(&s);for(int g=0;g<4;g++){float d=st[g]*r*jt;t+=(d-p)*bankq(B,X+W->sun[0]*d,Y+W->sun[1]*d,Z+W->sun[2]*d,0);p=d;}vb=expf(-W->ksh*t);}
+   float vb=1;if(sb>0&&W->ksh>0){float r=sqrtf(X*X+Y*Y+(Z-1.5f)*(Z-1.5f)),t=0,p=0;static const float st[4]={.05f,.14f,.32f,.70f};float jt=.75f+.5f*rn(&s);for(int g=0;g<4;g++){float d=st[g]*r*jt;t+=(d-p)*bankq(B,X+W->sun[0]*d,Y+W->sun[1]*d,Z+W->sun[2]*d,0);p=d;}if(B->calm>0){static const float s2[8]={.02f,.055f,.10f,.16f,.24f,.35f,.50f,.70f};float t2=0;p=0;for(int g=0;g<8;g++){float d=s2[g]*r*(.95f+.1f*rn(&s));t2+=(d-p)*bankq(B,X+W->sun[0]*(d+p)*.5f,Y+W->sun[1]*(d+p)*.5f,Z+W->sun[2]*(d+p)*.5f,0);p=d;}t+=(t2-t)*B->calm;}vb=expf(-W->ksh*t);}
    Sw[id]=sw*W->wk;Vw[id]=vs;Sb[id]=sb;Vb[id]=vb*(1-W->forest*(1-vf));}}
 // adds the light up along each line of sight. c: 6 colours: wood sun, wood shade, bank sun, bank sun many times scattered, bank shade below, bank shade above
 void cumul(const double*eye,const double*R,double f,double asp,int gx,int gy,int nz,const float*zn,const double*sun,const float*Sw,const float*Vw,const float*Soft,const float*Sb,const float*Vb,const float*c,float g,float bg,float scat,float*F,float*T){

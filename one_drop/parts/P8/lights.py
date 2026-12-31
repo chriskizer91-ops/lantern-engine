@@ -39,8 +39,24 @@ def swell(T):
     """radius of a light that is out of focus, pixels: the whole brain goes soft by the same measure"""
     return float(np.interp(T,*_SW))
 _t=np.linspace(222.,229.,200);_SW=(_t,np.interp(_t,[222.,222.6,223.4,224.2,225.2,226.4,229],[0,2.2,9.,17.,22.,24.,24.]));_SW=(_t,np.convolve(np.pad(_SW[1],8,'edge'),np.ones(17)/17,'valid'))
+EDGE=-172.                                                                                                          # µm left of the knot: there our piece of brain ends
+def soft_end(I,T):
+    """the brain does not end with an edge: towards the left it sinks into its own violet haze, before the end comes into view"""
+    k=ss(220.9,222.4,T)
+    if k<=0:return I
+    m=402/h(T)/1000;x=(np.arange(W)+.5-W/2)/m;y=(np.arange(H)+.5-H/2)/m;X,Y=np.meshgrid(x,y);w=X-EDGE+14*np.sin(Y/31.+1.)+7*np.sin(Y/13.);a=sm(6.,95.,w)[...,None].astype(np.float32);J=cv2.resize(I,(240,100),interpolation=cv2.INTER_AREA)
+    J=np.pad(J,((40,40),(40,40),(0,0)),'edge');J=cv2.GaussianBlur(J,(0,0),14)[40:-40,40:-40];J=cv2.resize(J,(W,H),interpolation=cv2.INTER_CUBIC);return I*(1-k*(1-a))+k*(1-a)*np.maximum(J,0)*.55
+G0=None
+def ember(T):
+    """a trace of the knot's warm light stays behind the lights until they close up"""
+    global G0
+    k=ss(224.2,225.7,T)*(1-ss(226.1,227.2,T))
+    if k<=0:return 0.
+    if G0 is None:bcam(T);J=soft_end(B.light(TL(224.6),224.6,swell(224.6)),224.6)*np.float32(1-sm(223.5,225.9,224.6));J=cv2.GaussianBlur(cv2.resize(J,(480,201),interpolation=cv2.INTER_AREA),(0,0),13);Y,X=np.mgrid[0:201,0:480];J=(J+cv2.GaussianBlur(J,(0,0),45)*.5)*np.exp(-(((X-245)/150.)**2+((Y-100)/82.)**2)**1.3)[...,None].astype(np.float32);G0=np.maximum(cv2.resize(J,(W,H),interpolation=cv2.INTER_CUBIC),0)
+    s=(h(224.6)/h(T))**.6;return cv2.warpAffine(G0,np.float32([[s,0,W/2*(1-s)],[0,s,H/2*(1-s)]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)*k*np.array([.36,.29,.20],np.float32)*(1+.10*math.sin(2*math.pi*.45*T))
 def picture(T):
     I=np.zeros((H,W,3),np.float32)
-    if T<225.9:bcam(T);I+=B.light(TL(T),T,swell(T))*np.float32(1-sm(223.5,225.9,T))
+    if T<225.9:bcam(T);I+=soft_end(B.light(TL(T),T,swell(T)),T)*np.float32(1-sm(223.5,225.9,T))
+    I=(I+ember(T)).astype(np.float32)
     if T>222.3:lights(I,T)
     return I

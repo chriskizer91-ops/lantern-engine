@@ -27,6 +27,7 @@ def Lb(T):
     if T<=T13:return 220.*math.exp(_lg(T,T13))
     _g8=_g8 or _p8();return 220.*math.exp(_g8(T))
 rate=lambda T:float(np.interp(T,_t,RATE))
+GLOW=lambda T:ss(197.35,198.25,T)*(1-ss(199.9,203.2,T))          # while the web opens: more light in its threads and round the knot
 size12=lambda T:D12/D(T)*f(T)/F12        # how large things at the knot are, compared with still 12
 size13=lambda T:220./Lb(T)               # the same for still 13
 if __name__=='__main__':

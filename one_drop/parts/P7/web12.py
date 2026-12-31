@@ -1,6 +1,6 @@
 """the calculated web of still 12 for a moving camera. everything in camera axes around the knot, Mpc.
    W=Web(scale); W.light(D,f,…) → linear light like look12c.py before its develop()"""
-import os,sys,json,math,time,numpy as np,cv2
+import os,sys,json,math,time,ctypes as C,numpy as np,cv2
 from prep import _l,_p,CACHE,ONE,WD
 from kit import kelvin
 LU=np.array([.2126,.7152,.0722]);F0=960/math.tan(math.radians(25));D0=536.1267
@@ -11,7 +11,8 @@ def dots(I,x,y,s,c):
     Q=np.stack([x,y,np.broadcast_to(s,np.shape(x))],1).astype(np.float32);c=np.ascontiguousarray(c,np.float32);_l.dots(_p(Q),_p(c),len(Q),I.shape[1],I.shape[0],_p(I));return I
 def ovals(I,x,y,a,b,an,c):
     Q=np.stack([x,y,a,b,an],1).astype(np.float32);c=np.ascontiguousarray(c,np.float32);_l.ovals(_p(Q),_p(c),len(Q),I.shape[1],I.shape[0],_p(I));return I
-def gas(X,B,D,f,W,H,far=.07,near=.075,fl=.04,nb=7,G=None,gs=16.):
+def gas(X,B,D,f,W,H,far=.07,near=.075,fl=.04,nb=7,G=None,gs=16.,off=(0.,0.)):
+    C.c_float.in_dll(_l,'CX').value,C.c_float.in_dll(_l,'CY').value=map(float,off)
     o=np.empty((H,W,nb),np.float32);G=None if G is None else np.ascontiguousarray(G,np.float32);_l.gas(_p(X),_p(B),len(X),D,f,W,H,far,near,fl,nb,_p(G),0 if G is None else G.shape[1],0 if G is None else G.shape[0],gs,_p(o));return o
 def images(p,c,R,L,D=650.,mx=8.,z0=-130.,z1=170.):
     """all copies of the box's points inside the camera's cone, in camera axes. returns places and which one"""
@@ -58,7 +59,7 @@ SOFT=float(os.environ.get('SOFT','.62'))          # smallest point, in pixels of
 class Web:
     def __init__(s,scale=1.):
         s.S=scale;s.w,s.h=round(1920*scale),round(804*scale);s.t=tables();s.thin(int(os.environ.get('WEB_THIN','1')));q=CACHE+'/web_T99.npy'
-        s.T99=1.;s.warp=None
+        s.T99=1.;s.warp=None;s.off=(0.,0.)          # off: where the knot stands, pixels of the 1920 frame from the middle
         if not os.path.exists(q):
             sv=s.S,s.w,s.h;s.S,s.w,s.h=1.,1920,804;T=s.knots(D0,F0);np.save(q,np.percentile(T[...,1],99));s.S,s.w,s.h=sv
         s.T99=float(np.load(q));s.warp=None
@@ -71,35 +72,35 @@ class Web:
         if s.warp is None:return x,y
         G=s.warp.astype(np.float32);u=(x/16).astype(np.float32).reshape(-1,1);v=(y/16).astype(np.float32).reshape(-1,1);n=len(u);m=32000;o=np.concatenate([cv2.remap(G,u[i:i+m],v[i:i+m],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)[:,0] for i in range(0,n,m)]) if n else np.zeros((0,2));return x+o[:,0],y+o[:,1]
     def gas(s,D,f,gain=None,blur=1.):
-        S=s.S;o=gas(s.X,s.B,D,f*S,s.w,s.h,G=None if s.warp is None else s.warp*S,gs=16*S);I=np.zeros((s.h,s.w,3),np.float32);g=np.ones(7) if gain is None else gain
+        S=s.S;o=gas(s.X,s.B,D,f*S,s.w,s.h,G=None if s.warp is None else s.warp*S,gs=16*S,off=(s.off[0]*S,s.off[1]*S));I=np.zeros((s.h,s.w,3),np.float32);g=np.ones(7) if gain is None else gain
         for b in range(1,7):
             a=o[...,b];sg=BLUR[b]*S*blur
             if sg>.3:a=cv2.GaussianBlur(a,(0,0),sg)
             I+=a[...,None]*(COL[b]*AMP[b]*g[b]).astype(np.float32)
         return I*np.float32(D0/D/float(s.t['g99'])*(f/F0)**-2*(D/D0)**0/S**0)
-    def project(s,P,D,f):z=P[:,2]+D;k=f/z;return s.shift(960+P[:,0]*k,402-P[:,1]*k)+(z/D,)
-    def grains(s,D,f,gain=None,move=None):
+    def project(s,P,D,f):z=P[:,2]+D;k=f/z;return s.shift(960+s.off[0]+P[:,0]*k,402+s.off[1]-P[:,1]*k)+(z/D,)
+    def grains(s,D,f,gain=None,move=None,soft=None):
         t=s.t;I=np.zeros((s.h,s.w,3),np.float32);z=1+t['P'][:,2]/D;w=fog(z,.08,.092)/np.maximum(z,.25)**1.6
         if gain is not None:w=w*gain
         k=np.where(w*t['L']**1.3>2e-5)[0];x,y,_=s.project(t['P'][k],D,f)
         if move is not None:x=x+move[k,0];y=y+move[k,1]
-        return dots(I,x*s.S,y*s.S,np.maximum(t['s'][k]*s.S,SOFT),t['c'][k]*(w[k]*s.S**2)[:,None])
-    def knots(s,D,f,gain=None,grow=1.5,move=None):
+        return dots(I,x*s.S,y*s.S,np.maximum(np.hypot(t['s'][k],0 if soft is None else soft[k])*s.S,SOFT),t['c'][k]*(w[k]*s.S**2)[:,None])
+    def knots(s,D,f,gain=None,grow=1.5,move=None,soft=None):
         t=s.t;I=np.zeros((s.h,s.w,3),np.float32);P=t['hP'];z=1+P[:,2]/D;w=fog(z,.08,.088)*t['hw']/z**1.2*(D0/D)**grow
         if gain is not None:w=w*gain
         x,y,_=s.project(P,D,f)
         if move is not None:x=x+move[:,0];y=y+move[:,1]
-        q=t['S'];i=q[:,0].astype(int);k=(f/(z*D))/(F0/(t['hz']*D0));ok=w[i]*q[:,6]>2e-4;q=q[ok];i=i[ok];k=k[i];S=s.S
-        return ovals(I,(x[i]+q[:,1]*k)*S,(y[i]+q[:,2]*k)*S,np.maximum(q[:,3]*k,.55)*S,np.maximum(q[:,4]*k,.5)*S,q[:,5],t['hc'][i]*(w[i]*q[:,6]*S*S)[:,None])/np.float32(s.T99)
-    def halo(s,D,f,k=1.):
-        """the weak wide glow around the middle knot"""
-        q=D0/D*f/F0;r=np.hypot(s.x,s.y)/q;return ((1/(1+(r/26)**2)**1.35)[...,None]*np.array([1.,.58,.34],np.float32)+.4*(1/(1+(r/80)**2)**1.6)[...,None]*np.array([.62,.36,.85],np.float32))*np.float32(.012*k)
+        q=t['S'];i=q[:,0].astype(int);k=(f/(z*D))/(F0/(t['hz']*D0));ok=w[i]*q[:,6]>2e-4;q=q[ok];i=i[ok];k=k[i];S=s.S;b=0 if soft is None else soft[i]
+        return ovals(I,(x[i]+q[:,1]*k)*S,(y[i]+q[:,2]*k)*S,np.hypot(np.maximum(q[:,3]*k,.55),b)*S,np.hypot(np.maximum(q[:,4]*k,.5),b)*S,q[:,5],t['hc'][i]*(w[i]*q[:,6]*S*S)[:,None])/np.float32(s.T99)
+    def halo(s,D,f,k=1.,big=0.):
+        """the weak wide glow around the middle knot. big: more of it, and wider, while the web opens"""
+        q=D0/D*f/F0;r=np.hypot(s.x-s.off[0],s.y-s.off[1])/q;return ((1/(1+(r/26)**2)**1.35)[...,None]*np.array([1.,.58,.34],np.float32)+.4*(1/(1+(r/80)**2)**1.6)[...,None]*np.array([.62,.36,.85],np.float32))*np.float32(.012*k)+(0 if big<=0 else ((1.5/(1+(r/34)**2)**1.3)[...,None]*np.array([1.,.60,.36],np.float32)+(1/(1+(r/150)**2)**1.5)[...,None]*np.array([.60,.34,.95],np.float32))*np.float32(.012*big))
     def dim(s):r=np.hypot(s.x,s.y*1.25)/960;return np.clip(1-.85*np.clip(r-.1,0,1.2)**1.2/1.1,.12,1)[...,None].astype(np.float32)
-    def light(s,D,f,gasmap=None,gs=None,gh=None,ms=None,mh=None):
+    def light(s,D,f,gasmap=None,gs=None,gh=None,ms=None,mh=None,soft=(None,None)):
         """gasmap (h,w): how much of the gas is there; gs, gh: how much light each grain and each knot has; ms, mh: how far each has moved"""
         g=s.gas(D,f)
         if gasmap is not None:g=g*gasmap[...,None].astype(np.float32)
-        return g*np.float32(.2)+s.grains(D,f,gs,ms)*np.float32(.3)+s.knots(D,f,gh,move=mh)*np.float32(.42)
+        return g*np.float32(.2)+s.grains(D,f,gs,ms,soft[0])*np.float32(.3)+s.knots(D,f,gh,move=mh,soft=soft[1])*np.float32(.42)
 def toe(I,k=.03):t=I.mean(-1,keepdims=True);return I*(t/(t+k+1e-9))
 LOOK=dict(exposure=0.,contrast=1.18,colour=1.2,bloom=.08,vignette=.1)
 if __name__=='__main__':

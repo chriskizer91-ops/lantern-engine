@@ -8,7 +8,7 @@ import place as P0;import mist as MI;from ground2 import ground
 so=HERE+'/p2.so'
 if not os.path.exists(so) or os.path.getmtime(HERE+'/p2.c')>os.path.getmtime(so):subprocess.run(['gcc','-O3','-march=native','-ffast-math','-fopenmp','-shared','-fPIC',HERE+'/p2.c','-o',so,'-lm'],check=True)
 _l=C.CDLL(so);f_,d_,i_,p_=C.c_float,C.c_double,C.c_int,C.c_void_p;P=lambda a:a.ctypes.data_as(p_) if a is not None else None;F32=lambda a:np.ascontiguousarray(a,np.float32);F64=lambda a:np.ascontiguousarray(a,np.float64)
-class Bank(C.Structure):_fields_=[(k,f_) for k in 'kap cover soft r0 r1 top topw amp warp dx dy dz far big sheet pad'.split()]
+class Bank(C.Structure):_fields_=[(k,f_) for k in 'kap cover soft r0 r1 top topw amp warp dx dy dz far big sheet pad haze calm'.split()]
 class Wd(C.Structure):_fields_=[(k,f_) for k in 'thick wisp near wk forest shaft sw ring rw gap gx0 gx1 att ksh fk pad'.split()]+[('sun',d_*3),('seye',d_*3),('sR',d_*9),('sf',d_)]
 class Li(C.Structure):_fields_=[('sun',f_*3),('sky',f_*3),('leaf',f_*3),('bias',f_),('ao0',f_),('sk',f_)]
 _l.march.argtypes=[p_,p_,d_,d_,i_,i_,i_,p_,p_,p_,i_]+[p_]*4;_l.cumul.argtypes=[p_,p_,d_,d_,i_,i_,i_,p_,p_]+[p_]*5+[p_,f_,f_,f_,p_,p_];_l.lay.argtypes=[p_,i_,i_,p_,p_,i_,i_,i_,f_,f_,f_,p_];_l.set_sun_wood.argtypes=[p_,p_,f_,i_,i_,i_];_l.set_sun_forest.argtypes=[p_,p_,f_,i_,i_];_l.set_noise.argtypes=[p_,p_];_l.set_mesh.argtypes=[i_,p_,p_,p_,i_,i_,f_,f_,f_,f_];_l.draw.argtypes=[p_,p_,d_,i_,i_,p_,i_,p_,f_,f_,p_,p_];_l.shade.argtypes=[p_,p_,d_,i_,i_,p_,p_,p_,p_,p_];_l.carry.argtypes=[p_,p_,d_,i_,i_,p_,p_,p_,p_,d_,i_,i_,f_,p_,p_,p_]
@@ -53,25 +53,38 @@ def _place():
         if not clear(x,y,1.):continue
         G.append((x,y,6,r.uniform(.35,1.1),r.uniform(0,6.28),1 if seen(x,y,2.4) else 0))
     T=np.array(T);G=np.array(G);np.savez(f,t=T,g=G);print('trees',len(T),'shrubs',len(G));return T,G
+def _more():
+    """more trees further out, for the slope at the lower right between 45.5 and 48 s: they throw no shadows into the mist, and stand where the earlier moments do not look"""
+    f=D+'more.npz'
+    if os.path.exists(f):return np.load(f)['t']
+    from scipy.spatial import cKDTree as KD
+    r=np.random.default_rng(77);n=30000;a,q=r.uniform(0,6.28,n),np.sqrt(r.uniform(330**2,1150**2,n));P_=np.stack([q*np.cos(a),q*np.sin(a)],1);ok=np.zeros(n,bool);z=height(P_[:,0],P_[:,1])+8
+    for t in np.arange(45.,48.3,.25):K=way.at(t);x=(np.concatenate([P_,z[:,None]],1)-way.towood(K['eye']))@(K['R']@way.M.T).T;ok|=(x[:,2]>.12*K['L'])&(x[:,2]<900)&(x[:,2]<1.6*K['L'])&(np.abs(x[:,0])<.55*x[:,2]+15)&(x[:,1]<.25*x[:,2])
+    P_=P_[ok];E=np.array([way.towood(way.at(t)['eye']) for t in np.arange(43,49,.05)]);g=E[:,2]-height(E[:,0],E[:,1]);P_=P_[(np.hypot(P_[:,:1]-E[:,0],P_[:,1:]-E[:,1])>np.where(g<45,40,0)).all(1)];keep=[];old=KD(TR[:,:2]);P_=P_[old.query(P_)[0]>5.5];grid={}
+    for x,y in P_:
+        k=(int(x//6),int(y//6));d=min((math.hypot(x-u,y-v) for i in(-1,0,1) for j in(-1,0,1) for u,v in grid.get((k[0]+i,k[1]+j),())),default=99)
+        if d>5.8:grid.setdefault(k,[]).append((x,y));keep.append((x,y,r.choice([0,1,2,3,4,5],p=[.2,.26,.14,.16,.12,.12]),r.uniform(.72,1.12),r.uniform(0,6.28),0))
+    t=np.array(keep);np.savez(f,t=t);print('more trees',len(t));return t
 def _soil():
     """my own ground: a net that gets wider with the distance"""
     n,m=220,300;r=np.concatenate([[0],np.geomspace(.5,900,n-1)]);a=np.linspace(0,2*np.pi,m,endpoint=False);X=r[:,None]*np.cos(a);Y=r[:,None]*np.sin(a)-14;Z=height(X,Y);V=np.stack([X,Y,Z],-1).reshape(-1,3);i=np.arange(n*m).reshape(n,m);j=np.roll(i,-1,1);F=np.concatenate([np.stack([i[:-1],i[1:],j[1:]],-1).reshape(-1,3),np.stack([i[:-1],j[1:],j[:-1]],-1).reshape(-1,3)])
     e=.6+.02*np.hypot(X,Y+14);gx=(height(X+e,Y)-height(X-e,Y))/(2*e);gy=(height(X,Y+e)-height(X,Y-e))/(2*e);N=trees.U(np.stack([-gx,-gy,np.ones_like(gx)],-1)).reshape(-1,3);rn=np.random.default_rng(3);c=np.array([.082,.050,.040])*np.exp(P0.fbm(X*.7,Y*.7,5,4)*2.2+rn.normal(0,.25,X.shape))[...,None];g=np.clip(P0.fbm(X*.35,Y*.35,8,4)*3+.45,0,1)[...,None];c=c*(1-g)+np.array([.045,.066,.022])*g;B=trees.Bag();B.add(V,F,c.reshape(-1,3),.9,N,0);return B.out()
 def _set(i,V,A,F):V=F32(V);F=np.ascontiguousarray(F,np.int32);m=(V.min(0)+V.max(0))/2;R=float(np.linalg.norm(V-m,axis=1).max());_keep.append((V,A,F));_l.set_mesh(i,P(V),P(A),P(F),len(V),len(F),R,*map(float,m))
 def start():
-    global _up,TR,SH,TZ,SZ
+    global _up,TR,SH,TZ,SZ,MO,MZ
     if _up:return
     nb=np.load(ROOT+'/data/land/noise.npy');nb=np.ascontiguousarray(nb);tb=F32(np.random.default_rng(4).random((64,64,64)).astype(np.float32));_keep.append((nb,tb));_l.set_noise(P(nb),P(tb))
     s=np.load(DW+'sun_y.npz');d,e=F32(s['d']),F64(s['e']);_keep.append((d,e));_l.set_sun_wood(P(d),P(e),float(s['X']),*d.shape)
     for k,q in enumerate(trees.meshes()):
         for l,(V,A,F) in enumerate(q):_set(k*3+l,V,A,F)
     _set(100,*_soil());TR,SH=_place();TZ=height(TR[:,0],TR[:,1])-.1;SZ=height(SH[:,0],SH[:,1])-.05-.15*SH[:,3]
+    MO=_more();MZ=height(MO[:,0],MO[:,1])-.1
     # the treetops seen from the sun
     a=np.cross(SUN,[0,0,1.]);a/=np.linalg.norm(a);b=np.cross(a,SUN);X=560.;w,h=5120,1280;mid=np.array([-20.,-60.,25.]);e=mid+SUN*700;R=np.stack([a*-1*-1,b,-SUN]);R[0]=np.cross(-SUN,[0,0,1.]);R[0]/=np.linalg.norm(R[0]);R[1]=np.cross(R[0],-SUN);I=copies(None);I=I[(np.random.default_rng(8).random(len(I))<.60)&(I['mesh']!=100)].copy();Z=np.empty(w*h,np.float32);_l.draw(P(F64(e)),P(F64(R)),1.,w,h,P(I),len(I),P(F32([0,0])),X,0.,P(Z),None);sh=np.concatenate([e,R.ravel()]);Z=Z.reshape(h,w);_keep.append((Z,sh));_l.set_sun_forest(P(Z),P(F64(sh)),X,h,w);_up=True
-def copies(eye,far=700.):
+def copies(eye,far=700.,more=False):
     """which trees to draw, how fine"""
     o=[]
-    for T,Z in((TR,TZ),(SH,SZ)):
+    for T,Z in((TR,TZ),(SH,SZ))+(((MO,MZ),) if more else ()):
         d=np.zeros(len(T))+20 if eye is None else np.sqrt((T[:,0]-eye[0])**2+(T[:,1]-eye[1])**2+(np.maximum(eye[2]-Z-30,0))**2);q=np.where((T[:,2]==4)|(T[:,2]==5),2.3,1.);l=np.where(d<46*q,0,np.where(d<150*q,1,2));k=d<far;I=np.zeros(k.sum(),IN);c,s=np.cos(T[k,4]),np.sin(T[k,4]);z=T[k,3];I['M']=np.stack([c*z,-s*z,0*z,T[k,0],s*z,c*z,0*z,T[k,1],0*z,0*z,z,Z[k]],1);r=np.random.default_rng(5).normal(0,1,(len(T),2))[k];I['tint']=np.exp(.14*r[:,:1])*(1+np.array([.045,0,-.03])*r[:,1:]);I['mesh']=T[k,2].astype(int)*3+(l[k] if eye is not None else np.minimum(l[k]+1,2));I['tint'][T[k,5]>0]*=-1;o.append(I)
     g=np.zeros(1,IN);g['M']=[1,0,0,0,0,1,0,0,0,0,1,0];g['tint']=-1;g['mesh']=100;return np.concatenate(o+[g])
 # ------------------------------------------------------------------ the mist
@@ -82,7 +95,14 @@ def cond(T):
     w=Wd();w.thick,w.wisp,w.near=K3['thick'],K3['wisp'],K3['near'];w.wk=(1-film.ss(40,46,T))/(1+(max(L-13,0)/26)**1.3);w.forest=.92;b.pad=.85*(1-film.ss(40.5,46,T));w.fk=.72*film.ss(33.5,38,T);sw=max(K3['sw'],.0085*L);fa=1-film.ss(28.8,33.,T);w.shaft,w.sw,w.ring,w.rw=K3['shaft']*K3['sw']/sw*fa,sw,K3['ring']*(1-film.ss(31,36,T)),max(K3['rw'],3.*sw);w.gap,w.gx0,w.gx1=K3['gap'],K3['gx0'],K3['gx1'];w.att=K3['att'];w.ksh=1.9
     w.sun[:]=list(SUN);w.seye[:]=list(STILL[0]);w.sR[:]=list(STILL[1].ravel());w.sf=P0.FPX
     warm=np.array([1.,.63,.265]);vio=np.array([.50,.43,1.06]);g=curve(T,(28,1.),(34,1.3),(37,2.0),(41,2.7),(46,3.9),(52,4.6));a=curve(T,(28,.20),(36,.19),(42,.46),(47,.80),(52,.78))
-    col=np.concatenate([SUNC,np.array([K3['ar'],K3['ag'],K3['ab']])*K3['amb'],warm*g*9.,warm*np.array([1,.96,1.15])*g*curve(T,(28,.26),(41,.24),(46,.15),(56,.15)),vio*a]);return b,w,col
+    col=np.concatenate([SUNC,np.array([K3['ar'],K3['ag'],K3['ab']])*K3['amb'],warm*g*9.,warm*np.array([1,.96,1.15])*g*curve(T,(28,.26),(41,.24),(46,.15),(56,.15)),vio*a]);billows(T,b,w,col);return b,w,col
+BILLOW=(43.2,44.9,48.6,50.8,51.,52.)                                                      # the mist takes shape, stays so, lets go; its large shapes go last. Nothing changes before the first and after the last of these
+def billows(T,b,w,col):
+    """the stretch deep in the mist (about 44 to 50 s): thicker clouds with gaps between them, gold where the sun meets them, violet behind; no plain veil. On the way out (50 to 52) large torn pieces instead of small patches"""
+    a0,a1,z0,z1,e0,e1=BILLOW;mix=lambda a,b,m:a+(b-a)*m;m=ss(a0,a1,T)*(1-ss(z0,z1,T));g=ss(a0,a1,T)*(1-ss(e0,e1,T));t=ss(z0,50.4,T)
+    if g<=0:return
+    b.cover=mix(b.cover,-.22,m)+.16*ss(49.4,50.4,T)*(1-ss(50.9,51.9,T));b.soft=mix(b.soft,.17,m);b.kap*=mix(1,2.6,m);b.pad=max(b.pad,.85*m);b.haze=.022*m;b.calm=g;b.big=mix(b.big,mix(1.4,2.,t),g);w.ksh=mix(w.ksh,3.,m)
+    col[6:9]*=mix(1,1.9,m);col[9:12]*=mix(1,mix(.7,.85,t),g);col[12:15]*=mix(1,mix(.85,1.4,t),g)
 def mist(K,b,w,col,gx=192,gy=80,nz=80,nm=4,bg=.70):
     e=way.towood(K['eye']);R=K['R']@way.M.T;zn=zgrid(K['L'],nz);A=[np.empty((gy,gx,nz),np.float32) for _ in range(4)];asp=402/960;_l.march(P(F64(e)),P(F64(R)),K['f'],asp,gx,gy,nz,P(zn),C.addressof(w),C.addressof(b),nm,*map(P,A));bl=lambda a,s:cv2.GaussianBlur(a.reshape(gy,-1),(0,0),sigmaX=.01,sigmaY=s).reshape(gy,gx,nz)
     def blur(a,s):
@@ -161,7 +181,7 @@ def smear(J,K,s,W,H):
     return o/n
 def forest(T,K,M,w,h,sup):
     e=way.towood(K['eye']);R=K['R']@way.M.T;L=K['L'];W,H=w*sup,h*sup
-    I=copies(e,900.);Z=np.empty((3,H,W),np.float32);A=np.empty((3,H,W),AT);zs=F32([.42*min(L,60),.17*min(L,60)]);_l.draw(P(F64(e)),P(F64(R)),K['f'],W,H,P(I),len(I),P(zs),0.,.35,P(Z),P(A))
+    I=copies(e,900.,T>44);Z=np.empty((3,H,W),np.float32);A=np.empty((3,H,W),AT);zs=F32([.42*min(L,60),.17*min(L,60)]);_l.draw(P(F64(e)),P(F64(R)),K['f'],W,H,P(I),len(I),P(zs),0.,.35,P(Z),P(A))
     li=Li();kl=film.ss(40.1,41.5,T);li.sun[:]=list(SUNC*np.array([.36,.33,.28])*(1-.42*kl));li.sky[:]=list(SKYC*np.array([.81,.81,.9]));li.leaf[:]=[.58-.04*kl,.47-.05*kl,.62+.45*kl];li.bias=.25;li.ao0=.10;wp=1-film.ss(35.4,38.6,T);out=None
     for l in(0,1,2):
         O=np.empty((H,W,4),np.float32);z=Z[l].copy();_l.shade(P(F64(e)),P(F64(R)),K['f'],W,H,P(z),P(A[l]),P(F64(SUN)),C.addressof(li),P(O));old=(A[l]['k']>=16)&(z<1e8)
@@ -173,16 +193,29 @@ def forest(T,K,M,w,h,sup):
         else:
             if wp>0:O[old]*=1-wp
             m=lay(np.minimum(z,1e8),M);a=O[...,3:];J=O[...,:3]*m[...,3:]+m[...,:3]*a;zz=.30*min(L,60) if l==1 else .11*min(L,60);s=.022/2*(1/max(zz,1.)-1/L)*K['f']*W*.62*(1.7 if l==2 else 1.);J=np.concatenate([J,a],-1);J=cv2.GaussianBlur(J,(0,0),max(s,.6)) if s>.5 else J;J=smear(J,K,.5/24*way.rate(T)*L/max(zz*1.15,.6),W,H);out=out*(1-J[...,3:])+J[...,:3]
-    x,y,_=way.see(K,way.wood(P0.FLOWER),W,H);r=int(10*W/1920);x,y=int(x),int(y);n=Z.min(0)[max(y-r,0):y+r+1,max(x-r,0):x+r+1];o=A['k'][0][max(y-r,0):y+r+1,max(x-r,0):x+r+1];global SEEN;SEEN=float(((n>.8*L)|((o>=16)&(wp>.3))).mean())                             # how much of the flower's light finds a way between my trees
+    x,y,_=way.see(K,way.wood(P0.FLOWER),W,H);r=int(10*W/1920);x,y=int(x),int(y);n=Z.min(0)[max(y-r,0):y+r+1,max(x-r,0):x+r+1];o=A['k'][0][max(y-r,0):y+r+1,max(x-r,0):x+r+1];global SEEN,FARZ;FARZ=cv2.resize(Z.min(0),(w,h),interpolation=cv2.INTER_NEAREST) if T>LAND[0] else None;SEEN=float(((n>.8*L)|((o>=16)&(wp>.3))).mean())                             # how much of the flower's light finds a way between my trees
     return cv2.resize(out,(w,h),interpolation=cv2.INTER_AREA) if sup>1 else out
 SEEN=1.
+def veil(T,J,z,m):
+    """a breath of mist right in front of the land's nearest trees, which are plain round bumps, until they are far enough away"""
+    v=curve(T,*VEIL)*(1-np.clip((z-1.2*way.dist(T))/(1.6*way.dist(T)),0,1))*(z>50)
+    if v.max()<=0:return J*m[...,3:]+m[...,:3]
+    s=J.shape[1]/960;b=cv2.GaussianBlur(np.concatenate([m[...,:3],1-m[...,3:]],-1),(0,0),40*s);c=b[...,:3]/np.maximum(b[...,3:],.05);v=v[...,None];return (J*(1-v)+c*v)*m[...,3:]+m[...,:3]
+VEIL=((45.,.45),(46.6,.40),(47.4,.25),(48.2,.08),(49,0))
+NEAR=(46.7,48.1)                                                                          # near the lens my trees stay longer than LAND says: the land's own are plain bumps from so close
+def share(T,L,z):
+    """how much of each point belongs to the land"""
+    a,b=film.ss(*LAND,T),film.ss(*NEAR,T)
+    if a==b:return a
+    q=lambda z:(1-np.clip((z/L-1.25)/.5,0,1))*(z>50);n=np.maximum(q(z),q(FARZ)) if FARZ is not None else q(z);n=cv2.GaussianBlur(F32(n),(0,0),7*z.shape[1]/960);return (a+(b-a)*n)[...,None]
+FARZ=None
 def linear(T,w=960,sup=2,spp=4,test=False,**q):
     start();h=round(w*402/960);K=way.at(T);b,wd,col=cond(T)
     for k,v in q.items():setattr(b,k,v)
-    M=mist(K,b,wd,col);wl=film.ss(*LAND,T);o=0
-    if wl<1:o=forest(T,K,M,w,h,sup)*(1-wl)
-    if wl>0:
-        import aloft;I,z=aloft.draw(T,w,spp) if test else aloft.steady(int(round(T*24)));x=(np.arange(w)+.5-w/2)/(K['f']*w);y=(h/2-np.arange(h)-.5)/(K['f']*w);za=np.where(z>50,z,1e8)/np.sqrt(1+x[None]**2+y[:,None]**2);m=lay(F32(za),M);o=o+wl*(aloft.behind(aloft.shown(I,z,None if test else T),LOOK03)*m[...,3:]+m[...,:3])
+    M=mist(K,b,wd,col,nm=8 if b.calm>0 else 4);o=0
+    if T<NEAR[1]:o=forest(T,K,M,w,h,sup)
+    if T>LAND[0]:
+        import aloft;I,z=aloft.draw(T,w,spp) if test else aloft.steady(int(round(T*24)));x=(np.arange(w)+.5-w/2)/(K['f']*w);y=(h/2-np.arange(h)-.5)/(K['f']*w);za=np.where(z>50,z,1e8)/np.sqrt(1+x[None]**2+y[:,None]**2);m=lay(F32(za),M);g=share(T,K['L'],z);o=o*(1-g)+g*veil(T,aloft.behind(aloft.shown(I,z,None if test else T),LOOK03),z,m)
     # the flower: one gold light, and the drop's spark
     if T<46:
         x,y,_=way.see(K,way.wood(P0.FLOWER+np.array([0,0,.012])),w,h);gx,gy,_=way.see(K,way.wood(P0.FLOWER+np.array([.004,-.02,-.0185])),w,h);import kit;o=np.ascontiguousarray(o.astype(np.float64));s=w/1920;g=glow(T);g=(g[0]*SEEN,g[1]*SEEN,g[2])
@@ -192,7 +225,12 @@ def linear(T,w=960,sup=2,spp=4,test=False,**q):
 def picture(T,w=960,**k):
     """the finished frame, 8-bit RGB"""
     if T>=CLEAR:import aloft;I,z=aloft.draw(T,w,k.get('spp',4)) if k.get('test') else aloft.steady(int(round(T*24)));return np.clip(aloft.shown(I,z,None if k.get('test') else T)*255+np.random.default_rng(int(T*24)).uniform(-.5,.5,I.shape[:2]+(1,)),0,255).round().astype(np.uint8)
-    return film.look(linear(T,w,**k),frame=int(round(T*24)),**look_of(T))
+    return quieten(T,film.look(linear(T,w,**k),frame=int(round(T*24)),**look_of(T)))
+def quieten(T,I):
+    """30 to 35.5 s: the gaps between the trunks at the far left are almost white and pull the eye. Their light is held back softly, nothing darker is touched"""
+    t=ss(29.6,31.2,T)*(1-ss(34.8,35.8,T))
+    if t<=0:return I
+    h,w=I.shape[:2];sm=lambda a,b,x:(lambda q:q*q*(3-2*q))(np.clip((x-a)/(b-a),0,1));x,y=np.meshgrid((np.arange(w)+.5)/w,(np.arange(h)+.5)/h);m=t*(1-sm(.24,.40,x))*(1-sm(.45,.68,y));Y=I.astype(np.float32)@np.array([.2126,.7152,.0722],np.float32);k,M=155.,196.;Z=np.where(Y>k,k+(M-k)*(1-np.exp(-(Y-k)/(M-k))),Y);return np.clip(I*(1+m*(Z/np.maximum(Y,1)-1))[...,None],0,255).round().astype(np.uint8)
 def glow(T):
     """spark of the drop, light of the flower, its size. In the first second the still brings its own, so only what is missing is added"""
     a=film.ss(28.6,31.,T);return max(a*curve(T,(28,1),(33,.9),(37,.35),(40,0)),0),a*curve(T,(28,1.),(31.5,1.25),(34,2.6),(37,4.2),(40,4.6),(42.5,2.6),(44.6,.7),(46,0)),curve(T,(28,1),(33,.85),(38,.80),(42,1.),(45,1.7))

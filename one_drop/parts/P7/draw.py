@@ -1,5 +1,7 @@
 """part 7 of the rough film: the river of galaxies → the cosmic web → nerve cells. 193.4 to 220.3 s.
    from nothing (each through heavy.py 3 2): prep.py web ; real11.py prep ; brain13.py prep 2 ; fixmid.py 2 ; then draw.py all 0/3, 1/3, 2/3
+   melt.py: the river becomes strands (194.4 to 198.7) ; way.py: the light that runs along the threads in every bar (203 to 214) ; turning.py: web to cells ; clock.py: camera, and GLOW, the extra light from 197.4 to 203.2
+   to try a new version without touching the film: ROUGH=some/folder python3 draw.py all 0/1 from to
    python3 draw.py test T … [w=960] [name=…]      single moments → scratch picture
    python3 draw.py small [w=240] [per=6]          the whole part very small → data/parts/P7/small_*.npz + strip in scratch
    python3 draw.py all K/N [from to]              frames of the film that are still missing, share K of N (through heavy.py 2.8 2; add the word again=1 to draw over frames that exist)"""
@@ -12,56 +14,56 @@ SCR='/tmp/claude-0/s/325160146313/scratchpad/P7/'
 sv=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)).astype(np.float32)         # ss for arrays; a, b may be arrays too
 lerp=lambda a,b,t:a+(b-a)*t
 def bump(T,c,rise,fall):return math.exp(-((T-c)/(rise if T<c else fall))**2)
+BARS=[(203.7779,.75),(205.7602,.70),(207.7444,.75),(209.7257,.8),(211.7083,.8)]          # bar lines of the song: on each of them light runs out from the knot. the second (STILL) begins weak, because 206.0 is still 12
+STILL=205.7602
+def TH(T):import math;return T+1.5*(1-ss(209.,217.,T))          # the clock of the change, see turning.th
 class Part:
-    def __init__(s,scale=.5):s.S=scale;s.w,s.h=round(1920*scale),round(804*scale);s._r=s._w=s._b=None
-    # ------------------------------------------------ first: the real map
-    def real(s,T):
-        if s._r is None:
-            R=real11.Real(s.S);N=near.Near(s.S);l=R.t['Ac']@web12.LU;R.q=np.argsort(np.argsort(l)).astype(np.float32)/len(l);c=R.t['CP'];R.mid=(np.hypot(c[:,0],c[:,1])<6)&(np.abs(c[:,2])<70);s._r=(R,N,river())
-        R,N,F=s._r;D,f=K.D(T),K.f(T);b=ss(195.0,198.3,T);kr=RK(T)/RK(TR)
-        def seen(k,x,y):
-            """melting: first what is far out and faint, last what is bright and near the middle"""
-            r=np.minimum(np.hypot(x-960,(y-402)*1.3)/960,1.2)/1.2;q=R.q if k=='AP' else dict(BP=0.,SP=.0,CP=.3,GX=0.)[k];t=195.1+1.7*(1-np.nan_to_num(r))+.7*q;g=1-sv(t-.2,t+1.3,T)
-            if k=='CP':g=np.where(R.mid,(1+.3*ss(195.0,196.6,T))*(1-ss(196.2,197.9,T)),g).astype(np.float32)
-            return g
-        R.bend=None if b<=0 else (lambda k,x,y:(lambda d,o:(x+d[...,0]*o,y+d[...,1]*o))(at(F,960+(np.nan_to_num(x)-960)/kr,402+(np.nan_to_num(y)-402)/kr),kr*b))          
-        I=real11.toe(R.light(D,f,seen if T>194.75 else None))*R.dim();return I,N.light(D,f,None if T<195.4 else np.full(len(N.z),1-ss(195.4,197.6,T)))
+    def __init__(s,scale=.5):s.S=scale;s.w,s.h=round(1920*scale),round(804*scale);s._r=s._w=s._b=s._m=s._d=None
+    # ------------------------------------------------ first: the real map, and how it becomes the web
+    def melt(s):
+        if s._m is None:import melt;s._m=melt.Melt(s.w_(),real11.Real(s.S),near.Near(s.S))
+        return s._m
+    def real(s,T):return s.melt().draw(T)
+    def w_(s):
+        if s._w is None:s._w=Web(s.S)
+        return s._w
     # ------------------------------------------------ then: the calculated web
     def web(s,T):
-        if s._w is None:W=s._w=Web(s.S);W.rx=None
-        W=s._w;D,f=K.D(T),K.f(T);W.warp=None;gs=gh=gm=ms=mh=None;hal=1.;t=W.t
-        if T<199.2:                    # it lights up: faint and far out at first, then in all its threads at 197.8, from the knot outwards
-            def lit(x,y,core=1.):r=np.minimum(np.hypot(x-960,(y-402)*1.2)/960,1.2).astype(np.float32);pre=np.maximum(.42*sv(196.4-1.6*r,198.-1.5*r,T),core*sv(195.2,197.3,T)*np.exp(-(r/.055)**2));return pre+(1-pre)*sv(197.22+.42*r,197.84+.6*r,T)
-            P=t['P'];z=P[:,2]+D;gs=lit(960+P[:,0]/z*f,402-P[:,1]/z*f);P=t['hP'];z=P[:,2]+D;x,y=960+P[:,0]/z*f,402-P[:,1]/z*f;gh=np.where(np.hypot(x-960,y-402)<24,sv(195.4,198.0,T)**2,lit(x,y));gm=lit(W.x+960,W.y+402,.2);hal=ss(196.,198.,T)**2
-        elif T>207.9:c=s.change();W.warp=c.web_warp(T);gs,ms=c.grains(T);gh,mh=c.knots(T);gm=c.gasmap(T);hal=1-ss(211.5,216.3,T)
-        I=web12.toe(W.light(D,f,gm,gs,gh,ms,mh))+W.halo(D,f,hal);sw=1+.16*bump(T,198.05,.45,1.2)+.26*bump(T,199.95,1.3,2.4);return I*W.dim()*np.float32(sw)
+        W=s.w_();D,f=K.D(T),K.f(T);W.warp=None;gs=gh=gm=ms=mh=None;hal=1.;soft=(None,None)
+        if TH(T)>207.9:c=s.change();W.warp=c.web_warp(T);gs,ms=c.grains(T);gh,mh=c.knots(T);gm=c.gasmap(T);hal=1-ss(211.5,216.3,TH(T));soft=c.soft(T)
+        if K.GLOW(T)>0:gm=np.full((s.h,s.w),1+1.0*K.GLOW(T),np.float32)
+        w=s.wave(T)
+        if w is not None:gm=(1 if gm is None else gm)*(1+1.2*w)
+        return (web12.toe(W.light(D,f,gm,gs,gh,ms,mh,soft))+W.halo(D,f,hal,4.5*K.GLOW(T)))*W.dim()
+    def wave(s,T):
+        """light that runs from the knot along the threads, once in every bar: 0…1 for each pixel, None when there is none. s.way: how long the way from the knot is, along the threads, in seconds"""
+        if not BARS[0][0]-.8<T<BARS[-1][0]+3.2:return None
+        if s._d is None:import way;s._d=way.way(s.w_())
+        y,x=np.mgrid[2:s.h:4,2:s.w:4].astype(np.float32)/s.S;W=s.w_()
+        if W.warp is not None:x,y=x-cv2.resize(W.warp[...,0],(122*16,52*16))[y.astype(int).clip(0,831),x.astype(int)],y-cv2.resize(W.warp[...,1],(122*16,52*16))[y.astype(int).clip(0,831),x.astype(int)]
+        import way;d=way.at(s._d,(x-960)/K.size12(T),(y-402)/K.size12(T));o=np.zeros_like(d)
+        for b,am in BARS:
+            if b==STILL:am=am*(.2+.8*sv(.15,.8,d))
+            q=T-b-d;o=np.maximum(o,am*np.exp(-(q/np.where(q<0,.30,.55))**2))
+        o*=1-.3*np.clip(d/1.6,0,1);return cv2.resize(o,(s.w,s.h),interpolation=cv2.INTER_LINEAR)
     # ------------------------------------------------ last: the cells
     def brain(s,T):return s.change().cells(T)
     def change(s):
         if s._b is None:
-            if s._w is None:s._w=Web(s.S)
-            import turning;s._b=turning.Turning(s._w,s.S)
+            import turning;s._b=turning.Turning(s.w_(),s.S)
         return s._b
     def frame(s,T,parts=False):
         """8-bit RGB"""
         I=np.zeros((s.h,s.w,3),np.float32);A=real11.LOOK;B=web12.LOOK;import brain13 as BR;m1=ss(195.,198.,T);L={k:lerp(A[k],B[k],m1) for k in A}
-        if T>194.85:
-            if T<217.25:I=I+s.web(T)
-            if T>208.4:J,al=s.brain(T);I=I*al[...,None]+J;m=ss(210.,218.,T);L={k:lerp(B[k],BR.LOOK[k],m) for k in B};L['exposure']+=.32*bump(T,214.4,2.2,2.)          # the eye opens a little while the light of the web has gone and that of the cells is still coming
-        if T<199.:R,N=s.real(T);I=near.over(I+R,N)
+        sw=np.float32(1+.16*bump(T,198.05,.45,1.2)+.26*bump(T,199.95,1.3,2.4)+.36*K.GLOW(T))
+        if T<198.7:R,J,N=s.real(T);I=I+J*sw+R
+        else:
+            if T<217.6:I=I+s.web(T)*sw
+            if TH(T)>208.4:J,al=s.brain(T);I=I*al[...,None]+J;m=ss(210.,218.,TH(T));L={k:lerp(B[k],BR.LOOK[k],m) for k in B};L['exposure']+=.32*bump(TH(T),214.4,2.2,2.)          # the eye opens a little while the light of the web has gone and that of the cells is still coming
+        if T<198.7:I=near.over(I,N)
+        w=s.wave(T)
+        if w is not None:I=I*(1+w[...,None]*np.array([1.5,1.2,1.1],np.float32))
         return film.look(I,**L,frame=int(round(T*24)))
-# ---------------------------------------------------------------- the river of still 11 bends into two threads of the web
-TR=197.8
-RK=lambda T:K.f(T)/K.F11*(.73*223)/(.73*223+K.D(T)-223)          # how large the river (at .73 of the way home) is, compared with still 11
-def river():
-    from river_line import RIVER;from scipy.interpolate import RBFInterpolator;from scipy.spatial import cKDTree
-    a=960+(RIVER[:,0]-960)*RK(TR),402+(RIVER[:,1]-402)*RK(TR);a=np.stack(a,1);e=K.size12(TR)/K.size12(197.5);m=lambda x,y:(960+(x-960)*e,402+(y-402)*e)
-    # the same points on the web as it stands at that moment: thread to the lower left, the knot, thread to the upper right
-    b=np.array([m(*q) for q in[(470,628),(520,645),(610,655),(729,664),(790,590),(845,515),(905,455),(975,385),(1020,345),(1085,300),(1130,262),(1180,220),(1236,186),(1290,165),(1370,146),(1410,135),(1500,105),(1560,90)]]);far_=np.array([(x,y) for x in(-300,240,960,1680,2220) for y in(-420,1240)]+[(-300,402),(2220,402)],float)
-    Y,X=np.mgrid[-26:78,-20:142]*16.;Q=np.stack([X.ravel(),Y.ravel()],1);d=cKDTree(a).query(Q)[0];g=RBFInterpolator(np.concatenate([a,far_]),np.concatenate([b-a,far_*0]),kernel='thin_plate_spline',smoothing=400)(Q);g=(g*np.exp(-(np.maximum(d-30,0)/190)**2)[:,None]);r=np.hypot(Q[:,0]-960,Q[:,1]-402);g=g*(sv(0,230,r)*.85)[:,None];g=cv2.GaussianBlur(g.reshape(X.shape+(2,)).astype(np.float32),(0,0),2.2)          # the cluster in the middle stays where it is
-    a,b=np.gradient(g[...,0],16),np.gradient(g[...,1],16);print('river: least stretch',round(float(((1+a[1])*(1+b[0])-a[0]*b[1]).min()),2),'(must stay above 0, or galaxies pile up in a line)');return g
-def at(F,x,y):
-    u=((np.asarray(x)+320)/16).astype(np.float32);v=((np.asarray(y)+416)/16).astype(np.float32);s=u.shape;u,v=u.reshape(-1,1),v.reshape(-1,1);m=32000;return np.concatenate([cv2.remap(F,u[i:i+m],v[i:i+m],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)[:,0] for i in range(0,len(u),m)]).reshape(s+(2,))
 if __name__=='__main__':
     a=sys.argv[1:];o=dict(q.split('=') for q in a if '=' in q);a=[q for q in a if '=' not in q];w=int(o.get('w',960))
     if a[0]=='test':

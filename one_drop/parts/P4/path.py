@@ -1,5 +1,6 @@
 """P4, the way of the camera from the Earth (05) past the Moon (06) to Saturn (07). pose(T) → everything a painter needs.
    One world: km from the middle of the Earth, ICRS axes, all bodies at their true places. Pictures are measured in fractions of the width, so any size works.
+   T here is path time. In the film the way from 87.8 to 108.1 s is run a little differently: path time = draw.early(film time). Everywhere else they are the same.
    python3 path.py  prints the numbers and draws the curves"""
 import os,sys,math,numpy as np
 HERE='/home/user/lantern-engine/one_drop';sys.path[:0]=[p for p in(HERE,HERE+'/scenes/earth',HERE+'/scenes/planets') if p not in sys.path]
@@ -64,7 +65,7 @@ def straight(T):
 _s7=np.array([straight(t) for t in TT])/RS
 _w=ss(125.0,125.55,TT);lam=lam*(1-_w)+_s7*_w                                                # RS towards home (+) of the place of 07
 # --- the Moon stays a little below the Earth: gap between their edges, in radii of the Earth's disc
-gap=knots([(97,4.2),(98.6,3.9),(100,3.25),(102,2.05),(104,1.12),(106,.48),(107.3,.25),(108.1,.19),(109,.18),(110,.22),(112,.40),(114,.8),(116,1.)],.45)
+gap=knots([(97,4.2),(98.6,3.9),(100,3.25),(102,2.05),(104,1.12),(106,.48),(107.3,.25),(108.1,.19),(109,.18),(110,.22),(112,.42),(114,.85),(115,1.2),(116,2.0),(117,3.0),(118,3.4)],.45)
 _o6=1843.0085;_g6=(math.degrees(math.atan2(_o6,4300))-math.degrees(math.asin(RM/math.hypot(4300,_o6)))-math.degrees(math.asin(RE/math.hypot(DM+4300,_o6)))+math.degrees(math.atan2(_o6,DM+4300))*-1)/math.degrees(math.asin(RE/math.hypot(DM+4300,_o6)))
 gap=gap-(at(gap,108.1)-_g6)
 def off(b,gp):
@@ -73,7 +74,10 @@ def off(b,gp):
     for _ in range(70):
         m=(lo+hi)/2;L=np.hypot(b,m);D=np.hypot(DM+b,m);re=np.arcsin(RE/D);q=(np.arctan2(m,b)-np.arctan2(m,DM+b)-np.arcsin(np.minimum(RM/L,1))-re)/re;k=q<gp;lo=np.where(k,m,lo);hi=np.where(k,hi,m)
     return (lo+hi)/2
-b_leap=DT7/(1+np.exp(-g));_w=ss(108.3,109.8,TT);b=np.exp(np.log(np.maximum(b_near,1.))*(1-_w)+np.log(b_leap)*_w)
+# after 06 the pair (Earth and Moon) goes by its own clock: rate = share per second by which the way to the Moon grows. Quick off the Moon, a rest with the whole pair, then slowly away
+_r6=float((at(np.log(b_near),108.1)-at(np.log(b_near),108.0))/.1)
+_rb=knots([(108.1,_r6),(108.8,.40),(109.6,.88),(110.3,1.02),(110.9,.90),(111.6,.60),(112.4,.42),(113.2,.40),(114.2,.56),(115.,.78),(116.,1.02),(117.,1.28),(118.,1.5),(119.,1.7),(121.,1.7)],.25);_rb=np.where(TT<108.1,_r6,_rb)
+_lb=cumint(_rb);_lb=_lb-at(_lb,108.1)+math.log(4300.);b=np.exp(np.where(TT<108.1,np.log(np.maximum(b_near,1.)),_lb))
 _bs=np.where(b<3e6,b,3e6);OFF=off(_bs,gap);TH=np.degrees(np.arctan2(OFF,DM+_bs))            # angle at the Earth between the camera and the Moon, near the Moon
 # --- the lens
 _rho=knots([(85,-.055),(87,-.056),(92,-.066),(98,-.063),(102,-.05),(105,-.036),(108.1,-.022),(110,-.02)],.6);_lr=cumint(_rho);size=lambda f,D:2*f*np.tan(np.arcsin(RE/D))
@@ -82,11 +86,11 @@ def _dist():
     w=ss(98.2,99.6,TT);return np.exp(LD)*(1-w)+np.hypot(DM+b,OFF)*w
 DIST=_dist();fA=np.where(TT<86.65,F5,RHO/(2*np.tan(np.arcsin(RE/DIST))))
 _fr=(at(np.log(fA),108.1)-at(np.log(fA),107.9))/.2
-_lf=knots([(108.1,math.log(F6)),(109,math.log(F6)+_fr),(110,math.log(F6)-.08),(111,math.log(F6)-.20),(112,math.log(F6)-.37),(113,math.log(F6)-.59),(114,math.log(F6)-.85),(115,math.log(F6)-1.12),(116,math.log(F6)-1.36),(117,math.log(F6)-1.51),(117.8,math.log(F7)),(118.4,math.log(F7)),(128,math.log(F7))],.45)
-_w=ss(107.6,109.4,TT);LF=np.log(fA)*(1-_w)+_lf*_w;LF=np.where(TT>119,math.log(F7),LF);FL=np.exp(LF)
+_lf=knots([(108.1,math.log(F6)),(109,math.log(F6)+_fr),(110,math.log(F6)-.08),(111,math.log(F6)-.20),(112,math.log(F6)-.36),(113,math.log(F6)-.55),(114,math.log(F6)-.77),(115,math.log(F6)-.99),(116,math.log(F6)-1.18),(117,math.log(F6)-1.33),(118,math.log(F6)-1.435),(119,math.log(F6)-1.505),(120,math.log(F7)+.008),(120.6,math.log(F7)),(128,math.log(F7))],.3)
+_w=ss(107.6,109.4,TT);LF=np.log(fA)*(1-_w)+_lf*_w;_w=ss(119.9,120.6,TT);LF=LF*(1-_w)+math.log(F7)*_w;FL=np.exp(LF)
 # --- where the Earth stands, and the turn of the light
 def go(a,b,t0,t1,t2,t3,c):return a+(b-a)*s5(t0,t1,TT)+(c-b)*s5(t2,t3,TT)
-EX=go(K5[0],K6[0],88,107,109.,119.6,K7[0]);EY=go(K5[1],K6[1],88.5,107.5,109.,119.6,K7[1]);PH=go(K5[2],K6[2],87.5,106.,110.5,120.,K7[2])
+EX=go(K5[0],K6[0],88,107,109.,120.6,K7[0]);EY=go(K5[1],K6[1],88.5,107.5,109.,120.6,K7[1]);PH=go(K5[2],K6[2],87.5,106.,110.5,120.6,K7[2])
 # --- the direction from the Earth: up from the flower → the Moon → Saturn
 def ang(v):
     v=unit(v);t=math.degrees(math.acos(min(1,v@d0)));return t,math.degrees(math.atan2(v@r0,v@n0))
@@ -95,28 +99,46 @@ def direction(T):
     """unit vector from the Earth to the camera"""
     th=float(at(TH,T));k=float(ss(87.4,99.4,T));a=math.radians(8.);p=math.radians(th);m=math.cos(p)*d0+math.sin(p)*(math.cos(a)*n0+math.sin(a)*r0)
     if k<1:c=math.acos(np.clip(m@UP0,-1,1));return (math.sin((1-k)*c)*UP0+math.sin(k*c)*m)/math.sin(c)
-    k=float(s5(114.1,120.1,T))
+    k=float(s5(114.8,120.6,T))
     if k>0:q=unit(P7);c=math.acos(np.clip(m@q,-1,1));return (math.sin((1-k)*c)*m+math.sin(k*c)*q)/math.sin(c)
     return m
-def pose(T):
-    """→ dict: eye (km from the Earth), R (axes), f (focal length in widths), sat (km from Saturn), b, L…"""
-    T=float(T);f=float(at(FL,T))
-    if T<120.2:                                                                             # from the Earth's side
-        if T<108.1:D=float(at(DIST,T))
-        else:B=float(np.exp(at(np.log(b),T)));D=math.hypot(DM+B,float(at(OFF,T))) if B<3e6 else B+DM*(1-B/DT7)
-        eye=direction(T)*D;rel=eye-SAT
-    if T>119.2:                                                                             # from Saturn's side
-        l=float(at(lam,T));m=float(ss(math.log(3.2),math.log(40),math.log(max(l,1e-3))));way=unit(R7[2]*(1-m)+unit(-P7)*m);bump=.11*max(l-.8,0)**1.6/(1+(max(l,0)/6.)**2.2);r2=E7+RS*(l*way+bump*POLE);k=float(s5(119.6,120.1,T))
-        rel=r2 if k>=1 else rel*(1-k)+r2*k;eye=SAT+rel
-    ex,ey,ph=(float(at(q,T)) for q in(EX,EY,PH));R=R7 if T>120.6 else axes(eye,ex,ey,ph,f)
-    if T<86.65:R=C5.R
-    return dict(T=T,eye=eye,R=R,f=f,sat=rel,D=np.linalg.norm(eye),L=np.linalg.norm(eye-MP),S=np.linalg.norm(rel),fov=2*math.degrees(math.atan(.5/f)))
 _ra,_de=np.radians([40.589,83.537]);POLE=np.array([math.cos(_de)*math.cos(_ra),math.cos(_de)*math.sin(_ra),math.sin(_de)])
+def _axes(T,d):
+    """camera axes at the moment T, looking home from the direction d. They do not depend on how far away the camera is"""
+    if T<86.65:return C5.R
+    return R7 if T>120.6 else axes(d*1e6,*(float(at(q,T)) for q in(EX,EY,PH)),float(at(FL,T)))
+def _saturn_side(T):
+    """km from Saturn"""
+    l=float(at(lam,T));m=float(ss(math.log(3.2),math.log(40),math.log(max(l,1e-3))));way=unit(R7[2]*(1-m)+unit(-P7)*m);bump=.11*max(l-.8,0)**1.6/(1+(max(l,0)/6.)**2.2);return E7+RS*(l*way+bump*POLE)
+# --- the great leap, drawn from the Sun: where it stands in the picture sets how far the camera is from home. SX = widths of the picture to the right of its place in 07
+TS0,TS1=113.,120.62
+_vs=knots([(113.,.24),(114.5,.165),(115.3,.140),(116.,.132),(117.,.122),(118.,.098),(119.,.062),(120.,.022),(120.62,0.),(121.,0.)],.18);_vs=np.where(TT>TS1,0,_vs);_sx=cumint(_vs);SX=(at(_sx,TS1)-_sx)
+def _leap():
+    q=np.append(np.arange(TS0,TS1,1/48),TS1);De=np.linalg.norm(SAT+_saturn_side(TS1));o=[];k=(.985-_sunx(TS1,De))/at(SX,115.3)
+    for t in q:
+        lo,hi=math.log(4e5),math.log(De);w=_sunx(TS1,De)+k*at(SX,t)
+        for _ in range(45):m=(lo+hi)/2;lo,hi=(m,hi) if _sunx(t,math.exp(m))>w else (lo,m)
+        o.append((lo+hi)/2)
+    o[-1]=math.log(De);return q,np.array(o)
+def _sunx(T,D):d=direction(T);v=_axes(T,d)@(SP-d*D);return .5+float(at(FL,T))*v[0]/v[2] if v[2]>0 else 1e9
+_ql,_dl=_leap()
+def pose(T):
+    """→ dict: eye (km from the Earth) for the Sun, planets, dust; home = the place from which Earth and Moon are seen; R (axes), f (focal length in widths), sat (km from Saturn), b, L…
+    until 113 s and from 120.6 s eye and home are one place. Between, Earth and Moon are left more slowly than the Sun comes: both lie on one line of sight, so the picture stays whole"""
+    T=float(T);f=float(at(FL,T));d=direction(T)
+    if T<108.1:D=float(at(DIST,T))
+    else:
+        B=float(np.exp(at(np.log(b),T)));D=math.hypot(DM+B,float(at(OFF,T))) if B<3e6 else B+DM
+    home=d*D
+    if T>TS1:rel=_saturn_side(T);eye=SAT+rel;home=eye
+    elif T>TS0:eye=d*math.exp(np.interp(T,_ql,_dl));rel=_saturn_side(T) if T>119.2 else eye-SAT
+    else:eye=home;rel=eye-SAT
+    return dict(T=T,eye=eye,home=home,R=_axes(T,d),f=f,sat=rel,D=np.linalg.norm(home),L=np.linalg.norm(home-MP),S=np.linalg.norm(rel),fov=2*math.degrees(math.atan(.5/f)))
 def camera(p,w,h):
     c=Cam.__new__(Cam);c.eye=np.asarray(p['eye'],float);c.R=p['R'];c.w,c.h,c.f,c.fov=w,h,p['f']*w,p['fov'];return c
 if __name__=='__main__':
     print('05',K5,'06',K6,'07',K7,'v7',v7,'gap6',_g6)
     for T in list(np.arange(85.6,126.7,1.)):
-        p=pose(T);c=camera(p,960,402);s=c.see((SP-c.eye)[None],far=True);m=c.see((MP-c.eye)[None],far=True);e=c.see((-c.eye)[None],far=True);x=c.see((SAT-c.eye)[None],far=True)
+        p=pose(T);c=camera(p,960,402);s=c.see((SP-c.eye)[None],far=True);c=camera(dict(p,eye=p['home']),960,402);m=c.see((MP-c.eye)[None],far=True);e=c.see((-c.eye)[None],far=True);x=c.see((SAT-c.eye)[None],far=True)
         g_=lambda q:(round(float(q[0][0])),round(float(q[1][0]))) if q[2][0]>0 else None
         lx=(math.degrees(math.asin(min(1,RM/p['L']))));print(f"{T:.1f} D {p['D']:.4g} L {p['L']:.4g} S/RS {p['S']/RS:.4g} fov {p['fov']:.1f} Earth {g_(e)} r {c.f*math.tan(math.asin(RE/p['D'])):.1f} Moon {g_(m)} r {c.f*math.tan(math.radians(min(lx,80))):.1f} Sun {g_(s)}")

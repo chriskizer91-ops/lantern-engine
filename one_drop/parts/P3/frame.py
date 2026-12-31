@@ -47,7 +47,8 @@ def tone(I,z,T):
 def crisp(I,a,s=.9):r=np.sqrt(np.maximum(I,0));return np.maximum(r+a*(r-cv2.GaussianBlur(r,(0,0),s)),0)**2
 def land(I,z,T):return shown(tone(crisp(I,.06) if I.shape[1]==W else I,z,T),6.8,1.9,1.08)
 # ------------------------------------------------ Earth
-LIFT=c1([(56,.30),(77.8,.30),(79.5,.22),(83.5,0),(88,0)],.4);CLEAR=c1([(56,.0),(76.2,.0),(77.0,.30),(77.6,.72),(78.1,1),(88,1)],.15);HALO=c1([(56,0),(75.6,0),(76.5,.10),(77.3,.50),(77.8,.36),(78.3,0),(88,0)],.15)      # CLEAR = share of the Earth's light that comes straight through the veil, the rest is spread softly; HALO = how much the veil glows with it
+RIM=.6
+LIFT=c1([(56,.30),(77.8,.30),(79.5,.22),(83.5,0),(88,0)],.4);CLEAR=c1([(56,.0),(75.,.0),(75.2,1),(88,1)],.02);HALO=c1([(56,0),(75.3,0),(76.2,.10),(77.2,.30),(77.7,.15),(78.3,0),(88,0)],.15)      # CLEAR = share of the Earth's light that comes straight through the veil, the rest is spread softly; HALO = how much the veil glows with it
 CR=.55;ED=CA+'earth/';os.makedirs(ED,exist_ok=True);EKEYS=list(range(1796,2084,4));_ek={}
 def ekey(n,w=W,ss=2):
     """the Earth's light, painted for every fourth frame and kept"""
@@ -70,21 +71,40 @@ def egather(n,w=W):
     return O
 def earth(T,w,ss):
     import earth3;h=round(w*402/960);n=T*24;I=egather(int(round(n))) if w==W and abs(n-round(n))<1e-6 else earth3.light(T,w,ss);y=lin(shown(earth3.crisp(I,CR if w==W else .25),2.3+at(LIFT,T),1.45,1.12));k=at(CLEAR,T);q=cv2.resize(y,(w//4,h//4),interpolation=cv2.INTER_AREA) if k<.999 or at(HALO,T)>.004 else None;G_=lambda s_:cv2.resize(cv2.GaussianBlur(q,(0,0),s_*w/960/4),(w,h),interpolation=cv2.INTER_CUBIC)
-    return y,(y*k+(1-k)*(.45*G_(9)+.55*G_(30)) if k<.999 else y),(cv2.GaussianBlur(q,(0,0),70*w/960/4) if at(HALO,T)>.004 else None)
+    return y,(y*k+(1-k)*(.45*G_(9)+.55*G_(30)) if k<.999 else y),(cv2.GaussianBlur(q,(0,0),34*w/960/4) if at(HALO,T)>.004 else None)
+NB=c1([(56,0),(73,0),(76,.6),(77,1),(88,1)])
+def smear(q,T,a):
+    """drawn out along the lines that lead away from where the stream comes from, by the share a"""
+    if a<.004:return q
+    from cloud import AIM
+    h,w=q.shape[:2];f=w/2/math.tan(math.radians(at(FOV,T))/2);u,v=AIM(T);cx,cy=w/2+f*u-.5,h/2-f*v-.5;X,Y=np.meshgrid(np.arange(w,dtype=np.float32),np.arange(h,dtype=np.float32));return sum(cv2.remap(q,(cx+(X-cx)*k).astype(np.float32),(cy+(Y-cy)*k).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE) for k in 1+a*(np.arange(7)/6-.5))/7
 SIDE=c1([(56,1.),(75,1.),(77.5,.5),(88,.5)])
+# soft beams of sunlight in the pale cloud (70 to 73 s): stripes that spread from the Sun's side and turn with it
+BEAM=c1([(56,0),(69.9,0),(71.,1.),(72.2,1.),(73.6,0),(88,0)]);_bn=np.random.default_rng(5).random(64)
+def beams(T,w,h,u):
+    X,Y=np.meshgrid(np.linspace(-1,1,w),np.linspace(1,-1,h)*h/w);x,y=u[0]*1.5-X,u[1]*1.5-Y;r=np.hypot(x,y);a=np.arctan2(x*u[1]-y*u[0],x*u[0]+y*u[1])
+    def n(q):i=np.floor(q).astype(int);f=q-i;f=f*f*(3-2*f);return _bn[i%64]*(1-f)+_bn[(i+1)%64]*f
+    b=.65*n(a*5.5+20+.10*(T-71))+.35*n(a*13+40-.16*(T-71));b=np.clip((b-.42)/.44,0,1);return (b*b*(3-2*b)*np.exp(-.75*np.maximum(r-.5,0))).astype(np.float32)
 # ------------------------------------------------ all together
-def frame(T,w=W,ss=2,cw=480,L=None,grain=.0035,seed=None):
+def frame(T,w=W,ss=2,cw=0,L=None,grain=.0035,seed=None):
     h=round(w*402/960);seed=int(round(T*24)) if seed is None else seed;D=np.zeros((h,w,3),np.float32);halo=None
     if T<LAND_END:I,z=L if L is not None else gather(int(round(T*24)),w);D=lin(land(I,cv2.resize(z,(I.shape[1],I.shape[0])),T));k=film.ss(69.5,70.25,T);D=D*(1-k)+k*D.mean((0,1))
     if T>EARTH_ON:
         y,b,halo=earth(T,w,ss);D=b
-    if 64.6<T<79.:
-        cw=min(cw,w);o,tr,_=cloud(T,cw,seed=seed);s=1.0*cw/480;o,tr=cv2.GaussianBlur(o,(0,0),max(s,.5)),cv2.GaussianBlur(tr,(0,0),max(s,.5))
+    if 64.6<T<78.7:
+        cw=min(cw or round(480+120*film.ss(75,76.2,T)),w);s=1.0*cw/480;B=lambda q,s_:cv2.GaussianBlur(q,(0,0),max(s_,.5))
+        if T>73:                                # what is close to the lens is a layer of its own: soft, and drawn out along its way past us
+            o,tr,_,o1,t1=cloud(T,cw,seed=seed,layers=True);n=at(NB,T);o,tr=B(o,s),B(tr,s);o1,t1=smear(B(o1,s*(1+5*n)),T,.16*n),smear(B(t1,s*(1+5*n)),T,.16*n);o=o1+t1[...,None]*o;tr=t1*tr
+        else:o,tr,_=cloud(T,cw,seed=seed);o,tr=B(o,s),B(tr,s)
         if cw!=w:o,tr=cv2.resize(o,(w,h),interpolation=cv2.INTER_CUBIC),cv2.resize(tr,(w,h),interpolation=cv2.INTER_CUBIC)
         # the Sun's side of the mist is brighter and warmer: the light is seen to turn with us, from the left (04) over the top to the right (05)
         u=land_cam(T,96,40).R@G.SUN;u=u[:2]/np.hypot(*u[:2]);X,Y=np.meshgrid(np.linspace(-1,1,w),np.linspace(1,-1,h)*h/w);g=(X*u[0]+Y*u[1]).astype(np.float32)*at(SIDE,T);o=o*np.stack([np.exp(k*g) for k in(.62,.46,.26)],-1)
         tr=np.clip(tr,0,1)[...,None];a=1-tr;o=np.maximum(o,0);c=1-np.exp(-o/np.maximum(a,1e-4))
-        if halo is not None:c=c+(1-c)*cv2.resize(halo,(w,h),interpolation=cv2.INTER_CUBIC)*at(HALO,T)
+        if at(BEAM,T)>.004:b=beams(T,w,h,u)[...,None]*at(BEAM,T);c=c*(1-.10*at(BEAM,T)+.02*b)+(1-c)*b*np.array([.30,.24,.16],np.float32)
+        if halo is not None:                    # thin cloud in front of the lit globe shines: the edges of the holes
+            q=cv2.resize(halo,(w,h),interpolation=cv2.INTER_CUBIC);e=(4*tr*a);c=c+(1-c)*np.clip(q*(.4*at(HALO,T)*(1-e)+RIM*e),0,.9)
+        if LAND_END-.8<T<EARTH_ON+.2:           # deep in the cloud a gap shows only more, dimmer cloud, never black
+            k=film.ss(LAND_END-.8,LAND_END-.1,T)*(1-film.ss(EARTH_ON-.8,EARTH_ON,T));D=D*(1-k)+k*c.mean((0,1))*.62
         D=D*tr+a*c
     y=np.clip(D,0,1)**(1/2.2);r=np.random.default_rng(seed);y=y+(r.normal(0,1,(h,w))*grain*np.clip(.25+y.mean(-1)*3,0,1))[...,None];return np.clip(y*255+r.uniform(-.5,.5,(h,w,1)),0,255).round().astype(np.uint8)
 if __name__=='__main__':
@@ -103,7 +123,9 @@ if __name__=='__main__':
             paint(n,spp=spp);k+=1
         print('painted',k,'left',len(N)-k,round(time.time()-t),'s',round(time.process_time()),'cpu')
     if a[0]=='draw':
-        F=list(film.span('P3'));q=[int(v) for v in a[1:] if v.isdigit()];F=sorted(F,key=lambda n:0 if not q or q[0]<=n<=q[1] else 1);t=time.time();k=0;lim=float(os.environ.get('MINUTES','9'))*60
+        F=list(film.span('P3'));q=[int(v) for v in a[1:] if v.isdigit()];F=sorted(F,key=lambda n:0 if not q or q[0]<=n<=q[1] else 1);t=time.time();k=0;lim=float(os.environ.get('MINUTES','9'))*60;s=[v for v in a if '/' in v]
+        if 'only' in a:F=[n for n in F if q[0]<=n<=q[1]]                    # draw a b only 0/2: just these frames, the first of two workers. ROUGH=folder draws them somewhere else first
+        if s:F=F[int(s[0][0])::int(s[0][2])]
         for n in F:
             if time.time()-t>lim:break
             if film.have('P3',n) or (film.at(n)<LAND_END and not (any(os.path.exists(landfile(k)) for k in range(n-3,n+1)) and any(os.path.exists(landfile(k)) for k in range(n,n+4)))):continue
