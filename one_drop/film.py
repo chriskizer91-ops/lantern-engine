@@ -39,15 +39,18 @@ def save(part,n,rgb):
 have=lambda part,n:os.path.exists(path(part,n))
 read=lambda p:cv2.imread(p) if os.path.exists(p) else None
 def still(s):return cv2.resize(cv2.imread(f'{HERE}/out/{s}.png'),(W,H),interpolation=cv2.INTER_AREA)
+def melt(t):
+    """when two parts melt into each other: half a second on both sides; the opening into the woods only after 28.1 s, where the woods have begun"""
+    return (t,t+.45) if FINAL and abs(t-28.1)<.06 else (t-.45,t+.45)
 def frame(n):
     """a finished frame (BGR): the parts melted into each other over one second"""
     T=at(n);o=np.zeros((H,W,3),np.float32);g=0.
     for p,(a,b) in PARTS.items():
-        k=(1. if a==0 else ss(a-.45,a+.45,T))*(1. if b>=LONG-.01 else 1-ss(b-.45,b+.45,T))
+        k=(1. if a==0 else ss(*melt(a),T))*(1. if b>=LONG-.01 else 1-ss(*melt(b),T))
         if k<=0:continue
         i=read(path(p,n))
         if i is None:
-            if ss(a-.45,a+.45,T)<1 or 1-ss(b-.45,b+.45,T)<1 or os.path.isdir(f'{R}/{p}'):
+            if ss(*melt(a),T)<1 or 1-ss(*melt(b),T)<1 or os.path.isdir(f'{R}/{p}'):
                 c=[m for m in range(n-6,n+7) if have(p,m)];i=read(path(p,min(c,key=lambda m:abs(m-n)))) if c else None
             if i is None:i=still(min((q for q in STOPS if a<=q['T']<=b),key=lambda q:abs(q['T']-T))['s'])
         o+=k*i;g+=k
