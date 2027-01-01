@@ -2,7 +2,11 @@
 
 A film for Christopher's song *Breath of the Sands* (4:19): from one drop of dew on a honeysuckle, backwards without a cut, to the cosmic web, which becomes brain cells; out through the eye of a luna moth on the same flower; back to the drop.
 
-**Where it stands (Dec 31, 2026): he said yes to the stills and to the rough film. Step 3, the final at 1920 x 804, is being made** (`FINAL.md`, `FILM=final`). His one change: the moth sits on the flower from the very first frame (`parts/NOTE_MOTH.md`); everything else exactly as in the rough film. The heavy Blender pictures are shared with helper sessions through the private repository one-drop-pieces (`helper.py`, `HELPER.md`).
+**Where it stands (Jan 1, 2027): the final film is drawn, 1920 x 804, 24 frames a second, 4:19 and a quiet card of 12 seconds.** He had said yes to the stills and to the rough film; his one change, the moth on the flower from the very first frame (`parts/NOTE_MOTH.md`), is in. The film belongs to him, never commit it here.
+
+The final again from its frames (`final/PX/NNNNN.jpg`): `python3 joinfilm.py 3` → `final/one_drop.mp4`, `one_drop_no_card.mp4`, `one_drop_phone.mp4`. To change a stretch: `parts/PX/FINAL.txt` says how its frames are drawn; delete the frames and the piece of 480 frames in `final/pack`, draw, join again. Checks: `FILM=final python3 film.py seams PX` and `FILM=final python3 seamcheck.py` (jumps, stutters, sudden light), `python3 ../tests/flash.py final/one_drop.mp4`. Heavy Blender pictures were shared with helper sessions (`helper.py`, `HELPER.md`, private repository one-drop-pieces). The card's texts: `credits.json`.
+
+Learned: no new file in this folder may be called like one in `scenes/` or `parts/` (Python takes the wrong one). Where two key pictures are mixed, the distance must come from the one that sees the thing. Pack video with `accurate_rnd+full_chroma_int`, or dark pictures turn a little green.
 
 The rough film: `film.py` is the clock (stops, song, joining: `python3 film.py join`), `ROUGH.md` the rules, `parts/P1` … `parts/P8` the moving parts (each from one approved still to another, so every handoff lies inside one part), `parts/reports.json` and the newer `parts/fixes.json` what every builder says about commands, handoffs, weak places, cheats, times and what the final needs. `seamcheck.py` looks for jumps in the joined film. The song is not in the repository: `SONG=path python3 film.py join`.
 
