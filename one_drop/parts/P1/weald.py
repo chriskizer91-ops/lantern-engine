@@ -21,6 +21,8 @@ class Key:
             b=cv2.morphologyEx(a,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)));n_,lb,st,_=cv2.connectedComponentsWithStats((b<.6).astype(np.uint8));ok_=np.array([0<i and st[i,0]>0 and st[i,1]>0 and st[i,0]+st[i,2]<w and st[i,1]+st[i,3]<h and st[i,4]<900 for i in range(n_)]);b=np.where(ok_[lb],1.,b).astype(np.float32);b=np.maximum(b,cv2.GaussianBlur(np.where(ok_[lb],1.,0).astype(np.float32),(0,0),1.))
             m=b>a+.02;q=cv2.GaussianBlur(np.dstack([C,a]),(0,0),1.6)+.01*cv2.GaussianBlur(np.dstack([C,a]),(0,0),7.);C=np.where(m[...,None],C+q[...,:3]/np.maximum(q[...,3:],.002)*(b-a)[...,None],C);a=np.maximum(a,b);z=np.where(far|m,0,z)
         # distances: every point that shows something gets one; what only a few rays told (rims, single wrong rays) is asked from its neighbours; nothing is averaged across an edge
+        if l=='T':                                                                                                    # patches of the bark where single rays told a wrong distance: what the bark around says
+            lo=s.c['d']-1.6;q=np.where(z>0,np.clip((z-lo)/4.2*254+1,1,255),0).astype(np.uint8);md=cv2.medianBlur(q,31);rf=lo+(md.astype(np.float32)-1)/254*4.2;z=np.where((a>.9)&(md>0)&(np.abs(z-rf)>.22),rf,z).astype(np.float32)
         good=(a>.55)&(z>0)
         if l!='F':good&=z<s.c['d']+dict(T=2.6,I=3.2,W=9.,H=.7)[l]
         need=np.ones_like(good) if l=='F' else cv2.dilate((a>.004).astype(np.uint8),np.ones((5,5),np.uint8))>0;s.Z=_tidy(np.where(good,z,0).astype(np.float32),a.astype(np.float32),need,JUMP)
@@ -125,15 +127,21 @@ def carry(k,c,w,h,T):
     if k.l=='F':e=np.where(a1|r,e,1e-5)
     # near the edges of the key picture the other key takes over
     q=(np.stack(np.meshgrid((np.arange(w)+.5-w/2)/fc,(h/2-np.arange(h)-.5)/fc),-1)).astype(np.float32);zz=np.minimum(Zo,60.);t=((c['eye']-k.c['eye'])@k.c['R'].T).astype(np.float32);M=R@Rk.T;xk,yk,zk=[(q[...,0]*M[0,i]+q[...,1]*M[1,i]+M[2,i])*zz+t[i] for i in range(3)];zk=np.maximum(zk,.05);mx=k.W/2+xk/zk*f-k.x0;my=k.H/2-yk/zk*f-k.y0;e=e*np.clip(np.minimum(np.minimum(mx,ww-mx),np.minimum(my,hh-my))/8,1e-4,1);return O.astype(np.float32),e.astype(np.float32),np.minimum(Zo,110.).astype(np.float32)
+def closed(O,Z):
+    """the trunk again without holes, now that it has been carried: where deep furrows of the bark moved past each other, the bark around closes the gap"""
+    h,w=Z.shape;n,lb,st,_=cv2.connectedComponentsWithStats((O[...,3]<.9).astype(np.uint8));k=np.array([0<i and st[i,0]>0 and st[i,1]>0 and st[i,0]+st[i,2]<w and st[i,1]+st[i,3]<h and st[i,4]<1200 for i in range(n)])
+    if not k.any():return O,Z
+    m=k[lb];q=np.dstack([O,Z*O[...,3]])*(O[...,3:]>.9);q=cv2.GaussianBlur(q,(0,0),1.6)+.01*cv2.GaussianBlur(q,(0,0),7.)+1e-4*cv2.GaussianBlur(q,(0,0),25.);a=np.maximum(q[...,3:4],1e-7)
+    O=np.where(m[...,None],np.dstack([q[...,:3]/a,np.ones_like(Z)]),O).astype(np.float32);return O,np.where(m,q[...,4]/a[...,0],Z).astype(np.float32)
 def layer(l,c,w,h,T,folder=None):
     """→ light × cover and cover, distance; from the two keys around this moment"""
     Ts=times(l,folder)
     if not Ts:return None
-    t=min(max(T,Ts[0]),Ts[-1]);i=max(0,min(int(np.searchsorted(Ts,t,'right'))-1,len(Ts)-1));a=Ts[i];b=Ts[min(i+1,len(Ts)-1)];la,lb,lt=[math.log(WAY.at(q)['d']) for q in(a,b,t)];u=float(np.clip((lt-la)/(lb-la),0,1)) if b>a else 0.;u=u*u*(3-2*u);O=0;Z=0;W=0
+    t=min(max(T,Ts[0]),Ts[-1]);i=max(0,min(int(np.searchsorted(Ts,t,'right'))-1,len(Ts)-1));a=Ts[i];b=Ts[min(i+1,len(Ts)-1)];la,lb,lt=[math.log(WAY.at(q)['d']) for q in(a,b,t)];u=float(np.clip((lt-la)/(lb-la),0,1)) if b>a else 0.;u=u*u*(3-2*u);O=0;Z=0;W=0;WZ=0
     for q,g in((a,1-u),(b,u)):
         if g<=1e-6:continue
-        o,e,r=carry(key(l,q,folder),c,w,h,T);g=g*e+1e-6;O=O+g[...,None]*o;Z=Z+g*r;W=W+g
-    O=O/W[...,None];O[...,3]=np.clip(O[...,3],0,1);O[...,:3]=np.maximum(O[...,:3],0);return O.astype(np.float32),(Z/W).astype(np.float32)
+        o,e,r=carry(key(l,q,folder),c,w,h,T);g=g*e+1e-6;O=O+g[...,None]*o;q_=g*(o[...,3]+1e-4);Z=Z+q_*r;WZ=WZ+q_;W=W+g                         # the distance comes from the key that sees the thing: one that looks past it must not draw it into the bright mist far behind
+    O=O/W[...,None];O[...,3]=np.clip(O[...,3],0,1);O[...,:3]=np.maximum(O[...,:3],0);Z=(Z/WZ).astype(np.float32);O=O.astype(np.float32);return closed(O,Z) if l=='T' else (O,Z)
 SHUT=float(os.environ.get('SHUT',.42))/24                                                                             # how long the shutter is open: at 24 pictures a second thin things near the edge would jump instead of glide
 def glide(Q,Z,c,centre=None):
     """the short streak that everything draws while the lens backs away: along the line to the middle, longer for near things. Z in metres (or one number)"""
